@@ -3,6 +3,14 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+// Signing comes from the environment only, so nothing about the key is in the repository. Without
+// these the release APK is unsigned, which is what F-Droid and CI build.
+val signingNames = listOf("STIKLING_KEYSTORE", "STIKLING_KEYSTORE_PASSWORD", "STIKLING_KEY_ALIAS")
+val signing = signingNames.mapNotNull { providers.environmentVariable(it).orNull?.ifBlank { null } }
+if (signing.size !in listOf(0, signingNames.size)) {
+    throw GradleException("To sign the release build, set all of ${signingNames.joinToString()}. To leave it unsigned, set none.")
+}
+
 android {
     namespace = "app.stikling"
     compileSdk {
@@ -21,6 +29,35 @@ android {
         manifestPlaceholders["appAuthRedirectScheme"] = "app.stikling.unused"
     }
 
+    if (signing.isNotEmpty()) {
+        signingConfigs.create("release") {
+            val (keystore, password, alias) = signing
+            storeFile = file(keystore)
+            storePassword = password
+            keyAlias = alias
+            // A PKCS12 keystore has one password for the store and the key.
+            keyPassword = password
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+            // The commit would be written into the APK, and a copy of the source without git has none.
+            vcsInfo.include = false
+        }
+        // The release build with the debug key and an id of its own, so it installs next to the
+        // app on a phone and what R8 made can be tried without touching that app's data.
+        create("releaseCheck") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".check"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         compose = true
     }
@@ -34,14 +71,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    // With an NDK installed Gradle strips AndroidX's prebuilt library, and without one it doesn't.
+    // Leave it as it came, so the APK is the same on every machine.
+    packaging.jniLibs.keepDebugSymbols += "**/*.so"
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
     }
-}
-
-androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enable = false }
 }
 
 dependencies {

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -25,6 +26,7 @@ pages = load("prepare_pages", ".github/scripts/prepare-pages.py")
 merge = load("merge_keep_both", "tools/git/merge-keep-both.py")
 phone = load("phone", "tools/phone/phone.py")
 authors = load("check_commit_authors", ".github/scripts/check-commit-authors.py")
+apks = load("compare_apks", ".github/scripts/compare-apks.py")
 
 # The guides llms.txt links to, which prepare-pages.py requires to be listed there
 GUIDE_IDS = re.findall(
@@ -639,6 +641,37 @@ class PhoneSerial(unittest.TestCase):
     def test_a_named_serial_must_be_connected(self):
         self.assertEqual("ABC123", phone.pick_serial(self.DEVICES, "ABC123"))
         self.assertIsNone(phone.pick_serial(self.DEVICES, "XYZ"))
+
+
+class CompareApks(unittest.TestCase):
+    FILES = [("classes.dex", b"code" * 50), ("res/a.xml", b"text" * 50)]
+
+    def compare(self, second, **options):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = [pathlib.Path(folder) / name for name in ("a.apk", "b.apk")]
+            for path, files, extra in ((paths[0], self.FILES, {}), (paths[1], second, options)):
+                with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+                    for name, data in files:
+                        archive.writestr(zipfile.ZipInfo(name, extra.get("date", (1981, 1, 1, 1, 1, 2))), data,
+                                         zipfile.ZIP_DEFLATED, extra.get("level", 9))
+            return apks.differences(*paths)
+
+    def test_the_same_bytes_have_no_differences(self):
+        self.assertEqual([], self.compare(self.FILES))
+
+    def test_other_contents_are_named(self):
+        self.assertEqual(["other contents: res/a.xml (200 and 5 bytes)"], self.compare([self.FILES[0], ("res/a.xml", b"other")]))
+
+    def test_a_missing_and_an_extra_file_are_named(self):
+        self.assertEqual(["only in the first: res/a.xml", "only in the second: res/b.xml"],
+                         self.compare([self.FILES[0], ("res/b.xml", b"text" * 50)]))
+
+    def test_another_order_is_a_difference(self):
+        self.assertIn("the files come in another order", self.compare(self.FILES[::-1]))
+
+    def test_another_time_or_compression_is_a_difference(self):
+        self.assertIn("same contents, other date_time: classes.dex", self.compare(self.FILES, date=(2026, 1, 1, 0, 0, 0)))
+        self.assertTrue(self.compare(self.FILES, level=0))
 
 
 if __name__ == "__main__":
