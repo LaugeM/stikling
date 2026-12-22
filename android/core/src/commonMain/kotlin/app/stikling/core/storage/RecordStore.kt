@@ -34,6 +34,10 @@ interface RecordStore {
     /** Read, apply the edits, write, and put the record on the change list. Null when missing. */
     suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord?
 
+    /** Apply local edits to a freshly fetched base in one write, without saving it over pending edits first. */
+    suspend fun edit(base: RawRecord, edits: List<JsonEdit>): RawRecord =
+        base.edit(edits).also { saveLocal(listOf(it)) }
+
     /** New records and restores (BackupMerge's toSave): write each and put it on the change list. */
     suspend fun saveLocal(records: List<RawRecord>)
 

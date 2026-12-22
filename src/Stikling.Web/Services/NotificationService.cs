@@ -43,6 +43,15 @@ public enum ServerCheck
 /// <param name="Message">What to tell the person.</param>
 public sealed record TestOutcome(bool Sent, string Message);
 
+public interface INotificationServer
+{
+    Task<string?> GetNotificationKeyAsync();
+    Task PutSubscriptionAsync(SubscriptionRequest subscription);
+    Task RemoveSubscriptionAsync(string endpoint);
+    Task PutNotificationDaysAsync(DaysRequest days);
+    Task<HttpStatusCode> SendNotificationTestAsync(string endpoint, string? title = null, string? body = null);
+}
+
 /// <summary>
 /// The daily notification on this device: the browser's subscription (through notifications.js,
 /// which only this class calls), keeping the server's copy of it, and uploading the text for the
@@ -53,7 +62,7 @@ public sealed record TestOutcome(bool Sent, string Message);
 public sealed class NotificationService(
     IJSRuntime js,
     DeviceFiles files,
-    StiklingApi api,
+    INotificationServer api,
     AccountService account,
     SettingsService settings,
     TodayService today,
@@ -153,7 +162,6 @@ public sealed class NotificationService(
                 return TurnOnResult.Failed;
             }
 
-            await settings.EnsureNotifyAtAsync();
             await files.SetAsync(OnKey, "yes");
             await files.SetAsync(EndpointKey, endpoint);
             await files.SetAsync(UploadedKey, null);
@@ -242,8 +250,7 @@ public sealed class NotificationService(
                 return;
 
             var current = await settings.GetAsync();
-            if (current.NotifyAt is not { } notifyAt)
-                return;
+            var notifyAt = SettingsService.NotificationTime(current);
 
             var data = await today.LoadAsync(TodayNotice.DaysAhead);
             var days = NoticeUpload.Days(TodayNotice.Days(data, time), current);
@@ -377,5 +384,5 @@ public sealed class NotificationService(
         await base.DisposeAsync();
     }
 
-    private sealed record SubscriptionInfo(string? Endpoint, string? P256dh, string? Auth, string? Reason);
+    public sealed record SubscriptionInfo(string? Endpoint, string? P256dh, string? Auth, string? Reason);
 }

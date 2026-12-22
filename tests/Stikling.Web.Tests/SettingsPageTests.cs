@@ -13,6 +13,7 @@ using Stikling.Core.Fields;
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
+using Stikling.Core.Notifications;
 using Stikling.Core.Plants;
 using Stikling.Core.Promises;
 using Stikling.Core.Settings;
@@ -112,6 +113,34 @@ public class SettingsPageTests : RoomMapTestSupport
             Assert.Empty(page.FindAll("#calendar"));
             Assert.Empty(page.FindAll("a[href='settings/public-page']"));
         });
+    }
+
+    [Fact]
+    public async Task Turning_notifications_on_leaves_the_time_unset_until_one_is_picked()
+    {
+        var store = new InMemorySettings();
+        await store.SaveAsync(new UserSettings { Theme = ThemeMode.Dark });
+        var module = JSInterop.SetupModule("./js/notifications.js");
+        module.Setup<NotificationService.SubscriptionInfo>("subscribe", "key")
+            .SetResult(new("https://push.example.com/subscription", "public", "auth", null));
+        JSInterop.SetupModule("./js/files.js");
+        await using var notifications = new NotificationService(JSInterop.JSRuntime, Services.GetRequiredService<DeviceFiles>(),
+            new NotificationServer(), Services.GetRequiredService<AccountService>(), new SettingsService(store), null!,
+            new IndexedDb(JSInterop.JSRuntime), Clock, NullLogger<NotificationService>.Instance);
+
+        Assert.Equal(ServerCheck.Available, await notifications.CheckServerAsync());
+        Assert.Equal(TurnOnResult.Done, await notifications.TurnOnAsync());
+        Assert.Null(store.Settings[UserSettings.SettingsId].NotifyAt);
+    }
+
+    private sealed class NotificationServer : INotificationServer
+    {
+        public Task<string?> GetNotificationKeyAsync() => Task.FromResult<string?>("key");
+        public Task PutSubscriptionAsync(SubscriptionRequest subscription) => Task.CompletedTask;
+        public Task RemoveSubscriptionAsync(string endpoint) => throw new NotSupportedException();
+        public Task PutNotificationDaysAsync(DaysRequest days) => throw new NotSupportedException();
+        public Task<System.Net.HttpStatusCode> SendNotificationTestAsync(string endpoint, string? title, string? body) =>
+            throw new NotSupportedException();
     }
 
     [Fact]

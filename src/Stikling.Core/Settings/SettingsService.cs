@@ -162,17 +162,8 @@ public sealed class SettingsService(ISettingsRepository settings)
         await settings.SaveAsync(current);
     }
 
-    /// <summary>Sets the time for the daily notification when none has been picked yet. Returns the time it has.</summary>
-    public async Task<TimeOnly> EnsureNotifyAtAsync()
-    {
-        var current = await GetAsync();
-        if (current.NotifyAt is { } time)
-            return time;
-
-        current.NotifyAt = new TimeOnly(8, 0);
-        await settings.SaveAsync(current);
-        return current.NotifyAt.Value;
-    }
+    /// <summary>Use 08:00 until a time is picked. Turning on this device must not edit another device's time.</summary>
+    public static TimeOnly NotificationTime(UserSettings current) => current.NotifyAt ?? new TimeOnly(8, 0);
 
     public async Task SetNotifyOnAsync(NotifyDays days)
     {

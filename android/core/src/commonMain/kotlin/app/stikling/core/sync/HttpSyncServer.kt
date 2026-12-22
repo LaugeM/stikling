@@ -96,8 +96,8 @@ class HttpSyncServer(
     override suspend fun getSettings() = request(HttpMethod.Get, "me/settings", nullableStatus = HttpStatusCode.NoContent)
         ?.also { require(wireJson.parseToJsonElement(it) is JsonObject) }
 
-    override suspend fun putSettings(settings: String) =
-        request(HttpMethod.Put, "me/settings", settings, HttpStatusCode.BadRequest)
+    override suspend fun putSettings(settings: String, first: Boolean) =
+        request(HttpMethod.Put, "me/settings", settings, HttpStatusCode.BadRequest, first)
             ?.also { require(wireJson.parseToJsonElement(it) is JsonObject) }
 
     override suspend fun storedPhotos(collectionId: String, ids: List<String>): List<StoredPhoto> =
@@ -183,8 +183,9 @@ class HttpSyncServer(
         path: String,
         body: String? = null,
         nullableStatus: HttpStatusCode? = null,
+        first: Boolean = false,
     ): String? {
-        val response = send(verb, path, body, ContentType.Application.Json)
+        val response = send(verb, path, body, ContentType.Application.Json, first)
         if (response.status == nullableStatus) return null
         return response.successText()
     }
@@ -216,30 +217,31 @@ class HttpSyncServer(
         return wait.coerceAtMost(TOO_MANY_MAX_WAIT) + jitter()
     }
 
-    private suspend fun send(verb: HttpMethod, path: String, body: Any?, type: ContentType?): HttpResponse = try {
-        authenticated(verb, path, body, type)
+    private suspend fun send(verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean = false): HttpResponse = try {
+        authenticated(verb, path, body, type, first)
     } catch (e: IOException) {
         unreachable = true
         throw e
     }
 
-    private suspend fun authenticated(verb: HttpMethod, path: String, body: Any?, type: ContentType?): HttpResponse {
+    private suspend fun authenticated(verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean): HttpResponse {
         val token = accessToken() ?: throw SyncHttpException(401)
-        val first = sendWith(token, verb, path, body, type)
-        if (first.status != HttpStatusCode.Unauthorized || unauthorized == null) return first
-        val fresh = unauthorized(token, false) ?: return first
-        val second = sendWith(fresh, verb, path, body, type)
+        val response = sendWith(token, verb, path, body, type, first)
+        if (response.status != HttpStatusCode.Unauthorized || unauthorized == null) return response
+        val fresh = unauthorized(token, false) ?: return response
+        val second = sendWith(fresh, verb, path, body, type, first)
         if (second.status == HttpStatusCode.Unauthorized) {
             val _ = unauthorized(fresh, true)
         }
         return second
     }
 
-    private suspend fun sendWith(token: String, verb: HttpMethod, path: String, body: Any?, type: ContentType?) =
+    private suspend fun sendWith(token: String, verb: HttpMethod, path: String, body: Any?, type: ContentType?, first: Boolean) =
         client.request("$base/$path") {
             method = verb
             expectSuccess = false
             bearerAuth(token)
+            if (first) headers.append(HttpHeaders.IfNoneMatch, "*")
             if (body != null) {
                 type?.let { contentType(it) }
                 setBody(body)

@@ -706,8 +706,7 @@ internal sealed class FakeSyncStore : ISyncStore
             Records[key] = copy.Data;
 
             // The change here lost to a newer one, so there's nothing left to send
-            if (Pending.TryGetValue(key, out var mark) && mark == copy.Replaces)
-                Pending.Remove(key);
+            Pending.Remove(key);
         }
         return Task.CompletedTask;
     }
@@ -814,10 +813,21 @@ internal sealed class FakeSyncServer : ISyncServer
 
     public Task<JsonElement?> GetSettingsAsync() => Task.FromResult(settings);
 
-    public Task<JsonElement?> PutSettingsAsync(JsonElement sent)
+    /// <summary>Whether each upload of the settings said it was the first.</summary>
+    public List<bool> FirstSettingsPuts { get; } = [];
+
+    /// <summary>Runs as settings arrive, for a change landing at that moment.</summary>
+    public Action? BeforePutSettings { get; set; }
+
+    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
     {
+        BeforePutSettings?.Invoke();
+        FirstSettingsPuts.Add(first);
         if (SyncRules.Problem(sent, Now) is not null)
             return Task.FromResult<JsonElement?>(null);
+
+        if (first && settings is not null)
+            throw new HttpRequestException(null, null, System.Net.HttpStatusCode.PreconditionFailed);
 
         RecordStamp.TryRead(sent, out var stamp);
         if (settings is not { } current

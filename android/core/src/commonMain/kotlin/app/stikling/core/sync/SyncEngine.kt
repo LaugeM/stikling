@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
@@ -17,14 +19,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 
-// Personal settings have no change feed. Cursor 1 records a completed pull, including a 204.
-// A sync state by itself only means that prepare() ran, possibly before a network failure.
+// Personal settings have no change feed. Older versions used 1 for any completed pull.
+// Remember an empty pull across restarts until the first local settings reach the server.
 private const val SETTINGS_PULLED = 1L
+private const val SETTINGS_EMPTY = 2L
 
 suspend fun RecordStore.settingsReady(person: RecordSpace): Boolean =
-    person == MainSpaces.person || syncState(person)?.cursor == SETTINGS_PULLED
+    person == MainSpaces.person || syncState(person)?.cursor in setOf(SETTINGS_PULLED, SETTINGS_EMPTY)
 
 // Older copies can have another id. The same record must supply both the display and the edit.
 internal suspend fun RecordStore.latestSettings(person: RecordSpace, zone: TimeZone): RawRecord? =
@@ -130,35 +134,67 @@ class SyncEngine(
 
     internal suspend fun syncSettings(personId: String, onPulled: suspend () -> Unit = {}): SyncResult {
         val space = RecordSpace(SpaceOwner.Person, personId)
-        val state = prepare(space)
-        val received = pullSettings(space)
-        // A record that can't be read leaves the settings not ready, as before, and the collections still sync.
-        if (received != null) {
-            if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
-            onPulled()
+        val received = pullSettings(space, prepare(space)) ?: return SyncResult(0, 0, 1)
+        onPulled()
+        val first = store.syncState(space)?.cursor == SETTINGS_EMPTY
+        return try {
+            send(space, personId, CollectionRole.Viewer, received, firstSettings = first)
+        } catch (e: SyncHttpException) {
+            if (!first || e.status != 412) throw e
+            // Fetch again and read the new change mark, including edits made during the PUT.
+            val merged = pullSettings(space) ?: throw e
+            if (store.syncState(space)?.cursor != SETTINGS_PULLED) throw e
+            send(space, personId, CollectionRole.Viewer, received + merged)
         }
-        return send(space, personId, CollectionRole.Viewer, received ?: 0)
     }
 
-    /**
-     * Also used just before creating settings. Only a 204 means there is no record. Null when the
-     * server's record has no stamp this app can read. The API refuses such records, so that only
-     * happens if the two stamp readers disagree.
-     */
-    suspend fun pullSettings(space: RecordSpace): Int? {
+    /** Also used before creating settings and before moving signed-out edits into this space. */
+    suspend fun pullSettings(space: RecordSpace): Int? = pullSettings(space, store.syncState(space))
+
+    private suspend fun pullSettings(space: RecordSpace, state: SyncState?): Int? {
         require(space.owner == SpaceOwner.Person)
-        val remote = server.getSettings() ?: return 0
-        if (RecordStamp.read(remote, zone) == null) return null
-        val received = saveSettings(space, remote)
+        val remote = server.getSettings()
+        if (remote == null) {
+            // The first sign-in can move a record here before syncSettings runs.
+            if (state?.cursor != SETTINGS_EMPTY) {
+                store.saveSyncState(space, (state ?: startOver(space)).copy(cursor = SETTINGS_EMPTY))
+            }
+            return 0
+        }
+        val stamp = RecordStamp.read(remote, zone) ?: return null
+        val received = if (state?.cursor == SETTINGS_EMPTY && mergeFirstSettings(space, remote, stamp)) {
+            1
+        } else {
+            saveSettings(space, remote)
+        }
         checkNotNull(store.latestSettings(space, zone))
+        if (state != null && state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
         return received
     }
+
+    // DailyReminders creates a sparse record. Even a null or default value present there is an edit.
+    private suspend fun mergeFirstSettings(space: RecordSpace, remote: String, stamp: RecordStamp): Boolean =
+        store.withPullLock {
+            val change = store.pending(space, setOf(SyncKinds.SETTINGS), 1, null).firstOrNull()
+                ?: return@withPullLock false
+            val local = change.record ?: return@withPullLock false
+            val base = RawRecord.read(space, SyncKinds.SETTINGS, remote)
+            val previous = maxOf(stamp.updatedAt, checkNotNull(RecordStamp.read(local.data, zone)).updatedAt)
+            val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, now()))
+            val edits = local.data.filterKeys { it !in SyncRules.keptWhenDeleted }.map { (key, value) ->
+                JsonEdit.Set(listOf(JsonStep.Field(key)), value)
+            } + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
+            store.edit(base, edits)
+            if (base.key != local.key) store.markSent(listOf(change))
+            true
+        }
 
     private suspend fun prepare(space: RecordSpace): SyncState {
         val state = store.syncState(space) ?: return startOver(space)
         if (state.kinds == knownKinds) return state
         // New kinds need a full pull, but nothing here needs sending again.
-        return SyncState(0, knownKinds).also { store.saveSyncState(space, it) }
+        return SyncState(if (space.owner == SpaceOwner.Person) state.cursor else 0, knownKinds)
+            .also { store.saveSyncState(space, it) }
     }
 
     private suspend fun startOver(space: RecordSpace): SyncState {
@@ -173,6 +209,7 @@ class SyncEngine(
         role: CollectionRole,
         received: Int,
         collectionId: String? = null,
+        firstSettings: Boolean = false,
     ): SyncResult {
         val personal = space.owner == SpaceOwner.Person
         val kinds = if (personal) setOf(SyncKinds.SETTINGS) else SyncKinds.collection.toSet()
@@ -197,9 +234,10 @@ class SyncEngine(
                     record == null -> done += change
                     record.json.recordObject() == null -> refused++
                     personal -> {
-                        val kept = server.putSettings(record.json)
+                        val kept = server.putSettings(record.json, firstSettings)
                         if (kept == null) refused++ else {
                             newer += saveSettings(space, kept)
+                            if (firstSettings) store.saveSyncState(space, SyncState(SETTINGS_PULLED, knownKinds))
                             sent++
                             done += change
                         }
