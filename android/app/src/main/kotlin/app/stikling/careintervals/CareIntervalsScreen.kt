@@ -164,7 +164,8 @@ internal fun CareIntervalsScreen(
     }
 
     LaunchedEffect(collection, retry, language) {
-        state = LoadState.Loading
+        // What is on screen stays while it is read again, so a sync doesn't take the form away mid typing
+        if (state == LoadState.Failed) state = LoadState.Loading
         state = try {
             LoadState.Ready(controller.load(language))
         } catch (e: CancellationException) {

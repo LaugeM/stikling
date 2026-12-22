@@ -100,10 +100,12 @@ internal class TodayCareSession(
 
     /**
      * Merges in-session done items back into [ready] after a reload so done rows and collapsed
-     * cards stay where they were with their Undo button, as on the web's Today page.
+     * cards stay where they were with their Undo button, as on the web's Today page. Like the web,
+     * it shows no care while away or on the day back.
      */
     @Synchronized
     fun mergeInto(ready: TodayUi.Ready, careHeading: String, comingHeading: String): TodayUi.Ready {
+        if (ready.away != null || ready.back != null) return ready
         val existing = ready.todo.firstOrNull { it.key == "care" }
 
         fun mergeGroups(current: List<CareGroupUi>, coming: Boolean): List<CareGroupUi> {
@@ -133,12 +135,19 @@ internal class TodayCareSession(
             return order.mapNotNull(groups::get)
         }
 
+        // An interval of a day or two is due again soon enough to be under Coming up right after
+        // it is logged, where the Done row it already has would read as a second one
+        val doneNow = doneByPair.filterValues { !it.coming }.keys
+        val fresh = existing?.careComing.orEmpty().mapNotNull { group ->
+            val items = group.items.filter { (it.intervalId to it.plantId) !in doneNow }
+            if (items.isEmpty()) null else group.copy(rows = items.map { it.row }, items = items)
+        }
         val now = mergeGroups(existing?.care.orEmpty(), coming = false)
-        val coming = mergeGroups(existing?.careComing.orEmpty(), coming = true)
+        val coming = mergeGroups(fresh, coming = true)
         if (doneByPair.isEmpty()) return ready
         val section = (existing ?: SectionUi(key = "care", heading = careHeading)).copy(
             care = now,
-            comingHeading = existing?.comingHeading ?: comingHeading.takeIf { coming.isNotEmpty() },
+            comingHeading = comingHeading.takeIf { coming.isNotEmpty() },
             careComing = coming,
         )
         if (existing != null) return ready.copy(todo = ready.todo.map { if (it.key == "care") section else it })

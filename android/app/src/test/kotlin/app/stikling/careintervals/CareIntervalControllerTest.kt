@@ -19,6 +19,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.AwayUi
+import app.stikling.today.BackUi
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
 import app.stikling.today.RowUi
@@ -438,6 +440,48 @@ class CareIntervalControllerTest {
         val empty = session.mergeInto(today(others = listOf(SectionUi("changeWater", "Change water"))), "Care", "Coming up")
         assertEquals(listOf("care", "changeWater"), empty.todo.map { it.key })
         assertEquals(listOf(prune.key, rotate.key), empty.todo.first().care.map { it.key })
+    }
+
+    @Test
+    fun aDoneCardDueAgainSoonIsNotAlsoUnderComingUp() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        store.put("plants", """{"id":"$plant2","nickname":"Fig"}""")
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq(800))
+        val prune = careGroup(CareKind.Pruned, plant1, "Fern")
+        session.resetIfChanged(ActiveRecords(), LocalDate(2026, 12, 18))
+        session.log(ActiveRecords(), prune, prune.items, all = true, isCurrent = { true }, saved = {}) {}
+
+        // Every other day: the reload has the same plant under Coming up
+        val again = prune.copy(coming = true)
+        val other = careGroup(CareKind.Pruned, plant2, "Fig").items
+        val both = again.copy(rows = (again.items + other).map { it.row }, items = again.items + other)
+        fun reload(coming: CareGroupUi) = today(others = listOf(
+            SectionUi("care", "Care", comingHeading = "Coming up", careComing = listOf(coming)),
+        ))
+        val alone = session.mergeInto(reload(again), "Care", "Coming up").todo.single()
+        assertEquals(listOf(plant1), alone.care.single().items.map { it.plantId })
+        assertTrue(alone.careComing.isEmpty())
+        assertNull(alone.comingHeading)
+
+        val shared = session.mergeInto(reload(both), "Care", "Coming up").todo.single()
+        assertEquals(listOf(plant2), shared.careComing.single().items.map { it.plantId })
+        assertEquals("Coming up", shared.comingHeading)
+    }
+
+    @Test
+    fun aDoneCardDoesNotComeBackWhileAwayOrOnTheDayBack() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq(900))
+        val prune = careGroup(CareKind.Pruned, plant1, "Fern")
+        session.resetIfChanged(ActiveRecords(), LocalDate(2026, 12, 18))
+        session.log(ActiveRecords(), prune, prune.items, all = true, isCurrent = { true }, saved = {}) {}
+
+        val away = today().copy(away = AwayUi("Away", "1 day to go", "18 Dec", "Back 20 Dec", 0.5f, emptyList(), "", ""))
+        assertEquals(away, session.mergeInto(away, "Care", "Coming up"))
+        val back = today().copy(back = BackUi("Welcome back", "A week", emptyList()))
+        assertEquals(back, session.mergeInto(back, "Care", "Coming up"))
     }
 
     @Test

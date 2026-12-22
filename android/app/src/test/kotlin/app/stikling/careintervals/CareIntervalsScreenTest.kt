@@ -288,6 +288,41 @@ class CareIntervalsScreenTest {
     }
 
     @Test
+    fun aChangeInTheCollectionLeavesTheOpenFormInPlaceWhileItReads() {
+        val backing = store("plants" to """{"id":"$plant1","nickname":"Fern"}""")
+        var gate: CompletableDeferred<Unit>? = null
+        var revision by mutableStateOf(0L)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space, revision),
+                        active = ActiveRecords(),
+                        openStore = remember { { gate?.await(); backing } },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Add an interval")
+        app.onNodeWithText("Add an interval").performClick()
+        waitFor("What")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Halfway through")
+
+        val held = CompletableDeferred<Unit>()
+        gate = held
+        revision = 1
+        app.waitForIdle()
+        app.onNodeWithContentDescription("Notes").assertExists()
+        held.complete(Unit)
+    }
+
+    @Test
     fun unreadableRecordShowsOrdinaryErrorOnList() {
         val corrupt = store("careIntervals" to """{"id":"$interval1","scope":"UnknownScope"}""")
         app.activityRule.scenario.onActivity {
