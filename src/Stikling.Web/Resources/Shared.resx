@@ -1132,6 +1132,14 @@ Maybe</value>
     <value>This sign-in is for the Stikling Android app. You need to have the app installed to finish signing in.</value>
     <comment>Text on the page that opens when someone signs in to the Stikling Android app in a browser on a phone where the app isn't installed.</comment>
   </data>
+  <data name="AndroidSignInReadyText" xml:space="preserve">
+    <value>Press the button to finish your sign-in in the app.</value>
+    <comment>Text on the same page when the sign-in went well but the browser opened the page instead of the app. The button is Open Stikling.</comment>
+  </data>
+  <data name="AndroidSignInOpen" xml:space="preserve">
+    <value>Open Stikling</value>
+    <comment>Button that opens the Stikling Android app from the browser.</comment>
+  </data>
   <data name="NotFoundPageTitle" xml:space="preserve">
     <value>Not found · Stikling</value>
     <comment>Title of the browser tab on the page shown for an address that matches nothing.</comment>
