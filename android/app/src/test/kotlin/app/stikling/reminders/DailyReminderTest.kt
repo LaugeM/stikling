@@ -4,6 +4,8 @@ import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
+import androidx.work.testing.WorkManagerTestInitHelper
+import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.account.AccountSession
@@ -65,6 +67,8 @@ class DailyReminderTest {
 
     @Before
     fun setUp() {
+        // Signing out cancels the waiting sync job
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Copenhagen"))
         reminderClock = clock
     }
@@ -372,6 +376,39 @@ class DailyReminderTest {
 
         assertTrue(shown().isEmpty())
         assertEquals(listOf(wake("2026-12-18T22:45:00Z")), alarmTimes())
+    }
+
+    /** Changes the time in the stored settings alone, as a sync from another device does. */
+    private fun timeFromAnotherDevice(at: String) = runBlocking {
+        dailyReminders(app, ActiveRecords()).setTime(LocalTime(23, 45), Instant.parse(at))
+    }
+
+    @Test
+    fun aLateTimeFromAnotherDeviceJustAfterMidnightDoesNotShowYesterdays() {
+        aQuarantinedPlant()
+        runBlocking { controller.turnOn() }
+        preferences.handledOn = LocalDate(2026, 12, 14)
+        timeFromAnotherDevice("2026-12-17T23:05:00Z")
+        now = Instant.parse("2026-12-17T23:10:00Z")
+
+        runBlocking { handleReminderAlarm(app, clock) }
+
+        assertTrue(shown().isEmpty())
+        assertEquals(listOf(wake("2026-12-18T22:45:00Z")), alarmTimes())
+    }
+
+    @Test
+    fun aLateTimeFromAnotherDeviceInTheEveningIsShownAfterMidnight() {
+        aQuarantinedPlant()
+        runBlocking { controller.turnOn() }
+        preferences.handledOn = LocalDate(2026, 12, 16)
+        timeFromAnotherDevice("2026-12-17T19:00:00Z")
+        now = Instant.parse("2026-12-17T23:10:00Z")
+
+        runBlocking { handleReminderAlarm(app, clock) }
+
+        assertEquals(1, shown().size)
+        assertEquals(LocalDate(2026, 12, 17), preferences.handledOn)
     }
 
     @Test

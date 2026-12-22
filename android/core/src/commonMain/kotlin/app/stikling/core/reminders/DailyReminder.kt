@@ -160,6 +160,10 @@ class DailyReminders(
 
     suspend fun settings(): UserSettings = TodayLoader.settings(store, person, zone)
 
+    /** When the settings were last changed on any device, or null when there are none. */
+    suspend fun settingsChangedAt(): Instant? =
+        store.latestSettings(person, zone)?.let { RecordStamp.read(it.data, zone)?.updatedAt }
+
     /** What is due now, or null when it isn't time. Loads Today only when it is. */
     suspend fun due(now: Instant, zone: TimeZone, handledOn: LocalDate?, language: String): ReminderDue? {
         val time = DailyReminder.time(settings())
