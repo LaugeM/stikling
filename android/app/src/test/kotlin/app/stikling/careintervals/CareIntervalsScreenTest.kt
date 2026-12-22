@@ -191,7 +191,8 @@ class CareIntervalsScreenTest {
         app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Sharp shears")
         app.onNodeWithText("Add interval").performScrollTo().performClick()
 
-        waitFor("Prune")
+        // The form's Pruned chip holds "Prune" too, so wait for the line only the list has
+        waitFor("Every 3 weeks · Tropical tag (2 plants)")
         app.onNodeWithText("Every 3 weeks · Tropical tag (2 plants)").assertIsDisplayed()
         assertTrue(syncCalls >= 1)
         val saved = runBlocking { s.list(space, RecordKinds.careIntervals.name).single() }
@@ -502,7 +503,9 @@ class CareIntervalsScreenTest {
                 }
             }
         }
-        waitFor("Plejeintervaller")
+        // The heading is there while the list is still being read, so wait for a row of it
+        waitFor("Gød")
+        app.onNodeWithText("Plejeintervaller").assertIsDisplayed()
         app.onNodeWithText("Gød").assertIsDisplayed()
         app.onNodeWithText("Hver 2. uge · april til oktober · Alle planter (1)").assertIsDisplayed()
     }
