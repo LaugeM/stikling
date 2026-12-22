@@ -74,6 +74,7 @@ import app.stikling.TooOldCard
 import app.stikling.account.SignIn
 import app.stikling.account.SignInEndedCard
 import app.stikling.careintervals.TodayCareActions
+import app.stikling.careintervals.CareAnnouncer
 import app.stikling.careintervals.careErrorBanner
 import app.stikling.careintervals.careIntervalCard
 import app.stikling.largeText
@@ -119,6 +120,7 @@ internal fun TodayScreen(
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        careActions?.let { CareAnnouncer(it) }
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),

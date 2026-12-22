@@ -118,6 +118,8 @@
     <string name="ci_card_done_for_all">Gjort for alle</string>
     <string name="ci_card_done">Færdig</string>
     <string name="ci_card_undo">Fortryd</string>
+    <string name="ci_card_done_announce">%1$s: gjort for %2$s</string>
+    <string name="ci_card_undone_announce">%1$s: fortrudt for %2$s</string>
     <string name="ci_card_undo_for">Fortryd %1$s for %2$s</string>
     <string name="ci_card_done_for_plant">%1$s gjort for %2$s</string>
     <string name="ci_card_log_failed">Kunne ikke logge det. Prøv igen.</string>

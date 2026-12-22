@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,10 +50,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.stikling.Announced
 import app.stikling.R
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
 import app.stikling.today.RowUi
+import app.stikling.takesFocus
+import kotlinx.coroutines.delay
 
 private val CardRadius = 12.dp
 private val RowGap = 10.dp
@@ -81,6 +85,33 @@ internal fun LazyListScope.careErrorBanner(error: TodayCareError?) {
 }
 
 /**
+ * Reads out a tick or an Undo, and lets focus move only once for it. It stays outside the list, so it
+ * is there before there is anything to say and wherever the list is scrolled to.
+ */
+@Composable
+internal fun CareAnnouncer(careActions: TodayCareActions) {
+    val move = careActions.careState.move
+    if (move?.focus == true) LaunchedEffect(move.id) {
+        // Longer than takesFocus waits
+        delay(1000)
+        careActions.careFocused(move.id)
+    }
+    Announced {
+        if (move != null) {
+            val items = move.action.items
+            val who = items.singleOrNull()?.plantName
+                ?: CareIntervalTexts.plantsCount(LocalResources.current, items.size)
+            val said = stringResource(
+                if (move.undone) R.string.ci_card_undone_announce else R.string.ci_card_done_announce,
+                move.action.groupSnapshot.label,
+                who,
+            )
+            Box(Modifier.size(1.dp).semantics { contentDescription = said })
+        }
+    }
+}
+
+/**
  * Renders one care interval group card on Today (CareIntervalCard.razor), keeping each row as its
  * own LazyColumn item so long lists stay virtualized and scroll-to-node always lands on the row.
  */
@@ -96,6 +127,7 @@ internal fun LazyListScope.careIntervalCard(
     val careState = careActions?.careState ?: TodayCareState()
     val canLog = careActions?.canLog == true
     val busy = careState.busy
+    val move = careState.move?.takeIf { it.action.coming == group.coming && it.action.groupKey == group.key }
 
     fun actionOf(item: CareItemUi): DoneCareAction? = careState.done[item.intervalId to item.plantId]
 
@@ -103,6 +135,20 @@ internal fun LazyListScope.careIntervalCard(
     val allDone = if (group.items.isNotEmpty() && group.items.all { actionOf(it) != null }) {
         group.items.mapNotNull(::actionOf).firstOrNull { it.all }
     } else null
+
+    // As on the web: after a tick the next row still to do, after an Undo the first row taken back, and
+    // otherwise the card itself
+    val rowsShown = if (expanded) group.items else group.items.take(5)
+    val focusRow = move?.let { moved ->
+        val first = moved.action.items.first()
+        fun same(item: CareItemUi) = item.intervalId == first.intervalId && item.plantId == first.plantId
+        when {
+            moved.undone -> rowsShown.firstOrNull(::same)
+            moved.action.all -> null
+            else -> rowsShown.dropWhile { !same(it) }.drop(1).firstOrNull { actionOf(it) == null }
+        }
+    }
+    val cardTarget = if (move != null && focusRow == null) Modifier.takesFocus(move.focus) else Modifier
 
     if (allDone != null) {
         item(key = "$key:all-done") {
@@ -122,7 +168,7 @@ internal fun LazyListScope.careIntervalCard(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 CareTile(group)
-                Column(Modifier.weight(1f, fill = true)) {
+                Column(Modifier.weight(1f, fill = true).then(cardTarget).semantics(mergeDescendants = true) {}) {
                     Text(
                         group.label,
                         style = MaterialTheme.typography.titleMedium,
@@ -152,7 +198,7 @@ internal fun LazyListScope.careIntervalCard(
         return
     }
 
-    val shownItems = if (expanded) group.items else group.items.take(5)
+    val shownItems = rowsShown
     val showMore = group.hasMore && !expanded
 
     // Header of the card
@@ -177,7 +223,7 @@ internal fun LazyListScope.careIntervalCard(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 CareTile(group)
-                Column(Modifier.weight(1f, fill = true)) {
+                Column(Modifier.weight(1f, fill = true).then(cardTarget).semantics(mergeDescendants = true) {}) {
                     Text(
                         group.label,
                         style = MaterialTheme.typography.titleMedium,
@@ -236,6 +282,7 @@ internal fun LazyListScope.careIntervalCard(
                         row = item.row,
                         canLog = canLog,
                         busy = busy,
+                        tickModifier = if (move != null && item == focusRow) Modifier.takesFocus(move.focus) else Modifier,
                         onDone = { careActions?.logCare(group, listOf(item), all = false) },
                     )
                 }
@@ -292,6 +339,7 @@ private fun DuePlantRow(
     row: RowUi,
     canLog: Boolean,
     busy: Boolean,
+    tickModifier: Modifier,
     onDone: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -351,6 +399,7 @@ private fun DuePlantRow(
                     .clip(tickShape)
                     .background(colors.surface)
                     .border(1.dp, colors.outlineVariant, tickShape)
+                    .then(tickModifier)
                     .clickable(enabled = !busy, role = Role.Button, onClick = onDone)
                     .clearAndSetSemantics { contentDescription = tickLabel },
                 contentAlignment = Alignment.Center,

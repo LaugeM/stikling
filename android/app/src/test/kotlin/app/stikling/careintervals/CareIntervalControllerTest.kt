@@ -485,6 +485,39 @@ class CareIntervalControllerTest {
     }
 
     @Test
+    fun aTickMadeWhileTheLogIsReadKeepsItsDoneRow() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq(950))
+        val prune = careGroup(CareKind.Pruned, plant1, "Fern")
+        session.resetIfChanged(ActiveRecords(), LocalDate(2026, 12, 18))
+
+        session.pruneDeleted {
+            val read = emptySet<String>() // what a reload read just before the tick
+            session.log(ActiveRecords(), prune, prune.items, all = false, isCurrent = { true }, saved = {}) {}
+            read
+        }
+        assertEquals(1, session.snapshot().done.size)
+
+        // The next read has the entry, and one without it means the tick was taken back elsewhere
+        session.pruneDeleted { emptySet() }
+        assertTrue(session.snapshot().done.isEmpty())
+    }
+
+    @Test
+    fun aDoneCardDoesNotComeBackOnAnEasyDay() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq(970))
+        val prune = careGroup(CareKind.Pruned, plant1, "Fern")
+        session.resetIfChanged(ActiveRecords(), LocalDate(2026, 12, 18))
+        session.log(ActiveRecords(), prune, prune.items, all = true, isCurrent = { true }, saved = {}) {}
+
+        val easy = today().copy(easyEnd = "The rest can wait.")
+        assertEquals(easy, session.mergeInto(easy, "Care", "Coming up"))
+    }
+
+    @Test
     fun aSecondTapOnADoneRowLogsNothingMore() = runBlocking {
         val store = MemoryRecordStore()
         store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")

@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
                     override fun logCare(group: app.stikling.today.CareGroupUi, items: List<app.stikling.today.CareItemUi>, all: Boolean) =
                         today.logCare(owner, group, items, all)
                     override fun undoCare(action: DoneCareAction) = today.undoCare(owner, action)
+                    override fun careFocused(id: String) = today.careFocused(id)
                 }
             }
             val notifications = active?.takeIf { sync.settingsReady }?.let {

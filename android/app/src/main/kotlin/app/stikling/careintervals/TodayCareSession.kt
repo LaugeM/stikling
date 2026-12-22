@@ -36,11 +36,22 @@ internal data class DoneCareAction(
     val groupSnapshot: CareGroupUi,
 )
 
+/** The tick or Undo that just went through, for a screen reader to hear and for focus to follow. */
+@Immutable
+internal data class CareMove(
+    val id: String,
+    val undone: Boolean,
+    val action: DoneCareAction,
+    /** Until the screen has moved focus, so it doesn't move it again when it is turned or opened again. */
+    val focus: Boolean = true,
+)
+
 @Immutable
 internal data class TodayCareState(
     val done: Map<Pair<String, String>, DoneCareAction> = emptyMap(),
     val busy: Boolean = false,
     val error: TodayCareError? = null,
+    val move: CareMove? = null,
 )
 
 internal interface TodayCareActions {
@@ -48,6 +59,7 @@ internal interface TodayCareActions {
     val careState: TodayCareState
     fun logCare(group: CareGroupUi, items: List<CareItemUi>, all: Boolean)
     fun undoCare(action: DoneCareAction)
+    fun careFocused(id: String) {}
 }
 
 /**
@@ -67,6 +79,7 @@ internal class TodayCareSession(
     private val doneByPair = linkedMapOf<Pair<String, String>, DoneCareAction>()
     private var busy = false
     private var error: TodayCareError? = null
+    private var move: CareMove? = null
 
     /** The cards as they last stood, now and under Coming up, so a card done with stays in its place. */
     private val lastOrder = mutableMapOf<Boolean, List<String>>()
@@ -76,7 +89,12 @@ internal class TodayCareSession(
     }
 
     @Synchronized
-    fun snapshot(): TodayCareState = TodayCareState(done = doneByPair.toMap(), busy = busy, error = error)
+    fun snapshot(): TodayCareState = TodayCareState(done = doneByPair.toMap(), busy = busy, error = error, move = move)
+
+    @Synchronized
+    fun focused(id: String) {
+        if (move?.id == id) move = move?.copy(focus = false)
+    }
 
     @Synchronized
     fun resetIfChanged(active: ActiveRecords, today: LocalDate) {
@@ -84,14 +102,27 @@ internal class TodayCareSession(
             doneByPair.clear()
             lastOrder.clear()
             error = null
+            move = null
             spaceId = active.space.id
             day = today
         }
     }
 
+    /**
+     * Forgets the Done rows whose entries are gone, as after an Undo elsewhere. Only rows noted before
+     * [liveLogIds] reads are looked at, since a tick made while it reads isn't in what it returns.
+     */
+    suspend fun pruneDeleted(liveLogIds: suspend () -> Set<String>) {
+        val known = noted()
+        prune(known, liveLogIds())
+    }
+
     @Synchronized
-    fun pruneDeleted(liveLogIds: Set<String>) {
-        val stale = doneByPair.values.distinct().filter { action ->
+    private fun noted() = doneByPair.values.toSet()
+
+    @Synchronized
+    private fun prune(known: Set<DoneCareAction>, liveLogIds: Set<String>) {
+        val stale = known.filter { action ->
             action.entryIds.isNotEmpty() && action.entryIds.none { it in liveLogIds }
         }.toSet()
         if (stale.isEmpty()) return
@@ -101,11 +132,11 @@ internal class TodayCareSession(
     /**
      * Merges in-session done items back into [ready] after a reload so done rows and collapsed
      * cards stay where they were with their Undo button, as on the web's Today page. Like the web,
-     * it shows no care while away or on the day back.
+     * it shows no care while away, on the day back or on an easy day.
      */
     @Synchronized
     fun mergeInto(ready: TodayUi.Ready, careHeading: String, comingHeading: String): TodayUi.Ready {
-        if (ready.away != null || ready.back != null) return ready
+        if (ready.away != null || ready.back != null || ready.easyEnd != null) return ready
         val existing = ready.todo.firstOrNull { it.key == "care" }
 
         fun mergeGroups(current: List<CareGroupUi>, coming: Boolean): List<CareGroupUi> {
@@ -318,6 +349,7 @@ internal class TodayCareSession(
         for (item in action.items) {
             doneByPair[item.intervalId to item.plantId] = action
         }
+        move = CareMove(Uuid.random().toString(), undone = false, action)
     }
 
     @Synchronized
@@ -326,5 +358,6 @@ internal class TodayCareSession(
             val pair = item.intervalId to item.plantId
             if (doneByPair[pair] == action) doneByPair.remove(pair)
         }
+        move = CareMove(Uuid.random().toString(), undone = true, action)
     }
 }

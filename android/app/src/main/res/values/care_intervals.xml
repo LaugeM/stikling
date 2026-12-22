@@ -119,6 +119,8 @@
     <string name="ci_card_done_for_all">Done for all</string>
     <string name="ci_card_done">Done</string>
     <string name="ci_card_undo">Undo</string>
+    <string name="ci_card_done_announce">%1$s: done for %2$s</string>
+    <string name="ci_card_undone_announce">%1$s: undone for %2$s</string>
     <string name="ci_card_undo_for">Undo %1$s for %2$s</string>
     <string name="ci_card_done_for_plant">%1$s done for %2$s</string>
     <string name="ci_card_log_failed">Couldn\'t log that. Try again.</string>

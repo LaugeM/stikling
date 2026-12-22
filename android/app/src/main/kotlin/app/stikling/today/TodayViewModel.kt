@@ -62,10 +62,11 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 careSession.resetIfChanged(owner, today)
                 val store = app.records.open()
                 withContext(Dispatchers.Default) {
-                    val liveLogIds = store.list(owner.space, RecordKinds.careLogs.name)
-                        .filter { it.data["deletedAt"].let { v -> v == null || v is JsonNull } }
-                        .mapTo(mutableSetOf()) { it.key.id }
-                    careSession.pruneDeleted(liveLogIds)
+                    careSession.pruneDeleted {
+                        store.list(owner.space, RecordKinds.careLogs.name)
+                            .filter { it.data["deletedAt"].let { v -> v == null || v is JsonNull } }
+                            .mapTo(mutableSetOf()) { it.key.id }
+                    }
                     mutableCareState.value = careSession.snapshot()
                     val built = builder.load(store, owner, zone, now, app.backupDays.read(owner.space))
                     if (built is TodayUi.Ready) {
@@ -100,6 +101,11 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 onState = { mutableCareState.value = it },
             )
         }
+    }
+
+    internal fun careFocused(id: String) {
+        careSession.focused(id)
+        mutableCareState.value = careSession.snapshot()
     }
 
     internal fun undoCare(active: ActiveRecords, action: DoneCareAction) {

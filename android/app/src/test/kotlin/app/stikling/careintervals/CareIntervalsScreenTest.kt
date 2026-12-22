@@ -6,10 +6,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -376,12 +380,8 @@ class CareIntervalsScreenTest {
         app.onNodeWithText("Delete").assertIsDisplayed()
     }
 
-    @Test
-    fun todayCareGroupLogsOnePlantLogsAllAndUndoes() {
-        val s = store(
-            "plants" to """{"id":"$plant1","nickname":"Fern 1"}""",
-            "plants" to """{"id":"$plant2","nickname":"Fern 2"}""",
-        )
+    /** Today with the care group of the two ferns, ticking into [s]. */
+    private fun showCareToday(s: MemoryRecordStore) {
         val ui = careData(2).copy(
             plants = listOf(
                 Plant(plant1, nickname = "Fern 1"),
@@ -408,11 +408,24 @@ class CareIntervalsScreenTest {
                                 session.undo(ActiveRecords(), action, isCurrent = { true }, saved = {}) { careState = it }
                             }
                         }
+                        override fun careFocused(id: String) {
+                            session.focused(id)
+                            careState = session.snapshot()
+                        }
                     }
                 }
                 StiklingTheme { TodayScreen(ui, onStartRound = null, careActions = actions) }
             }
         }
+    }
+
+    @Test
+    fun todayCareGroupLogsOnePlantLogsAllAndUndoes() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern 1"}""",
+            "plants" to """{"id":"$plant2","nickname":"Fern 2"}""",
+        )
+        showCareToday(s)
 
         // Tick single plant -> Done + Undo -> Undo restores it.
         app.onNodeWithContentDescription("Fertilise done for Fern 1").assertIsDisplayed().performClick()
@@ -430,6 +443,39 @@ class CareIntervalsScreenTest {
         app.onNodeWithText("Undo").performClick()
         waitFor("Done for all")
         assertEquals(0, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
+    }
+
+    @Test
+    fun aTickAndAnUndoAreReadOutAndFocusGoesOn() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern 1"}""",
+            "plants" to """{"id":"$plant2","nickname":"Fern 2"}""",
+        )
+        showCareToday(s)
+        fun focused(description: String) = app.waitUntil(5_000) {
+            app.onAllNodes(hasContentDescription(description) and isFocused()).fetchSemanticsNodes().isNotEmpty()
+        }
+        fun readOut(message: String) = app.waitUntil(5_000) {
+            app.onAllNodes(hasContentDescription(message) and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        fun cardFocused(text: String) = app.waitUntil(5_000) {
+            app.onAllNodes(hasText(text) and isFocused()).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        app.onNodeWithContentDescription("Fertilise done for Fern 1").performClick()
+        readOut("Fertilise: done for Fern 1")
+        focused("Fertilise done for Fern 2")
+        app.onNodeWithContentDescription("Undo Fertilise for Fern 1").performClick()
+        readOut("Fertilise: undone for Fern 1")
+        focused("Fertilise done for Fern 1")
+
+        app.onNodeWithText("Done for all").performClick()
+        readOut("Fertilise: done for 2 plants")
+        cardFocused("Done for 2 plants")
+        app.onNodeWithText("Undo").performClick()
+        readOut("Fertilise: undone for 2 plants")
+        focused("Fertilise done for Fern 1")
     }
 
     @Test
