@@ -854,6 +854,12 @@ Måske</value>
   <data name="AndroidSignInText" xml:space="preserve">
     <value>Dette login er til Stikling på Android. Du skal have appen installeret for at logge ind.</value>
   </data>
+  <data name="AndroidSignInReadyText" xml:space="preserve">
+    <value>Tryk på knappen for at gøre dit login færdigt i appen.</value>
+  </data>
+  <data name="AndroidSignInOpen" xml:space="preserve">
+    <value>Åbn Stikling</value>
+  </data>
   <data name="NotFoundPageTitle" xml:space="preserve">
     <value>Ikke fundet · Stikling</value>
   </data>

@@ -1,0 +1,1285 @@
+{
+  "description": "Plant form room and spot actions, with deterministic local ids and timestamps.",
+  "cases": [
+    {
+      "name": "Add a new room.",
+      "input": {
+        "action": "add",
+        "name": " Kitchen ",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000081",
+        "existed": false,
+        "refused": null,
+        "writes": [
+          {
+            "name": "Kitchen",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Reuse a room with a matching name.",
+      "input": {
+        "action": "add",
+        "name": " synthetic ROOM ",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000022",
+        "existed": true,
+        "refused": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Reuse a spot in a room.",
+      "input": {
+        "action": "add",
+        "name": "Shelf",
+        "parent": "abcdef00-1234-4567-89ab-000000000022",
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000023",
+        "existed": true,
+        "refused": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Add a spot through a merged room id.",
+      "input": {
+        "action": "add",
+        "name": " Near / the lamp ",
+        "parent": "abcdef00-1234-4567-89ab-000000000026",
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000081",
+        "existed": false,
+        "refused": null,
+        "writes": [
+          {
+            "name": "Near / the lamp",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Do not add a spot to a deleted room.",
+      "input": {
+        "action": "add",
+        "name": "Shelf",
+        "parent": "abcdef00-1234-4567-89ab-000000000025",
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "roomId",
+        "writes": []
+      }
+    },
+    {
+      "name": "A room may not contain a slash.",
+      "input": {
+        "action": "add",
+        "name": "One / two",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "name",
+        "writes": []
+      }
+    },
+    {
+      "name": "Reject a blank spot.",
+      "input": {
+        "action": "add",
+        "name": "/ /",
+        "parent": "abcdef00-1234-4567-89ab-000000000022",
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "name",
+        "writes": []
+      }
+    },
+    {
+      "name": "Resolve a new room and a nested spot.",
+      "input": {
+        "action": "resolve",
+        "name": " /  New  / high // shelf /",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000082",
+        "existed": null,
+        "refused": null,
+        "writes": [
+          {
+            "name": "New",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "high / shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000081",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Resolve an existing spot without saving its room.",
+      "input": {
+        "action": "resolve",
+        "name": "Synthetic room / shelf",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000023",
+        "existed": null,
+        "refused": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Keep the old room when its name is unchanged.",
+      "input": {
+        "action": "resolve",
+        "name": "old room",
+        "parent": null,
+        "current": "abcdef00-1234-4567-89ab-000000000024",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000024",
+        "existed": null,
+        "refused": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Do not reuse a left-behind room for a different plant.",
+      "input": {
+        "action": "resolve",
+        "name": "old room",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000081",
+        "existed": null,
+        "refused": null,
+        "writes": [
+          {
+            "name": "old room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "No place is selected for blank text.",
+      "input": {
+        "action": "resolve",
+        "name": " /  / ",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Dotless i is a distinct room.",
+      "input": {
+        "action": "add",
+        "name": "ı",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000081",
+        "existed": false,
+        "refused": null,
+        "writes": [
+          {
+            "name": "ı",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00+00:00",
+            "updatedAt": "2026-11-01T12:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "NEL around a name is trimmed.",
+      "input": {
+        "action": "add",
+        "name": "\u0085Bathroom\u0085",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.123456+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000081",
+        "existed": false,
+        "refused": null,
+        "writes": [
+          {
+            "name": "Bathroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00.123456+00:00",
+            "updatedAt": "2026-11-01T12:00:00.123456+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A file separator is not white space, so the room is a new one.",
+      "input": {
+        "action": "add",
+        "name": "\u001CI",
+        "parent": null,
+        "current": null,
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": "abcdef00-1234-4567-89ab-000000000081",
+        "existed": false,
+        "refused": null,
+        "writes": [
+          {
+            "name": "\u001CI",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Helper cannot add a room.",
+      "input": {
+        "action": "add",
+        "name": "Test room",
+        "parent": null,
+        "current": null,
+        "role": "Helper",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "role",
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot place a plant.",
+      "input": {
+        "action": "resolve",
+        "name": "Test room",
+        "parent": null,
+        "current": null,
+        "role": "Helper",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "role",
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot add a room.",
+      "input": {
+        "action": "add",
+        "name": "Test room",
+        "parent": null,
+        "current": null,
+        "role": "Viewer",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "role",
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot place a plant.",
+      "input": {
+        "action": "resolve",
+        "name": "Test room",
+        "parent": null,
+        "current": null,
+        "role": "Viewer",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082"
+        ],
+        "stored": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Synthetic room",
+            "future": {
+              "child": [
+                4,
+                2
+              ]
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000022",
+            "future": "unchanged"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Old room",
+            "leftOn": "2024-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Lost room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Former room",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000022"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "I"
+          }
+        ]
+      },
+      "expected": {
+        "result": null,
+        "existed": null,
+        "refused": "role",
+        "writes": []
+      }
+    }
+  ]
+}
