@@ -1,0 +1,312 @@
+package app.stikling.core.promises
+
+import app.stikling.core.model.*
+import app.stikling.core.plantform.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.timestamp
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.*
+
+/** Complete snapshots from the current collection, plus the active person's optional settings. */
+data class PromiseRecords(
+    val promises: List<RawRecord>,
+    val subjects: List<RawRecord>,
+    val settings: RawRecord? = null,
+)
+
+/**
+ * The caller supplies its original copy as well as a fresh snapshot. Apply a successful result in order
+ * in one transaction. A refused operation makes no writes. A partially successful handover explicitly
+ * returns writes already made by Core so a caller cannot accidentally hand over the same promise twice.
+ * These rules never perform I/O.
+ */
+class PromiseWrites(private val context: WriteContext, private val role: CollectionRole, private val stored: PromiseRecords) {
+    private val reader = RecordReader(context.zone)
+    private val today = context.now.toLocalDateTime(context.zone).date
+    private val now = formStamp(context.now)
+    private val prefsSpace = context.createdBy?.let { RecordSpace(RecordOwner.Person, it) } ?: MainSpaces.person
+    private val promises = stored.promises.associateBy { it.key.id }
+    private val subjects = stored.subjects.associateBy { it.key.kind to it.key.id }
+    private val settled = setOf(PromiseState.HandedOver, PromiseState.Sold, PromiseState.Dropped)
+
+    init {
+        require(context.space.owner == RecordOwner.Collection)
+        require(stored.promises.all { it.key.space == context.space && it.key.kind == "promises" })
+        require(stored.subjects.all { it.key.space == context.space && it.key.kind in kinds.values })
+        require(promises.size == stored.promises.size && subjects.size == stored.subjects.size)
+        stored.settings?.let { require(it.key == RecordKey(prefsSpace, "settings", SETTINGS_ID)) }
+    }
+
+    private fun permit() {
+        require(HelperSync.maySend("promises", "{}", context.createdBy.orEmpty(), role)) { "This role cannot write promises." }
+    }
+
+    private fun read(raw: JsonObject): Promise = requireNotNull(reader.decode<Promise>(raw))
+    private fun live(id: String): RawRecord? = promises[requireNotNull(guid(id))]?.takeUnless { deleted(it.data) }
+    private fun deleted(data: JsonObject): Boolean = data.stamp("deletedAt", context) != null
+    private fun current(record: RawRecord, copy: JsonObject, matchState: Boolean): Promise {
+        val existing = read(record.data)
+        val seen = read(copy)
+        require(existing.state !in settled && existing.updatedAt == seen.updatedAt) { "Settled or stale promise." }
+        if (matchState) require(existing.state == seen.state) { "The promise state has changed." }
+        return existing
+    }
+
+    /** Create accepts the form values (not entity metadata) and allocates its id through the context. */
+    fun create(fields: JsonObject): List<RecordWrite> {
+        permit()
+        require(fields.keys.none { it in stamps })
+        // A temporary valid key permits all validation before the caller needs to allocate an id.
+        val synthetic = JsonObject(fields + ("id" to JsonPrimitive("00000000-0000-0000-0000-000000000001")))
+        val form = read(synthetic)
+        require(form.state !in handed)
+        checkSubject(form, handover = false, excluded = null)
+        val values = normalized(synthetic, form, trim = true)
+        val id = requireNotNull(guid(context.newId()))
+        require(id != EMPTY_ID && id !in promises) { "An existing promise id cannot be reused." }
+        val fresh = buildJsonObject {
+            values.forEach { (key, value) -> put(key, value) }
+            put("id", id); put("createdAt", now); put("updatedAt", now); put("deletedAt", JsonNull)
+            fields.filterKeys { it !in values }.forEach { (key, value) -> put(key, value) }
+        }
+        return buildList {
+            add(RecordWrite.New(RawRecord.read(context.space, "promises", fresh.toString())))
+            if (promises.values.none { !deleted(it.data) }) firstPreference()?.let(::add)
+        }
+    }
+
+    /** Save the current version of a form, rejecting a missing, settled or stale original. */
+    fun edit(draft: JsonObject): RecordWrite.Edit {
+        permit()
+        val record = requireNotNull(live(requireNotNull(draft.text("id"))))
+        val before = current(record, draft, false)
+        val form = read(draft)
+        require(form.state !in handed && before.of == form.of && before.subjectId == form.subjectId)
+        if (before.state != form.state || before.count != form.count) checkSubject(form, false, record.key.id)
+        val next = normalized(draft, form, trim = true).toMutableMap()
+        if (before.state != form.state) next["stateSince"] = JsonPrimitive(today.toString())
+        return saved(record, next, normalized(record.data, before, trim = false, validate = false))
+    }
+
+    fun setState(copy: JsonObject, state: PromiseState): List<RecordWrite> {
+        permit()
+        require(state !in handed)
+        val record = requireNotNull(live(requireNotNull(copy.text("id"))))
+        val before = current(record, copy, true)
+        if (state == before.state) return emptyList()
+        val changed = before.copy(state = state)
+        if (state == PromiseState.Asked || state == PromiseState.Reserved) checkSubject(changed, false, record.key.id)
+        return listOf(stateWrite(record, changed))
+    }
+
+    data class HandOver(val writes: List<RecordWrite>, val subjectFailed: Boolean)
+
+    fun handOver(copy: JsonObject, sold: Boolean): HandOver {
+        permit()
+        val record = requireNotNull(live(requireNotNull(copy.text("id"))))
+        val entry = current(record, copy, true)
+        require(entry.isOpen && entry.of != null)
+        val subject = requireNotNull(checkSubject(entry, true, record.key.id))
+        val writes = mutableListOf<RecordWrite>(stateWrite(record, entry.copy(state = if (sold) PromiseState.Sold else PromiseState.HandedOver)))
+        // Before determining any partial result, refuse unreadable links which might affect it.
+        val followers = if (entry.of == PromiseOf.Plant) stored.subjects.filter { other ->
+            if (other.key.kind != "plants" || other.key == subject.key || deleted(other.data)) false
+            else {
+                val host = other.data.text("pottedWithPlantId")?.let { requireNotNull(guid(it)) }
+                host == subject.key.id && requireNotNull(reader.decode<Plant>(other.data)).status == PlantStatus.Active
+            }
+        }.sortedBy { it.key.id } else emptyList()
+        if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(it.data) })
+        try {
+            when (entry.of) {
+            PromiseOf.Plant -> {
+                val changes = buildJsonObject {
+                    put("status", if (sold) "Sold" else "GivenAway")
+                    put("leftTo", JsonPrimitive(entry.to))
+                    put("soldPrice", if (sold) record.data.number("price") ?: JsonNull else JsonNull)
+                }
+                val hostWrites = FullPlantFormWrites.setStatus(subject, changes, emptyList(), role, context)
+                writes.addAll(hostWrites)
+                val edit = hostWrites.filterIsInstance<RecordWrite.Edit>().single()
+                val saved = PlantRow(subject.edit(edit.edits).data)
+                for (other in followers) {
+                    val follow = LinkedHashMap(other.data)
+                    follow["status"] = JsonPrimitive(saved.status.name)
+                    follow["potsTaken"] = JsonPrimitive("None")
+                    for (key in listOf("leftTo", "leftFor", "causeOfDeath", "getAgainWhy"))
+                        follow[key] = JsonPrimitive(saved.text(key))
+                    follow["leftBecause"] = JsonPrimitive(saved.tolerant("leftBecause", LeftBecauseName.entries)?.name)
+                    follow["getAgain"] = JsonPrimitive(saved.tolerant("getAgain", GetAgainName.entries)?.name)
+                    writes.addAll(FullPlantFormWrites.update(other, follow, PlantLookups(), context))
+                }
+            }
+            PromiseOf.Propagation -> writes.addAll(PromiseHandover.cuttings(subject, entry, if (sold) record.data.number("price") else null, context))
+            else -> Unit
+            }
+        } catch (_: IllegalArgumentException) {
+            return HandOver(writes.toList(), subjectFailed = true)
+        }
+        return HandOver(writes.toList(), subjectFailed = false)
+    }
+
+    fun delete(id: String): List<RecordWrite> {
+        permit()
+        val record = live(id) ?: return emptyList()
+        val time = stamp(record)
+        return listOf(RecordWrite.Edit(record.key, listOf(set("updatedAt", time), set("deletedAt", time))))
+    }
+
+    private fun stateWrite(record: RawRecord, changed: Promise): RecordWrite.Edit {
+        normalized(record.data, changed, trim = false)
+        return saved(record, mapOf("state" to JsonPrimitive(changed.state?.name), "stateSince" to JsonPrimitive(today.toString())),
+            mapOf("state" to JsonPrimitive(read(record.data).state?.name), "stateSince" to record.data["stateSince"]))
+    }
+
+    private fun normalized(data: JsonObject, form: Promise, trim: Boolean, validate: Boolean = true): JsonObject {
+        val to = if (trim) formText(form.to) else form.to
+        val note = data.text("note").let { if (trim) formText(it) else it }
+        val price = data.number("price")
+        val since = data.text("stateSince")?.let(LocalDate::parse)
+        if (validate) {
+            require(form.of != null && guid(form.subjectId) !in listOf(null, EMPTY_ID))
+            require(formText(to)?.length in 1..120 && (form.count ?: 1) >= 1)
+            require(price?.content?.let { !decimalPlain(it).startsWith('-') } != false)
+            require(form.madeOn > MIN_DAY && form.madeOn <= today)
+        }
+        return buildJsonObject {
+            put("of", JsonPrimitive(form.of?.name)); put("subjectId", requireNotNull(guid(form.subjectId)))
+            put("to", JsonPrimitive(to)); put("count", JsonPrimitive(form.count)); put("price", price ?: JsonNull)
+            put("state", JsonPrimitive(form.state?.name)); put("madeOn", form.madeOn.toString())
+            put("stateSince", JsonPrimitive(since?.toString())); put("note", JsonPrimitive(note))
+        }
+    }
+
+    private fun checkSubject(form: Promise, handover: Boolean, excluded: String?): RawRecord? {
+        val of = form.of ?: return null
+        if (form.state == null || form.state == PromiseState.Dropped) return null
+        val raw = requireNotNull(subjects[kinds.getValue(of) to form.subjectId]?.takeUnless { deleted(it.data) })
+        val mustBeLeft = handover || form.state != PromiseState.OwedBack
+        val row = raw.data
+        val capacity: Int? = when (of) {
+            PromiseOf.Plant -> {
+                val plant = requireNotNull(reader.decode<Plant>(row))
+                require(!mustBeLeft || plant.status == PlantStatus.Active)
+                1
+            }
+            PromiseOf.Propagation -> {
+                PromiseHandover.requireReadableBatch(row)
+                val batch = requireNotNull(reader.decode<Propagation>(row))
+                require(!mustBeLeft || (batch.isActive && batch.remainingCount > 0))
+                maxOf(0, batch.remainingCount)
+            }
+            PromiseOf.Pollen, PromiseOf.SeedLot -> {
+                val used = row.text("usedUpOn")?.let(LocalDate::parse)
+                require(!mustBeLeft || used == null)
+                if (of == PromiseOf.Pollen) null else seedCount(row)
+            }
+        }
+        if (capacity != null && (handover || form.state == PromiseState.Reserved)) {
+            val taken = promises.values.asSequence().filter { it.key.id != excluded && !deleted(it.data) }
+                .map { read(it.data) }.filter { it.isReserved && it.of == of && it.subjectId == form.subjectId }
+                .sumOf { (it.count ?: 1).toLong() }
+            require((form.count ?: 1) <= maxOf(0L, capacity.toLong() - taken))
+        }
+        return raw
+    }
+
+    private fun seedCount(row: JsonObject): Int? {
+        val about = row["amountIsAbout"]?.let { require(it is JsonPrimitive && !it.isString); it.boolean } ?: false
+        if (about || (row["amountUnit"] as? JsonPrimitive)?.takeIf { it.isString }
+                ?.let { DotNetEnum.parse(it.content, SeedUnit.entries) } == SeedUnit.Grams) return null
+        val amount = row.number("amount")?.let { decimalPlain(it.content) } ?: return null
+        if (amount.startsWith('-')) return null
+        val n = amount.substringBefore('.').toIntOrNull() ?: return null
+        val fraction = amount.substringAfter('.', "")
+        if (n < 1 || (n == Int.MAX_VALUE && fraction.any { it != '0' })) return null
+        val mid = fraction.trimEnd('0').compareTo("5")
+        return if (mid > 0 || mid == 0 && n % 2 == 1) n + 1 else n
+    }
+
+    private fun stamp(record: RawRecord): JsonPrimitive {
+        record.data.stamp("updatedAt", context)
+        return JsonPrimitive(formUpdated(record.data.text("updatedAt"), context))
+    }
+
+    private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>): RecordWrite.Edit {
+        val edits = next.mapNotNull { (key, value) ->
+            val old = previous[key] ?: JsonNull
+            val equal = old == value || key == "price" && old is JsonPrimitive && old != JsonNull &&
+                value is JsonPrimitive && value != JsonNull && decimalPlain(old.content) == decimalPlain(value.content)
+            if (equal) null else set(key, value)
+        }.toMutableList()
+        if (record.data.stamp("createdAt", context) in listOf(null, MIN_INSTANT)) edits.add(set("createdAt", JsonPrimitive(now)))
+        edits.add(set("updatedAt", stamp(record)))
+        return RecordWrite.Edit(record.key, edits)
+    }
+
+    private fun firstPreference(): RecordWrite? {
+        val pref = stored.settings
+        if (pref != null && !deleted(pref.data)) {
+            val value = pref.data["promisesOnToday"]
+            if (value != null && value != JsonNull) {
+                require(value is JsonPrimitive && !value.isString && value.booleanOrNull != null)
+                return null
+            }
+            return saved(pref, mapOf("promisesOnToday" to JsonPrimitive(true)), emptyMap())
+        }
+        return RecordWrite.New(RawRecord.read(prefsSpace, "settings", newPromiseSettings(now).toString()))
+    }
+
+    companion object {
+        private val stamps = setOf("id", "createdAt", "updatedAt", "deletedAt")
+        private val kinds = mapOf(PromiseOf.Plant to "plants", PromiseOf.Propagation to "propagations",
+            PromiseOf.SeedLot to "seedLots", PromiseOf.Pollen to "pollen")
+        private val handed = setOf(PromiseState.HandedOver, PromiseState.Sold)
+    }
+
+    private enum class SeedUnit { Seeds, Grams }
+}
+
+internal fun set(key: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(key)), value)
+internal fun JsonObject.text(name: String): String? {
+    val value = this[name] ?: return null
+    if (value == JsonNull) return null
+    require(value is JsonPrimitive && value.isString) { "Unreadable field: $name" }
+    return value.content
+}
+
+internal fun JsonObject.stamp(key: String, context: WriteContext) =
+    text(key)?.let { requireNotNull(timestamp(it, context.zone)) { "Unreadable timestamp: $key" } }
+
+internal fun JsonObject.number(name: String): JsonPrimitive? {
+    val value = this[name] ?: return null
+    if (value == JsonNull) return null
+    require(value is JsonPrimitive)
+    val plain = decimalPlain(value.content)
+    if (!value.isString && !value.content.contains('e', true)) return value
+    return app.stikling.core.sync.wireJson.parseToJsonElement(plain).jsonPrimitive
+}
+
+/** Decimal comparisons and seed rounding must not lose digits in a binary floating point conversion. */
+internal fun decimalPlain(number: String): String {
+    val match = Regex("""(-?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?""").matchEntire(number)
+    requireNotNull(match)
+    val (_, whole, fraction, exponent) = match.destructured
+    val shift = if (exponent.isEmpty()) 0 else exponent.toInt()
+    require(shift in -100..100)
+    val digits = whole + fraction
+    val point = whole.length + shift
+    val a = (when { point <= 0 -> "0"; point >= digits.length -> digits.padEnd(point, '0'); else -> digits.take(point) })
+        .trimStart('0').ifEmpty { "0" }
+    val b = (if (point < 0) "0".repeat(-point) + digits else digits.drop(point.coerceIn(0, digits.length))).trimEnd('0')
+    require(b.length <= 28 && (a.trimStart('0') + b).trimStart('0').let {
+        it.length < 29 || it.length == 29 && it <= "79228162514264337593543950335"
+    }) { "The number cannot be represented precisely as a decimal." }
+    return (if (number.startsWith('-') && (a != "0" || b.isNotEmpty())) "-" else "") + a + if (b.isEmpty()) "" else "." + b
+}

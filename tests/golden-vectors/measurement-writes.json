@@ -1,0 +1,5057 @@
+{
+  "description": "Synthetic writes of MeasurementService. Compare refusals, results, record order and unknown fields. Generated ids follow save order.",
+  "cases": [
+    {
+      "name": "A note gets a height and an integral count.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1.25
+          },
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": 2
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 1.3,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 2,
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The last supplied value wins without changing the order.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": 4
+          },
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 12.05
+          },
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": 7
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 12.1,
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The newest duplicate is edited and obsolete records are deleted.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 5
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T09:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Leaves",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 5,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              }
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 1.1,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 2,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Equal stamps keep the first duplicate.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1.1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 10,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 10,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An identical value does not rewrite a note.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1.10
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An empty list clears known kinds but preserves unknown kinds.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "FutureKind",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 3,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Leaves",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 1.1,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 2,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A measurement on a different entry stays untouched.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000100",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 3,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Deleted values are not restored by editing a note.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 2
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 3,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 2,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A changed own kind refreshes the copied name and unit.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 2.35
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "ownKindName": "Former name",
+            "ownKindIsLength": false,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": true,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": null,
+              "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "ownKindName": "Nodes",
+              "ownKindIsLength": true,
+              "value": 2.4,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A removed own kind already in the entry keeps its saved unit.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 7
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "ownKindName": "Former name",
+            "ownKindIsLength": false,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": null,
+              "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "ownKindName": "Former name",
+              "ownKindIsLength": false,
+              "value": 7,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A new measurement cannot use a removed kind.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 2
+          }
+        ],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A new measurement cannot use a missing kind.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 2
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A negative value fails before the preceding length is saved.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1.55
+          },
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": -1
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A count cannot have a fraction.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": 2.1
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A value needs exactly one kind.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 3
+          }
+        ],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A value needs a kind.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": null,
+            "value": 2
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A very small negative length rounds to zero before validation.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": -0.04
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 0.0,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A large exact decimal does not pass through floating point.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 9007199254740993.25
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 9007199254740993.3,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Measurements require a plant or propagation.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Pot",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A measured entry rewrites its line even if its value is unchanged.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Change",
+          "event": "Measured",
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1.1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "event": "Measured",
+              "text": "Measured: 1.1 cm tall",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              },
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "MeasureKind.Height",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": 1.1,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "MeasureUnit.Length",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A measured entry cannot lose its last value.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Change",
+          "event": "Measured",
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A standalone entry uses the current instant and plural names.",
+      "input": {
+        "action": "add",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": 3
+          },
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 2.25
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902",
+          "abcdef00-1234-4567-89ab-000000000903"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000901",
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Measured: 2.3 cm tall, 3 leaves",
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "MeasureKind.Height",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": 2.3,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "MeasureUnit.Length",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "MeasureKind.Leaves",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": 3,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "MeasureUnit.Count",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Measured",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000901",
+              "measuredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 3,
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000901",
+              "measuredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 2.3,
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An earlier propagation entry uses noon on the selected day.",
+      "input": {
+        "action": "add",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Propagation",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 5
+          },
+          {
+            "kind": "Leaves",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": "2026-12-16",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902",
+          "abcdef00-1234-4567-89ab-000000000903"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000901",
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Measured: 1 leaf, Nodes 5",
+              "lines": [
+                {
+                  "key": "Measured",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "MeasureKind.Leaves",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": 1,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "MeasureUnit.Count",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Nodes",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": 5,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "MeasureUnit.Count",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Measured",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000901",
+              "measuredAt": "2026-12-16T12:00:00+01:00",
+              "kind": null,
+              "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "ownKindName": "Nodes",
+              "ownKindIsLength": false,
+              "value": 5,
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000901",
+              "measuredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 1,
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A standalone entry with no measurements is rejected.",
+      "input": {
+        "action": "add",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An unchanged measurement passes a read-only check.",
+      "input": {
+        "action": "check",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1.1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing own kind also fails a read-only check.",
+      "input": {
+        "action": "check",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "value": 3
+          }
+        ],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Removing an entry soft deletes even measurements of a future kind.",
+      "input": {
+        "action": "remove",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "FutureKind",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 3,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Leaves",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "FutureKind",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 3,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 1.1,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          },
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Leaves",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 2,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Removing measurements from an empty entry does nothing.",
+      "input": {
+        "action": "remove",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An own kind gets a stable id for its trimmed name.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": "  Nodes ",
+        "length": true,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "name": "Nodes",
+              "isLength": true,
+              "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A translated own kind gets its invariant id.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "da",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": "  BladÅrer  ",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "041a6e3b-e5d7-5b33-bc2e-d264a9b7e525",
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "name": "BladÅrer",
+              "isLength": false,
+              "id": "041a6e3b-e5d7-5b33-bc2e-d264a9b7e525",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A live duplicate returns its existing id and keeps its unit.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "NODES",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": " nodes ",
+        "length": true,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000032",
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted holder is restored and keeps its unknown fields.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Old",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Nodes",
+        "length": true,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "name": "Nodes",
+              "isLength": true,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "label": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A renamed holder forces a new random id.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Former",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Nodes",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000901",
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "name": "Nodes",
+              "isLength": false,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A blank kind is refused.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": "  ",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Danish built-in cannot be added.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "da",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": " højDE ",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An enum name cannot be added.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "da",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": "ROOTlength",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An English built-in cannot be added.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": "root length",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming keeps the id and unknown fields.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": " Roots ",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "name": "Roots",
+              "isLength": false,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "label": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming to the same spelling writes nothing.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": " Nodes ",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming to another kind's name is refused.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "name": "Roots",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": " roots ",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A blank new name is refused.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": " ",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A built-in new name is refused.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "da",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Blade",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A removed kind cannot be renamed.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "new",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Removing a kind does not remove its measurements.",
+      "input": {
+        "action": "removeKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": null,
+            "ownKindId": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "ownKindName": "Former name",
+            "ownKindIsLength": false,
+            "value": 2,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": null,
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "name": "Nodes",
+              "isLength": false,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "label": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Removing an absent kind writes nothing.",
+      "input": {
+        "action": "removeKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A restored older count kind keeps the absent default unit absent.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Old",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "future": "keep"
+          }
+        ],
+        "name": "Nodes",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "name": "Nodes",
+              "deletedAt": null,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "keep",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A changed value copies the entry offset and advances from a fast clock.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 7
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T02:15:42.1234567-05:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T02:16:24.1234567-05:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 7,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T02:16:24.1234568-05:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Removing an entry also finds differently cased measurement links.",
+      "input": {
+        "action": "remove",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            },
+            "EntryId": "abcdef00-1234-4567-89ab-000000000080",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "Kind": "Height",
+            "Value": 1.1,
+            "UpdatedAt": "2026-12-14T07:15:42.1234567+00:00"
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "note": "keep"
+              },
+              "EntryId": "abcdef00-1234-4567-89ab-000000000080",
+              "SubjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "Kind": "Height",
+              "Value": 1.1,
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Editing a differently cased value keeps one key and the unknown field.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 3
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            },
+            "EntryId": "abcdef00-1234-4567-89ab-000000000080",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "Kind": "Height",
+            "Value": 1.1,
+            "UpdatedAt": "2026-12-14T07:15:42.1234567+00:00"
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              },
+              "EntryId": "abcdef00-1234-4567-89ab-000000000080",
+              "SubjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "Kind": "Height",
+              "Value": 3,
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A quoted decimal can be changed to a numeric value.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 3
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": "2.5",
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 3,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An equal quoted decimal is left untouched.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 2.5
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": "2.5",
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An unreadable quoted decimal prevents the edit.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 3
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": "not a decimal",
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Adding Aal with Ål already present follows da collation.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "da",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000048",
+            "name": "Ål",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Aal",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000048",
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming to Aal with Ål already present follows da collation.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "da",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000048",
+            "name": "Ål",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Aal",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Adding Aal with Ål already present follows en collation.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000048",
+            "name": "Ål",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Aal",
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": "11b2ca80-50a1-55b9-96a0-b2752b1bb448",
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "name": "Aal",
+              "isLength": false,
+              "id": "11b2ca80-50a1-55b9-96a0-b2752b1bb448",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming to Aal with Ål already present follows en collation.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [],
+        "measurements": [],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000048",
+            "name": "Ål",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Aal",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "ownMeasureKinds",
+            "record": {
+              "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+              "name": "Aal",
+              "isLength": false,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "label": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Helper cannot perform set.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper cannot perform add.",
+      "input": {
+        "action": "add",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper cannot perform remove.",
+      "input": {
+        "action": "remove",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper cannot perform addKind.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper cannot perform renameKind.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper cannot perform removeKind.",
+      "input": {
+        "action": "removeKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer cannot perform set.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer cannot perform add.",
+      "input": {
+        "action": "add",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer cannot perform remove.",
+      "input": {
+        "action": "remove",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer cannot perform addKind.",
+      "input": {
+        "action": "addKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer cannot perform renameKind.",
+      "input": {
+        "action": "renameKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer cannot perform removeKind.",
+      "input": {
+        "action": "removeKind",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 1
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            }
+          }
+        ],
+        "kinds": [
+          {
+            "id": "468b7716-baa4-5538-a1e0-000c780297b4",
+            "name": "Nodes",
+            "isLength": false,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "label": "keep"
+            }
+          }
+        ],
+        "name": "Other",
+        "length": false,
+        "ownId": "468b7716-baa4-5538-a1e0-000c780297b4",
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    }
+  ]
+}
