@@ -7,6 +7,7 @@
 
     <string name="widget_description">See your plant and propagation counts and open Today.</string>
     <string name="widget_open">Open Stikling</string>
+    <string name="widget_format_short_day">EEE d MMM</string>
     <plurals name="widget_check">
         <item quantity="one">Check %1$d plant</item>
         <item quantity="other">Check %1$d plants</item>

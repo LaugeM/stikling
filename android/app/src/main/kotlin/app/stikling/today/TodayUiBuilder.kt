@@ -77,6 +77,9 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
     /** The long date in the heading, like "Thursday 17 December". */
     fun date(day: LocalDate) = format(day, R.string.today_format_long_day)
 
+    /** The short date for a small widget, like "Thu 17 Dec". */
+    fun shortDate(day: LocalDate) = format(day, R.string.widget_format_short_day)
+
     suspend fun load(
         store: RecordStore, owner: ActiveRecords, zone: TimeZone, now: Instant, lastBackup: LocalDate?,
     ): TodayUi {
