@@ -1181,9 +1181,9 @@ class AppSyncTest {
         store.saveLocal(listOf(record("files", raw, own), record("photos", raw, own)))
         media.putFile(own, id(7), byteArrayOf(2))
         media.putPhoto(own, id(7), byteArrayOf(1), byteArrayOf(3))
-        val media = "PUT /collections/$home"
+        val put = "PUT /collections/$home"
         before = {
-            if ("$media/files/" in it || "$media/photos/" in it) HttpStatusCode.UnsupportedMediaType else null
+            if ("$put/files/" in it || "$put/photos/" in it) HttpStatusCode.UnsupportedMediaType else null
         }
         shown()
         val first = state.first { it.failed && !it.running }
@@ -1191,13 +1191,29 @@ class AppSyncTest {
         assertEquals(2, first.pending)
         // The next run doesn't call it synced either, and doesn't send the same bytes again.
         assertTrue(runJob())
+        assertEquals(2, meCalls())
         val second = state.value
         assertTrue(second.failed)
         assertNull(second.lastSuccess)
         assertEquals(2, second.refusedMedia)
-        assertEquals(3, requests.count { "$media/files/" in it || "$media/photos/" in it })
+        assertEquals(3, requests.count { "$put/files/" in it || "$put/photos/" in it })
         assertTrue(last.isEmpty())
         assertTrue(jobs.isEmpty())
+        // A run that only gets to the files doesn't hide the photo.
+        before = {
+            if (it.endsWith("/photos/stored")) HttpStatusCode.InternalServerError else null
+        }
+        assertFalse(runJob())
+        assertEquals(2, state.value.refusedMedia)
+        // Now the server takes both.
+        before = { null }
+        jobs.clear()
+        media.putFile(own, id(7), byteArrayOf(2))
+        media.putPhoto(own, id(7), byteArrayOf(1), byteArrayOf(3))
+        assertTrue(runJob())
+        assertEquals(0, state.value.refusedMedia)
+        assertFalse(state.value.failed)
+        assertTrue(person in last)
     }
 
     @Test

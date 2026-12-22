@@ -534,7 +534,9 @@ internal class AppSync(
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
             done = run.settled()
             val refused = run.collections.values.sumOf { it.media?.refused ?: 0 }
-            update(expected) { it.copy(refusedMedia = refused) }
+            // A run that didn't get through every list may have missed some of them.
+            val counted = done && run.collections.values.none { it.media?.collectionFull == true }
+            update(expected) { it.copy(refusedMedia = if (counted) refused else maxOf(refused, it.refusedMedia)) }
             changed = moving || !done || run.received()
         } catch (e: CancellationException) {
             throw e
