@@ -91,7 +91,7 @@
     <string name="plant_form_humidity_low">Low</string>
     <string name="plant_form_humidity_medium">Medium</string>
     <string name="plant_form_humidity_high">High</string>
-    <string name="plant_form_humidity_help">Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier.</string>
+    <string name="plant_form_humidity_help" formatted="false">Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier.</string>
     <string name="plant_form_sum_dry_out">Dry out fully</string>
     <string name="plant_form_sum_dry_partly">Dry out partly</string>
     <string name="plant_form_sum_moist">Evenly moist</string>

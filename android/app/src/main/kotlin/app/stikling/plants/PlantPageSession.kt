@@ -2,6 +2,8 @@ package app.stikling.plants
 
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareKind
+import app.stikling.core.plantform.FullPlantFormWrites
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.DiaryNote
@@ -9,6 +11,7 @@ import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
@@ -30,6 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -44,6 +48,8 @@ internal sealed interface JustSaved {
     data object Correction : JustSaved
     data object Deletion : JustSaved
     data object Undone : JustSaved
+    /** That it left, or that it is back. */
+    data object Status : JustSaved
 }
 
 internal enum class SaveProblem { Refused, Gone, Failed }
@@ -52,6 +58,8 @@ internal data class PlantPageState(
     val phase: PlantPagePhase = PlantPagePhase.Loading,
     val page: PlantPage? = null,
     val today: LocalDate,
+    /** How it left, for the sheet that changes it. Null when this version can't read the plant well enough to change it. */
+    val departure: PlantDeparture? = null,
     val busy: Boolean = false,
     val saved: JustSaved? = null,
     val problem: SaveProblem? = null,
@@ -84,6 +92,7 @@ internal class PlantPageSession(
     // With no account everything is the person's own
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private val reader = PlantReader(store, space, zone)
+    private val key = RecordKey(space, RecordKinds.plants.name, plantId)
     private val reading = Mutex()
 
     private fun today() = clock.now().toLocalDateTime(zone).date
@@ -98,7 +107,8 @@ internal class PlantPageSession(
     suspend fun load() = reading.withLock {
         try {
             val page = withContext(Dispatchers.Default) { reader.page(plantId, language, active.personId, role, today()) }
-            update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today()) }
+            val departure = if (page == null) null else store.find(key)?.let { PlantDeparture.read(it.data) }
+            update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -153,6 +163,13 @@ internal class PlantPageSession(
             is DiaryNote -> PlantLogWrites(context, role).deleteEntry(plantId, entry(entry.id),
                 photosAndMeasurements() + list(RecordKinds.plants))
         } to JustSaved.Deletion
+    }
+
+    /** Marks how the plant left, or that it is back, with the plants in its pot: [changes] are the fields to set. */
+    suspend fun setStatus(changes: JsonObject) = write { context ->
+        val plants = list(RecordKinds.plants)
+        val plant = plants.firstOrNull { it.key == key } ?: throw RecordGoneException()
+        FullPlantFormWrites.setStatus(plant, changes, plants, role, context) to JustSaved.Status
     }
 
     /** Takes back the watering just logged, and the feed that went in with it. */

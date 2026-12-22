@@ -91,7 +91,7 @@
     <string name="plant_form_humidity_low">Lav</string>
     <string name="plant_form_humidity_medium">Middel</string>
     <string name="plant_form_humidity_high">Høj</string>
-    <string name="plant_form_humidity_help">Lav er et almindeligt rum, under cirka 40 %. Høj er 60 % eller mere, som i et skab eller ved siden af en luftfugter.</string>
+    <string name="plant_form_humidity_help" formatted="false">Lav er et almindeligt rum, under cirka 40 %. Høj er 60 % eller mere, som i et skab eller ved siden af en luftfugter.</string>
     <string name="plant_form_sum_dry_out">Må tørre helt ud</string>
     <string name="plant_form_sum_dry_partly">Må tørre lidt ud</string>
     <string name="plant_form_sum_moist">Jævnt fugtig</string>

@@ -47,6 +47,7 @@ import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
 import app.stikling.core.today.WateringForms
@@ -160,6 +161,7 @@ private fun Ready(
         canLog = canLog, canCare = page.row.active, busy = state.busy,
         kind = WateringForms.doneKind(page.form),
         done = page.diary.firstOrNull { it.day == today }?.entries.orEmpty().any { it is DiaryCare && it.isWatering },
+        menu = { open("menu") }.takeIf { links.edit != null },
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
@@ -233,6 +235,14 @@ private fun Ready(
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
             send { actions.delete(entry) }
         }
+        which == "menu" && links.edit != null -> PlantMenuSheet(page.row.status, PlantMenu(
+            young = links.young?.takeIf { page.row.plant.inCollection }?.let { { sheet = null; it() } },
+            gone = state.departure?.let { stored -> { status -> drafts.departure = stored.to(status); open("gone") } },
+            back = { sheet = null; actions.messageSeen(); actions.setStatus(PlantDeparture.back) },
+        ), busy, close)
+        which == "gone" && links.edit != null && drafts.departure != null -> drafts.departure?.let { form ->
+            GoneSheet(form, busy, state.problem, { drafts.departure = it }, close) { send { actions.setStatus(form.changes) } }
+        }
         // The entry is gone, or the person may no longer change it
         else -> LaunchedEffect(which) { sheet = null }
     }
@@ -247,8 +257,13 @@ private data class NoteDraft(val text: String = "", val day: String? = null) {
 /** What is typed. It stays when a sheet is closed or the phone is turned, until it is saved. */
 private class Drafts(
     note: MutableState<NoteDraft>, care: MutableState<String>, correction: MutableState<NoteDraft>, correctedCare: MutableState<String>,
-    correcting: MutableState<String?>,
+    correcting: MutableState<String?>, departure: MutableState<String>,
 ) {
+    private var savedDeparture by departure
+    var departure: PlantDeparture?
+        get() = savedDeparture.ifEmpty { null }?.let { Json.decodeFromString(it) }
+        set(value) { savedDeparture = value?.let { Json.encodeToString(it) }.orEmpty() }
+
     /** The entry the correction is for. */
     private var correcting by correcting
     var note by note
@@ -289,20 +304,35 @@ private fun rememberDrafts(): Drafts {
     val correction = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
     val correctedCare = rememberSaveable { mutableStateOf("") }
     val correcting = rememberSaveable { mutableStateOf<String?>(null) }
-    return remember { Drafts(note, care, correction, correctedCare, correcting) }
+    val departure = rememberSaveable { mutableStateOf("") }
+    return remember { Drafts(note, care, correction, correctedCare, correcting, departure) }
 }
 
-/** The way back and the plant's place on one line above its name. The button for editing the plant goes at the end of it. */
+/** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */
 @Composable
-private fun BackRow(row: PlantRow?, links: PlantLinks) {
+private fun BackRow(row: PlantRow?, links: PlantLinks, menu: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(links.back, Modifier.offset(x = (-12).dp)) {
             Icon(painterResource(R.drawable.ic_chevron_left), stringResource(links.backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val place = row?.location ?: return@Row
+        if (row == null) return@Row
+        Place(row, links, Modifier.weight(1f))
+        links.edit?.let {
+            IconButton(it) { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.plant_form_edit), tint = MaterialTheme.colorScheme.primary) }
+        }
+        if (menu != null) IconButton(menu, Modifier.offset(x = 8.dp)) {
+            Icon(painterResource(R.drawable.ic_dots), stringResource(R.string.plant_form_actions), tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun Place(row: PlantRow, links: PlantLinks, modifier: Modifier) {
+    Box(modifier) {
+        val place = row.location ?: return@Box
         val spoken = stringResource(R.string.plant_page_place, place)
         val placeId = row.plant.placeId
-        Row(Modifier.weight(1f).offset(x = (-8).dp).heightIn(min = 48.dp)
+        Row(Modifier.fillMaxWidth().offset(x = (-8).dp).heightIn(min = 48.dp)
             .then(if (placeId == null) Modifier else Modifier.clickable(role = Role.Button) { links.room(placeId) })
             .clearAndSetSemantics {
                 contentDescription = spoken
@@ -322,7 +352,7 @@ private fun LazyListScope.profile(
     val row = page.row
     item(key = "name") {
         Column(Modifier.padding(bottom = 14.dp)) {
-            BackRow(row, links)
+            BackRow(row, links, bar.menu)
             Name(row, names)
         }
     }
@@ -573,6 +603,8 @@ private fun DiaryHeading() {
 }
 
 private class Bar(
+    /** Null for someone who can't change the plant. */
+    val menu: (() -> Unit)?,
     val canLog: Boolean, val canCare: Boolean, val busy: Boolean, val kind: CareKind, val done: Boolean,
     val note: () -> Unit, val care: () -> Unit, val water: () -> Unit,
 )
@@ -643,6 +675,7 @@ private fun StatusLine(state: PlantPageState, page: PlantPage, visible: Boolean,
             JustSaved.Care -> stringResource(R.string.plant_page_saved_care)
             JustSaved.Note -> stringResource(R.string.plant_page_saved_note)
             JustSaved.Correction -> stringResource(R.string.plant_page_saved_correction)
+            JustSaved.Status -> stringResource(R.string.plant_form_gone_saved)
             JustSaved.Deletion -> stringResource(R.string.plant_page_saved_deletion)
             else -> stringResource(R.string.plant_page_saved_undone)
         }, Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
