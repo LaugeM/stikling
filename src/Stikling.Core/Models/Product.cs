@@ -260,12 +260,12 @@ public static class Doses
         unit == WaterUnit.Millilitres ? amount / 1000 : amount;
 
     /// <summary>
-    /// "2 ml/L" for a dose per litre, the way most bottles put it, and "5 ml per 4 L" or
+    /// "2 ml/L" or "1 drop/L" for a dose per litre, the way most bottles put it, and "5 ml per 4 L" or
     /// "1 drop per 500 ml" for anything else, so it reads the way it was typed.
     /// </summary>
     public static string Text(decimal amount, DoseUnit unit, decimal per = 1, WaterUnit perUnit = WaterUnit.Litres) =>
         per == 1 && perUnit == WaterUnit.Litres
-            ? $"{Number(amount)} {Symbol(unit)}/L"
+            ? $"{Measured(amount, unit)}/L"
             : F(Strings.Supplies.DoseRate, Measured(amount, unit), Number(per), Symbol(perUnit));
 
     /// <summary>"4 ml", "1.5 g", "3 drops": an amount to measure out.</summary>
