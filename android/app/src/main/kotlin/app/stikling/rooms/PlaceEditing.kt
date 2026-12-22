@@ -1,0 +1,160 @@
+package app.stikling.rooms
+
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.stikling.ActiveRecords
+import app.stikling.core.rooms.PlaceRefused
+import app.stikling.core.rooms.PlaceTwin
+import app.stikling.core.rooms.PlaceWrites
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.WriteContext
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+
+/** Who the rooms are changed as: the collection that was open when the screen was, and whether it still is. */
+internal class RoomsAccess(
+    val active: ActiveRecords,
+    val isCurrent: () -> Boolean,
+    val saved: () -> Unit,
+)
+
+/** What a change led to. */
+internal sealed interface PlaceOutcome {
+    data object Saved : PlaceOutcome
+
+    /** A room was added, so its page is opened. */
+    data class Added(val id: String) : PlaceOutcome
+
+    /** The name is in use. Nothing was written. */
+    data class Existed(val name: String) : PlaceOutcome
+
+    /** The name is another place's, so the two would become one. Nothing was written until that is answered. */
+    data class Twin(val twin: PlaceTwin) : PlaceOutcome
+
+    data class Refused(val why: PlaceRefused) : PlaceOutcome
+
+    data object Failed : PlaceOutcome
+}
+
+/**
+ * One change to the rooms of the open collection. It reads the stored records and saves what `PlaceWrites` makes of
+ * them in one transaction, while no pulled record can come in between. Nothing is saved once another collection is
+ * open or the sign-in has ended.
+ */
+internal class PlaceSession(
+    private val store: RecordStore,
+    private val access: RoomsAccess,
+    private val clock: Clock = Clock.System,
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
+    private val newId: () -> String = { Uuid.random().toString() },
+) {
+    private val space = access.active.space
+
+    suspend fun add(name: String, roomId: String?): PlaceOutcome {
+        var outcome: PlaceOutcome = PlaceOutcome.Failed
+        save {
+            val added = it.add(name, roomId)
+            outcome = when {
+                added.existed -> PlaceOutcome.Existed(added.name)
+                roomId == null -> PlaceOutcome.Added(added.id)
+                else -> PlaceOutcome.Saved
+            }
+            added.writes
+        }
+        return outcome
+    }
+
+    /** [mergeWith] is the place the person has agreed to put this one into. Any other one is asked about first. */
+    suspend fun rename(id: String, name: String, mergeWith: String?): PlaceOutcome {
+        var outcome: PlaceOutcome = PlaceOutcome.Saved
+        save {
+            val twin = it.mergesWith(id, name)
+            if (twin != null && twin.id != mergeWith) {
+                outcome = PlaceOutcome.Twin(twin)
+                emptyList()
+            } else {
+                if (twin != null) outcome = PlaceOutcome.Added(twin.id)
+                it.rename(id, name)
+            }
+        }
+        return outcome
+    }
+
+    suspend fun change(edit: PlaceWrites.() -> List<RawRecord>): PlaceOutcome {
+        save { it.edit() }
+        return PlaceOutcome.Saved
+    }
+
+    suspend fun remove(id: String): PlaceOutcome {
+        // Read inside the same transaction as the places, so a plant pulled just now counts
+        save {
+            it.remove(id, store.list(space, RecordKinds.plants.name), store.list(space, RecordKinds.propagations.name))
+        }
+        return PlaceOutcome.Saved
+    }
+
+    private suspend fun save(block: suspend (PlaceWrites) -> List<RawRecord>) = store.withPullLock {
+        check(access.active.canEdit && access.isCurrent())
+        val role = if (access.active.canEdit) CollectionRole.Editor else CollectionRole.Viewer
+        val context = WriteContext(space, clock.now(), zone, createdBy = access.active.personId, newId = newId)
+        val records = block(PlaceWrites(store.list(space, RecordKinds.places.name), role, context))
+        if (records.isNotEmpty()) {
+            check(access.isCurrent())
+            store.saveLocal(records)
+            access.saved()
+        }
+    }
+}
+
+/** A change that has ended, for the screen that asked for it. */
+internal data class PlaceDone(val request: String, val outcome: PlaceOutcome)
+
+/**
+ * Runs one change at a time. It outlives the screen being turned, so a change that was started is finished and its
+ * answer reaches the screen. A tap while one runs does nothing.
+ */
+internal class PlaceWriter : ViewModel() {
+    var busy by mutableStateOf(false)
+        private set
+    var done by mutableStateOf<PlaceDone?>(null)
+        private set
+
+    /** False when a change already runs, and this one was not started. */
+    fun run(request: String, change: suspend () -> PlaceOutcome): Boolean {
+        if (busy) return false
+        busy = true
+        done = null
+        viewModelScope.launch {
+            val outcome = try {
+                withContext(Dispatchers.Default) { change() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: PlaceRefused) {
+                PlaceOutcome.Refused(e)
+            } catch (e: Exception) {
+                // Only the type: a message can quote a record
+                Log.e("PlaceWriter", "Changing a room failed: ${e.javaClass.name}")
+                PlaceOutcome.Failed
+            }
+            busy = false
+            done = PlaceDone(request, outcome)
+        }
+        return true
+    }
+
+    fun taken() {
+        done = null
+    }
+}
