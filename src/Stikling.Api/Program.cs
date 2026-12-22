@@ -165,6 +165,8 @@ app.Use(async (context, next) =>
     }
 });
 
+app.UseAndroidMinimumVersion();
+
 // The share host serves its pages from the root, and the routes are under /s. This has to run before
 // routing picks the endpoint, and routing is started here instead of by default to make sure it does.
 app.UseShareHost();
