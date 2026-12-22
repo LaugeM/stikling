@@ -24,11 +24,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.Announced
 import app.stikling.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
@@ -120,22 +119,38 @@ internal fun SignInEndedCard(signIn: SignIn, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(stringResource(R.string.sign_in_ended_text), style = MaterialTheme.typography.bodyLarge)
-            if (signIn.failed) SignInFailed()
-            Button(onClick = signIn.start, enabled = !signIn.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sign_in))
+            Column {
+                SignInStatus(signIn.busy, signIn.failed)
+                Button(onClick = signIn.start, enabled = !signIn.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sign_in))
+                }
             }
         }
     }
 }
 
+/** Why the button is off while a sign-in is finishing, or that it didn't finish. */
 @Composable
-private fun SignInFailed() {
-    Text(
-        stringResource(R.string.sign_in_failed),
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyLarge,
-    )
+private fun SignInStatus(busy: Boolean, failed: Boolean) {
+    Announced {
+        Column {
+            if (busy) {
+                Text(
+                    stringResource(R.string.signing_in),
+                    Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.sign_in_failed),
+                    Modifier.padding(bottom = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -157,8 +172,10 @@ internal fun AccountSection(
             AccountState.Loading -> Unit
             is AccountState.SignedOut -> if (state.ended) SignInEndedCard(SignIn(busy, error, onSignIn)) else {
                 Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.bodyLarge)
-                if (error) SignInFailed()
-                Button(onClick = onSignIn, enabled = !busy) { Text(stringResource(R.string.sign_in)) }
+                Column {
+                    SignInStatus(busy, error)
+                    Button(onClick = onSignIn, enabled = !busy) { Text(stringResource(R.string.sign_in)) }
+                }
             }
             is AccountState.SignedIn -> {
                 val who = state.name ?: state.email
@@ -173,7 +190,7 @@ internal fun AccountSection(
     if (confirming && state is AccountState.SignedIn) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.sign_out_title)) },
+            title = { Text(stringResource(R.string.sign_out_title), Modifier.semantics { heading() }) },
             text = { Text(stringResource(R.string.sign_out_text)) },
             confirmButton = {
                 TextButton(onClick = {

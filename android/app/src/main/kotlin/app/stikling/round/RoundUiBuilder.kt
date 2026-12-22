@@ -117,7 +117,8 @@ internal class RoundUiBuilder(
             waterLabel = form?.let(::doneLabel),
             watered = day.wateredId != null,
             lookedOver = day.lookedOverId != null,
-            description = (listOf(name) + lines + listOfNotNull(dormantLabel)).joinToString(", "),
+            description = (listOfNotNull(name, names.botanicalUnderNickname(subject)) + lines + listOfNotNull(dormantLabel))
+                .joinToString(", "),
         )
     }
 
