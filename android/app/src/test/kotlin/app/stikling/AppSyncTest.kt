@@ -73,6 +73,7 @@ class AppSyncTest {
     private val pushes = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
     private var db: SignInStore = store
+    private val settingsConditions = CopyOnWriteArrayList<String?>()
     private val settingsPuts = CopyOnWriteArrayList<String>()
     @get:Rule val folder = TemporaryFolder()
     private fun openMedia() = FileMediaStore(folder.root.toPath(), Dispatchers.IO)
@@ -97,6 +98,9 @@ class AppSyncTest {
         val path = request.url.encodedPath
         val call = "$token ${request.method.value} $path"
         requests.add(call)
+        if (path == "/me/settings" && request.method == HttpMethod.Put) {
+            settingsConditions.add(request.headers[HttpHeaders.IfNoneMatch])
+        }
         val error = before(call)
         val who = if (token == "second") other else person
         when {
@@ -295,7 +299,8 @@ class AppSyncTest {
         assertEquals(0, result.pending)
         checkMoved()
         assertEquals(personal, store.list(result.active!!.person, "settings").single().json)
-        assertTrue("first PUT /me/settings" in requests)
+        assertEquals(listOf(personal), settingsPuts)
+        assertEquals(listOf("*"), settingsConditions)
         assertEquals(home, tokens.saved?.mainCollectionId)
         session.signOut()
         assertEquals(MainSpaces.collection, view.value.space)
@@ -750,7 +755,7 @@ class AppSyncTest {
         assertNull(cachedForReminder())
         val owner = active()
         val reminders = reminders(owner)
-        assertTrue(runCatching { reminders.ensureTime(Clock.System.now()) }.isFailure)
+        assertTrue(runCatching { reminders.ensureTime() }.isFailure)
         assertTrue(store.list(owner.person, "settings").isEmpty())
         before = { null }
         refresh()
@@ -758,12 +763,18 @@ class AppSyncTest {
         assertEquals(owner, cachedForReminder())
         assertFalse(finished().failed)
         requests.clear()
-        reminders.ensureTime(Clock.System.now())
+        assertEquals(LocalTime(8, 0), reminders.ensureTime())
+        assertTrue(store.list(owner.person, "settings").isEmpty())
+        // An older version recorded a successful empty pull as cursor 1.
+        store.saveSyncState(owner.person, store.syncState(owner.person)!!.copy(cursor = 1))
+        reminders.setTime(LocalTime(9, 0), Clock.System.now())
+        assertEquals(2L, store.syncState(owner.person)?.cursor)
         val created = store.list(owner.person, "settings").single()
         assertEquals(SETTINGS_ID, created.key.id)
-        assertEquals(JsonPrimitive("08:00:00"), created.data["notifyAt"])
-        reminders.setTime(LocalTime(9, 0), Clock.System.now())
-        assertEquals(listOf("first GET /me/settings"), requests)
+        assertEquals(JsonPrimitive("09:00:00"), created.data["notifyAt"])
+        assertEquals(listOf("first GET /me/settings", "first GET /me/settings"), requests)
+        assertFalse(refreshed().failed)
+        assertEquals(listOf("*"), settingsConditions)
     }
 
     @Test
@@ -789,7 +800,7 @@ class AppSyncTest {
         start()
         val owner = checkNotNull(finished().active)
         settings = """{"id":"$SETTINGS_ID","updatedAt":"2026-01-01T00:00:00Z","notifyAt":"14:00:00"}"""
-        assertEquals(LocalTime(14, 0), reminders(owner).ensureTime(Clock.System.now()))
+        assertEquals(LocalTime(14, 0), reminders(owner).ensureTime())
         assertTrue(store.pending(owner.person, setOf("settings"), 2, null).isEmpty())
     }
 
@@ -800,7 +811,7 @@ class AppSyncTest {
         val reminders = reminders(owner)
         before = { throw IOException() }
         suspend fun blocked() {
-            val error = runCatching { reminders.ensureTime(Clock.System.now()) }.exceptionOrNull()
+            val error = runCatching { reminders.ensureTime() }.exceptionOrNull()
             assertTrue(error is SettingsUnavailableException)
             assertTrue(store.list(owner.person, "settings").isEmpty())
             assertTrue(store.pending(owner.person, setOf("settings"), 2, null).isEmpty())
@@ -812,7 +823,7 @@ class AppSyncTest {
         settings = "{}"
         blocked()
         settings = null
-        assertEquals(LocalTime(8, 0), reminders.ensureTime(Clock.System.now()))
+        assertEquals(LocalTime(8, 0), reminders.ensureTime())
     }
 
     @Test
@@ -827,7 +838,7 @@ class AppSyncTest {
             null
         }
         kotlinx.coroutines.coroutineScope {
-            val edit = async { runCatching { reminders(owner).ensureTime(Clock.System.now()) } }
+            val edit = async { runCatching { reminders(owner).ensureTime() } }
             pulling.await()
             session.signOut()
             resume.complete(Unit)

@@ -4,6 +4,9 @@ import app.stikling.core.backup.BackupFile
 import app.stikling.core.backup.BackupMerge
 import app.stikling.core.backup.BackupRestore
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.NotifyDays
+import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.reminders.DailyReminders
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.PendingChange
@@ -34,6 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -122,6 +126,7 @@ private class Device : RecordStore {
 private class Server : SyncServer {
     var me = Me(person, listOf(Membership(home.id, "Home", CollectionRole.Editor)))
     var settings: String? = null
+    val firstPuts = mutableListOf<Boolean>()
     var put: (String) -> String? = { settings = it; it }
     val calls = mutableListOf<String>()
     val batches = mutableListOf<List<SyncRecord>>()
@@ -158,8 +163,9 @@ private class Server : SyncServer {
         return settings
     }
 
-    override suspend fun putSettings(settings: String): String? {
+    override suspend fun putSettings(settings: String, first: Boolean): String? {
         calls += "put settings"
+        firstPuts += first
         return put(settings)
     }
 }
@@ -569,6 +575,99 @@ class SyncEngineTest {
         assertEquals(SyncResult(1, 0, 0), engine().syncSettings(person))
         assertEquals(light.json, phone.find(dark.key)?.json)
         assertTrue(server.batches.isEmpty())
+    }
+
+    @Test
+    fun firstSettingsRaceReplaysOnlyTheKeysThePhoneEdited() = runTest {
+        val id = app.stikling.core.model.SETTINGS_ID
+        val local = """{"id":"$id","createdAt":"$now","updatedAt":"$now","notifyAt":"09:30:00","notifyWeekdays":null,"notifyOn":"EveryDay","highContrast":true}"""
+        val remote = """{"id":"$id","createdAt":"2026-10-01T10:00:00Z","updatedAt":"$now",
+            "theme":"Dark","notifyOn":"Picked","highContrast":false,"notifyWeekdays":["Monday"],"future":{"items":[1,{"x":true}]}}"""
+        phone.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, local)))
+        server.put = {
+            if (server.settings == null) {
+                server.settings = remote
+                throw SyncHttpException(412)
+            }
+            server.settings = it
+            it
+        }
+
+        assertEquals(SyncResult(1, 1, 0), engine().syncSettings(person))
+
+        assertEquals(listOf(true, false), server.firstPuts)
+        assertEquals(listOf("get settings", "put settings", "get settings", "put settings"), server.calls)
+        val merged = phone.list(personal, SyncKinds.SETTINGS).single()
+        assertEquals(merged.json, server.settings)
+        assertEquals(JsonPrimitive("09:30:00"), merged.data["notifyAt"])
+        assertEquals(JsonNull, merged.data["notifyWeekdays"])
+        assertEquals(JsonPrimitive("EveryDay"), merged.data["notifyOn"])
+        assertEquals(JsonPrimitive(true), merged.data["highContrast"])
+        val changed = setOf("notifyAt", "notifyWeekdays", "notifyOn", "highContrast", "updatedAt")
+        assertEquals(remote.recordObject()!! - changed, merged.data - changed)
+        assertTrue(RecordStamp.read(merged.json, zone)!!.updatedAt > now)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun aTimePickedOnAnotherDeviceWinsOverTheFallbackAfterARecheck() = runTest {
+        val engine = engine()
+        phone.saveSyncState(personal, synced.copy(cursor = 1))
+        val reminders = DailyReminders(phone, personal, home, zone) { engine.pullSettings(personal) }
+        assertEquals(LocalTime(8, 0), reminders.ensureTime())
+        assertEquals(2L, phone.syncState(personal)?.cursor)
+        reminders.setDays(NotifyDays.RoundDays, now)
+        server.put = {
+            if (server.settings == null) {
+                server.settings = """{"id":"$SETTINGS_ID","updatedAt":"$now","notifyAt":"14:00:00"}"""
+                throw SyncHttpException(412)
+            }
+            server.settings = it
+            it
+        }
+        assertEquals(SyncResult(1, 1, 0), engine.syncSettings(person))
+        assertEquals(listOf(true, false), server.firstPuts)
+        assertEquals("14:00:00", reminders.settings().notifyAt)
+        assertEquals(NotifyDays.RoundDays, reminders.settings().notifyOn)
+    }
+
+    @Test
+    fun failedRetryKeepsTheMergedRecordPending() = runTest {
+        val id = app.stikling.core.model.SETTINGS_ID
+        val local = """{"id":"$id","updatedAt":"$now","notifyAt":"09:30:00"}"""
+        phone.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, local)))
+        server.put = {
+            if (server.settings != null) throw SyncHttpException(503)
+            server.settings = """{"id":"$id","updatedAt":"$now","theme":"Dark"}"""
+            throw SyncHttpException(412)
+        }
+
+        assertEquals(503, assertFailsWith<SyncHttpException> { engine().syncSettings(person) }.status)
+        val pending = phone.pending(personal, setOf(SyncKinds.SETTINGS), 1, null).single().record!!
+        assertEquals(JsonPrimitive("Dark"), pending.data["theme"])
+        assertEquals(JsonPrimitive("09:30:00"), pending.data["notifyAt"])
+
+        server.put = { server.settings = it; it }
+        assertEquals(SyncResult(0, 1, 0), engine().syncSettings(person))
+        assertEquals(pending.json, server.settings)
+        assertEquals(listOf(true, false, false), server.firstPuts)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun firstEditSurvivesAnOfflineIntervalBeforeTheNextPull() = runTest {
+        assertEquals(SyncResult(0, 0, 0), engine().syncSettings(person))
+        val id = app.stikling.core.model.SETTINGS_ID
+        val json = """{"id":"$id","createdAt":"$now","updatedAt":"$now","notifyOn":"EveryDay"}"""
+        phone.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, json)))
+        server.settings = """{"id":"$person","updatedAt":"$now","theme":"Dark","notifyOn":"Picked"}"""
+        assertEquals(SyncResult(1, 1, 0), engine().syncSettings(person))
+        assertEquals(listOf(false), server.firstPuts)
+        val merged = server.settings!!.recordObject()!!
+        assertEquals(JsonPrimitive(person), merged["id"])
+        assertEquals(JsonPrimitive("Dark"), merged["theme"])
+        assertEquals(JsonPrimitive("EveryDay"), merged["notifyOn"])
+        assertTrue(phone.marks.isEmpty())
     }
 
     @Test

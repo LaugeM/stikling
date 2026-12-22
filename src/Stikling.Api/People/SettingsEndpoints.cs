@@ -1,6 +1,5 @@
 using Stikling.Api.Auth;
 using System.Text.Json;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Stikling.Api.Data;
 using Stikling.Core.Sync;
@@ -28,7 +27,7 @@ public static class SettingsEndpoints
             return data is null ? Results.NoContent() : Results.Text(data, "application/json");
         });
 
-        settings.MapPut("", async (JsonElement data, CurrentPerson current, StiklingDbContext db, TimeProvider clock) =>
+        settings.MapPut("", async (JsonElement data, HttpRequest request, CurrentPerson current, StiklingDbContext db, TimeProvider clock) =>
         {
             if (SyncRules.Problem(data, clock.GetUtcNow()) is { } problem)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = [problem] });
@@ -36,27 +35,30 @@ public static class SettingsEndpoints
             RecordStamp.TryRead(data, out var stamp);
             var person = await current.FindOrCreateAsync();
 
-            try
+            var first = request.Headers.IfNoneMatch == "*";
+            return await db.RetryingAsync(async () =>
             {
-                return Results.Text(await KeepNewestAsync(db, person.Id, stamp, data.GetRawText()), "application/json");
-            }
-            catch (DbUpdateException e) when (e.InnerException is SqlException { Number: 2601 or 2627 })
-            {
-                // Two devices sent the first settings at the same moment. The other one is saved now
-                db.ChangeTracker.Clear();
-                return Results.Text(await KeepNewestAsync(db, person.Id, stamp, data.GetRawText()), "application/json");
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                var kept = await KeepNewestAsync(db, person.Id, stamp, data.GetRawText(), first);
+                await transaction.CommitAsync();
+                return kept;
+            });
         });
 
         return app;
     }
 
     /// <summary>Saves the settings if they are newer than the ones here, and returns whichever is kept.</summary>
-    private static async Task<string> KeepNewestAsync(StiklingDbContext db, Guid personId, RecordStamp stamp, string data)
+    private static async Task<IResult> KeepNewestAsync(StiklingDbContext db, Guid personId, RecordStamp stamp, string data, bool first)
     {
-        var current = await db.PersonSettings.SingleOrDefaultAsync(s => s.PersonId == personId);
+        // Lock the key even when it is missing, so two first writes take turns.
+        var current = await db.PersonSettings
+            .FromSql($"SELECT * FROM PersonSettings WITH (UPDLOCK, HOLDLOCK) WHERE PersonId = {personId}")
+            .SingleOrDefaultAsync();
         if (current is null)
             db.PersonSettings.Add(current = new PersonSettings { PersonId = personId, UpdatedAt = stamp.UpdatedAt, Data = data });
+        else if (first)
+            return Results.StatusCode(StatusCodes.Status412PreconditionFailed);
         else if (SyncRules.Replaces(stamp, data, new RecordStamp(personId, current.UpdatedAt, null), current.Data))
         {
             current.UpdatedAt = stamp.UpdatedAt;
@@ -64,6 +66,6 @@ public static class SettingsEndpoints
         }
 
         await db.SaveChangesAsync();
-        return current.Data;
+        return Results.Text(current.Data, "application/json");
     }
 }

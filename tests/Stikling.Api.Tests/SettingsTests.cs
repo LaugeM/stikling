@@ -1,6 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Stikling.Api.Data;
 
 namespace Stikling.Api.Tests;
 
@@ -56,6 +63,111 @@ public class SettingsTests(ApiFactory api)
         Assert.Equal("Dark", kept);
         Assert.Equal("Dark", await GetTheme(client));
         Assert.Equal("Light", await PutTheme(client, Monday.AddHours(2), "Light"));
+    }
+
+    private static async Task<HttpResponseMessage> CreateAsync(HttpClient client, DateTimeOffset at, string theme)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/me/settings")
+        {
+            Content = JsonContent.Create(Settings(at, theme), options: ApiFactory.Json)
+        };
+        request.Headers.IfNoneMatch.Add(System.Net.Http.Headers.EntityTagHeaderValue.Any);
+        return await client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task A_first_put_returns_the_record_it_created()
+    {
+        var client = api.ClientFor(ApiFactory.NewClerkUserId());
+        using var response = await CreateAsync(client, Monday, "Dark");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Dark", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("theme").GetString());
+        Assert.Equal("Dark", await GetTheme(client));
+    }
+
+    [Fact]
+    public async Task A_first_put_leaves_existing_settings_unchanged_even_when_newer()
+    {
+        var client = api.ClientFor(ApiFactory.NewClerkUserId());
+        await PutTheme(client, Monday, "Dark");
+        var before = await client.GetStringAsync("/me/settings");
+
+        using var response = await CreateAsync(client, Monday.AddHours(1), "Light");
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, response.StatusCode);
+        Assert.Equal(before, await client.GetStringAsync("/me/settings"));
+        Assert.Equal("Light", await PutTheme(client, Monday.AddHours(1), "Light"));
+    }
+
+    [Fact]
+    public async Task Only_one_of_two_simultaneous_first_puts_creates_settings()
+    {
+        var user = ApiFactory.NewClerkUserId();
+        var pause = new PauseSettingsRead();
+        await using var application = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<StiklingDbContext>(options => options.AddInterceptors(pause))));
+        using var client = application.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", api.TokenFor(user));
+        using var me = await client.GetAsync("/me");
+        me.EnsureSuccessStatusCode();
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var first = CreateAsync(client, Monday, "Dark");
+        Task<HttpResponseMessage> second;
+        try
+        {
+            var owner = await pause.FirstRead.Task.WaitAsync(timeout.Token);
+            second = CreateAsync(client, Monday.AddHours(1), "Light");
+            var waiter = await pause.SecondStarted.Task.WaitAsync(timeout.Token);
+            // Wait for SQL Server to confirm the second SELECT is blocked by the first transaction.
+            // Without the key-range lock the second SELECT completes and both see an empty table.
+            await api.WithDbAsync(async db =>
+            {
+                while (!await db.Database.SqlQuery<int>($"""
+                    SELECT session_id AS [Value] FROM sys.dm_exec_requests
+                    WHERE session_id = {waiter} AND blocking_session_id = {owner}
+                    """).AnyAsync(timeout.Token))
+                {
+                    Assert.False(second.IsCompleted, "The second PUT passed the first settings read.");
+                    await Task.Delay(20, timeout.Token);
+                }
+            });
+        }
+        finally
+        {
+            pause.Resume.TrySetResult();
+        }
+
+        using var created = await first;
+        using var refused = await second;
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, refused.StatusCode);
+        Assert.Equal(await created.Content.ReadAsStringAsync(), await client.GetStringAsync("/me/settings"));
+    }
+
+    private sealed class PauseSettingsRead : DbCommandInterceptor
+    {
+        public TaskCompletionSource<int> FirstRead { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<int> SecondStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (FirstRead.Task.IsCompleted && command.CommandText.Contains("PersonSettings"))
+                SecondStarted.TrySetResult(((SqlConnection)command.Connection!).ServerProcessId);
+            return ValueTask.FromResult(result);
+        }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("PersonSettings") &&
+                FirstRead.TrySetResult(((SqlConnection)command.Connection!).ServerProcessId))
+                await Resume.Task.WaitAsync(TimeSpan.FromSeconds(25), cancellationToken);
+            return result;
+        }
     }
 
     [Fact]

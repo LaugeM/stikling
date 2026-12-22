@@ -19,7 +19,7 @@ public class SyncServiceTests
     private static readonly MemberAccess Viewer = new(Guid.NewGuid(), CollectionRole.Viewer, false, false);
 
     private Task<SyncResult> Sync(FakeSyncStore device, bool canEdit = true) =>
-        new SyncService(device, server).SyncAsync(collectionId, canEdit ? Editor : Viewer);
+        new SyncService(device, server, new FixedTime(server.Now)).SyncAsync(collectionId, canEdit ? Editor : Viewer);
 
     private static Plant Plant(string nickname, DateTimeOffset updatedAt, Guid? id = null) =>
         new() { Id = id ?? Guid.NewGuid(), Nickname = nickname, CreatedAt = Monday, UpdatedAt = updatedAt };
@@ -357,6 +357,82 @@ public class SyncServiceTests
         await Sync(computer);
 
         Assert.Equal(ThemeMode.Light, computer.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+    }
+
+    /// <summary>Another device creates the settings after this one has seen there are none.</summary>
+    private void CreateSettingsBeforeTheFirstPut(UserSettings theirs) =>
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            server.PutSettingsAsync(Json(theirs)).GetAwaiter().GetResult();
+            server.FirstSettingsPuts.Clear();
+        };
+
+    [Fact]
+    public async Task First_settings_that_lose_the_race_only_add_what_was_changed_here()
+    {
+        CreateSettingsBeforeTheFirstPut(new UserSettings
+        {
+            CreatedAt = Monday, UpdatedAt = server.Now, Theme = ThemeMode.Dark, HighContrast = true,
+            ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement(new { nested = new[] { 1, 2 } }) }
+        });
+        phone.Save(SyncKinds.Settings, new UserSettings
+        {
+            CreatedAt = Monday.AddHours(1), UpdatedAt = Monday.AddHours(1), Language = "da",
+            ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement(false), ["here"] = JsonSerializer.SerializeToElement(1) }
+        });
+
+        var result = await Sync(phone);
+
+        Assert.Equal(new SyncResult(1, 1, 0), result);
+        Assert.Equal([true, false], server.FirstSettingsPuts);
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal("""{"nested":[1,2]}""", kept.GetProperty("future").GetRawText());
+        Assert.Equal(1, kept.GetProperty("here").GetInt32());
+        Assert.Equal(Monday, kept.GetProperty("createdAt").GetDateTimeOffset());
+        Assert.True(kept.GetProperty("updatedAt").GetDateTimeOffset() > server.Now);
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task An_edit_during_the_merge_of_first_settings_is_merged_too()
+    {
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, HighContrast = true });
+        phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday, Language = "da", Theme = ThemeMode.Dark });
+
+        // The theme goes back to its default, which also has to count as a change
+        phone.BeforeSavingFromServer = () =>
+        {
+            phone.BeforeSavingFromServer = null;
+            phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = server.Now.AddMinutes(1), Language = "da", LargeButtons = true });
+        };
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("System", kept.GetProperty("theme").GetString());
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.True(kept.GetProperty("largeButtons").GetBoolean());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Settings_already_on_the_server_are_never_sent_as_the_first()
+    {
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        await Sync(computer);
+        phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(1) });
+
+        await Sync(phone);
+
+        Assert.Equal([true, false], server.FirstSettingsPuts);
+        Assert.Equal("Light", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
     }
 
     [Fact]

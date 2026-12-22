@@ -101,7 +101,7 @@ public sealed record PeopleOutcome<T>(T? Value, PeopleFailure? Failure = null, i
 /// that it turns away, throws <see cref="HttpRequestException"/>. Photo images are sent and
 /// fetched through <see cref="PhotoService"/>, which keeps them in JavaScript.
 /// </summary>
-public sealed class StiklingApi(AccountSettings settings, AccountService account, PhotoService photos, AttachmentService attachments, DeviceFiles files) : ISyncServer, IPhotoServer, IFileServer, IShareLinkServer, IPublicPageServer, IFriendPageServer
+public sealed class StiklingApi(AccountSettings settings, AccountService account, PhotoService photos, AttachmentService attachments, DeviceFiles files) : ISyncServer, IPhotoServer, IFileServer, IShareLinkServer, IPublicPageServer, IFriendPageServer, INotificationServer
 {
     private readonly HttpClient http = new() { BaseAddress = settings.ApiAddress };
 
@@ -305,9 +305,11 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
             : await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings)
+    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first)
     {
         using var request = await RequestAsync(HttpMethod.Put, "me/settings");
+        if (first)
+            request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         request.Content = JsonContent.Create(settings);
         using var response = await http.SendAsync(request);
 
