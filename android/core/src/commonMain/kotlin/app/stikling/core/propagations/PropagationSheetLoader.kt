@@ -1,0 +1,185 @@
+package app.stikling.core.propagations
+
+import app.stikling.core.PropagationAge
+import app.stikling.core.model.*
+import app.stikling.core.rooms.Room
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.string
+import app.stikling.core.today.Places
+import app.stikling.core.today.displayName
+import app.stikling.core.today.sortName
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+
+data class PlantChoice(val id: String, val name: String, val sameGenus: Boolean)
+
+/** A pot the pot up sheet offers. The words of a pot with no name are made on the screen, in the app's language. */
+data class PotChoice(
+    val id: String, val name: String?, val group: String?, val material: String?, val colour: String?,
+    val topCm: Double?, val selfWatering: Boolean,
+)
+
+data class MixChoice(val id: String, val name: String, val recipe: String, val retired: Boolean)
+
+data class FeedChoice(val id: String, val name: String)
+
+/** One line of the care history. [products] are the names of what went in the water. */
+data class CareRow(
+    val id: String, val day: LocalDate, val kind: PropagationCareKind?, val moisture: Int?,
+    val feed: String?, val products: List<String>, val mayRemove: Boolean,
+)
+
+/** Everything the sheets of one batch offer, read in one go so no choice is made on half the records. */
+data class PropagationSheetData(
+    val batch: Propagation,
+    val firstRootOn: LocalDate?,
+    val firstLeafOn: LocalDate?,
+    val firstGerminatedOn: LocalDate?,
+    val rootedOn: LocalDate?,
+    val start: PotUpStart,
+    val rooms: List<Room>,
+    val plants: List<PlantChoice>,
+    val pots: List<PotChoice>,
+    val inches: Boolean,
+    val mixes: List<MixChoice>,
+    val soilBatches: List<RawRecord>,
+    val mixings: List<RawRecord>,
+    val feeds: List<FeedChoice>,
+    val care: List<CareRow>,
+)
+
+/**
+ * Reads what the sheets of a batch need. A record that can't be read fails the load, so nothing is
+ * chosen or made from half the records.
+ */
+class PropagationSheetLoader(
+    private val store: RecordStore,
+    private val space: RecordSpace,
+    private val person: RecordSpace,
+    private val zone: TimeZone,
+) {
+    private val reader = RecordReader(zone)
+
+    /** Null when the batch is gone. */
+    suspend fun load(batchId: String, role: CollectionRole, personId: String?, language: String): PropagationSheetData? {
+        val record = store.find(RecordKey(space, RecordKinds.propagations.name, batchId)) ?: return null
+        val fields = record.data
+        if (fields.hasValue("deletedAt")) return null
+        val batch = batch(record)
+        val places = places()
+        val plants = list(RecordKinds.plants.name).mapNotNull { reader.decode<Plant>(it.data) }
+        val standing = list(RecordKinds.propagations.name).mapNotNull { raw ->
+            // A batch from a newer version still counts towards its room, so only where it stands is read
+            val data = raw.data
+            if (data.hasValue("deletedAt")) null else Propagation(raw.key.id, placeId = guid(data["placeId"].string))
+        }
+        val genus = batch.genus?.trim()?.ifEmpty { null }
+            ?: guid(fields["parentPlantId"].string)?.let { id -> plants.firstOrNull { it.id == id }?.genus?.trim() }
+        val choices = plants.filter { it.inCollection }
+            .map { PlantChoice(it.id, it.displayName(language), !genus.isNullOrEmpty() && it.genus?.trim().equals(genus, true)) }
+            .sortedWith(compareBy { it.name.sortName(language) })
+        val settings = store.list(person, RecordKinds.settings.name).map { it.data }
+            .filterNot { it.hasValue("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
+        val feeds = live(RecordKinds.feeds.name)
+            .map { (id, data) -> FeedChoice(id, data.words("name").orEmpty()) }
+            .sortedWith(compareBy { it.name.sortName(language) })
+        return PropagationSheetData(
+            batch, fields.words("firstRootOn")?.let(::day), fields.words("firstLeafOn")?.let(::day),
+            fields.words("firstGerminatedOn")?.let(::day), fields.words("rootedOn")?.let(::day),
+            PotUpSheetRules.start(batch, fields, places),
+            Room.list(places, plants, standing, language), choices, pots(),
+            settings?.get("lengths").string == "Inches",
+            live(RecordKinds.soilMixes.name)
+                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), recipe(data), data.hasValue("retiredOn")) },
+            list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
+            care(batchId, role, personId),
+        )
+    }
+
+    suspend fun places(): Places =
+        Places(list(RecordKinds.places.name).mapNotNull { reader.decode<Place>(it.data, keepMerges = true) })
+
+    fun batch(record: RawRecord): Propagation =
+        requireNotNull(reader.decode<Propagation>(record.data)) { "The propagation is deleted." }
+
+    /** Days from the start of the batch to the date in [field], or null when there is none. */
+    fun daysTo(record: RawRecord, field: String): Int? {
+        val date = record.data.words(field)?.let(::day) ?: return null
+        return daysSinceStart(batch(record), date)
+    }
+
+    companion object {
+        fun daysSinceStart(batch: Propagation, date: LocalDate): Int =
+            if (batch.startedOn == MIN_DAY) 0 else PropagationAge(batch.startedOn).daysSinceStart(date)
+    }
+
+    fun plantName(record: RawRecord, language: String): String =
+        requireNotNull(reader.decode<Plant>(record.data)) { "The plant is deleted." }.displayName(language)
+
+    private suspend fun pots(): List<PotChoice> = live(RecordKinds.pots.name)
+        .filter { (_, data) ->
+            (data["forPropagation"] as? JsonPrimitive)?.booleanOrNull != true && data["group"].string != "Outer"
+        }
+        .map { (id, data) ->
+            PotChoice(
+                id, data.words("name"), data["group"].string, data["material"].string, data["colour"].string,
+                (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
+            )
+        }
+
+    private suspend fun care(batchId: String, role: CollectionRole, personId: String?): List<CareRow> =
+        live(RecordKinds.propagationCareLogs.name)
+            .filter { (_, data) -> guid(data["propagationId"].string) == batchId }
+            .mapNotNull { (id, data) ->
+                val day = data.words("occurredOn")?.let(::day) ?: return@mapNotNull null
+                val kind = PropagationCareKind.entries.firstOrNull { it.name.equals(data.words("kind"), true) }
+                    ?: PropagationCareKind.Watered.takeIf { "kind" !in data }
+                data["createdAt"].string.orEmpty() to CareRow(
+                    id, day, kind, (data["moisture"] as? JsonPrimitive)?.intOrNull, data.words("feedName"),
+                    (data["products"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.words("name") },
+                    PropagationCareWrites.mayRemove(data["createdBy"].string, role, personId),
+                )
+            }
+            .sortedWith(compareByDescending<Pair<String, CareRow>> { it.second.day }.thenByDescending { it.first })
+            .map { it.second }
+
+    private suspend fun list(kind: String) = store.list(space, kind)
+
+    private suspend fun live(kind: String) =
+        list(kind).map { it.key.id to it.data }.filterNot { (_, data) -> data.hasValue("deletedAt") }
+
+    private fun day(text: String) = try { LocalDate.parse(text) } catch (_: IllegalArgumentException) { null }
+
+    private fun JsonObject.words(key: String) = get(key).string?.trim()?.ifEmpty { null }
+
+    /** `SoilMix.Recipe`: what is in it, in the order of the mix. */
+    private fun recipe(mix: JsonObject): String {
+        val unit = mix["unit"].string
+        return (mix["ingredients"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { ingredient ->
+            val name = ingredient.words("name") ?: return@mapNotNull null
+            val amount = (ingredient["amount"] as? JsonPrimitive)?.doubleOrNull
+            when {
+                unit == "Parts" && amount != null -> "${twoDecimals(amount)} × $name"
+                unit == "Percent" && amount != null -> "$name ${twoDecimals(amount)}%"
+                else -> name
+            }
+        }.joinToString(", ")
+    }
+}
+
+/** At most two decimals and no trailing zeros, so 13 stays "13" and 5.8 stays "5.8". */
+fun twoDecimals(value: Double): String {
+    val cents = kotlin.math.round(value * 100).toLong()
+    val whole = cents / 100
+    val part = kotlin.math.abs(cents % 100)
+    return when {
+        part == 0L -> "$whole"
+        part % 10 == 0L -> "$whole.${part / 10}"
+        else -> "$whole.${part.toString().padStart(2, '0')}"
+    }
+}

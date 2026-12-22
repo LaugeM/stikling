@@ -19,6 +19,11 @@ import kotlin.time.Instant
 
 enum class PropagationMilestone { FirstRoot, FirstLeaf }
 
+/** The dates of the stage sheet that are saved as they are, with the field each one is stored in. */
+enum class PropagationDate(val field: String) {
+    FirstRoot("firstRootOn"), FirstLeaf("firstLeafOn"), FirstGerminated("firstGerminatedOn")
+}
+
 /** Changes to the stored batch and its history, without replacing fields a newer client wrote. */
 object PropagationWrites {
     fun setStage(record: RawRecord, stage: PropagationStage, seenToday: Boolean, role: CollectionRole,
@@ -47,6 +52,18 @@ object PropagationWrites {
         batch.set(if (milestone == PropagationMilestone.FirstRoot) "firstRootOn" else "firstLeafOn", JsonPrimitive(day.toString()))
         if (batch.day("firstRootOn") != null && batch.stage == PropagationStage.Started) batch.stage = PropagationStage.Rooting
         return batch.updated()
+    }
+
+    /**
+     * The stage sheet's Remove, and its first seedling date. The web saves the batch as it is here,
+     * with no history line, and a removed date doesn't step the stage back.
+     */
+    fun saveDate(record: RawRecord, date: PropagationDate, day: LocalDate?, role: CollectionRole,
+                 context: WriteContext): List<RecordWrite> {
+        val batch = Batch(record, role, context)
+        batch.requireLive()
+        batch.set(date.field, day?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+        return listOf(batch.edit())
     }
 
     /** This adds a carried name note, not a timeline observation. */

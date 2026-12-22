@@ -17,10 +17,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
+import app.stikling.core.plants.PlantReader
+import app.stikling.plants.PlantProfile
+import app.stikling.today.SubjectNames
 import app.stikling.core.propagations.*
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -47,12 +52,22 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
         val language = stringResource(R.string.today_language)
         val resources = LocalResources.current
         val text = remember(resources, language) { PropagationText(resources) }
-        key(view.revision, refresh, language) {
+        val actions: PropagationActionsViewModel = viewModel(factory = PropagationActionsViewModel.Factory)
+        val status by app.sync.state.collectAsStateWithLifecycle()
+        // The two can arrive in different frames while the account changes
+        val active = status.active?.takeIf { it.space == view.space }
+        var plant by rememberSaveable { mutableStateOf<String?>(null) }
+        BackHandler(enabled = plant != null) { plant = null }
+        val made = plant
+        if (made == null) PropagationSheets(actions, view, text)
+        if (made != null) {
+            key(view.revision, language) { MadePlant(made, view, language) { plant = null } }
+        } else {
             val zone = remember { TimeZone.currentSystemDefault() }
-            val today = remember { Clock.System.now().toLocalDateTime(zone).date }
-            Load({
+            // What is on screen stays while it is read again, so a save doesn't lose the place
+            Load(Triple(view.revision, refresh, language), {
                 val loader = PropagationLoader(app.records.open(), view.space, zone)
-                loader to loader.load(today, language)
+                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language)
             }) { (loader, list) ->
                 if (list.isEmpty) {
                     LaunchedEffect(Unit) { selected = null }
@@ -85,8 +100,15 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
                                     if (batch == null) {
                                         Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                                     } else {
-                                        Load({ loader.history(batch) }) { history ->
-                                            BatchProfile(batch, history, text, photos)
+                                        Load(batch, { loader.history(batch) }) { history ->
+                                            BatchProfile(batch, history, text, photos, ProfileActions(
+                                                canLog = active?.canLog == true,
+                                                canEdit = active?.canEdit == true,
+                                                notice = actions.notice?.takeIf { it.batchId == batch.id },
+                                                open = { actions.open(it, batch.id, view.space) },
+                                                openPlant = { plant = it },
+                                                dismissNotice = actions::dismissNotice,
+                                            ))
                                         }
                                     }
                                 }
@@ -99,11 +121,33 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
     }
 }
 
+/** A plant the pot up made, shown where the person already is. Back returns to the propagation. */
 @Composable
-private fun <T : Any> Load(read: suspend () -> T, content: @Composable (T) -> Unit) {
+private fun MadePlant(id: String, view: CollectionView, language: String, close: () -> Unit) {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    Load(Unit, {
+        val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
+        reader to reader.load(language)
+    }) { (reader, plants) ->
+        val row = plants.rows.firstOrNull { it.plant.id == id }
+        if (row == null) {
+            Column {
+                TextButton(onClick = close) { Text(stringResource(R.string.back)) }
+                Text(stringResource(R.string.plants_missing), Modifier.padding(16.dp))
+            }
+        } else {
+            val names = remember(language) { SubjectNames(app.resources) }
+            PlantProfile(row, names, reader, app.media, view.space, { app.sync.fetchFullPhoto(view.space, it) }, close)
+        }
+    }
+}
+
+@Composable
+private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Composable (T) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    var result by remember(attempt) { mutableStateOf<Result<T>?>(null) }
-    LaunchedEffect(attempt) {
+    var result by remember { mutableStateOf<Result<T>?>(null) }
+    LaunchedEffect(version, attempt) {
+        if (result?.isFailure == true) result = null
         result = try {
             Result.success(withContext(Dispatchers.Default) { read() })
         } catch (cancelled: CancellationException) {

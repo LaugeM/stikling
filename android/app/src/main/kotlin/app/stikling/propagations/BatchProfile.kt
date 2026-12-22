@@ -7,24 +7,46 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 
+/** What the person may do on a profile, and the line about what was just done. */
+internal class ProfileActions(
+    val canLog: Boolean,
+    val canEdit: Boolean,
+    val notice: Notice?,
+    val open: (SheetKind) -> Unit,
+    val openPlant: (String) -> Unit,
+    val dismissNotice: () -> Unit,
+)
+
 @Composable
-internal fun BatchProfile(batch: Batch, history: BatchHistory, text: PropagationText, photos: LocalPhotos) {
+internal fun BatchProfile(
+    batch: Batch, history: BatchHistory, text: PropagationText, photos: LocalPhotos, actions: ProfileActions,
+) = Column(Modifier.fillMaxSize()) {
     val latest = remember(history) { history.entries.firstOrNull { it.kind == TimelineKind.Note && it.text != null } }
     val otherEntries = remember(history) { history.entries.filterNot { it == latest } }
     val details = remember(batch, text) { text.details(batch) }
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+    val list = rememberLazyListState()
+    // The line about what was just done is at the top, so it is brought into view
+    LaunchedEffect(actions.notice) { if (actions.notice != null) list.scrollToItem(0) }
+    LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
         if (batch.cover != null) item { Gallery(batch, photos, text) }
         item { Identity(batch, text, Modifier.fillMaxWidth(), compact = false) }
         batch.notes?.let { item { Text(it) } }
@@ -50,6 +72,86 @@ internal fun BatchProfile(batch: Batch, history: BatchHistory, text: Propagation
             Column {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(value)
+            }
+        }
+    }
+    Dock(batch, actions)
+}
+
+/** The things to do with a batch, within reach of the thumb. */
+@Composable
+private fun Dock(batch: Batch, actions: ProfileActions) {
+    if (!actions.canLog) return
+    val active = batch.propagation.isActive
+    val name = stringResource(R.string.act_dock, batch.displayName)
+    HorizontalDivider()
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = name },
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        OutlinedButton(onClick = { actions.open(SheetKind.Note) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.prop_tl_kind_note))
+        }
+        if (!active) return@FlowRow
+        OutlinedButton(onClick = { actions.open(SheetKind.Care) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.prop_care))
+        }
+        val stage = batch.stage
+        if (actions.canEdit && stage != null) {
+            val seed = batch.propagation.type == PropagationType.Seed
+            val next = stringResource(when {
+                stage == PropagationStage.Started -> if (seed) R.string.act_next_sprouting else R.string.act_next_rooting
+                stage == PropagationStage.Rooting -> if (seed) R.string.act_next_ready else R.string.act_next_rooted
+                PotUpSheetRules.inPlantMedium(batch.propagation.medium) -> R.string.act_plant_now
+                else -> R.string.act_pot_up
+            })
+            val spoken = stringResource(R.string.act_stage_button, PropagationText(LocalResources.current).stage(stage, seed))
+            Button(
+                onClick = { actions.open(SheetKind.Stage) },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
+            ) { Text(next) }
+        }
+    }
+}
+
+@Composable
+private fun NoticeCard(notice: Notice, actions: ProfileActions) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val title = MaterialTheme.typography.titleLarge
+            notice.moment?.let {
+                val words = when (it.kind) {
+                    MomentKind.Root -> R.string.act_moment_root
+                    MomentKind.Leaf -> R.string.act_moment_leaf
+                    MomentKind.Seedling -> R.string.act_moment_seedling
+                }
+                Text(stringResource(words, it.day), Modifier.semantics { heading() }, style = title)
+            }
+            notice.potted?.let { made ->
+                val count = made.plants.size
+                if (made.first && count > 0) {
+                    Text(
+                        if (count == 1) stringResource(R.string.act_now_plant)
+                        else stringResource(R.string.act_now_plants, count),
+                        Modifier.semantics { heading() }, style = title,
+                    )
+                    Text(stringResource(
+                        if (made.days == 1) R.string.act_after_days_one else R.string.act_after_days_other, made.days,
+                    ))
+                }
+                if (count > 0) {
+                    Text(
+                        if (count == 1) stringResource(R.string.act_potted_up_one)
+                        else stringResource(R.string.act_potted_up_many, count),
+                    )
+                    for ((id, plant) in made.plants) LinkButton(plant) { actions.openPlant(id) }
+                }
+            }
+            TextButton(onClick = actions.dismissNotice, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.act_close))
             }
         }
     }
