@@ -1,0 +1,370 @@
+{
+  "description": "Service results for reviewed orphan deletions, localized names and deferred reminders.",
+  "cases": [
+    {
+      "name": "Orphan row occurredAt = \"2026-12-18T07:15:42.1234567+00:00\"",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00"
+        }
+      },
+      "expected": {
+        "readable": true,
+        "deleted": true
+      }
+    },
+    {
+      "name": "Orphan row occurredAt = \"not-a-date\"",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": "not-a-date"
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row occurredAt = null",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": null
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row updatedAt = \"bad\"",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+          "updatedAt": "bad"
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row subjectId = \"not-an-id\"",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "not-an-id",
+          "kind": "Change",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00"
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row kind = \"Impossible\"",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Impossible",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00"
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row photoIds = [\"bad\"]",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+          "photoIds": [
+            "bad"
+          ]
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row edits = [{\"occurredAt\":\"bad\"}]",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+          "edits": [
+            {
+              "occurredAt": "bad"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Orphan row lines = [{\"args\":[{\"number\":\"bad\"}]}]",
+      "input": {
+        "action": "delete",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000129",
+          "subjectType": "Propagation",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+          "kind": "Change",
+          "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+          "lines": [
+            {
+              "args": [
+                {
+                  "number": "bad"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "readable": false,
+        "deleted": false
+      }
+    },
+    {
+      "name": "Split name da-DK unknown",
+      "input": {
+        "action": "split",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "genus": null,
+          "species": null,
+          "nameQualifier": "Unknown"
+        },
+        "language": "da-DK"
+      },
+      "expected": {
+        "text": "Split off from Navn ukendt",
+        "argument": "Navn ukendt"
+      }
+    },
+    {
+      "name": "Split name en-US unknown",
+      "input": {
+        "action": "split",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "genus": null,
+          "species": null,
+          "nameQualifier": "Unknown"
+        },
+        "language": "en-US"
+      },
+      "expected": {
+        "text": "Split off from Name unknown",
+        "argument": "Name unknown"
+      }
+    },
+    {
+      "name": "Split name en-US İzmir",
+      "input": {
+        "action": "split",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "genus": "İzmir",
+          "species": null,
+          "nameQualifier": null
+        },
+        "language": "en-US"
+      },
+      "expected": {
+        "text": "Split off from İzmir",
+        "argument": "İzmir"
+      }
+    },
+    {
+      "name": "Split name da-DK ıBİ",
+      "input": {
+        "action": "split",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "genus": "ıBİ",
+          "species": "SİGMA",
+          "nameQualifier": null
+        },
+        "language": "da-DK"
+      },
+      "expected": {
+        "text": "Split off from ıbİ sİgma",
+        "argument": "ıbİ sİgma"
+      }
+    },
+    {
+      "name": "Split name da-DK HOYA",
+      "input": {
+        "action": "split",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "genus": "HOYA",
+          "species": "CARNOSA",
+          "nameQualifier": "Cf"
+        },
+        "language": "da-DK"
+      },
+      "expected": {
+        "text": "Split off from Hoya cf. carnosa",
+        "argument": "Hoya cf. carnosa"
+      }
+    },
+    {
+      "name": "Reminder 2027-01",
+      "input": {
+        "action": "reminder",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Cut",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "attention": {
+            "reason": "Old",
+            "since": "2026-12-01"
+          },
+          "attentionLater": {
+            "FLAGSINCE": "2026-12-01",
+            "FROM": "2027-01",
+            "future": {
+              "keep": [
+                1,
+                2
+              ]
+            }
+          }
+        },
+        "next": "2027-01"
+      },
+      "expected": {
+        "flagSince": "2026-12-01",
+        "from": "2027-01",
+        "reason": "Fresh",
+        "preserveRaw": true
+      }
+    },
+    {
+      "name": "Reminder 2027-02",
+      "input": {
+        "action": "reminder",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Cut",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "attention": {
+            "reason": "Old",
+            "since": "2026-12-01"
+          },
+          "attentionLater": {
+            "FLAGSINCE": "2026-12-01",
+            "FROM": "2027-01",
+            "future": {
+              "keep": [
+                1,
+                2
+              ]
+            }
+          }
+        },
+        "next": "2027-02"
+      },
+      "expected": {
+        "flagSince": "2026-12-01",
+        "from": "2027-02",
+        "reason": "Fresh",
+        "preserveRaw": false
+      }
+    },
+    {
+      "name": "Reminder cleared",
+      "input": {
+        "action": "reminder",
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Cut",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "attention": {
+            "reason": "Old",
+            "since": "2026-12-01"
+          },
+          "attentionLater": {
+            "FLAGSINCE": "2026-12-01",
+            "FROM": "2027-01",
+            "future": {
+              "keep": [
+                1,
+                2
+              ]
+            }
+          }
+        },
+        "next": null
+      },
+      "expected": {
+        "flagSince": null,
+        "from": null,
+        "reason": "Fresh",
+        "preserveRaw": false
+      }
+    }
+  ]
+}

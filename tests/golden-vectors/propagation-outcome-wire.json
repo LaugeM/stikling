@@ -1,0 +1,110 @@
+{
+  "description": "Wire spelling, allowed helper deletes, legacy milestones and decimal boundaries.",
+  "cases": [
+    {
+      "name": "A request for 5 spares reads the last spelling.",
+      "input": {
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Cut",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "INITIALCOUNT": "8",
+          "pottedUpCOUNT": "2",
+          "spareCount": 4,
+          "SPARECOUNT": "5"
+        },
+        "requested": 5
+      },
+      "expected": {
+        "spares": 5
+      }
+    },
+    {
+      "name": "A request for 12 spares reads the last spelling.",
+      "input": {
+        "record": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Cut",
+          "initialCount": 3,
+          "startedOn": "2026-12-06",
+          "INITIALCOUNT": "8",
+          "pottedUpCOUNT": "2",
+          "spareCount": 4,
+          "SPARECOUNT": "5"
+        },
+        "requested": 12
+      },
+      "expected": {
+        "spares": 6
+      }
+    },
+    {
+      "name": "The helper owns this note.",
+      "input": {
+        "creator": "abcdef00-1234-4567-89ab-000000000007",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "allowed": true,
+        "removed": true
+      }
+    },
+    {
+      "name": "Another helper owns this note.",
+      "input": {
+        "creator": "abcdef00-1234-4567-89ab-000000000700",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "allowed": false,
+        "removed": false
+      }
+    },
+    {
+      "name": "Legacy text: First root on day 2.0",
+      "input": {
+        "text": "First root on day 2.0"
+      },
+      "expected": {
+        "count": 1
+      }
+    },
+    {
+      "name": "Legacy text: First root on day 2e0",
+      "input": {
+        "text": "First root on day 2e0"
+      },
+      "expected": {
+        "count": 0
+      }
+    },
+    {
+      "name": "Legacy text: First root on day +2",
+      "input": {
+        "text": "First root on day +2"
+      },
+      "expected": {
+        "count": 0
+      }
+    },
+    {
+      "name": "Validate corm size 200.00000000000000000000000001",
+      "input": {
+        "size": "200.00000000000000000000000001"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "Validate corm size 200.00000000000000000000000000",
+      "input": {
+        "size": "200.00000000000000000000000000"
+      },
+      "expected": {
+        "valid": true
+      }
+    }
+  ]
+}
