@@ -198,7 +198,8 @@ private fun VerdictSheet(doing: PlantDoing) {
     fun change(change: (PlantVerdict) -> PlantVerdict) = doing.change { it.copy(verdict = change(it.verdict)) }
     ActionSheet(doing, R.string.plant_actions_verdict, R.string.plant_form_save, now.verdict != null, { PlantAction.Verdict(draft.wasVerdict, now) }) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Choices(R.string.plant_actions_verdict) {
+            // The sheet's own heading says what these are
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((value, label) in listOf("Keep" to R.string.plant_actions_verdict_keep, "Pass" to R.string.plant_actions_verdict_pass,
                     "Undecided" to R.string.plant_actions_undecided)) Choice(now.verdict == value, stringResource(label)) { change { it.copy(verdict = value) } }
             }

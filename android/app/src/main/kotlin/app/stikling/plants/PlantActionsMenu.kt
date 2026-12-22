@@ -130,7 +130,7 @@ private fun Swap(doing: PlantDoing, standing: PlantStanding) {
 private fun Marks(doing: PlantDoing, standing: PlantStanding) {
     LoadOffers(doing)
     Item(R.drawable.ic_tag, R.string.plant_form_tags, standing.tags.joinToString(", ").ifEmpty { null }) { doing.open("act:tags") }
-    Item(R.drawable.ic_room, R.string.plant_form_hand, standing.hands.joinToString(", ").ifEmpty { null }) { doing.open("act:hands") }
+    Item(R.drawable.ic_hand, R.string.plant_form_hand, standing.hands.joinToString(", ").ifEmpty { null }) { doing.open("act:hands") }
     doing.offers?.carriedNote?.let { note ->
         MenuRow(R.drawable.ic_note, stringResource(R.string.plant_actions_add_note, note), stringResource(R.string.plant_actions_add_note_hint), !doing.busy) {
             doing.now(PlantAction.NameNote(note))

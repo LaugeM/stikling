@@ -489,7 +489,7 @@ private fun Status(page: PlantPage, today: LocalDate, text: DiaryText, doing: Pl
             StatusRow(R.drawable.ic_pest, pestName(case.pest, text), since(case.startedOn, today, text), colors.error,
                 openProblem?.let { open -> { open(Pages.case(case.id)) } })
         }
-        page.row.plant.quarantinedSince?.let { add { StatusRow(R.drawable.ic_room, stringResource(R.string.plants_quarantine),
+        page.row.plant.quarantinedSince?.let { add { StatusRow(R.drawable.ic_quarantine, stringResource(R.string.plants_quarantine),
             standing?.let { now -> quarantineLine(now, today, text) } ?: since(it, today, text)) } }
         page.row.plant.dormantSince?.let {
             add { StatusRow(R.drawable.ic_moon, stringResource(R.string.plants_dormant), dormantLine(it, today, text)) }
