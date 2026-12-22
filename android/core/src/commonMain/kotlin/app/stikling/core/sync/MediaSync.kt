@@ -96,7 +96,7 @@ class MediaSync(
 
     /**
      * Photos, then files, after the records. Trouble with one doesn't lose what the other did, as in
-     * the web app's SyncRunner. A 401 or cancelling ends it, and so does both failing.
+     * the web app's SyncRunner. A 401, a 426 or cancelling ends it, and so does both failing.
      */
     suspend fun sync(collectionId: String, personId: String, role: CollectionRole): MediaSyncResult {
         var error: Exception? = null
@@ -119,7 +119,7 @@ class MediaSync(
     /** Throws what must end the run; returns anything else. */
     private fun passOn(e: Exception): Exception {
         if (e is CancellationException) throw e
-        if (e is SyncHttpException && e.status == 401) throw e
+        if (e is SyncHttpException && e.endsRun) throw e
         return e
     }
 

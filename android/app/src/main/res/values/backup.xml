@@ -25,6 +25,7 @@
     <string name="backup_target">Restore into %1$s</string>
     <string name="backup_saving">Saving the backup…</string>
     <string name="backup_saved">Backup saved.</string>
+    <string name="backup_unknown">This backup also holds things this version of the app doesn\'t know. They are left out. Keep the file, and restore it again after you have updated the app.</string>
     <string name="backup_restored">Backup restored.</string>
     <string name="backup_restore_failed">Couldn\'t restore that backup. Nothing was changed.</string>
     <string name="backup_newer">This backup was made with a newer version of Stikling. Update the app and try again.</string>

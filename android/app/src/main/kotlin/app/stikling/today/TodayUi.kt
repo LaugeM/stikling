@@ -34,6 +34,8 @@ sealed interface TodayUi {
         val backup: String? = null,
         /** Just one plant is offered, which it is unless away or quiet time is on. */
         val onePlant: Boolean = false,
+        /** Says how many records couldn't be read and are left out, or null. */
+        val unreadable: String? = null,
     ) : TodayUi
 }
 

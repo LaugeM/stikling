@@ -339,7 +339,7 @@ internal fun StiklingApp(
                         if (sync.signedIn) {
                             PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                 if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start, onOnePlant = one)
+                                else TodayScreen(todayState, start, onOnePlant = one, tooOld = sync.tooOld)
                             }
                         } else TodayScreen(todayState, start, onOnePlant = one, onBackup = {
                             current = Tab.More
