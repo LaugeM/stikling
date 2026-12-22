@@ -172,7 +172,7 @@ private fun Showing(
                   }
               }
             }
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.canLookOver) Button(
                     onClick = actions::lookedOver,
                     enabled = !state.busy && !state.lookedOver,

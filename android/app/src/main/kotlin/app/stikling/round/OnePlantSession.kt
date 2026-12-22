@@ -251,7 +251,7 @@ internal class OnePlantSession(
             store.withPullLock {
                 val current = loader.currentSubject(space, plant, zone)
                 // The first photo on a plant sets its cover, which changes nothing the page shows but the photo
-                if (current is Plant && current.copy(updatedAt = plant.updatedAt) == plant) {
+                if (current is Plant && current.copy(updatedAt = plant.updatedAt, createdAt = plant.createdAt) == plant) {
                     block(current)
                 } else {
                     data = loader.load(space, today(), zone)
