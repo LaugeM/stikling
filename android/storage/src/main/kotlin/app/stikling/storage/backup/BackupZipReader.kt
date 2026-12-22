@@ -168,16 +168,16 @@ object BackupZipReader {
             if (media.hasPhoto(collection, id, PhotoSize.Full)) {
                 // A photo deleted here kept its bytes, while the server dropped its copy
                 if (id in broughtBack) media.queuePhotoUpload(collection, id)
-                if (!media.hasPhoto(collection, id, PhotoSize.Thumbnail)) {
-                    archive.photo(id, thumbnail = true)
-                        ?.takeIf { PhotoRules.formatOf(it) != null }
-                        ?.let { media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, it) }
-                }
+                restoreThumbnail(archive, media, collection, id)
                 continue
             }
-            val full = archive.photo(id, thumbnail = false) ?: continue
             // Only bytes the app can read as an image are stored, so a damaged entry isn't kept
-            if (PhotoRules.formatOf(full) == null) continue
+            val full = archive.photo(id, thumbnail = false)?.takeIf { PhotoRules.formatOf(it) != null }
+            if (full == null) {
+                // A backup can hold only the thumbnail. It is shown, and there is nothing to send.
+                restoreThumbnail(archive, media, collection, id)
+                continue
+            }
             val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null }
             media.putPhoto(collection, id, full, thumbnail, queue = true)
             photos++
@@ -198,6 +198,12 @@ object BackupZipReader {
         }
 
         return ZipRestoreResult(merged.counts, photos, files)
+    }
+
+    private suspend fun restoreThumbnail(archive: ZipFile, media: MediaStore, collection: RecordSpace, id: String) {
+        if (media.hasPhoto(collection, id, PhotoSize.Thumbnail)) return
+        val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null } ?: return
+        media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, thumbnail)
     }
 
     private fun open(zip: File): ZipFile = undamaged { ZipFile(zip) }
