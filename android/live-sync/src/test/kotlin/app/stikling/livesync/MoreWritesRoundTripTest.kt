@@ -26,6 +26,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -105,6 +106,15 @@ class MoreWritesRoundTripTest : LiveTest() {
     private fun taggedPlant(id: String, nickname: String, tags: String) =
         """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"nickname":"$nickname","genus":"Monstera","species":"deliciosa","origin":"Purchased","livesElsewhere":true,"tags":$tags}"""
 
+    /** One of the records holds this piece of JSON on both devices, so the rule did what it was asked. */
+    private suspend fun assertSaved(first: Device, second: Device, keys: List<RecordKey>, json: String) {
+        for (device in listOf(first, second)) {
+            assertTrue(keys.any { json in requireNotNull(device.json(it)) }, "$json was not saved")
+        }
+    }
+
+    private fun tags(vararg names: String) = JsonArray(names.map(::JsonPrimitive))
+
     @Test
     fun `a feed product is saved, corrected and deleted on both devices`() = runBlocking<Unit> {
         val person = person()
@@ -133,6 +143,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, listOf(productKey), space)
         assertLaterKept(first, listOf(productKey))
         assertLaterKept(second, listOf(productKey))
+        assertSaved(first, second, listOf(productKey), "\"notes\":\"Half left\"")
 
         val deleted = FeedWrites(context(space, person.personId()), CollectionRole.Editor)
             .delete(FeedCatalogue.Product, second.store.find(productKey))
@@ -184,6 +195,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, keys(saved) + keys(corrected) + roomKey, space)
         assertLaterKept(first, keys(saved))
         assertLaterKept(second, keys(saved))
+        assertSaved(first, second, keys(saved), """"watts":40""")
 
         val deleted = GrowLampWrites(context(space, person.personId()), CollectionRole.Editor)
             .delete(lampId, first.store.list(space, "growLights"), LitCollection(
@@ -232,6 +244,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, keys(saved) + keys(corrected) + roomKey, space)
         assertLaterKept(first, keys(saved))
         assertLaterKept(second, keys(saved))
+        assertSaved(first, second, keys(saved), """"lux":8000""")
 
         val deleted = PlaceMeterWrites(context(space, person.personId()), CollectionRole.Editor)
             .delete(readingId, first.store.list(space, "placeReadings"))
@@ -271,6 +284,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, listOf(entryKey) + plantKey, space)
         assertLaterKept(first, listOf(entryKey))
         assertLaterKept(second, listOf(entryKey))
+        assertSaved(first, second, listOf(entryKey), "\"answer\":\"NotFound\"")
 
         val cleared = ShelfWrites(context(space, person.personId()), CollectionRole.Editor)
             .clearToday(plantKey.id, first.store.list(space, "stocktakeEntries"))
@@ -311,6 +325,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, keys(added) + keys(corrected) + plantKey, space)
         assertLaterKept(first, keys(added))
         assertLaterKept(second, keys(added))
+        assertSaved(first, second, listOf(leafKey), "\"note\":\"Corrected note\"")
 
         val removed = LeafWrites(context(space, person.personId()), CollectionRole.Editor)
             .removeLeaf(first.store.find(leafKey), first.store.list(space, "timeline"))
@@ -350,6 +365,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, keys(saved) + keys(corrected), space)
         assertLaterKept(first, keys(saved))
         assertLaterKept(second, keys(saved))
+        assertSaved(first, second, keys(saved), "Very easy care")
 
         val deleted = NameWrites.saveNote(first.store.list(space, "nameNotes"), CurrentNames(),
             NoteLevel.Genus, "Hoya", null, null, "",
@@ -391,6 +407,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, listOf(viewKey), space)
         assertLaterKept(first, listOf(viewKey))
         assertLaterKept(second, listOf(viewKey))
+        assertSaved(first, second, listOf(viewKey), "Hoya")
 
         val deleted = SavedViewWrites.delete(first.store.list(space, "savedViews"), viewKey.id,
             context(space, person.personId()), CollectionRole.Editor)
@@ -422,6 +439,7 @@ class MoreWritesRoundTripTest : LiveTest() {
         val second = device(person)
         second.sync()
         assertAgree(first, second, plantKeys, space)
+        for (key in plantKeys) assertEquals(tags("Blue"), parse(requireNotNull(second.json(key)))["tags"])
 
         markLater(second, plantKeys)
 
@@ -435,5 +453,6 @@ class MoreWritesRoundTripTest : LiveTest() {
         assertAgree(first, second, plantKeys, space)
         assertLaterKept(first, plantKeys)
         assertLaterKept(second, plantKeys)
+        for (key in plantKeys) assertEquals(tags(), parse(requireNotNull(first.json(key)))["tags"])
     }
 }

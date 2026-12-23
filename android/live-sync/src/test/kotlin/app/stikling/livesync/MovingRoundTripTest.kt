@@ -24,6 +24,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -95,6 +96,10 @@ class MovingRoundTripTest : LiveTest() {
         }
     }
 
+    /** A text field of a stored record, or null when it is empty. */
+    private suspend fun field(device: Device, key: RecordKey, name: String): String? =
+        (parse(requireNotNull(device.json(key)))[name] as? JsonPrimitive)?.contentOrNull
+
     /** A room that the moving rules can read. */
     private fun moveRoom(id: String, name: String, leftOn: String? = null) =
         """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"name":"$name","roomId":null,"mergedIntoId":null,"leftOn":${leftOn?.let { "\"$it\"" } ?: "null"},"outdoors":false,"frostFree":false}"""
@@ -144,6 +149,13 @@ class MovingRoundTripTest : LiveTest() {
         second.sync()
         assertAgree(first, second, movedKeys + plantKeys + listOf(kitchenKey, livingKey, bedroomKey), space)
 
+        // Two plants go to the new kitchen, two keep their room, and two wait to be placed.
+        val newKitchen = second.store.list(space, "places").single { "\"New kitchen\"" in it.json }.key.id
+        assertEquals(listOf(newKitchen, newKitchen, livingId, livingId, bedroomId, bedroomId), plantKeys.map { field(second, it, "placeId") })
+        assertEquals(listOf(day.toString(), null, day.toString()), listOf(kitchenKey, livingKey, bedroomKey).map { field(second, it, "leftOn") })
+        val history = second.store.list(space, "timeline").map { it.json }
+        for (key in plantKeys) assertTrue(history.any { key.id in it && "\"MovedHouse\"" in it }, "$key has no line about the move")
+
         markLater(second, movedKeys)
 
         val reopened = MovingWrites(context(space, person.personId()), CollectionRole.Editor)
@@ -156,6 +168,7 @@ class MovingRoundTripTest : LiveTest() {
         assertTrue(changedAgain.isNotEmpty(), "Reopening changes a room the move changed")
         assertLaterKept(first, changedAgain)
         assertLaterKept(second, changedAgain)
+        assertEquals(null, field(first, kitchenKey, "leftOn"))
     }
 
     @Test
@@ -190,6 +203,7 @@ class MovingRoundTripTest : LiveTest() {
         val second = device(person)
         second.sync()
         assertAgree(first, second, placedKeys + plantKeys + listOf(oldRoomKey, newRoomKey, otherRoomKey), space)
+        for (key in plantKeys) assertEquals(newRoomId, field(second, key, "placeId"))
 
         markLater(second, placedKeys + plantKeys)
 
@@ -205,6 +219,7 @@ class MovingRoundTripTest : LiveTest() {
         assertTrue(keys(replaced.writes).containsAll(plantKeys), "Placing again changes every plant")
         assertLaterKept(first, plantKeys)
         assertLaterKept(second, plantKeys)
+        for (key in plantKeys) assertEquals(otherRoomId, field(first, key, "placeId"))
     }
 
     @Test
@@ -238,6 +253,7 @@ class MovingRoundTripTest : LiveTest() {
         assertAgree(first, second, keys(added) + keys(renamed.writes) + plantKey, space)
         assertLaterKept(first, keys(added))
         assertLaterKept(second, keys(added))
+        assertEquals("renamed.pdf", field(first, fileKey, "name"))
 
         val deleted = FileMetadataWrites(context(space, person.personId()), CollectionRole.Editor)
             .delete(first.store.list(space, "files"), fileId)
