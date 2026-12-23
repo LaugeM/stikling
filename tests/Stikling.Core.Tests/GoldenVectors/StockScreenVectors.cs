@@ -1,3 +1,4 @@
+using System.Globalization;
 using Stikling.Core.Models;
 using Stikling.Core.Stock;
 
@@ -8,6 +9,41 @@ public partial class GoldenVectors
     [Fact]
     public void Stock_screen_reference_examples() =>
         Check("stock-screen.json", "Read stock and shopping rows on a fixed local day, including an ignored source.", StockScreenExamples.Build());
+
+    [Fact]
+    public void Stock_screen_review_reference_examples()
+    {
+        var old = CultureInfo.CurrentCulture;
+        var oldUi = CultureInfo.CurrentUICulture;
+        var cases = new List<Case>();
+        try
+        {
+            foreach (var language in new[] { "en", "da" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+                string[] words = ["Neemoil", "Neem-oil", "Neem oil", "NEEMOIL", "Åle", "Aale", "Oil"];
+                var supplies = words.Select((name, i) => new Supply { Id = Id(i + 1), Name = name, Kind = SupplyKind.Pests }).ToList();
+                var recipe = new TreatmentRecipe { Id = Id(101), Ingredients = [.. words.Select(w => new RecipeIngredient { Name = w })] };
+                var day = new DateOnly(2026, 12, 21);
+                var view = StockView.Build(supplies, [], [], [], [], d => DateOnly.FromDateTime(d.UtcDateTime), day);
+                string[] stocked = ["NEEMOIL", "Åle"];
+                string[] spaces = ["\u0085", "\u001c", "\u0085Keep\u0085"];
+                var spaceResults = spaces.Select((name, i) =>
+                {
+                    var product = new Product { Id = Id(30 + i), Name = name };
+                    var supply = new Supply { Id = Id(60 + i), Name = "fallback", ProductId = product.Id };
+                    var label = StockView.Build([supply], [], [], [product], [], t => DateOnly.FromDateTime(t.UtcDateTime), day).Supplies.Single().Name;
+                    return new { name, valid = new Supply { Name = name }.Validate(day).Count == 0,
+                        canAdd = !string.IsNullOrWhiteSpace(name), savedName = name.Trim(), label };
+                }).ToList();
+                cases.Add(new Case(language, new { language, words, stocked, commonPests = SupplySuggestions.Pests([]) },
+                    new { sorted = view.Supplies.Select(v => v.Supply.Id).ToList(),
+                        suggestions = SupplySuggestions.For(SupplyKind.Pests, [], [recipe], stocked), spaceResults }));
+            }
+        }
+        finally { CultureInfo.CurrentCulture = old; CultureInfo.CurrentUICulture = oldUi; }
+        Check("stock-screen-review.json", "Compare recipes and stock in English and Danish and check whitespace in the form, shopping list and product names.", cases);
+    }
 
     private static class StockScreenExamples
     {

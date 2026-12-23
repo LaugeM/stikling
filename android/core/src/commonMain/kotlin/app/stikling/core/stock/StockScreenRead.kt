@@ -5,7 +5,7 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.storage.*
 import app.stikling.core.sync.*
-import app.stikling.core.today.sortName
+import app.stikling.core.model.DotNetText
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
@@ -73,7 +73,7 @@ object ShelfReader {
         val statuses = live(supplies).distinctBy { it.key.id }.map { supply ->
             val d = supply.data
             val pid = d.idAt("productId")
-            val name = product[pid]?.data?.text("name")?.trim()?.takeIf(String::isNotEmpty) ?: d.text("name").orEmpty().trim()
+            val name = product[pid]?.data?.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty) ?: DotNetText.trim(d.text("name").orEmpty())
             val form = SupplyForm(name, d.enumOrNull("kind"), d.enumOrNull("unit"), pid, d.text("notes"),
                 d.text("openedOn")?.let(LocalDate::parse), d.intOrNull("keepsMonths"))
             val known = bySupply[supply.key.id].orEmpty().filter { it.mark() != null }.sortedWith(order)
@@ -95,7 +95,7 @@ object ShelfReader {
             }
             ShelfRow(supply, name, form, level, amount, count?.time("at", zone)?.toLocalDateTime(zone)?.date,
                 known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths))
-        }.sortedWith(compareBy({ it.name.sortName(language) }, { it.raw.key.id }))
+        }.sortedWith(compareBy({ it.name.shelfOrder(language) }, { it.raw.key.id }))
         val byId = statuses.associateBy { it.raw.key.id }
         val loose = live(items)
         fun looseLine(item: RawRecord) = ShoppingLine(pot[item.data.idAt("potId")]?.let(potName) ?: item.data.text("text").orEmpty(), null, item, null)

@@ -1,5 +1,6 @@
 package app.stikling.core.stock
 
+import kotlinx.coroutines.test.runTest
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
@@ -72,5 +73,53 @@ class SupplyScreenTest {
         assertTrue(SupplyScreenRules.canCount(JsonPrimitive(0)))
         assertFalse(SupplyScreenRules.raisePot(true,true,JsonPrimitive(0)))
         assertTrue(SupplyScreenRules.raisePot(true,true,JsonPrimitive(1)))
+    }
+    @Test fun englishAndDanishNamesAndWhitespaceMatchCore() = runTest {
+        val cases = wireJson.parseToJsonElement(goldenVectors("stock-screen-review")).jsonObject.getValue("cases").jsonArray
+        assertEquals(2,cases.size)
+        fun strings(o: JsonObject, key: String) = o.getValue(key).jsonArray.map { it.jsonPrimitive.content }
+        for (c in cases.map { it.jsonObject }) {
+            val input = c.getValue("input").jsonObject
+            val expected = c.getValue("expected").jsonObject
+            val lang = input.s("language")!!
+            val names = strings(input,"words")
+            val common = strings(input,"commonPests")
+            fun collection(namesOnShelf: List<String>) = buildJsonObject {
+                putJsonArray("supplies") {
+                    namesOnShelf.forEachIndexed { i,name -> add(buildJsonObject { put("id",id(i+1)); put("name",name) }) }
+                }
+                putJsonArray("treatmentRecipes") {
+                    add(buildJsonObject {
+                        put("id",id(101))
+                        putJsonArray("ingredients") { for (name in names) add(buildJsonObject { put("name",name) }) }
+                    })
+                }
+            }
+            suspend fun load(namesOnShelf: List<String>): StockPageData {
+                val store = TodayStore(collection(namesOnShelf))
+                return SupplyScreenLoader(store,store.space,day,zone,lang,StockWords(emptyList(),common) { "Pot" }).stock(CollectionRole.Editor)
+            }
+            assertEquals(strings(expected,"sorted"),load(names).shelf.supplies.map { it.raw.key.id },lang)
+            assertEquals(strings(expected,"suggestions"),load(strings(input,"stocked")).suggestions(StockKind.Pests),lang)
+            for (record in expected.getValue("spaceResults").jsonArray) {
+                val r = record.jsonObject
+                val name = r.getValue("name").jsonPrimitive.content
+                val form = SupplyScreenRules.newForm.copy(name=name)
+                val ctx = WriteContext(space,Instant.parse("2026-12-21T11:00:00Z"),zone,null) { id(97) }
+                val actions = SupplyScreenActions(StockWrites(ctx,CollectionRole.Editor),ctx)
+                val valid = r.getValue("valid").jsonPrimitive.boolean
+                assertEquals(valid,SupplyScreenRules.errors(form,day).isEmpty())
+                assertEquals(r.getValue("canAdd").jsonPrimitive.boolean,SupplyScreenRules.canAdd(true,false,name))
+                if (valid) {
+                    val saved = actions.save(form,null,null,false,ShelfLevel.Have).single() as RecordWrite.New
+                    assertEquals(r.s("savedName"),saved.record.data.s("name"))
+                } else assertFailsWith<IllegalArgumentException> { actions.save(form,null,null,false,ShelfLevel.Have) }
+                fun row(kind: String, data: JsonObject) = RawRecord.read(space,kind,data.toString())
+                val product = row("products",buildJsonObject { put("id",id(30)); put("name",name) })
+                val supply = row("supplies",buildJsonObject { put("id",id(31)); put("productId",id(30)); put("name","fallback") })
+                val shelf = ShelfReader.build(listOf(supply),emptyList(),emptyList(),listOf(product),emptyList(),emptySet(),day,zone,lang) { "Pot" }
+                assertEquals(r.s("label"),shelf.supplies.single().name)
+            }
+        }
     }
 }

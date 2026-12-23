@@ -1,6 +1,7 @@
 package app.stikling.core.stock
 
 import app.stikling.core.measurements.*
+import app.stikling.core.model.DotNetText
 import app.stikling.core.photos.PhotoDates
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.today.RecordWrite
@@ -35,7 +36,7 @@ object SupplyScreenRules {
     }
     fun toggleUnit(form: SupplyForm, unit: StockUnit) = form.copy(unit = unit.takeIf { it != form.unit })
     fun errors(form: SupplyForm, today: LocalDate): List<SupplyError> = buildList {
-        if (form.productId == null && form.name.isNullOrBlank()) add(SupplyError.NeedsName)
+        if (form.productId == null && DotNetText.trim(form.name.orEmpty()).isEmpty()) add(SupplyError.NeedsName)
         if (form.keepsMonths != null && form.keepsMonths !in 1..120) add(SupplyError.KeepsMonthsRange)
         if (form.openedOn != null && form.openedOn > today) add(SupplyError.OpenedInFuture)
     }
@@ -44,7 +45,7 @@ object SupplyScreenRules {
         row.lastBought != null -> ShelfSubline.Purchase
         else -> ShelfSubline.None
     }
-    fun canAdd(mayEdit: Boolean, busy: Boolean, text: String?) = mayEdit && !busy && !text.isNullOrBlank()
+    fun canAdd(mayEdit: Boolean, busy: Boolean, text: String?) = mayEdit && !busy && DotNetText.trim(text.orEmpty()).isNotEmpty()
     fun canCount(amount: JsonPrimitive?) = decimalParts(amount)?.startsWith('-') == false
     fun boughtStart(line: ShoppingLine, context: WriteContext): BoughtStart {
         val today = context.now.toLocalDateTime(context.zone).date
@@ -70,7 +71,7 @@ class SupplyScreenActions(private val writes: StockWrites, private val context: 
     private val today get() = context.now.toLocalDateTime(context.zone).date
     fun save(form: SupplyForm, stored: RawRecord?, product: RawRecord?, editing: Boolean, level: ShelfLevel): List<RecordWrite> {
         require(SupplyScreenRules.errors(form,today).isEmpty())
-        val saved = writes.saveSupply(form.copy(name = form.name?.trim()), stored, product)
+        val saved = writes.saveSupply(form.copy(name = form.name?.let(DotNetText::trim)), stored, product)
         val key = when (saved) { is RecordWrite.New -> saved.record.key; is RecordWrite.Edit -> saved.key }
         return if (!editing && level != ShelfLevel.Have) listOf(saved,writes.mark(key.id, SupplyScreenRules.mark(level))) else listOf(saved)
     }

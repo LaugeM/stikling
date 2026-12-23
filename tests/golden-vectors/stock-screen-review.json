@@ -1,0 +1,145 @@
+{
+  "description": "Compare recipes and stock in English and Danish and check whitespace in the form, shopping list and product names.",
+  "cases": [
+    {
+      "name": "en",
+      "input": {
+        "language": "en",
+        "words": [
+          "Neemoil",
+          "Neem-oil",
+          "Neem oil",
+          "NEEMOIL",
+          "Åle",
+          "Aale",
+          "Oil"
+        ],
+        "stocked": [
+          "NEEMOIL",
+          "Åle"
+        ],
+        "commonPests": [
+          "Sticky traps",
+          "Isopropyl alcohol",
+          "Neem oil",
+          "Insecticidal soap",
+          "Predatory mites"
+        ]
+      },
+      "expected": {
+        "sorted": [
+          "abcdef00-1234-4567-89ab-000000000006",
+          "abcdef00-1234-4567-89ab-000000000005",
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002",
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000004",
+          "abcdef00-1234-4567-89ab-000000000007"
+        ],
+        "suggestions": [
+          "Sticky traps",
+          "Isopropyl alcohol",
+          "Neem oil",
+          "Insecticidal soap",
+          "Predatory mites",
+          "Neem-oil",
+          "Aale",
+          "Oil"
+        ],
+        "spaceResults": [
+          {
+            "name": "\u0085",
+            "valid": false,
+            "canAdd": false,
+            "savedName": "",
+            "label": "fallback"
+          },
+          {
+            "name": "\u001C",
+            "valid": true,
+            "canAdd": true,
+            "savedName": "\u001C",
+            "label": "\u001C"
+          },
+          {
+            "name": "\u0085Keep\u0085",
+            "valid": true,
+            "canAdd": true,
+            "savedName": "Keep",
+            "label": "Keep"
+          }
+        ]
+      }
+    },
+    {
+      "name": "da",
+      "input": {
+        "language": "da",
+        "words": [
+          "Neemoil",
+          "Neem-oil",
+          "Neem oil",
+          "NEEMOIL",
+          "Åle",
+          "Aale",
+          "Oil"
+        ],
+        "stocked": [
+          "NEEMOIL",
+          "Åle"
+        ],
+        "commonPests": [
+          "Limfælder",
+          "Isopropylalkohol",
+          "Neemolie",
+          "Insektsæbe",
+          "Rovmider"
+        ]
+      },
+      "expected": {
+        "sorted": [
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002",
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000004",
+          "abcdef00-1234-4567-89ab-000000000007",
+          "abcdef00-1234-4567-89ab-000000000005",
+          "abcdef00-1234-4567-89ab-000000000006"
+        ],
+        "suggestions": [
+          "Limfælder",
+          "Isopropylalkohol",
+          "Neemolie",
+          "Insektsæbe",
+          "Rovmider",
+          "Neem-oil",
+          "Neem oil",
+          "Oil"
+        ],
+        "spaceResults": [
+          {
+            "name": "\u0085",
+            "valid": false,
+            "canAdd": false,
+            "savedName": "",
+            "label": "fallback"
+          },
+          {
+            "name": "\u001C",
+            "valid": true,
+            "canAdd": true,
+            "savedName": "\u001C",
+            "label": "\u001C"
+          },
+          {
+            "name": "\u0085Keep\u0085",
+            "valid": true,
+            "canAdd": true,
+            "savedName": "Keep",
+            "label": "Keep"
+          }
+        ]
+      }
+    }
+  ]
+}
