@@ -657,6 +657,49 @@ class PhotoRoundsTest {
         nothingLeft()
     }
 
+    private fun wish(number: Int) = RawRecord.read(MainSpaces.collection, "wishes", """{"id":"${id(number)}","name":"New"}""")
+
+    @Test
+    fun aNewWishGetsThePhotoThatHungAtTheNextStart() = runBlocking {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)
+        val gate = CountDownLatch(1)
+        try {
+            val photos = impatient()
+            photos.add(listOf(hanging("a", gate)), form)!!.join()
+            photos.saveWith(form, ActiveRecords(), savedAs = id(9)) { _, _ -> listOf(wish(9)) }
+        } finally {
+            gate.countDown()
+        }
+        val again = restarted()
+        val saved = all("photos").single()
+        assertEquals("Wish", saved.text("subjectType"))
+        assertEquals(id(9), saved.text("subjectId"))
+        assertEquals(0, again.state.value.button!!.undated)
+        assertTrue(again.state.value.waiting!!.isEmpty() && again.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
+    @Test
+    fun aStoredWishGetsThePhotoThatHungOnlyWhenItsFormWasSaved() = runBlocking {
+        records.saveLocal(listOf(wish(3)))
+        val gate = CountDownLatch(1)
+        // Each opening of the form has an id of its own
+        fun form(number: Int) = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(number), draft = true)
+        try {
+            val photos = impatient()
+            photos.add(listOf(hanging("a", gate)), form(8))!!.join()
+            photos.add(listOf(hanging("b", gate)), form(9))!!.join()
+            photos.saveWith(form(8), ActiveRecords(), savedAs = id(3)) { _, _ -> listOf(wish(3)) }
+        } finally {
+            gate.countDown()
+        }
+        val again = restarted()
+        assertEquals(listOf(id(3)), all("photos").map { it.text("subjectId") })
+        assertEquals(listOf(id(9)), again.state.value.waiting!!.map { it.draft })
+        assertTrue(again.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
     @Test
     fun onlyThePhotosThatAreMissingYetCountAsOnTheirWay() = runBlocking {
         val gate = CountDownLatch(1)
