@@ -162,7 +162,7 @@ internal fun PlantFormScreen(
                 Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            if (low && ui != null) SaveButton(state, R.string.plant_form_save, canEdit && !photosBusy, save, Modifier.heightIn(min = 48.dp))
+            if (low && ui != null) SaveButton(state.busy, state.saved, R.string.plant_form_save, canEdit && !photosBusy, save, Modifier.heightIn(min = 48.dp))
         }
         when {
             ui != null -> Form(ui, state, canEdit, photos, photosBusy, save.takeUnless { low }, removePhoto, addPhoto.takeIf { takesPhotos },
@@ -176,25 +176,14 @@ internal fun PlantFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) AlertDialog({ asking = false }, containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
-                if (photos.isEmpty() && !photosBusy) null else stringResource(R.string.plant_form_leave_photos)).joinToString(" "))
-        },
-        confirmButton = {
-            TextButton({ asking = false; leave(); headed?.invoke() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text(stringResource(R.string.plant_form_leave_yes))
-            }
-        },
-        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.plant_form_leave_no)) } })
+    if (asking) LeaveDialog(hasPhotos = photos.isNotEmpty() || photosBusy, leave = { leave(); headed?.invoke() }, dismiss = { asking = false })
 }
 
 @Composable
-private fun SaveButton(state: PlantFormState, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
+internal fun SaveButton(busy: Boolean, saved: Boolean, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
     val focus = LocalFocusManager.current
-    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !state.busy && !state.saved, shape = ControlShape) {
-        Text(stringResource(if (state.busy) R.string.plant_form_saving else label))
+    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !busy && !saved, shape = ControlShape) {
+        Text(stringResource(if (busy) R.string.plant_form_saving else label))
     }
 }
 
@@ -248,7 +237,7 @@ private fun Form(
                     OriginGroup(ui)
                     if (addPhoto != null) Group(R.string.plant_form_photos) {
                         if (photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (photo in photos) key(photo.id) { PhotoTile(photo, !state.busy && !photosBusy) { removePhoto(photo.id) } }
+                            for (photo in photos) key(photo.id) { WaitingPhotoTile(photo, !state.busy && !photosBusy, { removePhoto(photo.id) }, R.string.plant_form_photo_of_new) }
                         }
                         addPhoto()
                         Hint(stringResource(R.string.plant_form_photos_note))
@@ -279,7 +268,7 @@ private fun Form(
                 }
                 if (photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (save != null) SaveButton(state, if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
+                if (save != null) SaveButton(state.busy, state.saved, if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
                     canEdit && !photosBusy, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
             }
         }
@@ -288,7 +277,7 @@ private fun Form(
 
 /** Something that has to be put right, on top of the form. */
 @Composable
-private fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
+internal fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(12.dp), color = colors.errorContainer, contentColor = colors.onErrorContainer) {
@@ -302,19 +291,45 @@ private fun Notice(title: String, modifier: Modifier, lines: List<String> = empt
     }
 }
 
+/** The chrome of a photo tile in a form: the picture's space and a button that removes it. */
 @Composable
-private fun PhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit) {
-    val image by produceState<ImageBitmap?>(null, photo.id) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
-    }
+internal fun PhotoTile(enabled: Boolean, remove: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(104.dp)) {
         Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.primaryContainer)) {
-            image?.let { Image(it, stringResource(R.string.plant_form_photo_of_new), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            picture()
         }
         IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.plant_form_photo_remove),
                 Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(5.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
         }
     }
+}
+
+/** A photo that waits to be saved, with its thumbnail in the tile. */
+@Composable
+internal fun WaitingPhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit, alt: Int) {
+    val image by produceState<ImageBitmap?>(null, photo.id) {
+        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
+    }
+    PhotoTile(enabled, remove) {
+        image?.let { Image(it, stringResource(alt), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    }
+}
+
+/** The question about leaving a form with something typed that is not saved. */
+@Composable
+internal fun LeaveDialog(hasPhotos: Boolean, leave: () -> Unit, dismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = dismiss, containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
+                if (hasPhotos) stringResource(R.string.plant_form_leave_photos) else null).joinToString(" "))
+        },
+        confirmButton = {
+            TextButton({ dismiss(); leave() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text(stringResource(R.string.plant_form_leave_yes))
+            }
+        },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.plant_form_leave_no)) } })
 }

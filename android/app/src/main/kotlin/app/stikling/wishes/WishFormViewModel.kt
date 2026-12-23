@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
-import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishForm
@@ -40,19 +39,15 @@ internal class WishFormViewModel(
     /** Where the wish's new photos wait until it is saved. A wish is always a draft here. */
     val photos = PhotoTarget(active.space, SubjectType.Wish, subject.id, draft = true)
 
-    /** The names to suggest while a name is typed in. */
-    var suggester: NameSuggester? = null
-        private set
-
     private var session: WishFormSession? = null
     private var loading: Job? = null
+    private var dictionary: PlantDictionary? = null
 
     /** Reads what the form offers, for a new revision of the collection or after an error. */
     fun refresh() {
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                suggester = loadSuggester()
                 session().load(fallbacks)
             } catch (e: CancellationException) {
                 throw e
@@ -81,15 +76,16 @@ internal class WishFormViewModel(
         val made = WishFormSession(
             store, clock, zone, language, subject, active, isCurrent,
             { app.sync.localWrite(active) },
-            { plan -> app.photos.saveWith(photos, active, plan) },
-            { app.photos.drop(photos) },
+            dictionary = ::names,
+            write = { plan -> app.photos.saveWith(photos, active, plan) },
+            dropPhotos = { app.photos.drop(photos) },
             changed = ::publish, failed = ::log,
         )
         return made.also { session = it }
     }
 
-    private suspend fun loadSuggester(): NameSuggester = withContext(Dispatchers.IO) {
-        val dictionary = try {
+    private suspend fun names(): PlantDictionary = dictionary ?: withContext(Dispatchers.IO) {
+        try {
             PlantDictionary.read(app.assets.open("plant-names.json").bufferedReader().use { it.readText() })
         } catch (e: IOException) {
             log(e)
@@ -98,8 +94,7 @@ internal class WishFormViewModel(
             log(e)
             PlantDictionary.Empty
         }
-        NameSuggester(dictionary, emptyList())
-    }
+    }.also { dictionary = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time
     @Synchronized

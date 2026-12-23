@@ -98,7 +98,6 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
 
     private companion object {
         const val KEY = "photos"
-        const val DRAFT = "Draft"
     }
 }
 

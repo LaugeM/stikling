@@ -16,6 +16,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -57,10 +58,14 @@ class WishFormSessionTest {
         override fun now(): Instant = Instant.parse("2026-12-17T12:00:00Z")
     }
 
+    private var dropFails = false
+    private var dropped = 0
+
     private fun session(
         subject: WishFormSubject = WishFormSubject(formId(2), isNew = true),
         role: CollectionRole = CollectionRole.Editor,
         login: Login? = null,
+        waiting: List<StoredPhoto> = emptyList(),
     ) = WishFormSession(
         store, clock, TimeZone.UTC, "en", subject,
         ActiveRecords(login = login, role = role),
@@ -68,12 +73,16 @@ class WishFormSessionTest {
         saved = { sent++ },
         write = { plan ->
             store.withPullLock {
-                val records = plan(store, emptyList())
+                val records = plan(store, waiting)
                 if (records.isNotEmpty()) {
                     check(current)
                     store.saveLocal(records)
                 }
             }
+        },
+        dropPhotos = {
+            dropped++
+            if (dropFails) error("Dropping the photos failed")
         },
         newId = { formId(9000 + ++made) },
     )
@@ -233,5 +242,117 @@ class WishFormSessionTest {
 
         assertEquals(WishFormPhase.Gone, form.state.phase)
         assertEquals(WishFormTrouble.Gone, form.state.trouble)
+    }
+
+    @Test
+    fun aNewWishWithTwoWaitingPhotosIsSavedInOneWriteWithTheSubjectId() = runBlocking {
+        val waiting = listOf(
+            StoredPhoto(formId(10), 100, 100, null, null, Instant.parse("2026-01-01T00:00:00Z")),
+            StoredPhoto(formId(11), 100, 100, null, null, Instant.parse("2026-01-01T00:00:00Z")),
+        )
+        val form = session(waiting = waiting)
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        val savesBefore = store.saves.get()
+        form.save(WishForm(genus = "Monstera"), emptyList())
+
+        assertTrue(form.state.saved)
+        assertEquals(savesBefore + 1, store.saves.get())
+        val wish = wishes().single()
+        assertEquals(formId(2), wish.text("id"))
+        val photoRecords = photos()
+        assertEquals(2, photoRecords.size)
+        for (photo in photoRecords) {
+            assertEquals(formId(2), photo.text("subjectId"))
+        }
+    }
+
+    @Test
+    fun aNewWishAlreadyStoredIsEditedAndNotDoubled() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(2, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+        ))
+        val form = session(subject = WishFormSubject(formId(2), isNew = true))
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        form.save(WishForm(genus = "Hoya"), emptyList())
+
+        assertTrue(form.state.saved)
+        assertEquals(1, wishes().size)
+        assertEquals("Hoya", wishes().single().text("genus"))
+    }
+
+    @Test
+    fun aWishDeletedOnAnotherDeviceKeepsTheFormReadyAndSaveSaysGone() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        // Another device deletes the wish; a sync brings the delete
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","deletedAt":"2026-12-17T11:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-12-17T11:00:00Z""""),
+        ))
+        form.load(formFallbacks)
+
+        // The form stays Ready: what is typed is still on screen
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        form.save(WishForm(genus = "Hoya"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+    }
+
+    @Test
+    fun aFailingDropPhotosAfterDeleteStillEndsAsSaved() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        dropFails = true
+
+        form.delete()
+
+        assertTrue(form.state.saved)
+        assertNotNull(wishes().single().text("deletedAt"))
+        assertEquals(1, dropped)
+    }
+
+    @Test
+    fun anUnchangedPriceIsStoredExactlyAsItWas() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","mostToPay":"12.50","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        // Save with the same price as a JSON number; the stored string stays verbatim
+        form.save(WishForm(genus = "Monstera", mostToPay = JsonPrimitive(12.5)), emptyList())
+
+        assertTrue(form.state.saved)
+        val saved = wishes().single()
+        assertEquals("12.50", saved["mostToPay"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun theSuggesterOffersNamesFromTheCollection() = runBlocking {
+        memory.saveLocal(listOf(
+            formRecord("plants", """{"id":"${formId(1)}","nickname":"Delicious","genus":"Monstera","species":"deliciosa","status":"Active","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}"""),
+        ))
+        val form = session()
+        form.load(formFallbacks)
+
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+        assertNotNull(form.state.names)
+        val suggestions = form.state.names!!.suggest(
+            app.stikling.core.names.NameField.Genus, "Monst", null, null)
+        assertTrue(suggestions.any { it.genus == "Monstera" })
     }
 }

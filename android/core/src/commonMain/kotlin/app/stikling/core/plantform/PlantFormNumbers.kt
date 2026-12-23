@@ -13,7 +13,7 @@ import kotlinx.serialization.json.doubleOrNull
 /** The units a person types in. A record always has centimetres, grams and degrees Celsius. */
 data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean = false) {
     /** What a stored number looks like in its box, with a point for the decimals: `Lengths`, `Weights` and `Climate`. */
-    internal fun shown(key: String, value: JsonElement?): String {
+    fun shown(key: String, value: JsonElement?): String {
         val number = (value as? JsonPrimitive)?.takeIf { it != JsonNull } ?: return ""
         val at = number.doubleOrNull ?: return ""
         return when {
@@ -25,7 +25,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
     }
 
     /** The value to store for what was typed. Null when it isn't a number. */
-    internal fun read(key: String, typed: String): JsonElement? {
+    fun read(key: String, typed: String): JsonElement? {
         val text = typed.trim().ifEmpty { return JsonNull }
         if (key in whole) return text.toIntOrNull()?.takeIf { text.all { c -> c in '0'..'9' || c == '-' } }?.let(::JsonPrimitive)
         val plain = plain(text, thousands = key in weights) ?: return null

@@ -1,6 +1,9 @@
 package app.stikling.wishes
 
 import app.stikling.ActiveRecords
+import app.stikling.core.names.NameInUse
+import app.stikling.core.names.NameSuggester
+import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.RawRecord
@@ -45,8 +48,10 @@ internal data class WishFormState(
     val got: Boolean = false,
     /** The ids of the stored photos the wish has. */
     val photoIds: List<String> = emptyList(),
-    /** Plants the person said they would not get again, for a new wish. Never stops a save. */
-    val warnings: List<WishSubject> = emptyList(),
+    /** Plants to compare a new wish with, for the warnings about plants not got again. */
+    val plants: List<WishSubject> = emptyList(),
+    /** The names to suggest while a name is typed in. Null until the form is ready. */
+    val names: NameSuggester? = null,
     val busy: Boolean = false,
     val errors: List<WishError> = emptyList(),
     val trouble: WishFormTrouble? = null,
@@ -69,6 +74,8 @@ internal class WishFormSession(
     private val active: ActiveRecords,
     private val isCurrent: () -> Boolean,
     private val saved: () -> Unit,
+    /** The plant names to suggest, read once when the form is ready. */
+    private val dictionary: suspend () -> PlantDictionary = { PlantDictionary.Empty },
     /** Saves the records a plan gives, with the photos that wait for the wish. */
     private val write: suspend (plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) -> Unit,
     /** Drops the photos that wait for the wish, after a delete or when the form is left. */
@@ -93,20 +100,25 @@ internal class WishFormSession(
 
     private fun context() = WriteContext(space, clock.now(), zone, active.personId, newId)
 
-    /** Reads the wish once. A sync never changes what is typed. */
+    /** Reads the wish once. When the form is ready, a sync changes nothing that is on screen. */
     suspend fun load(fallbacks: WishFallbacks) = reading.withLock {
+        if (state.phase == WishFormPhase.Ready) return@withLock
         try {
             withContext(Dispatchers.Default) {
+                val record = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
+                val deleted = record?.isDeleted() == true
+                val stored = record != null && !deleted
+                if (deleted || (!stored && !subject.isNew)) {
+                    update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
+                    return@withContext
+                }
                 val loader = WishScreenLoader(store, space, zone)
                 val data = loader.load(language, fallbacks)
-                val edit = data.edit(role, if (subject.isNew) null else subject.id)
+                val edit = data.edit(role, if (stored) subject.id else null)
                 if (edit == null) {
                     update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
                     return@withContext
                 }
-                val warnings = if (edit.isNew) {
-                    WishScreenRules.warnings(true, edit.form, data.plants, language)
-                } else emptyList()
                 update {
                     it.copy(
                         phase = WishFormPhase.Ready,
@@ -114,9 +126,13 @@ internal class WishFormSession(
                         isNew = edit.isNew,
                         got = edit.got,
                         photoIds = edit.photos,
-                        warnings = warnings,
+                        plants = data.plants,
                     )
                 }
+                // The names are only a help, so the form is there before them, and also without them
+                val names = (data.plants + data.batches).map { NameInUse(it.form.genus, it.form.species, it.form.cultivar) }
+                val suggester = NameSuggester(dictionary(), names)
+                update { it.copy(names = suggester) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -145,14 +161,17 @@ internal class WishFormSession(
                 errors = WishScreenRules.errors(form)
                 if (errors.isEmpty()) withContext(Dispatchers.Default) {
                     write { store, waiting ->
-                        val context = context()
-                        val existing = if (subject.isNew) null
-                            else store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                        if (!subject.isNew && (existing == null || existing.isDeleted())) {
+                        // Always look the id up, also for a new wish: it can have been stored since the form opened
+                        val existing = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
+                        if (existing != null && existing.isDeleted()) {
                             trouble = WishFormTrouble.Gone
                             return@write emptyList()
                         }
                         check(isCurrent()) { "The collection was closed." }
+                        // A new wish gets subject.id, the id its photos wait for
+                        val context = if (existing == null)
+                            WriteContext(space, clock.now(), zone, active.personId) { subject.id }
+                        else context()
                         val writes = mutableListOf<RecordWrite>()
                         val wishWrite = WishScreenActions.save(existing, form, context, role)
                         writes.add(wishWrite)
@@ -229,7 +248,14 @@ internal class WishFormSession(
                     if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
                 }
                 saved()
-                dropPhotos()
+                // The records are deleted; a failure to drop the waiting photos is only logged
+                try {
+                    dropPhotos()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed(e)
+                }
             }
         } catch (e: CancellationException) {
             update { it.copy(busy = false) }
