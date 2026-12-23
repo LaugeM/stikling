@@ -179,8 +179,10 @@ class PersonalSettingsScreenTest {
         tap("Clear")
         waitForStored("latitude", "null")
         waitForChoice("Pick a city: Not set")
-        app.onNodeWithText("Clear").assertDoesNotExist()
-        app.onNodeWithText("12").assertDoesNotExist()
+        // "Not set" is shown for a latitude that is no city as well, so the wait above can end while 12 is still
+        // the one shown. Wait for the clear to reach the screen.
+        app.waitUntil(10_000) { app.onAllNodesWithText("Clear").fetchSemanticsNodes().isEmpty() }
+        app.waitUntil(10_000) { app.onAllNodesWithText("12").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
