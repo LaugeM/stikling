@@ -83,6 +83,7 @@ import app.stikling.careintervals.careIntervalCard
 import app.stikling.largeText
 import app.stikling.plants.ControlShape
 import app.stikling.problems.LocalOpenProblem
+import app.stikling.rooms.Message
 import app.stikling.round.RoundRequest
 import app.stikling.settings.SettingNotSaved
 import app.stikling.settings.SettingTrouble
@@ -120,6 +121,7 @@ internal fun TodayScreen(
     /** Set when the sign-in ended by itself. The card takes the place of the first-run card. */
     signInEnded: SignIn? = null,
     careActions: TodayCareActions? = null,
+    awayActions: TodayAwayActions? = null,
     /** This version is too old to sync. The sign-in notice goes before it. */
     tooOld: Boolean = false,
     /** Adds the first plant. Null when there is nothing to add it to. */
@@ -202,7 +204,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, missingPhotos, easyDay)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay)
             }
         }
     }
@@ -224,6 +226,7 @@ private fun LazyListScope.ready(
     signInEnded: SignIn?,
     tooOld: Boolean,
     careActions: TodayCareActions?,
+    awayActions: TodayAwayActions?,
     missingPhotos: @Composable () -> Unit,
     easyDay: EasyDay?,
 ) {
@@ -251,7 +254,7 @@ private fun LazyListScope.ready(
         }
     }
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
-    state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
+    state.away?.let { away -> item(key = "away") { AwayBlock(away, awayActions) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded, careActions)
     state.worthALook?.let { section(it, onStartRound, expanded, careActions) }
@@ -594,8 +597,9 @@ private val ThumbKind.icon
  * Away on Today: a muted label, the days to go large in Deep Moss, a Leaf Tint track filled to
  * today with an Ink marker, the ends under it, one sentence, and a hairline under the block.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AwayBlock(away: AwayUi) {
+private fun AwayBlock(away: AwayUi, actions: TodayAwayActions?) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(bottom = SectionGap)) {
         Text(away.label, style = metaStyle().copy(fontSize = 14.sp))
@@ -615,10 +619,40 @@ private fun AwayBlock(away: AwayUi) {
         }
         Text(
             away.note,
-            Modifier.padding(top = 14.dp, bottom = 16.dp),
+            Modifier.padding(top = 14.dp, bottom = if (actions?.canEdit == true) 8.dp else 16.dp),
             style = MaterialTheme.typography.bodyLarge,
             color = colors.onBackground,
         )
+        if (actions?.canEdit == true) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = { actions.imBack() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    enabled = !actions.state.busy,
+                    shape = ControlShape,
+                ) {
+                    Text(stringResource(R.string.away_today_im_back))
+                }
+                OutlineButton(
+                    onClick = { actions.change(away.stretchId) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = ControlShape,
+                ) {
+                    Text(stringResource(R.string.away_today_change))
+                }
+            }
+            if (actions.state.failed) {
+                Message(
+                    stringResource(R.string.away_today_im_back_failed),
+                    error = true,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+        }
         HorizontalDivider(color = colors.outlineVariant)
     }
 }
