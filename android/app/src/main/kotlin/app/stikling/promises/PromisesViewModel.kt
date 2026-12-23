@@ -58,7 +58,7 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
     var done by mutableStateOf<PromiseAction?>(null)
         private set
 
-    /** Who the promise was to when a hand over saved it but not its subject. Stays until the next one. */
+    /** Who the promise was to when a hand over saved it but not its subject. Stays until the next one or the page is left. */
     var partly by mutableStateOf<String?>(null)
         private set
 
@@ -110,6 +110,8 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                         openStore(), active, clock, zone,
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
+                        // The server can be slow to answer, and the sheet must not wait for it
+                        later = { work -> viewModelScope.launch(Dispatchers.Default) { work() } },
                         recheck = { app.sync.recheckSettings(active) },
                         skipped = { Log.w("Promises", "Promises on Today was not turned on: $it") },
                     )
@@ -184,6 +186,12 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
     /** Forgets a write that was refused, when a sheet is opened or closed. */
     fun clearProblem() {
         problem = null
+    }
+
+    /** A refused drop and a partly saved hand over were said on the card, so they end with the visit to the page. */
+    fun leftPage() {
+        partly = null
+        if (problem?.action == PromiseAction.Dropped) problem = null
     }
 
     // Only the type and where it was thrown: a message can quote a record.

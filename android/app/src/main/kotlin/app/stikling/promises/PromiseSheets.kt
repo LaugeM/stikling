@@ -329,7 +329,7 @@ internal fun PromiseDeleteDialog(
             }
         },
         dismissButton = {
-            TextButton(close, enabled = !busy) { Text(stringResource(R.string.plant_page_keep)) }
+            TextButton(close, enabled = !busy) { Text(stringResource(R.string.cancel)) }
         },
         title = { Text(stringResource(R.string.plant_page_delete_yes), style = MaterialTheme.typography.titleLarge) },
         text = {

@@ -18,9 +18,13 @@ import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -70,7 +74,7 @@ class PromisesSessionTest {
     private fun session(role: CollectionRole = CollectionRole.Editor, login: Login? = null) = PromisesSession(
         store, ActiveRecords(login = login, role = role, personId = personId),
         clock, TimeZone.UTC,
-        isCurrent = { current }, saved = { sent++ }, skipped = { skipped += it },
+        isCurrent = { current }, saved = { sent++ }, later = {}, skipped = { skipped += it },
     )
 
     private fun put(kind: String, n: Int, json: String, scope: RecordSpace = space) = runBlocking {
@@ -122,14 +126,19 @@ class PromisesSessionTest {
         }
     }
 
+    /** A save of the new promise's form, and what follows it. */
     private fun promiseOn(on: RecordStore, id: String? = null, state: PromiseState = PromiseState.Reserved,
-        recheck: suspend () -> Unit = {}) = runBlocking {
-        val session = PromisesSession(on, ActiveRecords(role = CollectionRole.Editor, personId = personId),
-            clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ }, recheck = recheck,
-            skipped = { skipped += it })
+        to: String = "Anna", person: String? = personId, recheck: suspend () -> Unit = {}) = runBlocking {
+        val follows = mutableListOf<suspend () -> Unit>()
+        val session = PromisesSession(on, ActiveRecords(role = CollectionRole.Editor, personId = person),
+            clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ }, later = { follows += it },
+            recheck = recheck, skipped = { skipped += it })
         val card = session.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
-        session.save(card, PromiseCardDraft(to = "Anna", state = state), null, id)
+        session.save(card, PromiseCardDraft(to = to, state = state), null, id)
+        follows.forEach { it() }
     }
+
+    private fun promisesIn(on: MemoryRecordStore) = runBlocking { on.list(space, "promises") }.map { it.data }
 
     private fun settingsOf(on: MemoryRecordStore) = runBlocking { on.list(personSpace, "settings") }.map { it.data }
 
@@ -232,6 +241,133 @@ class PromisesSessionTest {
     }
 
     @Test
+    fun theSameContentSavedAgainCountsAsSavedAndWritesNothing() {
+        val fresh = fresh()
+        promiseOn(fresh, id(70))
+        val before = promisesIn(fresh)
+        val sentBefore = sent
+        time = Instant.parse("2026-12-22T12:00:00Z")
+
+        promiseOn(fresh, id(70))
+
+        assertEquals(before, promisesIn(fresh))
+        assertEquals(sentBefore, sent)
+    }
+
+    @Test
+    fun whatWasCorrectedBeforeTheSecondSaveIsSavedAsAnEdit() {
+        val fresh = fresh()
+        promiseOn(fresh, id(70))
+        val before = promisesIn(fresh).single()
+        time = Instant.parse("2026-12-22T12:00:00Z")
+
+        promiseOn(fresh, id(70), PromiseState.Asked, to = "Ben")
+
+        val saved = promisesIn(fresh).single()
+        assertEquals("Ben", saved.text("to"))
+        assertEquals("Asked", saved.text("state"))
+        assertEquals(before.text("createdAt"), saved.text("createdAt"))
+        assertEquals("2026-12-21", saved.text("madeOn"))
+        assertTrue(saved.text("updatedAt") != before.text("updatedAt"))
+    }
+
+    @Test
+    fun aSecondSaveOfAPromiseHandedOverMeanwhileIsRefused() {
+        val fresh = fresh()
+        promiseOn(fresh, id(70))
+        runBlocking {
+            val other = PromisesSession(fresh, ActiveRecords(role = CollectionRole.Editor, personId = personId),
+                clock, TimeZone.UTC, isCurrent = { true }, saved = {}, later = {})
+            val card = other.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
+            other.handOver(card, card.rows.single(), paid = false)
+        }
+        val before = promisesIn(fresh)
+
+        for (to in listOf("Anna", "Ben")) {
+            val refused = runCatching { promiseOn(fresh, id(70), to = to) }.exceptionOrNull()
+
+            assertTrue(to, refused is PromiseRefused.Settled)
+        }
+        assertEquals(before, promisesIn(fresh))
+    }
+
+    @Test
+    fun aSecondSaveOnTopOfAChangeFromElsewhereIsRefused() {
+        val fresh = fresh()
+        promiseOn(fresh, id(70))
+        val changed = JsonObject(promisesIn(fresh).single() + mapOf(
+            "note" to JsonPrimitive("From another device"),
+            "updatedAt" to JsonPrimitive("2026-12-21T13:00:00.0000000+00:00")))
+        runBlocking { fresh.saveLocal(listOf(RawRecord.read(space, "promises", changed.toString()))) }
+
+        val refused = runCatching { promiseOn(fresh, id(70), to = "Ben") }.exceptionOrNull()
+
+        assertTrue(refused is PromiseRefused.Stale)
+        assertEquals("Anna", promisesIn(fresh).single().text("to"))
+    }
+
+    @Test
+    fun aSaveDoesNotWaitForTheSettingAndNorDoesTheNextOne() {
+        val fresh = fresh()
+        val answer = CompletableDeferred<Unit>()
+
+        runBlocking {
+            withTimeout(10_000) {
+                val session = PromisesSession(fresh, ActiveRecords(role = CollectionRole.Editor, personId = personId),
+                    clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ },
+                    later = { work -> launch { work() } }, recheck = { answer.await() })
+                val card = session.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
+
+                session.save(card, PromiseCardDraft(to = "Anna", state = PromiseState.Reserved), null)
+                session.save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Asked), null)
+
+                assertEquals(2, fresh.list(space, "promises").size)
+                assertTrue(fresh.list(personSpace, "settings").isEmpty())
+                answer.complete(Unit)
+            }
+        }
+
+        assertEquals("true", settingsOf(fresh).single().text("promisesOnToday"))
+    }
+
+    @Test
+    fun anOldCopyOfTheSettingsIsNotStampedOverNewerOnesOnTheServer() {
+        val fresh = fresh(settings = """"theme":"Light"""")
+
+        promiseOn(fresh, recheck = {
+            fresh.saveLocal(listOf(RawRecord.read(personSpace, "settings",
+                """{"id":"$SETTINGS_ID","theme":"Dark","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-10T00:00:00.0000000+00:00","deletedAt":null}""")))
+        })
+
+        val settings = settingsOf(fresh).single()
+        assertEquals("Dark", settings.text("theme"))
+        assertEquals("true", settings.text("promisesOnToday"))
+    }
+
+    @Test
+    fun anOldCopyOfTheSettingsIsLeftAsItIsWithoutAConnection() {
+        val fresh = fresh(settings = """"theme":"Light"""")
+        val before = settingsOf(fresh)
+
+        promiseOn(fresh, recheck = { error("Offline") })
+
+        assertEquals(before, settingsOf(fresh))
+        assertEquals(1, promisesIn(fresh).size)
+        assertEquals(1, skipped.size)
+    }
+
+    @Test
+    fun signedOutTheSettingIsWrittenWithoutAskingAServer() {
+        val fresh = fresh()
+
+        promiseOn(fresh, person = null, recheck = { error("There is no server") })
+
+        val settings = runBlocking { fresh.list(MainSpaces.person, "settings") }.single().data
+        assertEquals("true", settings.text("promisesOnToday"))
+        assertTrue(skipped.isEmpty())
+    }
+
+    @Test
     fun aSaveThatFailedCanBeTriedAgain() {
         plant(1)
         val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
@@ -302,6 +438,7 @@ class PromisesSessionTest {
         val plant = live("plants").single()
         assertEquals("GivenAway", plant.text("status"))
         assertEquals("Anna", plant.text("leftTo"))
+        assertTrue(rows("timeline").any { it.text("subjectId") == id(1) && it.toString().contains("Anna") })
         assertEquals(1, sent)
     }
 
@@ -322,6 +459,23 @@ class PromisesSessionTest {
         assertEquals(1, sent)
         // The history entry was written
         assertTrue(rows("timeline").isNotEmpty())
+    }
+
+    @Test
+    fun aBatchSoldThroughTheSessionKeepsThePriceInItsHistory() {
+        propagation(1, remaining = 5)
+        promise(10, "Propagation", 1, "Anna", count = 3, price = "90")
+        val card = runBlocking { loadCard(PromiseOf.Propagation, id(1)) }
+
+        val partlySaved = runBlocking { session().handOver(card, card.rows.single(), paid = true) }
+
+        assertEquals(false, partlySaved)
+        assertEquals("Sold", live("promises").single().text("state"))
+        assertEquals("5", live("propagations").single().text("givenAwayCount"))
+        val history = rows("timeline").single()
+        assertEquals("Propagation", history.text("subjectType"))
+        assertEquals("3", history.text("count"))
+        assertEquals("90", history.text("price"))
     }
 
     @Test
@@ -366,6 +520,30 @@ class PromisesSessionTest {
 
         assertTrue(live("promises").isEmpty())
         assertEquals(1, sent)
+    }
+
+    @Test
+    fun aHelperSeesThePromiseAndCantWrite() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        val row = card.rows.single()
+        val helper = session(CollectionRole.Helper, Login("synthetic"))
+
+        val seen = runBlocking { helper.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true) }
+
+        assertEquals(false, seen.mayAdd)
+        assertTrue(seen.rows.single().run { !canHandOver && !canDrop && !canEdit && !canDelete })
+        val writes: List<suspend () -> Unit> = listOf(
+            { helper.save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Asked), null) },
+            { helper.save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Reserved), row) },
+            { helper.handOver(card, row, paid = false) },
+            { helper.drop(card, row) },
+            { helper.remove(card, row, id(10)) },
+        )
+        for (write in writes) assertTrue(runCatching { runBlocking { write() } }.isFailure)
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
     }
 
     @Test

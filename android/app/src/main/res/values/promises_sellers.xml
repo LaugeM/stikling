@@ -58,7 +58,7 @@
     <string name="promises_sellers_promises_price">Asking price</string>
     <string name="promises_sellers_promises_price_hint">Leave it empty when it is a gift or a swap.</string>
     <string name="promises_sellers_promises_price_line">asked %1$s</string>
-    <string name="promises_sellers_promises_prop_hand_over">This uses Gave some away: %1$s come off what\'s left.</string>
+    <string name="promises_sellers_promises_prop_hand_over">This uses Gave some away: %1$d come off what\'s left.</string>
     <string name="promises_sellers_promises_save_error">Could not save: %1$s</string>
     <string name="promises_sellers_promises_state">Where it stands</string>
     <string name="promises_sellers_promises_state_asked">Asked</string>

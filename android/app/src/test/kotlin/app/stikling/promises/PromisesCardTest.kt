@@ -3,7 +3,11 @@ package app.stikling.promises
 import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToKeyAction
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -71,6 +75,7 @@ private class HeldStore(private val inner: RecordStore) : RecordStore by inner {
     val saves = AtomicInteger()
     @Volatile var gate: CompletableDeferred<Unit>? = null
     @Volatile var failsReads = false
+    @Volatile var settingsGate: CompletableDeferred<Unit>? = null
 
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
         if (failsReads) throw IOException() else inner.list(space, kind)
@@ -79,6 +84,7 @@ private class HeldStore(private val inner: RecordStore) : RecordStore by inner {
         // The person's preference goes in a call of its own, and isn't a second promise
         if (records.any { it.key.space == MainSpaces.collection }) saves.incrementAndGet()
         gate?.await()
+        if (records.any { it.key.kind == "settings" }) settingsGate?.await()
         inner.saveLocal(records)
     }
 }
@@ -98,6 +104,7 @@ class PromisesCardTest {
     @After
     fun closeStore() {
         held?.gate?.complete(Unit)
+        held?.settingsGate?.complete(Unit)
         // The app is still on the screen, so its timer would keep running
         application.sync.hidden()
         // A sign-in keeps a sync loop going until it is signed out of
@@ -116,9 +123,9 @@ class PromisesCardTest {
         RawRecord.read(space, "plants",
             """{"id":"${id(n)}","nickname":"Fern","status":"Active","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null$more}""")
 
-    private fun batch(n: Int, remaining: Int, more: String = "") =
+    private fun batch(n: Int, remaining: Int, more: String = "", name: String = "Cuttings") =
         RawRecord.read(space, "propagations",
-            """{"id":"${id(n)}","nickname":"Cuttings","stage":"Rooted","initialCount":$remaining,"pottedUpCount":0,"failedCount":0,"givenAwayCount":0,"remainingCount":$remaining,"startedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null$more}""")
+            """{"id":"${id(n)}","nickname":"$name","stage":"Rooted","initialCount":$remaining,"pottedUpCount":0,"failedCount":0,"givenAwayCount":0,"remainingCount":$remaining,"startedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null$more}""")
 
     private fun promise(n: Int, of: String, subject: Int, to: String, state: String = "Reserved",
         count: Int? = null, price: String? = null, note: String? = null, updated: String = "2026-12-01",
@@ -306,6 +313,7 @@ class PromisesCardTest {
         waitFor("Sold")
         assertEquals("Sold", rows("promises").single().text("state"))
         assertEquals("Sold", rows("plants").single().text("status"))
+        assertEquals("150", rows("plants").single().text("soldPrice"))
     }
 
     @Test
@@ -320,6 +328,116 @@ class PromisesCardTest {
         waitFor("The promise to Anna is marked handed over")
         waitFor("Handed over")
         app.onNodeWithText("The promise to Anna is marked handed over", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theSheetClosesWithoutWaitingForPromisesOnToday() {
+        show(plant(1))
+        val store = held!!
+        store.settingsGate = CompletableDeferred()
+        openForm()
+        type(R.string.promises_sellers_promises_to, "Anna")
+        tapSave()
+        saved()
+        val name = hasSetTextAction() and hasText(string(R.string.promises_sellers_promises_to))
+        await { app.onAllNodes(name).fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, rows("promises").size)
+        store.settingsGate!!.complete(Unit)
+    }
+
+    @Test
+    fun theHandOverNoteOfCuttingsSaysTheNumberAsTheWebDoes() {
+        show(batch(1, remaining = 3), promise(10, "Propagation", 1, "Anna", count = 1), of = PromiseOf.Propagation)
+        tap(R.string.promises_sellers_promises_hand_over)
+        waitFor("Gave some away: 1 come off")
+    }
+
+    /** Shows the card again, with a way to leave its page and come back. */
+    private fun onAPage(of: PromiseOf): MutableState<Boolean> {
+        val there = mutableStateOf(true)
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme { if (there.value) PromisesRoute(of, id(1), asksCount = of != PromiseOf.Plant, showWhenEmpty = true) }
+            }
+        }
+        waitFor("Anna")
+        return there
+    }
+
+    private fun leaveAndComeBack(there: MutableState<Boolean>, name: String) {
+        app.runOnUiThread { there.value = false }
+        waitForGone(name)
+        app.runOnUiThread { there.value = true }
+        waitFor(name)
+    }
+
+    @Test
+    fun aRefusedDropIsNotStillSaidAfterLeavingThePage() {
+        show(plant(1), promise(10, "Plant", 1, "Anna"))
+        val there = onAPage(PromiseOf.Plant)
+        save(promise(10, "Plant", 1, "Carl", updated = "2026-12-02"))
+        tap(R.string.promises_sellers_promises_drop)
+        waitFor(string(R.string.promises_sellers_promises_err_stale))
+        waitFor("Carl")
+
+        leaveAndComeBack(there, "Carl")
+
+        app.onNodeWithText(string(R.string.promises_sellers_promises_err_stale)).assertDoesNotExist()
+    }
+
+    @Test
+    fun thePartlySavedWarningIsGoneAfterLeavingThePage() {
+        show(batch(1, remaining = 5, more = ""","cormSizeMm":300"""),
+            promise(10, "Propagation", 1, "Anna", count = 2), of = PromiseOf.Propagation)
+        val there = onAPage(PromiseOf.Propagation)
+        tap(R.string.promises_sellers_promises_hand_over)
+        waitFor("Hand it over to Anna?")
+        tap(R.string.promises_sellers_promises_hand_over)
+        waitFor("The promise to Anna is marked handed over")
+        waitForGone("Hand it over to Anna?")
+
+        leaveAndComeBack(there, "Handed over")
+
+        app.onNodeWithText("The promise to Anna is marked handed over", substring = true).assertDoesNotExist()
+    }
+
+    /** The propagation's card is at the end of its page, under the history and the details. */
+    private fun scrollToTheCard() {
+        // Beside the list on a wide screen, the page is the last thing that scrolls
+        waitForNode(hasScrollToKeyAction())
+        val lists = app.onAllNodes(hasScrollToKeyAction())
+        lists[lists.fetchSemanticsNodes().size - 1].performScrollToKey("promises")
+        app.waitForIdle()
+    }
+
+    @Test
+    fun theCardOnThePropagationPageKeepsWhatIsTypedAndSaidThroughATurn() {
+        save(batch(1, remaining = 5, more = ""","cormSizeMm":300,"notes":"By the window"""", name = "Monstera"),
+            promise(10, "Propagation", 1, "Anna", count = 2))
+        app.onNodeWithText("Propagate").performClick()
+        waitFor("Monstera")
+        app.onNodeWithText("Monstera").performClick()
+        scrollToTheCard()
+        tap(R.string.promises_sellers_promises_hand_over)
+        waitFor("Hand it over to Anna?")
+        tap(R.string.promises_sellers_promises_hand_over)
+        waitFor("The promise to Anna is marked handed over")
+        waitForGone("Hand it over to Anna?")
+        openForm()
+        type(R.string.promises_sellers_promises_to, "Ben")
+        app.waitForIdle()
+
+        RuntimeEnvironment.setQualifiers("+w907dp-h412dp-land")
+        app.activityRule.scenario.recreate()
+
+        val ben = hasSetTextAction() and hasText("Ben")
+        waitForNode(ben)
+        tapSave()
+        await { rows("promises").size == 2 }
+        // The turn did not count as leaving the page, so the warning is still said
+        await { app.onAllNodes(hasSetTextAction() and hasText("Ben")).fetchSemanticsNodes().isEmpty() }
+        scrollToTheCard()
+        waitFor("The promise to Anna is marked handed over")
     }
 
     @Test
@@ -373,7 +491,12 @@ class PromisesCardTest {
         show(plant(1), promise(10, "Plant", 1, "Anna"))
         tap(R.string.plant_page_delete_yes)
         waitFor("Delete this promise?")
+        app.onNodeWithText("Keep it").assertDoesNotExist()
+        tap(R.string.cancel)
+        waitForGone("Delete this promise?")
         assertEquals(1, rows("promises").size)
+        tap(R.string.plant_page_delete_yes)
+        waitFor("Delete this promise?")
         tap(R.string.plant_page_delete_yes)
         saved()
         waitFor("Nothing is promised yet.")

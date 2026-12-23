@@ -13,6 +13,7 @@ import app.stikling.core.today.WriteContext
 import app.stikling.core.crosses.seedFieldName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.*
 
 /** Complete snapshots from the current collection. */
@@ -68,6 +69,15 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         require(HelperSync.maySend("promises", "{}", context.createdBy.orEmpty(), role)) { "This role cannot write promises." }
     }
 
+    private fun plant(raw: JsonObject): Plant = requireNotNull(reader.decode<Plant>(plantFieldNames(raw)))
+    /** The plant form writes the names it knows, so the stored record's other spellings are changed with them. */
+    private fun everySpelling(plant: RawRecord, writes: List<RecordWrite>) = writes.map { write ->
+        if (write !is RecordWrite.Edit || write.key != plant.key) write
+        else RecordWrite.Edit(write.key, write.edits.flatMap { edit ->
+            val field = (edit.path.singleOrNull() as? JsonStep.Field)?.name
+            if (field != null && edit is JsonEdit.Set) plant.data.setEdits(field, edit.value) else listOf(edit)
+        })
+    }
     private fun read(raw: JsonObject): Promise = requireNotNull(reader.decode<Promise>(promiseFieldNames(raw)))
     private fun live(id: String): RawRecord? = promises[requireNotNull(guid(id))]?.takeUnless { deleted(it.data) }
     private fun deleted(data: JsonObject): Boolean = data.stamp(data.seedFieldName("deletedAt"), context) != null
@@ -98,6 +108,28 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             fields.filterKeys { it !in values }.forEach { (key, value) -> put(key, value) }
         }
         return listOf(RecordWrite.New(RawRecord.read(context.space, "promises", fresh.toString())))
+    }
+
+    /**
+     * A new promise's form saved a second time, when the first save stored [id]. The same content is saved
+     * already. Anything else is an edit of the promise as it was made, so one changed or settled since is refused.
+     */
+    fun createAgain(id: String, fields: JsonObject): List<RecordWrite> {
+        permit()
+        require(fields.keys.none { it in stamps })
+        val record = requireNotNull(promises[requireNotNull(guid(id))])
+        val stored = promiseFieldNames(record.data)
+        val made = read(record.data)
+        val draft = JsonObject(stored + fields + mapOf(
+            "madeOn" to JsonPrimitive(made.madeOn.toString()),
+            "updatedAt" to (stored["createdAt"] ?: JsonNull),
+            "deletedAt" to JsonNull))
+        if (!deleted(record.data)) {
+            val was = normalized(stored, made, trim = false, validate = false)
+            val next = normalized(draft, read(draft), trim = true, validate = false)
+            if (was.all { (key, value) -> sameValue(key, value, next.getValue(key)) }) return emptyList()
+        }
+        return edit(draft)
     }
 
     /** Saving an open form restores a remotely deleted row; a wholly absent original cannot be edited. */
@@ -161,7 +193,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             if (other.key.kind != "plants" || other.key == subject.key || deleted(other.data)) false
             else {
                 val host = other.data.text("pottedWithPlantId")?.let { requireNotNull(guid(it)) }
-                host == subject.key.id && requireNotNull(reader.decode<Plant>(other.data)).status == PlantStatus.Active
+                host == subject.key.id && plant(other.data).status == PlantStatus.Active
             }
         }.sortedBy { it.key.id } else emptyList()
         if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(it.data) })
@@ -174,7 +206,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
                     put("soldPrice", if (sold) record.data.number("price") ?: JsonNull else JsonNull)
                 }
                 val hostWrites = FullPlantFormWrites.setStatus(subject, changes, emptyList(), role, context)
-                writes.addAll(hostWrites)
+                writes.addAll(everySpelling(subject, hostWrites))
                 val edit = hostWrites.filterIsInstance<RecordWrite.Edit>().single()
                 val saved = PlantRow(subject.edit(edit.edits).data)
                 for (other in followers) {
@@ -185,7 +217,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
                         follow[key] = JsonPrimitive(saved.text(key))
                     follow["leftBecause"] = JsonPrimitive(saved.tolerant("leftBecause", LeftBecauseName.entries)?.name)
                     follow["getAgain"] = JsonPrimitive(saved.tolerant("getAgain", GetAgainName.entries)?.name)
-                    writes.addAll(FullPlantFormWrites.update(other, follow, PlantLookups(), context))
+                    writes.addAll(everySpelling(other, FullPlantFormWrites.update(other, follow, PlantLookups(), context)))
                 }
             }
             PromiseOf.Propagation -> writes.addAll(PromiseHandover.cuttings(subject, entry, if (sold) record.data.number("price") else null, context))
@@ -240,7 +272,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         val row = raw.data
         val capacity: Int? = when (of) {
             PromiseOf.Plant -> {
-                val plant = requireNotNull(reader.decode<Plant>(row))
+                val plant = plant(row)
                 if (mustBeLeft && plant.status != PlantStatus.Active) throw PromiseRefused.UsedUp()
                 1
             }
@@ -287,10 +319,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
     private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>,
                       stampSource: JsonObject = record.data): RecordWrite.Edit {
         val edits = next.flatMap { (key, value) ->
-            val old = previous[key] ?: JsonNull
-            val equal = old == value || key == "price" && old is JsonPrimitive && old != JsonNull &&
-                value is JsonPrimitive && value != JsonNull && decimalPlain(old.content) == decimalPlain(value.content)
-            if (equal) emptyList() else record.data.setEdits(key, value)
+            if (sameValue(key, previous[key] ?: JsonNull, value)) emptyList() else record.data.setEdits(key, value)
         }.toMutableList()
         if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT))
             edits.addAll(record.data.setEdits("createdAt", JsonPrimitive(now)))
@@ -299,6 +328,10 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         edits.addAll(record.data.setEdits("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
         return RecordWrite.Edit(record.key, edits)
     }
+
+    private fun sameValue(key: String, old: JsonElement, value: JsonElement) =
+        old == value || key == "price" && old is JsonPrimitive && old != JsonNull &&
+            value is JsonPrimitive && value != JsonNull && decimalPlain(old.content) == decimalPlain(value.content)
 
     companion object {
         private val stamps = setOf("id", "createdAt", "updatedAt", "deletedAt")
@@ -317,6 +350,13 @@ internal fun promiseFieldNames(raw: JsonObject) =
 
 private val promiseFields = listOf("id", "of", "subjectId", "to", "count", "state", "madeOn", "createdAt", "updatedAt",
     "deletedAt", "stateSince", "price", "note")
+
+/** A plant's fields under the names they are decoded by, whatever letter case they were stored in. */
+private fun plantFieldNames(raw: JsonObject) =
+    JsonObject(raw.entries.associate { (key, value) -> (plantFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+
+@OptIn(ExperimentalSerializationApi::class)
+private val plantFields = Plant.serializer().descriptor.let { plant -> List(plant.elementsCount, plant::getElementName) }
 
 internal fun JsonObject.text(name: String): String? {
     val value = webField(name) ?: return null

@@ -1,5 +1,6 @@
 package app.stikling.promises
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -81,8 +83,7 @@ internal fun cardPrice(stored: String, danish: Boolean): String =
 internal fun handOverNote(row: PromiseCardRow): String {
     val count = row.handOverCount
     return when (row.promise.of) {
-        PromiseOf.Propagation -> stringResource(R.string.promises_sellers_promises_prop_hand_over,
-            pluralStringResource(R.plurals.promises_sellers_promises_count_cuttings, count, count))
+        PromiseOf.Propagation -> stringResource(R.string.promises_sellers_promises_prop_hand_over, count)
         PromiseOf.Plant -> stringResource(R.string.promises_sellers_promises_plant_hand_over, row.promise.to.orEmpty())
         else -> stringResource(R.string.promises_sellers_promises_lot_hand_over)
     }
@@ -151,6 +152,9 @@ internal fun PromisesCard(promises: Promises, modifier: Modifier = Modifier) {
 internal fun PromisesSheets(promises: Promises) {
     LoadPromises(promises)
     val model = promises.model ?: return
+    // A turn of the phone doesn't leave the page
+    val activity = LocalActivity.current
+    DisposableEffect(model) { onDispose { if (activity?.isChangingConfigurations != true) model.leftPage() } }
     // The menu asked for the form, and there is nothing to open it on
     if (model.formRequested && model.unread && promises.card == null) {
         AlertDialog(

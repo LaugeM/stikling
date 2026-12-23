@@ -58,7 +58,7 @@
     <string name="promises_sellers_promises_price">Pris</string>
     <string name="promises_sellers_promises_price_hint">Lad den stå tom hvis det er en gave eller en byttehandel.</string>
     <string name="promises_sellers_promises_price_line">pris %1$s</string>
-    <string name="promises_sellers_promises_prop_hand_over">Det sker med Gav nogle væk: %1$s går fra det der er tilbage.</string>
+    <string name="promises_sellers_promises_prop_hand_over">Det sker med Gav nogle væk: %1$d går fra det der er tilbage.</string>
     <string name="promises_sellers_promises_save_error">Kunne ikke gemme: %1$s</string>
     <string name="promises_sellers_promises_state">Status</string>
     <string name="promises_sellers_promises_state_asked">Spurgt</string>

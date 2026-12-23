@@ -186,6 +186,32 @@ class PromiseWritesTest {
     }
 
     @Test
+    fun aPlantStatusStoredInAnotherLetterCaseCounts() {
+        val plant = subject("plants", """"nickname":"Fern","Status":"Sold"""")
+
+        assertFailsWith<PromiseRefused.UsedUp> { create(listOf(plant), "Plant", 1) }
+    }
+
+    @Test
+    fun handOverReadsAndChangesThePlantsInThePotWhateverTheLetterCase() {
+        val promise = storedPromise("Plant", """"state":"Reserved","deletedAt":null""")
+        val host = subject("plants", """"nickname":"Fern","Status":"Active"""")
+        fun potted(n: Int, status: String) = record("plants",
+            """{"id":"abcdef00-1234-4567-89ab-00000000003$n","nickname":"Moss","pottedWithPlantId":"$target","Status":"$status","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")
+        val there = potted(1, "Active")
+        val dead = potted(2, "Died")
+
+        val result = writer(listOf(promise), listOf(host, there, dead)).handOver(opened(promise), sold = false)
+
+        for (plant in listOf(host, there)) {
+            val saved = after(plant, result.writes)
+            assertEquals("GivenAway", saved.getValue("Status").jsonPrimitive.content)
+            assertEquals("GivenAway", saved.getValue("status").jsonPrimitive.content)
+        }
+        assertEquals(dead.data, after(dead, result.writes))
+    }
+
+    @Test
     fun aNewPromiseWritesNothingButThePromise() {
         val plant = subject("plants", """"nickname":"Fern","status":"Active"""")
 

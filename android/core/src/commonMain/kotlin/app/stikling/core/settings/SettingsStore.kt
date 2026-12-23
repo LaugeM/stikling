@@ -37,13 +37,19 @@ suspend fun RecordStore.saveSetting(
 
 /**
  * Like [saveSetting] for a value the app sets by itself, so a choice the person has made in [field] is left
- * alone, also one only the server had until [recheck] fetched it.
+ * alone. While signed in [recheck] fetches the newest settings from the server first, and throws when it can't.
+ * Otherwise a choice made on another device would be missed, or an old copy here would get a newer stamp than it.
  */
 suspend fun RecordStore.saveSettingUnlessChosen(
     context: WriteContext, recheck: (suspend () -> Unit)?, field: String, change: SettingsWrites.() -> RecordWrite,
-): Boolean = withSettings(context.space, context.zone, recheck) { stored ->
-    val live = stored?.data?.takeIf { (it.webField("deletedAt") ?: JsonNull) == JsonNull }
-    if ((live?.webField(field) ?: JsonNull) != JsonNull) false else saveChange(context, stored, change)
+): Boolean {
+    check(settingsReady(context.space))
+    if (context.space != MainSpaces.person) checkNotNull(recheck).invoke()
+    return withPullLock {
+        val stored = latestSettings(context.space, context.zone)
+        val live = stored?.data?.takeIf { (it.webField("deletedAt") ?: JsonNull) == JsonNull }
+        if ((live?.webField(field) ?: JsonNull) != JsonNull) false else saveChange(context, stored, change)
+    }
 }
 
 private suspend fun RecordStore.saveChange(

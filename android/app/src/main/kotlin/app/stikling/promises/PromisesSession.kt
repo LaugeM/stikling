@@ -40,6 +40,8 @@ internal class PromisesSession(
     private val zone: TimeZone,
     private val isCurrent: () -> Boolean,
     private val saved: () -> Unit,
+    /** Runs what follows a saved promise, without the save or the next write waiting for it. */
+    private val later: (suspend () -> Unit) -> Unit,
     private val newId: () -> String = { Uuid.random().toString() },
     private val recheck: (suspend () -> Unit)? = null,
     /** Says why "promises on Today" was not turned on, with nothing from a record in it. */
@@ -58,18 +60,19 @@ internal class PromisesSession(
 
     /**
      * Saves a new promise or an edit of one. [card] is the card the row came from. A new promise gets [id], so
-     * a second save of the same form, after Android stopped the app during the first, makes no other one.
+     * a second save of the same form, after Android stopped the app during the first, makes no other one. What
+     * was changed in between is saved as an edit of it.
      */
     suspend fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?, id: String? = null) {
         val made = write(id) { writes, promises ->
-            val there = row == null && promises.any { it.key.id == id }
+            val again = id?.takeIf { row == null && promises.any { promise -> promise.key.id == id } }
             // Saving a form whose promise was deleted in the meantime brings it back, which counts as new
             val restores = row != null && promises.any {
                 it.key.id == row.promise.id && (it.data.entries.lastOrNull { field -> field.key.equals("deletedAt", ignoreCase = true) }?.value ?: JsonNull) != JsonNull
             }
-            (if (there) emptyList() else card.save(writes, draft, today(), row)) to (row == null || restores)
+            card.save(writes, draft, today(), row, again) to (row == null || restores)
         }.second
-        if (made) showOnToday()
+        if (made) later { showOnToday() }
     }
 
     /**
