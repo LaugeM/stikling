@@ -1,5 +1,5 @@
 {
-  "description": "PropagationService.UpdateAsync stamps the batch and appends the changed lines in order.",
+  "description": "PropagationForm.SaveAsync clears what the type and the parent rule out, stamps the batch and appends the changed lines in order.",
   "cases": [
     {
       "name": "Saving an unchanged form touches the batch without history.",
@@ -67,7 +67,11 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {},
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -210,10 +214,14 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "nickname": "New name",
           "notes": "New note"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -356,9 +364,13 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "nickname": "Renamed"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -505,9 +517,13 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "nickname": "Renamed"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -654,10 +670,14 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "stage": "Rooted",
           "medium": "Water"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -868,6 +888,7 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "rootingAids": [
             95,
@@ -876,6 +897,9 @@
           ],
           "futureNumber": 4
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -1069,10 +1093,14 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "initialCount": 7,
           "nameQualifier": null
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -1307,10 +1335,14 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "givenAwayCount": 3,
           "pottedUpCount": 2
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -1540,9 +1572,13 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "failedCount": 3
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -1753,10 +1789,14 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "firstRootOn": "2026-12-15",
           "firstLeafOn": "2026-12-17"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -1972,11 +2012,15 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "stage": "Rooted",
           "container": " Glass ",
           "medium": "OrchidBark"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -2134,7 +2178,431 @@
       }
     },
     {
-      "name": "Seeds, corms, aids and drying are recorded in the web order.",
+      "name": "Seeds, aids and drying are recorded in the web order.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Seed",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "seedsGerminated": 2,
+          "rootingAids": [
+            "HeatMat",
+            "RootingGel"
+          ],
+          "driedForHours": 48
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Seed",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": 2,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [
+              "HeatMat",
+              "RootingGel"
+            ],
+            "driedForHours": 48,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Seeds: 2 of 5 came up\nRooting aids: Rooting gel, Heat mat\nCut end dried: 2 days",
+            "lines": [
+              {
+                "key": "SeedsCameUp",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 2,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 5,
+                    "day": null
+                  }
+                ]
+              },
+              {
+                "key": "RootingAids",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": [
+                      "RootingAid.RootingGel",
+                      "RootingAid.HeatMat"
+                    ],
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              },
+              {
+                "key": "CutEndDriedDays",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 2,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "A corm's size is recorded.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Corm",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "cormSizeMm": 1.275
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Corm",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": 1.275,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Corm size: 1.28 mm",
+            "lines": [
+              {
+                "key": "CormSize",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1.275,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "What only seeds and corms have is cleared for a cutting, even when it couldn't be saved.",
       "input": {
         "before": {
           "nickname": "Cuttings",
@@ -2199,15 +2667,165 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
-          "seedsGerminated": 2,
-          "cormSizeMm": 1.275,
-          "rootingAids": [
-            "HeatMat",
-            "RootingGel"
-          ],
-          "driedForHours": 48
+          "seedsGerminated": 99,
+          "firstGerminatedOn": "2026-12-23",
+          "cormSizeMm": 900
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": []
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [],
+        "entry": null
+      }
+    },
+    {
+      "name": "A finished cutting opens at Started when its germination date is cleared with the type.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Seed",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": "2026-12-18",
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": "2026-12-16",
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 5,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Failed",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "failedCount": 3,
+          "type": "Cutting"
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -2250,14 +2868,1079 @@
             "finishedOn": null,
             "firstRootOn": null,
             "firstLeafOn": null,
-            "seedsGerminated": 2,
+            "seedsGerminated": null,
             "firstGerminatedOn": null,
-            "cormSizeMm": 1.275,
-            "rootingAids": [
-              "HeatMat",
-              "RootingGel"
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 3,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Stage: Started (was Failed)\nFailed: 3 (was 5)",
+            "lines": [
+              {
+                "key": "StageChanged",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": "PropagationStage.Started",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationStage.Failed",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              },
+              {
+                "key": "FailedChanged",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 3,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 5,
+                    "day": null
+                  }
+                ]
+              }
             ],
-            "driedForHours": 48,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "A finished batch of seeds opens at Rooting when one had come up.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Seed",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": "2026-12-18",
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": "2026-12-16",
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 5,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Failed",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "failedCount": 3
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Seed",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": "2026-12-16",
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 3,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Rooting",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Stage: Rooting (was Failed)\nFailed: 3 (was 5)",
+            "lines": [
+              {
+                "key": "StageChanged",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": "PropagationStage.Rooting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationStage.Failed",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              },
+              {
+                "key": "FailedChanged",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 3,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 5,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "A batch with a parent has no seller of its own, and its number is written the short way.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": "Friend",
+          "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "collectionNumber": " #12B ",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001"
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": []
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": "12b",
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [],
+        "entry": null
+      }
+    },
+    {
+      "name": "The seller stays without a parent.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": "#4a",
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": "Friend",
+          "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "nickname": "Bought"
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": []
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Bought",
+            "collectionNumber": "4a",
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": "Friend",
+            "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [],
+        "entry": null
+      }
+    },
+    {
+      "name": "The potted up count can't go below the plants made from the batch.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 2,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "pottedUpCount": 1
+        },
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "nickname": "Young",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000101",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "nickname": "Young",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000101",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "nickname": "Young",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000101",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": []
+      },
+      "expected": {
+        "rejected": true,
+        "batches": [],
+        "history": [],
+        "entry": null
+      }
+    },
+    {
+      "name": "The potted up count can match the plants that are left.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 2,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "pottedUpCount": 1
+        },
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "nickname": "Young",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000101",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "nickname": "Young",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000101",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 1,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Potted up: 1 (was 2)",
+            "lines": [
+              {
+                "key": "PottedUpChanged",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 2,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "A move between two named rooms with lights names both and the lights.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": "abcdef00-1234-4567-89ab-000000000013",
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": null,
+        "fields": {
+          "placeId": "abcdef00-1234-4567-89ab-000000000014"
+        },
+        "plants": [],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Room 13"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Room 14"
+          }
+        ],
+        "lights": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "name": "Panel",
+            "placeId": "abcdef00-1234-4567-89ab-000000000013"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "name": "Strip",
+            "placeId": "abcdef00-1234-4567-89ab-000000000014"
+          }
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000014",
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
             "waterChangeDays": null,
             "initialCount": 5,
             "pottedUpCount": 0,
@@ -2292,62 +3975,492 @@
             "subjectId": "abcdef00-1234-4567-89ab-000000000101",
             "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
             "kind": "Change",
-            "text": "Seeds: 2 of 5 came up\nCorm size: 1.28 mm\nRooting aids: Rooting gel, Heat mat\nCut end dried: 2 days",
+            "text": "Moved from Room 13 to Room 14",
             "lines": [
               {
-                "key": "SeedsCameUp",
+                "key": "MovedFromTo",
                 "args": [
                   {
-                    "text": null,
+                    "text": "Room 13",
                     "enum": null,
                     "enums": null,
-                    "number": 2,
+                    "number": null,
                     "day": null
                   },
                   {
-                    "text": null,
+                    "text": "Room 14",
                     "enum": null,
                     "enums": null,
-                    "number": 5,
-                    "day": null
-                  }
-                ]
-              },
-              {
-                "key": "CormSize",
-                "args": [
-                  {
-                    "text": null,
-                    "enum": null,
-                    "enums": null,
-                    "number": 1.275,
-                    "day": null
-                  }
-                ]
-              },
-              {
-                "key": "RootingAids",
-                "args": [
-                  {
-                    "text": null,
-                    "enum": null,
-                    "enums": [
-                      "RootingAid.RootingGel",
-                      "RootingAid.HeatMat"
-                    ],
                     "number": null,
                     "day": null
                   }
                 ]
-              },
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "A batch deleted elsewhere while its form was open comes back.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": "Friend",
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": "Friend",
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 5,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:15:22.1234567+00:00",
+          "deletedAt": "2026-12-18T07:15:22.1234567+00:00",
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "fields": {
+          "notes": "Kept",
+          "stage": "Rooting"
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": "Friend",
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 5,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Rooting",
+            "notes": "Kept",
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Stage: Rooting (was Started)",
+            "lines": [
               {
-                "key": "CutEndDriedDays",
+                "key": "StageChanged",
                 "args": [
                   {
                     "text": null,
-                    "enum": null,
+                    "enum": "PropagationStage.Rooting",
                     "enums": null,
-                    "number": 2,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationStage.Started",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entry": "abcdef00-1234-4567-89ab-000000000201"
+      }
+    },
+    {
+      "name": "A batch the server has stripped comes back with everything the form had.",
+      "input": {
+        "before": {
+          "nickname": "Cuttings",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": "Friend",
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "2026-12-06",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [
+            "HeatMat"
+          ],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 9,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "unseen": true
+          }
+        },
+        "stored": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:15:22.1234567+00:00",
+          "deletedAt": "2026-12-18T07:15:22.1234567+00:00"
+        },
+        "fields": {
+          "notes": "Kept",
+          "medium": "Soil"
+        },
+        "plants": [],
+        "places": [],
+        "lights": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Cuttings",
+            "collectionNumber": null,
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": "Friend",
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Soil",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-12-06",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [
+              "HeatMat"
+            ],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 9,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": "Kept",
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": true,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-06T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "unseen": true
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Change",
+            "text": "Now grows in Soil (was Water)",
+            "lines": [
+              {
+                "key": "MediumChanged",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Soil",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
                     "day": null
                   }
                 ]
@@ -2443,6 +4556,7 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "seedsGerminated": null,
           "cormSizeMm": null,
@@ -2451,6 +4565,9 @@
           "firstRootOn": null,
           "firstLeafOn": null
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -2647,12 +4764,16 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "verdict": "Keep",
           "verdictReason": "  Good  ",
           "verdictRating": 5,
           "dormantSince": "2026-12-18"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -2853,9 +4974,13 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "placeId": null
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -3032,9 +5157,13 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "parentPlantId": null
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",
@@ -3177,9 +5306,13 @@
             "unseen": true
           }
         },
+        "stored": null,
         "fields": {
           "firstLeafOn": "2026-12-19"
         },
+        "plants": [],
+        "places": [],
+        "lights": [],
         "now": "2026-12-18T07:15:42.1234567+00:00",
         "offset": "+01:00",
         "person": "abcdef00-1234-4567-89ab-000000000007",

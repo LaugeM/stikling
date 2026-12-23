@@ -1,6 +1,8 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.*
+import app.stikling.core.plantform.PlantLookups
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.*
@@ -13,6 +15,9 @@ import kotlin.time.Instant
 class PropagationFormGoldenVectorsTest {
     private val space = RecordSpace(RecordOwner.Collection,"synthetic")
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
+
+    /** A stripped row gets its fields back in another order and without the empty ones, which read the same. */
+    private fun filled(row: JsonElement) = row.jsonObject.filterValues { it != JsonNull }
 
     @Test
     fun creatingAndRetryingTheFormMatchesTheWebWritesInOrder() {
@@ -44,7 +49,9 @@ class PropagationFormGoldenVectorsTest {
                 } }
                 val all = expected.getValue("batches").jsonArray + expected.getValue("history").jsonArray
                 assertEquals(all.size,records.size,name)
-                all.zip(records).forEach { (want, got) -> assertEquals(want.toString(),got.data.toString(),name) }
+                if (old != null && "deletedAt" in old.data && old.data["deletedAt"] != JsonNull) assertEquals(filled(all.first()),filled(records.first().data),name)
+                else assertEquals(all.first().toString(),records.first().data.toString(),name)
+                all.zip(records).drop(1).forEach { (want, got) -> assertEquals(want.toString(),got.data.toString(),name) }
             }
             assertFalse(ids.hasNext(),name)
         }
@@ -61,8 +68,13 @@ class PropagationFormGoldenVectorsTest {
             val ids = input.getValue("ids").jsonArray.iterator()
             val ctx = WriteContext(space,Instant.parse(input["now"].string!!), UtcOffset.parse(input["offset"].string!!).asTimeZone(),
                 input["person"].string) { assertTrue(ids.hasNext(),name); ids.next().string!! }
-            val old = RawRecord.read(space,"propagations",input.getValue("before").toString())
-            val act = { PropagationFormWrites(ctx,CollectionRole.Editor).update(old,input.getValue("fields").jsonObject) }
+            val opened = RawRecord.read(space,"propagations",input.getValue("before").toString())
+            val old = input["stored"]?.takeUnless { it == JsonNull }?.let { RawRecord.read(space,"propagations",it.toString()) } ?: opened
+            fun rows(key: String) = input.getValue(key).jsonArray.map { it.jsonObject }
+            val lookups = PlantLookups(Places(rows("places").map { Place(it["id"].string!!,it["name"].string!!) }),
+                rows("lights").map { GrowLight(it["id"].string!!,it["name"].string!!,it["placeId"].string) })
+            val plants = rows("plants").map { RawRecord.read(space,"plants",it.toString()) }
+            val act = { PropagationFormWrites(ctx,CollectionRole.Editor).update(old,opened,input.getValue("fields").jsonObject,plants,lookups) }
             if (wanted.getValue("rejected").jsonPrimitive.boolean) assertFailsWith<IllegalArgumentException>(name) { act() }
             else {
                 val result = act()
@@ -73,7 +85,9 @@ class PropagationFormGoldenVectorsTest {
                 val all = wanted.getValue("batches").jsonArray + wanted.getValue("history").jsonArray
                 assertEquals(wanted["entry"].string,result.entryId,name)
                 assertEquals(all.size,saved.size,name)
-                all.zip(saved).forEach { (expected,raw) -> assertEquals(expected.toString(),raw.data.toString(),name) }
+                if (old != opened) assertEquals(filled(all.first()),filled(saved.first().data),name)
+                else assertEquals(all.first().toString(),saved.first().data.toString(),name)
+                all.zip(saved).drop(1).forEach { (expected,raw) -> assertEquals(expected.toString(),raw.data.toString(),name) }
             }
             assertFalse(ids.hasNext(),name)
         }
@@ -87,12 +101,28 @@ class PropagationFormGoldenVectorsTest {
         val lookups = app.stikling.core.plantform.PlantLookups(places,listOf(app.stikling.core.model.GrowLight(id(12),"Strip",key)))
         val ctx = WriteContext(space,Instant.parse("2026-12-18T07:15:42Z"),UtcOffset.ZERO.asTimeZone(),null) { id(9) }
         val fields = buildJsonObject { put("PLACEID",key.uppercase()) }
-        val edit = PropagationFormWrites(ctx,CollectionRole.Editor).update(old,fields,lookups)
+        val edit = PropagationFormWrites(ctx,CollectionRole.Editor).update(old,old,fields,emptyList(),lookups)
         assertEquals(id(9),edit.entryId)
         val line = (edit.writes.last() as RecordWrite.New).record.data["text"].string
         assertEquals("Placed in Studio\nNow under a grow light: Strip",line)
         for (role in listOf(CollectionRole.Helper,CollectionRole.Viewer)) {
-            assertFailsWith<IllegalArgumentException> { PropagationFormWrites(ctx,role).update(old,fields,lookups) }
+            assertFailsWith<IllegalArgumentException> { PropagationFormWrites(ctx,role).update(old,old,fields,emptyList(),lookups) }
+        }
+    }
+
+    @Test
+    fun aRestoredBatchIsStampedPastADeletionFromAClockThatIsAhead() {
+        val opened = RawRecord.read(space,"propagations","""{"id":"${id(4)}","nickname":"One","initialCount":4,"future":{"x":1}}""")
+        val gone = "2026-12-18T07:18:00Z"
+        val stored = RawRecord.read(space,"propagations","""{"id":"${id(4)}","updatedAt":"$gone","deletedAt":"$gone"}""")
+        val ctx = WriteContext(space,Instant.parse("2026-12-18T07:15:42Z"),UtcOffset.ZERO.asTimeZone(),null) { id(9) }
+        val write = PropagationFormWrites(ctx,CollectionRole.Editor).update(stored,opened,JsonObject(emptyMap()),emptyList()).writes.single()
+        val row = stored.edit((write as RecordWrite.Edit).edits).data
+        assertEquals(JsonNull,row["deletedAt"]); assertEquals(JsonPrimitive(4),row["initialCount"])
+        assertEquals(opened.data["future"],row["future"])
+        assertTrue(Instant.parse(row["updatedAt"].string!!) > Instant.parse(gone))
+        assertFailsWith<IllegalArgumentException> {
+            PropagationFormWrites(ctx,CollectionRole.Editor).update(stored,stored,JsonObject(emptyMap()),emptyList())
         }
     }
 
@@ -104,16 +134,16 @@ class PropagationFormGoldenVectorsTest {
             fail("No history id must be allocated.")
         }
         assertFailsWith<IllegalArgumentException> { PropagationFormWrites(ctx,CollectionRole.Editor).create(id(4),JsonObject(emptyMap()),
-            existing=old,timeline=listOf(item)) }
+            stored=old,timeline=listOf(item)) }
     }
 
     @Test
     fun retriesKeepTheSpellingAndNumberRepresentationOfUnchangedFields() {
-        val data = """{"id":"${id(4)}","nickname":"One","NICKNAME":"Last","initialCount":"2","cormSizeMm":"2.500","future":42}"""
+        val data = """{"id":"${id(4)}","nickname":"One","NICKNAME":"Last","type":"Corm","initialCount":"2","cormSizeMm":"2.500","future":42}"""
         val old = RawRecord.read(space,"propagations",data)
         val ctx = WriteContext(space,Instant.parse("2026-12-18T07:15:42Z"),UtcOffset.ZERO.asTimeZone(),null) { id(9) }
         val writes = PropagationFormWrites(ctx,CollectionRole.Editor).create(id(4).uppercase(),
-            buildJsonObject { put("nIckName","Now"); put("initialCount",2) },existing=old)
+            buildJsonObject { put("nIckName","Now"); put("initialCount",2) },stored=old)
         val row = old.edit((writes.first() as RecordWrite.Edit).edits).data
         assertEquals(JsonPrimitive("Now"),row["NICKNAME"]); assertFalse("nickname" in row)
         assertEquals(JsonPrimitive("2"),row["initialCount"]); assertEquals(JsonPrimitive("2.500"),row["cormSizeMm"])
