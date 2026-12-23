@@ -53,8 +53,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     // After a change that came in the meantime, saving again is about what is there now
     LaunchedEffect(doing.state.problem) {
         if (doing.state.problem == SaveProblem.Changed) doing.change {
-            it.copy(wasVerdict = standing.verdict, wasFlag = standing.flag?.let { flag -> PlantFlag(flag.reason, standing.waitsFor(doing.today)) }, flagSince = standing.flagSince,
-                move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count, replaces = true)
+            doing.after(it).copy(move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count)
         }
     }
     when (which) {
@@ -65,23 +64,23 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
         "act:quarantine" -> QuarantineSheet(doing, standing)
         "act:semihydro" -> SemiHydroSheet(doing)
         "act:step" -> StepSheet(doing, standing)
-        "act:dormant" -> ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, true, { PlantAction.Rest(doing.day) }) {
-            PastDay(doing, R.string.plant_actions_dormant_since)
-            Hint(stringResource(R.string.plant_actions_dormant_note))
-        }
-        "act:verdict" -> VerdictSheet(doing)
-        "act:flag" -> FlagSheet(doing, standing)
+        "act:dormant" -> RestSheet(doing, R.string.plant_actions_dormant_note) { PlantAction.Rest(it) }
+        "act:verdict" -> VerdictSheet(doing, R.string.plant_actions_verdict_leads) { was, now -> PlantAction.Verdict(was, now) }
+        "act:flag" -> FlagSheet(doing, listOf(R.string.plant_actions_flag_repot, R.string.plant_actions_flag_look, R.string.plant_actions_flag_divide),
+            stringResource(R.string.plant_actions_flag_example), doing.offers?.nextRoundDay, doing.offers != null,
+            { was, now, since -> PlantAction.Flag(was, now, since) }) { choose -> WithOffers(doing) { choose() } }
         "act:together" -> TogetherSheet(doing, standing)
         "act:takeout" -> TakeOutSheet(doing, standing)
         "act:died", "act:gave" -> SomeSheet(doing, standing, which == "act:gave")
-        "act:delete" -> DeletePlantDialog(doing, standing)
+        "act:delete" -> DeleteQuestion(doing, PlantAction.Delete, R.string.plant_actions_delete_title, stringResource(R.string.plant_actions_delete_ask, doing.name),
+            if (standing.pottedHere.isEmpty()) null else stringResource(R.string.plant_actions_delete_potted, standing.pottedHere.joinToString(", ") { doing.names.plant(it).text }))
         else -> LaunchedEffect(which) { doing.leave() }
     }
 }
 
 @Composable
-private fun ActionSheet(doing: PlantDoing, title: Int, save: Int, ready: Boolean, action: () -> PlantAction, fields: @Composable ColumnScope.() -> Unit) =
-    Sheet(stringResource(title), stringResource(save), ready, doing.busy, doing.state.problem, doing.close, { doing.send(action()) }, doing.draft.isChanged, fields = fields)
+internal fun <A> ActionSheet(doing: PageDoing<A>, title: Int, save: Int, ready: Boolean, action: () -> A, fields: @Composable ColumnScope.() -> Unit) =
+    Sheet(stringResource(title), stringResource(save), ready, doing.busy, doing.problem, doing.close, { doing.send(action()) }, doing.draft.isChanged, fields = fields)
 
 /** Reads what there is to pick from, once for the sheet that needs it. */
 @Composable
@@ -104,7 +103,7 @@ private fun ColumnScope.WithOffers(doing: PlantDoing, fields: @Composable Column
 
 /** What another device wrote while the sheet was open, so it isn't replaced unseen. */
 @Composable
-private fun Replaces(draft: ActionDraft, stored: String?) {
+internal fun Replaces(draft: ActionDraft, stored: String?) {
     if (!draft.replaces || stored == null) return
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(stored) { requester.bringIntoView() }
@@ -114,18 +113,25 @@ private fun Replaces(draft: ActionDraft, stored: String?) {
 
 /** A day that has been, today to begin with. */
 @Composable
-private fun PastDay(doing: PlantDoing, label: Int, earliest: LocalDate? = null) = DayField(stringResource(label), doing.text.picked(doing.day, doing.today),
+private fun PastDay(doing: PageDoing<*>, label: Int, earliest: LocalDate? = null) = DayField(stringResource(label), doing.text.picked(doing.day, doing.today),
     doing.day, doing.today, doing.today, earliest) { day -> doing.change { it.copy(day = day.takeIf { day != doing.today }) } }
 
 @Composable
-private fun NumberBox(doing: PlantDoing, label: String, shown: String, most: Int, help: String? = null) {
-    val wrong = shown.isNotEmpty() && number(shown, most) == null
+internal fun NumberBox(doing: PageDoing<*>, label: String, shown: String, most: Int, help: String? = null, least: Int = 1) {
+    val wrong = shown.isNotEmpty() && number(shown, most, least) == null
     TextBox(shown, { typed -> doing.change { it.copy(number = typed) } }, label, help = help.takeUnless { wrong }, keyboard = KeyboardType.Number,
-        error = if (wrong) stringResource(R.string.plant_actions_number_between, most.toString()) else null)
+        error = if (wrong) stringResource(if (least == 0) R.string.batch_end_number_from_zero else R.string.plant_actions_number_between, most.toString()) else null)
 }
 
-/** A whole number from 1 to [most], or null. */
-private fun number(typed: String, most: Int) = typed.trim().toIntOrNull()?.takeIf { it in 1..most }
+/** A whole number from [least] to [most], or null. */
+internal fun number(typed: String, most: Int, least: Int = 1) = typed.trim().toIntOrNull()?.takeIf { it in least..most }
+
+@Composable
+internal fun <A> RestSheet(doing: PageDoing<A>, note: Int, action: (LocalDate) -> A) =
+    ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, true, { action(doing.day) }) {
+        PastDay(doing, R.string.plant_actions_dormant_since)
+        Hint(stringResource(note))
+    }
 
 @Composable
 private fun MoveSheet(doing: PlantDoing) {
@@ -206,13 +212,14 @@ private fun StepSheet(doing: PlantDoing, standing: PlantStanding) {
     }
 }
 
+/** Whether to keep it. [leads] says where passing on it leads. */
 @Composable
-private fun VerdictSheet(doing: PlantDoing) {
+internal fun <A> VerdictSheet(doing: PageDoing<A>, leads: Int?, action: (PlantVerdict, PlantVerdict) -> A) {
     val draft = doing.draft
     val now = draft.verdict
     fun change(change: (PlantVerdict) -> PlantVerdict) = doing.change { it.copy(verdict = change(it.verdict)) }
-    ActionSheet(doing, R.string.plant_actions_verdict, R.string.plant_form_save, now.verdict != null, { PlantAction.Verdict(draft.wasVerdict, now) }) {
-        Replaces(draft, doing.standing?.verdict?.let { verdictLine(it) })
+    ActionSheet(doing, R.string.plant_actions_verdict, R.string.plant_form_save, now.verdict != null, { action(draft.wasVerdict, now) }) {
+        Replaces(draft, verdictLine(doing.verdict))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // The sheet's own heading says what these are
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -220,7 +227,7 @@ private fun VerdictSheet(doing: PlantDoing) {
                     "Undecided" to R.string.plant_actions_undecided)) Choice(now.verdict == value, stringResource(label)) { change { it.copy(verdict = value) } }
             }
             Hint(stringResource(R.string.plant_actions_verdict_note))
-            if (now.verdict == "Pass" && draft.wasVerdict.verdict != "Pass") Hint(stringResource(R.string.plant_actions_verdict_leads))
+            if (leads != null && now.verdict == "Pass" && draft.wasVerdict.verdict != "Pass") Hint(stringResource(leads))
         }
         // A reason and a rating belong to an answer
         if (now.verdict != null) {
@@ -232,16 +239,21 @@ private fun VerdictSheet(doing: PlantDoing) {
             }
         }
         if (draft.wasVerdict.verdict != null) OutlineButton(stringResource(R.string.plant_actions_verdict_clear),
-            { doing.send(PlantAction.Verdict(draft.wasVerdict, PlantVerdict())) }, enabled = !doing.busy)
+            { doing.send(action(draft.wasVerdict, PlantVerdict())) }, enabled = !doing.busy)
     }
 }
 
-/** What the plant needs, and when that starts to show on Today. */
+/** What it needs, and when that starts to show on Today. */
 @Composable
-private fun FlagSheet(doing: PlantDoing, standing: PlantStanding) {
+internal fun <A> FlagSheet(
+    doing: PageDoing<A>, suggestions: List<Int>, example: String, round: LocalDate?,
+    /** Whether [round] is read. Until it is, there is nothing to pick from. */
+    roundRead: Boolean, action: (PlantFlag?, PlantFlag, LocalDate?) -> A,
+    /** Shows what there is to pick from once it is read. */
+    whenRead: @Composable ColumnScope.(@Composable ColumnScope.() -> Unit) -> Unit = { it() },
+) {
     val draft = doing.draft
     val today = doing.today
-    val round = doing.offers?.nextRoundDay
     val firstMonth = LocalDate(today.year, today.month, 1).plus(1, DateTimeUnit.MONTH)
     val months = (0 until MONTHS_OFFERED).map { firstMonth.plus(it, DateTimeUnit.MONTH).toString().take(7) }
     val from = draft.from ?: round?.toString() ?: months.first()
@@ -249,18 +261,18 @@ private fun FlagSheet(doing: PlantDoing, standing: PlantStanding) {
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     val day = if (from.length == 10) LocalDate.parse(from) else tomorrow
     // A day that has come while the sheet was open can't be waited for
-    val fits = !draft.later || doing.offers != null && (from.length != 10 || day > today)
-    ActionSheet(doing, if (standing.flag == null) R.string.plant_actions_flag else R.string.plant_actions_flag_change,
+    val fits = !draft.later || roundRead && (from.length != 10 || day > today)
+    ActionSheet(doing, if (doing.flag == null) R.string.plant_actions_flag else R.string.plant_actions_flag_change,
         if (draft.wasFlag == null) R.string.plant_actions_flag else R.string.plant_form_save, draft.text.isNotBlank() && fits,
-        { PlantAction.Flag(draft.wasFlag, PlantFlag(draft.text, from.takeIf { draft.later }), draft.flagSince) }) {
-        Replaces(draft, standing.flag?.let { flag ->
-            val waits = standing.waitsFor(today)?.let { stringResource(R.string.plant_actions_flag_from, flagStart(it, today, doing.text)) }
+        { action(draft.wasFlag, PlantFlag(draft.text, from.takeIf { draft.later }), draft.flagSince) }) {
+        Replaces(draft, doing.flag?.let { flag ->
+            val waits = doing.flagWaits?.let { stringResource(R.string.plant_actions_flag_from, flagStart(it, today, doing.text)) }
             listOfNotNull(flag.reason, waits).joinToString(", ")
         })
         TextBox(draft.text, { typed -> doing.change { it.copy(text = typed) } }, stringResource(R.string.plant_actions_flag_what),
-            example = stringResource(R.string.plant_actions_flag_example), done = {})
+            example = example, done = {})
         Choices(R.string.plant_actions_flag_suggestions) {
-            for (word in listOf(R.string.plant_actions_flag_repot, R.string.plant_actions_flag_look, R.string.plant_actions_flag_divide).map { stringResource(it) })
+            for (word in suggestions.map { stringResource(it) })
                 Choice(draft.text.trim() == word, word) { doing.change { it.copy(text = word) } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -270,7 +282,7 @@ private fun FlagSheet(doing: PlantDoing, standing: PlantStanding) {
             }
             Hint(stringResource(if (draft.later) R.string.plant_actions_flag_waits else R.string.plant_actions_flag_stays))
         }
-        if (draft.later) WithOffers(doing) {
+        if (draft.later) whenRead {
             val locale = LocalResources.current.configuration.locales[0]
             val offered = buildList<Pair<String?, String>> {
                 round?.let { add(it.toString() to stringResource(R.string.plant_actions_flag_round,
@@ -361,19 +373,18 @@ private fun SomeSheet(doing: PlantDoing, standing: PlantStanding, given: Boolean
 }
 
 @Composable
-private fun DeletePlantDialog(doing: PlantDoing, standing: PlantStanding) {
+internal fun <A> DeleteQuestion(doing: PageDoing<A>, action: A, title: Int, ask: String, more: String? = null) {
     AlertDialog(doing.close, confirmButton = {
-        TextButton({ doing.send(PlantAction.Delete) }, enabled = !doing.busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+        TextButton({ doing.send(action) }, enabled = !doing.busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
             Text(stringResource(R.string.plant_actions_delete_yes))
         }
     }, dismissButton = { TextButton(doing.close, enabled = !doing.busy) { Text(stringResource(R.string.plant_actions_cancel)) } },
-        title = { Text(stringResource(R.string.plant_actions_delete_title), style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(title), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.plant_actions_delete_ask, doing.name))
-                if (standing.pottedHere.isNotEmpty()) Text(stringResource(R.string.plant_actions_delete_potted,
-                    standing.pottedHere.joinToString(", ") { doing.names.plant(it).text }))
-                doing.state.problem?.let { ProblemLine(stringResource(it.inMenu)) }
+                Text(ask)
+                if (more != null) Text(more)
+                doing.problem?.let { ProblemLine(stringResource(it.inMenu)) }
             }
         }, containerColor = MaterialTheme.colorScheme.surface)
 }

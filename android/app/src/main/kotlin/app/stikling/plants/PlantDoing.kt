@@ -63,49 +63,17 @@ internal fun rememberActionDraft(): MutableState<ActionDraft> = rememberSaveable
 
 /** The plant as it stands and what can be done with it, for the menu, the sheets and the marks on the page. */
 internal class PlantDoing(
-    val page: PlantPage, val state: PlantPageState, val text: DiaryText, val names: SubjectNames, val danish: Boolean,
-    val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>,
-    /** What was sent and isn't saved yet. It is shown again if that fails after the sheet was closed. */
-    unsaved: MutableState<ActionDraft>,
-    private val show: (String) -> Unit, private val sending: (() -> Unit) -> Unit, val close: () -> Unit,
-    /** Closes a sheet that no longer fits the plant. How the last save went is still said on the page. */
-    val leave: () -> Unit,
-) {
-    var draft by saved
-    private var unsaved by unsaved
+    val page: PlantPage, val state: PlantPageState, text: DiaryText, val names: SubjectNames, val danish: Boolean,
+    val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>, unsaved: MutableState<ActionDraft>,
+    show: (String) -> Unit, sending: (() -> Unit) -> Unit, close: () -> Unit, leave: () -> Unit,
+) : PageDoing<PlantAction>(state.today, state.busy, state.problem, text, links.edit != null, saved, unsaved, actions::act, show, sending, close, leave) {
     val standing = state.standing
-    val today = state.today
-    val busy = state.busy
-    val canEdit = links.edit != null
     val name = names.plant(page.row.plant).text
     val offers: PlantOffers? = (state.offers as? OffersState.Ready)?.offers
-    val day get() = draft.day ?: today
-
-    fun open(sheet: String, start: ActionDraft = ActionDraft()) {
-        draft = unsaved.takeIf { it.sheet == sheet && it.step == start.step } ?: start.copy(opened = start, sheet = sheet)
-        show(sheet)
-    }
-
-    fun change(change: (ActionDraft) -> ActionDraft) { draft = change(draft) }
-
-    /** Saves what the open sheet has. The sheet closes when it went through. */
-    fun send(action: PlantAction) {
-        unsaved = draft
-        sending { actions.act(action) }
-    }
-
-    /** Does it straight away. How it went is said at the bottom of the page. */
-    fun now(action: PlantAction) {
-        close()
-        actions.act(action)
-    }
-
-    /** The flag's sheet starts from the flag as it is shown. */
-    fun openFlag() {
-        val flag = standing?.flag
-        val waits = standing?.waitsFor(today)
-        open("act:flag", ActionDraft(text = flag?.reason.orEmpty(), wasFlag = flag?.let { PlantFlag(it.reason, waits) }, flagSince = standing?.flagSince, later = waits != null, from = waits))
-    }
+    override val flag get() = standing?.flag
+    override val flagSince get() = standing?.flagSince
+    override val flagWaits get() = standing?.waitsFor(today)
+    override val verdict get() = standing?.verdict ?: PlantVerdict()
 
     fun openStep(step: MoveStep, on: LocalDate) =
         open("act:step", ActionDraft(day = on, step = step, move = standing?.move?.since, was = on))

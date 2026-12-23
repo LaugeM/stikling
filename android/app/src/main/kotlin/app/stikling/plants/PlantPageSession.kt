@@ -63,8 +63,8 @@ internal sealed interface JustSaved {
     data class Action(val action: PlantAction) : JustSaved
 }
 
-/** [Changed] is an action that no longer fits, because the plant was changed after the person opened it. */
-internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed }
+/** [Changed] and [BatchChanged] are an action that no longer fits, because the plant or the propagation was changed after the person opened it. */
+internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed, BatchChanged, BatchGone }
 
 /** The plant isn't as it was when the person chose what to do. */
 internal class PlantChangedException : Exception("The plant was changed in the meantime.")

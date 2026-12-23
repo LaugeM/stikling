@@ -25,6 +25,10 @@ import app.stikling.core.orders.OrderWrites
 import app.stikling.core.pots.PotWrites
 import app.stikling.core.promises.PromiseRecords
 import app.stikling.core.promises.PromiseWrites
+import app.stikling.core.plantform.PlantFlag
+import app.stikling.core.plantform.PlantVerdict
+import app.stikling.core.propagations.BatchAction
+import app.stikling.core.propagations.BatchActionPlan
 import app.stikling.core.propagations.PotUpRequest
 import app.stikling.core.propagations.PotUpWrites
 import app.stikling.core.propagations.PropagationCareWrites
@@ -277,6 +281,48 @@ class WritesRoundTripTest : LiveTest() {
         second.sync()
         first.sync()
         assertAgree(first, second, keys(staged) + keys(listOf(cared)) + keys(rooted) + batchKey + plantKey, space)
+    }
+
+    @Test
+    fun `what the menu of a propagation does reaches a second device, and it is deleted there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Parent plant"))
+        val day = context(space, person.personId()).day()
+        val batchKey = first.create(space, "propagations", batch(newId(), plantKey.id, day.addDays(-10)))
+        val touched = mutableListOf(plantKey, batchKey)
+        suspend fun act(device: Device, vararg actions: BatchAction) = actions.forEach { action ->
+            val writes = requireNotNull(BatchActionPlan.plan(action, device.store.find(batchKey)!!, CollectionRole.Editor, context(space, person.personId()))) { "$action" }
+            device.write(writes)
+            touched += keys(writes)
+        }
+
+        val flag = PlantFlag("Look closer", day.addDays(20).toString())
+        act(first, BatchAction.Flag(null, flag), BatchAction.Verdict(PlantVerdict(), PlantVerdict("Keep", "Dark leaves", 4)),
+            BatchAction.Spares(0, 2), BatchAction.Hide(true), BatchAction.Rest(day))
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, touched, space)
+
+        act(second, BatchAction.Flag(flag, PlantFlag("Change the water"), day), BatchAction.WakeUp, BatchAction.Spares(2, 0))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, touched, space)
+
+        act(first, BatchAction.ClearFlag(day))
+        first.sync()
+        second.sync()
+        assertAgree(first, second, touched, space)
+
+        act(second, BatchAction.Delete)
+        second.sync()
+        first.sync()
+        assertDeleted(first, batchKey)
+        assertDeleted(second, batchKey)
+        // Its parent and its history stay as they were
+        assertAgree(first, second, touched, space)
     }
 
     @Test

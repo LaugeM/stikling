@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -59,7 +58,6 @@ import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.PropagationText
 import app.stikling.today.SubjectNames
-import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -515,7 +513,7 @@ private fun Status(page: PlantPage, today: LocalDate, text: DiaryText, doing: Pl
     val rows = buildList<@Composable () -> Unit> {
         val standing = doing.standing
         val raised = standing?.flag
-        if (standing != null && raised != null) add { FlagRow(doing, standing, raised) }
+        if (standing != null && raised != null) add { FlagRow(doing, raised, PlantAction.ClearFlag(standing.flagSince)) }
         else page.attention?.let { flag ->
             add { StatusRow(R.drawable.ic_alert, stringResource(R.string.today_needs_attention), flag.reason, colors.onSurface) }
         }
@@ -724,30 +722,20 @@ private fun StatusLine(state: PlantPageState, page: PlantPage, visible: Boolean,
     val saved = state.saved
     val problem = state.problem
     if (!visible || saved == null && problem == null) return
-    val timeouts = LocalAccessibilityManager.current
-    if (problem == null) LaunchedEffect(saved, state.writes) {
-        delay(timeouts?.calculateRecommendedTimeoutMillis(10_000, containsText = true, containsControls = saved is JustSaved.Watering) ?: 10_000)
-        actions.messageSeen()
+    val kind = text.care(WateringForms.doneKind(page.form), page.form)
+    val said = when (saved) {
+        is JustSaved.Watering -> saved.withFeed?.let { stringResource(R.string.plant_page_saved_with_feed, kind, it) }
+            ?: stringResource(R.string.plant_page_saved_watering, kind)
+        JustSaved.Care -> stringResource(R.string.plant_page_saved_care)
+        JustSaved.Note -> stringResource(R.string.plant_page_saved_note)
+        JustSaved.Correction -> stringResource(R.string.plant_page_saved_correction)
+        JustSaved.Status -> stringResource(R.string.plant_form_gone_saved)
+        is JustSaved.Action -> stringResource(if (saved.action.isFirstLeaf()) R.string.plant_actions_step_leaf else R.string.plant_actions_saved)
+        JustSaved.Deletion -> stringResource(R.string.plant_page_saved_deletion)
+        else -> stringResource(R.string.plant_page_saved_undone)
     }
-    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (problem != null) {
-            ProblemLine(stringResource(if (problem == SaveProblem.Failed) R.string.plant_page_problem_failed_tap else problem.inForm), Modifier.weight(1f).padding(vertical = 8.dp))
-            return@Row
-        }
-        val kind = text.care(WateringForms.doneKind(page.form), page.form)
-        Text(when (saved) {
-            is JustSaved.Watering -> saved.withFeed?.let { stringResource(R.string.plant_page_saved_with_feed, kind, it) }
-                ?: stringResource(R.string.plant_page_saved_watering, kind)
-            JustSaved.Care -> stringResource(R.string.plant_page_saved_care)
-            JustSaved.Note -> stringResource(R.string.plant_page_saved_note)
-            JustSaved.Correction -> stringResource(R.string.plant_page_saved_correction)
-            JustSaved.Status -> stringResource(R.string.plant_form_gone_saved)
-            is JustSaved.Action -> stringResource(if (saved.action.isFirstLeaf()) R.string.plant_actions_step_leaf else R.string.plant_actions_saved)
-            JustSaved.Deletion -> stringResource(R.string.plant_page_saved_deletion)
-            else -> stringResource(R.string.plant_page_saved_undone)
-        }, Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        if (saved is JustSaved.Watering) TextButton({ actions.undoWatering(saved.logId) }, enabled = !state.busy) {
-            Text(stringResource(R.string.plant_page_undo))
-        }
+    val undo: (@Composable () -> Unit)? = if (saved !is JustSaved.Watering) null else {
+        { TextButton({ actions.undoWatering(saved.logId) }, enabled = !state.busy) { Text(stringResource(R.string.plant_page_undo)) } }
     }
+    SavedLine(problem, said, saved to state.writes, actions::messageSeen, modifier, undo)
 }

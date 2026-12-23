@@ -102,29 +102,12 @@ object PlantActionPlan {
             is PlantAction.Rest -> if (row.day("dormantSince") != null) changed
                 else save(PlantActionWrites.setDormant(plant, action.since, lookups, role, ctx))
             PlantAction.WakeUp -> save(PlantActionWrites.setDormant(plant, null, lookups, role, ctx))
-            is PlantAction.Verdict -> {
-                val stored = standing(plant, ctx).verdict
-                // What was typed belongs to the answer it was typed for
-                val answers = listOf(action.was.verdict, action.now.verdict)
-                val now = PlantVerdict(pick(action.was.verdict, action.now.verdict, stored.verdict),
-                    pick(formText(action.was.reason), formText(action.now.reason), stored.reason), pick(action.was.rating, action.now.rating, stored.rating))
-                // Taking the answer away takes its reason too, whatever that says
-                val reworded = action.now.verdict != null && bothChanged(formText(action.was.reason), formText(action.now.reason), formText(stored.reason))
-                if (stored.verdict !in answers || reworded) changed
-                else save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
-            }
-            is PlantAction.Flag -> {
-                val standing = standing(plant, ctx)
-                val stored = standing.flag
-                val was = action.was
-                val reason = pick(was?.reason?.let(::formText), formText(action.now.reason), stored?.reason)
-                val from = pick(was?.from, action.now.from, stored?.from)
-                // The flag that was changed is gone, or another device raised another one since
-                val another = (was == null) != (stored == null) || was != null && standing.flagSince != action.since
-                val reworded = was != null && bothChanged(formText(was.reason), formText(action.now.reason), formText(stored?.reason))
-                if (reason == null || another || reworded) changed
-                else save(PlantActionWrites.setAttention(plant, reason, from, role, ctx))
-            }
+            is PlantAction.Verdict -> MarkChanges.verdict(action.was, action.now, standing(plant, ctx).verdict)?.let { now ->
+                save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
+            } ?: changed
+            is PlantAction.Flag -> MarkChanges.flag(action.was, action.now, action.since, StoredFlag(plant.data))?.let { now ->
+                save(PlantActionWrites.setAttention(plant, now.reason, now.from, role, ctx))
+            } ?: changed
             is PlantAction.ClearFlag -> {
                 val stored = standing(plant, ctx)
                 if (stored.flag == null) save(emptyList())
@@ -152,12 +135,6 @@ object PlantActionPlan {
     }
 
     private fun standing(plant: RawRecord, ctx: WriteContext) = checkNotNull(PlantStanding.read(plant, emptyList(), ctx.zone))
-
-    /** What the person changed it to, or what is stored when they left it. */
-    private fun <T> pick(was: T, now: T, stored: T) = if (now == was) stored else now
-
-    /** Changed both here and on another device since it was opened, and not to the same. */
-    private fun <T> bothChanged(was: T, now: T, stored: T) = now != was && stored != was && now != stored
 
     private fun form(draft: PlantFormDraft, plantId: String, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext, danish: Boolean,
                      potName: (PotChoice) -> String): PlantActionOutcome {
