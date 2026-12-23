@@ -2,6 +2,7 @@ package app.stikling.core.today
 
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.PestCase
+import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -103,6 +104,49 @@ class ProblemWritesGoldenVectorsTest {
         assertFailsWith<IllegalArgumentException> {
             ProblemWrites.log(parent, context, CollectionRole.Editor, CaseLogKind.Checked, LocalDate(2026, 1, 3))
         }
+    }
+
+    private fun atNoon() = WriteContext(space, Instant.parse("2026-01-15T12:00:00Z"), zone, null) {
+        "abcdef00-1234-4567-89ab-000000000101"
+    }
+
+    @Test
+    fun aProblemWithTwoSpellingsIsClosedInBoth() {
+        val source = RawRecord.read(space, "problems", """{"id":"abcdef00-1234-4567-89ab-000000000022",
+            "subjectId":"abcdef00-1234-4567-89ab-000000000001","startedOn":"2026-01-03","signs":["YellowLeaves"],
+            "closedOn":null,"ClosedOn":null,"outcome":null,"Outcome":null,"updatedAt":"2026-01-03T09:00:00+00:00"}""")
+        val writes = ProblemWrites.close(source, atNoon(), CollectionRole.Editor, LocalDate(2026, 1, 15), CloseOutcome.GotBetter)
+        val after = source.edit(writes.filterIsInstance<RecordWrite.Edit>().single().edits).data
+        assertEquals(JsonPrimitive("2026-01-15"), after["ClosedOn"])
+        assertEquals(JsonPrimitive("GotBetter"), after["Outcome"])
+        assertEquals(JsonPrimitive("2026-01-15"), after["closedOn"])
+    }
+
+    @Test
+    fun aCaseWithTwoSpellingsIsResolvedInTheOneThatIsRead() {
+        val source = RawRecord.read(space, "pestCases", """{"id":"abcdef00-1234-4567-89ab-000000000022",
+            "startedOn":"2026-01-03","status":"Active","Status":"Active","updatedAt":"2026-01-03T09:00:00+00:00"}""")
+        val write = CaseWrites.resolve(source, atNoon(), CollectionRole.Editor) as RecordWrite.Edit
+        val after = source.edit(write.edits).data
+        assertEquals(PestCaseStatus.Resolved, RecordReader(zone).decode<PestCase>(after)?.status)
+    }
+
+    @Test
+    fun aPhotoLineLinkedInAnotherLetterCaseIsUnlinkedFromARemovedTreatment() {
+        val case = "abcdef00-1234-4567-89ab-000000000022"
+        val treatment = RawRecord.read(space, "pestTreatments", """{"id":"abcdef00-1234-4567-89ab-000000000033",
+            "caseId":"$case","updatedAt":"2026-01-03T09:00:00+00:00"}""")
+        val line = RawRecord.read(space, "timeline", """{"id":"abcdef00-1234-4567-89ab-000000000044",
+            "subjectId":"abcdef00-1234-4567-89ab-000000000001","subjectType":"Plant","kind":"Event","event":"Pest",
+            "pestCaseId":null,"PestCaseId":"$case","pestTreatmentId":"${treatment.key.id}",
+            "photoIds":["abcdef00-1234-4567-89ab-000000000055"],"updatedAt":"2026-01-03T09:00:00+00:00"}""")
+
+        val edit = CaseWrites.removeTreatment(treatment, atNoon(), CollectionRole.Editor, listOf(line))
+            .filterIsInstance<RecordWrite.Edit>().single { it.key == line.key }
+        val after = line.edit(edit.edits).data
+
+        assertEquals(JsonNull, after["PestCaseId"])
+        assertEquals(JsonNull, after["pestCaseId"])
     }
 
     @Test

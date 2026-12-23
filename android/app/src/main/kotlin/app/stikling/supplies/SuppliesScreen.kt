@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -72,7 +73,7 @@ private const val STOCK = "stock"
 
 /** The supplies under More, and the pages opened from there. */
 @Composable
-internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
+internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOpenSellers: () -> Unit = {}) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -124,7 +125,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
                 page == SuppliesPage.Stock && stock != null ->
                     StockPage(model, stock, text, back, show = open?.substringAfter(':', "")?.ifEmpty { null }) { go(SHOPPING) }
                 page == SuppliesPage.Shopping && shopping != null -> ShoppingPage(model, shopping, text, back) { go(STOCK) }
-                else -> Overview(model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go)
+                else -> Overview(model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, onOpenSellers)
             }
         }
     }
@@ -133,6 +134,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
 @Composable
 private fun Overview(
     model: SuppliesViewModel, data: SuppliesPageData?, page: SuppliesPage, text: StockText, back: () -> Unit, retry: () -> Unit, open: (String) -> Unit,
+    onOpenSellers: () -> Unit,
 ) {
     val title = when (page) {
         SuppliesPage.Overview -> R.string.supplies_supplies_back_to_supplies
@@ -156,6 +158,12 @@ private fun Overview(
                     SuppliesRow(R.drawable.ic_checklist, R.string.supplies_stock_shopping_page_title, text.shoppingRow(data.stock)) { open(SHOPPING) }
                 }
                 item { SuppliesRow(R.drawable.ic_box, R.string.supplies_stock_shopping_stock_link, text.stockRow(data.stock)) { open(STOCK) } }
+                item {
+                    val sellers = data.sellers
+                    val detail = if (sellers == 0) stringResource(R.string.promises_sellers_supplies_supplies_sellers_none)
+                        else pluralStringResource(R.plurals.promises_sellers_supplies_supplies_seller, sellers, sellers)
+                    SuppliesRow(R.drawable.ic_tag, R.string.promises_sellers_supplies_supplies_sellers, detail, onOpenSellers)
+                }
             }
             model.failed -> wide { Retry(R.string.supplies_failed, retry) }
             else -> wide { Loading(Modifier.padding(32.dp)) }

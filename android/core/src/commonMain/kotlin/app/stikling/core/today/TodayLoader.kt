@@ -121,15 +121,15 @@ class TodayLoader(
         reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
         val feed = plant.wateringFeedId ?: return
         reader.mustRead<Feed>(space, RecordKinds.feeds) { it.key.id == feed }
-        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.data["plantId"].string) == plant.id }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.dataAsRead()["plantId"].string) == plant.id }
     }
 
     /** The same for the wait after Looked over, which is worked out from the plant's history. */
     suspend fun checkWait(space: RecordSpace, plant: Plant, zone: TimeZone) {
         val reader = RecordReader(zone)
         reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
-        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.data["plantId"].string) == plant.id }
-        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline, plant.id) { guid(it.data["subjectId"].string) == plant.id }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.dataAsRead()["plantId"].string) == plant.id }
+        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline, plant.id) { guid(it.dataAsRead()["subjectId"].string) == plant.id }
         reader.mustRead<AwayStretch>(space, RecordKinds.awayStretches)
         reader.mustRead<Place>(space, RecordKinds.places, keepMerges = true)
         reader.mustRead<GrowLight>(space, RecordKinds.growLights)
