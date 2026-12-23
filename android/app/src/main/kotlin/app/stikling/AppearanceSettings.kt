@@ -31,6 +31,7 @@ internal fun MorePage(
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
     onOpenCareIntervals: () -> Unit = {},
     onOpenWishlist: () -> Unit = {},
+    onOpenAway: () -> Unit = {},
     photos: @Composable () -> Unit = {},
     onOpenProblems: () -> Unit = {},
     removal: RemoveFromPhone? = null,
@@ -45,6 +46,8 @@ internal fun MorePage(
         HelpRow(R.string.ci_title, onOpenCareIntervals)
         photos()
         HelpRow(R.string.settings, onOpenSettings)
+        // Below Settings, so that no row above it moves on a small screen
+        HelpRow(R.string.away_title, onOpenAway)
         MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }
 }
