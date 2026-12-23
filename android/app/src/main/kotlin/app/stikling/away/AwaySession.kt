@@ -19,6 +19,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -113,6 +114,15 @@ internal class AwaySession(
         write {
             val stored = store.find(RecordKey(space, RecordKinds.awayStretches.name, id)) ?: throw AwayGoneException()
             AwayWrites.delete(stored, context(), role)
+        }
+    }
+
+    /** Ends the span that is on today, using the records as they stand inside the pull lock. */
+    suspend fun imBack() {
+        write {
+            val stored = store.list(space, RecordKinds.awayStretches.name)
+            val today = clock.now().toLocalDateTime(zone).date
+            AwayWrites.imBack(stored, today, context(), role)
         }
     }
 

@@ -37,4 +37,7 @@
     <string name="away_edit_end_after_start">Slutningen skal ligge efter starten.</string>
     <string name="away_edit_save_failed">Kunne ikke gemme: %1$s</string>
     <string name="away_edit_delete_failed">Kunne ikke slette: %1$s</string>
+    <string name="away_today_im_back">Jeg er tilbage</string>
+    <string name="away_today_change">Ændr</string>
+    <string name="away_today_im_back_failed">Kunne ikke gemme det. Prøv igen.</string>
 </resources>

@@ -66,8 +66,8 @@ import kotlinx.datetime.toLocalDateTime
 
 /**
  * Turns what `:core` worked out for one day into what the Today tab shows, with every text
- * resolved. The wording and the order follow the web app's Today page. The phone can't change
- * anything yet, so what only belongs to a button there is left out.
+ * resolved. The wording and the order follow the web app's Today page. Buttons that need an
+ * action are left out unless their caller supplies it.
  *
  * [language] is "da" or "en", the same one the strings in [resources] are in.
  */
@@ -164,6 +164,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             } else {
                 text(R.string.today_bar_visits, from, end, dayNumber, total, plural(R.plurals.today_visits, visits.size))
             },
+            stretchId = span.stretches.singleOrNull()?.id,
         )
     }
 

@@ -73,14 +73,19 @@ import kotlinx.datetime.toJavaLocalDate
 
 /** The away and quiet time page, under More. */
 @Composable
-internal fun AwayScreen(collection: CollectionView, onBack: () -> Unit) {
+internal fun AwayScreen(
+    collection: CollectionView,
+    onBack: () -> Unit,
+    openEditId: String? = null,
+    openedFromToday: Boolean = false,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val model: AwayViewModel = viewModel(key = "away-${collection.space.id}", factory = AwayViewModel.Factory)
     val sync by app.sync.state.collectAsStateWithLifecycle()
     // For a moment after a change of collection the two can differ, so the list is read when they agree
     val active = sync.active?.takeIf { it.space == collection.space }
     LaunchedEffect(collection, active) { model.load(collection) }
-    AwayScreen(app, model, collection, active, onBack)
+    AwayScreen(app, model, collection, active, onBack, openEditId, openedFromToday)
 }
 
 @Composable
@@ -90,10 +95,24 @@ internal fun AwayScreen(
     collection: CollectionView,
     active: ActiveRecords?,
     onBack: () -> Unit,
+    openEditId: String? = null,
+    openedFromToday: Boolean = false,
 ) {
     val mayEdit = active?.canEdit == true
     val data = model.data(collection.space)
     val draft = model.draft
+    var pendingEditId by rememberSaveable(openEditId) { mutableStateOf(openEditId) }
+    LaunchedEffect(pendingEditId, data, mayEdit, draft) {
+        val id = pendingEditId ?: return@LaunchedEffect
+        if (draft != null) {
+            pendingEditId = null
+            return@LaunchedEffect
+        }
+        if (!mayEdit) return@LaunchedEffect
+        val stretch = data?.stretches?.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        model.openEdit(stretch)
+        pendingEditId = null
+    }
     val today = model.today()
     val resources = LocalResources.current
     val locale = resources.configuration.locales[0]
@@ -109,7 +128,10 @@ internal fun AwayScreen(
     val closeForm = {
         if (model.busy) Unit
         else if (draft?.changed == true) { headed = null; asking = true }
-        else model.closeForm()
+        else {
+            model.closeForm()
+            if (openedFromToday) onBack()
+        }
     }
     // A tap outside the form, like one on the bottom bar, asks too
     val outside = LocalUnsavedForm.current
@@ -133,6 +155,7 @@ internal fun AwayScreen(
     if (asking) LeaveDialog(stay = { asking = false; headed = null }) {
         asking = false
         model.closeForm()
+        if (openedFromToday) onBack()
         headed?.invoke()
         headed = null
     }

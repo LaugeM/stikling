@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.away.AwaySession
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareSession
 import app.stikling.careintervals.TodayCareState
@@ -37,6 +38,9 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
 
     private val mutableCareState = MutableStateFlow(TodayCareState())
     internal val careState: StateFlow<TodayCareState> = mutableCareState.asStateFlow()
+
+    private val mutableAwayState = MutableStateFlow(TodayAwayState())
+    internal val awayState: StateFlow<TodayAwayState> = mutableAwayState.asStateFlow()
 
     private val careSession = TodayCareSession(
         openStore = { getApplication<StiklingApplication>().records.open() },
@@ -85,6 +89,40 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 TodayUi.Failed(builder.date(today), e.javaClass.name)
             }
             mutableState.value = result
+        }
+    }
+
+    internal fun imBack(active: ActiveRecords) {
+        if (mutableAwayState.value.busy) return
+        mutableAwayState.value = TodayAwayState(busy = true)
+        viewModelScope.launch {
+            val app = getApplication<StiklingApplication>()
+            try {
+                withContext(Dispatchers.Default) {
+                    val zone = TimeZone.currentSystemDefault()
+                    AwaySession(
+                        app.records.open(), active, clock, zone,
+                        isCurrent = { app.sync.state.value.active == active },
+                        saved = { app.sync.localWrite(active) },
+                    ).imBack()
+                }
+                if (app.sync.state.value.active == active) {
+                    mutableAwayState.value = TodayAwayState()
+                    refresh(active)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // The screen gets words of its own, never an exception's text.
+                Log.e(TAG, "I'm back failed: ${error.javaClass.name}\n${error.stackTrace.joinToString("\n")}")
+                if (app.sync.state.value.active == active) {
+                    mutableAwayState.value = TodayAwayState(failed = true)
+                }
+            } finally {
+                if (mutableAwayState.value.busy) {
+                    mutableAwayState.value = mutableAwayState.value.copy(busy = false)
+                }
+            }
         }
     }
 

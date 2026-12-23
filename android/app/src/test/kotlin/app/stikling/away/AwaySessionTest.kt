@@ -10,6 +10,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -49,12 +50,18 @@ class AwaySessionTest {
     private val store = GatedStore(memory)
     private var current = true
     private var sent = 0
+    private val fixedClock = object : Clock {
+        override fun now() = Instant.parse("2025-06-15T12:00:00Z")
+    }
 
-    private fun session(role: CollectionRole = CollectionRole.Editor, login: Login? = null) =
-        AwaySession(
+    private fun session(
+        role: CollectionRole = CollectionRole.Editor,
+        login: Login? = null,
+        clock: Clock = Clock.System,
+    ) = AwaySession(
             store,
             ActiveRecords(login = login, role = role),
-            Clock.System,
+            clock,
             TimeZone.UTC,
             isCurrent = { current },
             saved = { sent++ },
@@ -260,6 +267,121 @@ class AwaySessionTest {
         assertEquals(QuietLength.TwoWeeks, quietLength(LocalDate(2025, 6, 10), LocalDate(2025, 6, 24)))
         assertEquals(QuietLength.Month, quietLength(LocalDate(2025, 1, 31), LocalDate(2025, 2, 28)))
         assertEquals(QuietLength.Date, quietLength(LocalDate(2025, 6, 10), LocalDate(2025, 7, 4)))
+    }
+
+    @Test
+    fun imBackEndsTheStretchToday() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            ))
+            session(clock = fixedClock).imBack()
+        }
+
+        val saved = stretches().single()
+        assertEquals("2025-06-15", saved.text("until"))
+        assertNull(saved.text("deletedAt"))
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun imBackDeletesAStretchThatWouldHaveNoDaysLeft() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-15","until":"2025-06-20","kind":"Away""""),
+            ))
+            session(clock = fixedClock).imBack()
+        }
+
+        val saved = stretches().single()
+        assertEquals("2025-06-15", saved.text("until"))
+        assertNotEquals(null, saved.text("deletedAt"))
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun imBackEndsTwoJoinedStretchesInOneSave() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-16","kind":"Away""""),
+                stretch(2, """"from":"2025-06-16","until":"2025-06-20","kind":"Away""""),
+            ))
+            session(clock = fixedClock).imBack()
+        }
+
+        val saved = stretches().associateBy { it.text("id") }
+        assertEquals("2025-06-15", saved.getValue(id(1)).text("until"))
+        assertEquals("2025-06-15", saved.getValue(id(2)).text("until"))
+        assertNotEquals(null, saved.getValue(id(2)).text("deletedAt"))
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun imBackKeepsAnUnknownField() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away","future":"stays""""),
+            ))
+            session(clock = fixedClock).imBack()
+        }
+
+        assertEquals("stays", stretches().single().text("future"))
+    }
+
+    @Test
+    fun imBackDoesNothingWhenNoneIsOn() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-20","until":"2025-06-25","kind":"Away""""),
+            ))
+            session(clock = fixedClock).imBack()
+        }
+
+        assertEquals("2025-06-25", stretches().single().text("until"))
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun imBackRefusesAViewerAndAHelper() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            ))
+        }
+        for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper)) {
+            val refused = runCatching {
+                runBlocking {
+                    session(role = role, login = Login("synthetic"), clock = fixedClock).imBack()
+                }
+            }
+            assertTrue("$role could say I'm back", refused.isFailure)
+        }
+
+        assertEquals("2025-06-20", stretches().single().text("until"))
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun imBackAFailedSaveChangesNothing() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            ))
+        }
+        store.fails = true
+        val refused = runCatching {
+            runBlocking { session(clock = fixedClock).imBack() }
+        }
+
+        assertTrue(refused.isFailure)
+        assertEquals("2025-06-20", stretches().single().text("until"))
+        assertNull(stretches().single().text("deletedAt"))
+        assertEquals(0, sent)
     }
 
     @Test

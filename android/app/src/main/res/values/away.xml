@@ -37,4 +37,7 @@
     <string name="away_edit_end_after_start">The end has to be after the start.</string>
     <string name="away_edit_save_failed">Couldn\'t save: %1$s</string>
     <string name="away_edit_delete_failed">Couldn\'t delete: %1$s</string>
+    <string name="away_today_im_back">I\'m back</string>
+    <string name="away_today_change">Change</string>
+    <string name="away_today_im_back_failed">Couldn\'t save that. Try again.</string>
 </resources>
