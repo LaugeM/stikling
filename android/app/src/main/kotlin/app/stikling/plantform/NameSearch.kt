@@ -48,11 +48,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-// One search at a time, so letters typed while the index is built wait without holding a thread each
+// One search at a time, so letters typed while the index is built wait without holding a thread each. The lock is
+// taken and let go on the background thread, so it doesn't stay held when the screen that asked is gone.
 private val searching = Mutex()
 
 private suspend fun findNames(names: NameSuggester, text: String) =
-    searching.withLock { withContext(Dispatchers.Default) { names.search(text) } }
+    withContext(Dispatchers.Default) { searching.withLock { names.search(text) } }
 
 /** The search box above the name fields. Its query is screen state, not part of the form draft. */
 @Composable
