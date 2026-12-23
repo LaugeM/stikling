@@ -164,13 +164,14 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         loading = viewModelScope.launch {
             try {
                 if (owner != active) {
-                    owner = active
                     session = AwaySession(
                         openStore(), active, clock, zone(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                         recheck = { app.sync.recheckSettings(active) },
                     )
+                    // Last, so a read that is cancelled while the store opens leaves the next one to make the session
+                    owner = active
                 }
                 val loaded = withContext(Dispatchers.Default) { session!!.load() }
                 read = Read(view.space, loaded, number)
