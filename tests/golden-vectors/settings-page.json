@@ -1,0 +1,1250 @@
+{
+  "description": "Read the settings the way the Settings page and Water plants show them. Refused is true when Core can't read a record.",
+  "cases": [
+    {
+      "name": "nothing stored",
+      "input": {
+        "settings": null,
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "only an id",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "deleted settings read as none",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "dailyRound": true,
+          "lengths": "Inches",
+          "deletedAt": "2026-10-31T12:00:00+00:00"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "everything set",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lengths": "Inches",
+          "temperatures": "Fahrenheit",
+          "photoReminder": true,
+          "goodMonthsLine": true,
+          "stocktakeReminder": true,
+          "promisesOnToday": true,
+          "wateringReminder": true,
+          "emptyOuterPotMinutes": 120,
+          "dailyRound": true,
+          "roundDays": [
+            "Monday",
+            "Friday"
+          ],
+          "potUpWarnCm": 7.5,
+          "cleanWeeks": 6,
+          "quarantineDays": 21,
+          "quarantineNewPlants": true,
+          "waterCheck": "Meter",
+          "firstFrost": "10-15",
+          "lastFrost": "04-30",
+          "latitude": 55.68
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Inches",
+          "temperatures": "Fahrenheit",
+          "photoReminder": true,
+          "goodMonthsLine": true,
+          "stocktakeReminder": true,
+          "promisesOnToday": true,
+          "wateringReminder": true,
+          "outerPotMinutes": 120,
+          "dailyRound": true,
+          "roundDays": [
+            "Monday",
+            "Friday"
+          ],
+          "potWarningCm": "7.5",
+          "cleanWeeks": 6,
+          "quarantineDays": 21,
+          "quarantineNewPlants": true,
+          "waterCheck": "Meter",
+          "firstFrost": {
+            "month": 10,
+            "day": 15
+          },
+          "lastFrost": {
+            "month": 4,
+            "day": 30
+          },
+          "latitude": 55.68
+        }
+      }
+    },
+    {
+      "name": "a frost date on 29 February",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lastFrost": "02-29"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": {
+            "month": 2,
+            "day": 29
+          },
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "frost dates that are no dates",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "firstFrost": "10-32",
+          "lastFrost": "October"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a frost date without the zeros",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "firstFrost": "9-5"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a frost date that isn't text",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "firstFrost": 1015
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    },
+    {
+      "name": "a latitude as text",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "latitude": "-33.87"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": -33.87
+        }
+      }
+    },
+    {
+      "name": "a latitude that isn't a number",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "latitude": "north"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    },
+    {
+      "name": "the outer pot reminder off",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "emptyOuterPotMinutes": 0
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 0,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a negative outer pot wait is off",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "emptyOuterPotMinutes": -5
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 0,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "numbers as text",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "cleanWeeks": "06",
+          "quarantineDays": "21",
+          "potUpWarnCm": "3.175"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "3.175",
+          "cleanWeeks": 6,
+          "quarantineDays": 21,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "round days as numbers and out of order",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            4,
+            "monday"
+          ]
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [
+            "Monday",
+            "Friday"
+          ],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "no round days",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": []
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "round days with a number that has no name",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            0,
+            7
+          ]
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [
+            "Monday"
+          ],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "round days with a negative number",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            -1,
+            2
+          ]
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [
+            "Wednesday"
+          ],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "round days with an unknown name",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            "Someday"
+          ]
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    },
+    {
+      "name": "a length unit from a newer version",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lengths": "Furlongs"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a length unit as a number",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lengths": 1
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a length unit as a number in text",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lengths": "1"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Inches",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a length unit in lower case",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lengths": "inches"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a temperature unit from a newer version",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "temperatures": "Kelvin"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "clean weeks that are not a number",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "cleanWeeks": "bad"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    },
+    {
+      "name": "promises wait for the first one",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a promise shows the switch, turned off",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [],
+        "promises": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "count": 1
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": false,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a deleted promise doesn't",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [],
+        "promises": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "deletedAt": "2026-10-31T12:00:00+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "an answered switch stays without promises",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "promisesOnToday": false
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": false,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a meter reading makes the meter the way to check",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": "Watered"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "MoistureReading"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Meter",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "other care doesn't",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": "Watered"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a deleted meter reading doesn't",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": "MoistureReading",
+            "deletedAt": "2026-10-31T12:00:00+00:00"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "care of a number that has no name isn't a meter reading",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": 99
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "and doesn't hide a real one",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": 99
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "MoistureReading"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Meter",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "care of an unknown name can't be read",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": "Serenaded"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    },
+    {
+      "name": "the picked way wins over the readings",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "waterCheck": "Soil"
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": "MoistureReading"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a picked way with no name picks neither button",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "waterCheck": 42
+        },
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "kind": "MoistureReading"
+          }
+        ],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": null,
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a picked way with an unknown name can't be read",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "waterCheck": "Weigh"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    }
+  ]
+}

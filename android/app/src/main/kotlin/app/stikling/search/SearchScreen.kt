@@ -79,6 +79,7 @@ import app.stikling.plants.DiaryText
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
 import app.stikling.propagations.PropagationText
+import app.stikling.settings.LocalUnits
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.datetime.TimeZone
@@ -132,10 +133,11 @@ internal fun SearchScreen(
         val session = remember(scope) { SearchSession(scope) }
         val state by session.state.collectAsStateWithLifecycle()
 
-        LaunchedEffect(collection, language, retry) {
+        val inches = LocalUnits.current.inches
+        LaunchedEffect(collection, language, inches, retry) {
             session.load(collection.space, query) {
-                val plants = DiaryText(resources, language)
-                val propagations = PropagationText(resources)
+                val plants = DiaryText(resources, language, inches)
+                val propagations = PropagationText(resources, inches)
                 SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines ->
                     if (type == SubjectType.Propagation) propagations.lines(saved, lines) else plants.lines(saved, lines)
                 }).load(language)

@@ -85,6 +85,26 @@ internal fun compareDecimal(a: String, b: String): Int {
     return af.padEnd(places,'0').compareTo(bf.padEnd(places,'0'))
 }
 
+/** Two numbers that aren't below zero. */
+internal fun addDecimal(a: String, b: String): String {
+    val scale = maxOf(a.substringAfter('.', "").length, b.substringAfter('.', "").length)
+    fun digits(value: String) = value.substringBefore('.') + value.substringAfter('.', "").padEnd(scale, '0')
+    val length = maxOf(digits(a).length, digits(b).length) + 1
+    val x = digits(a).padStart(length, '0')
+    val y = digits(b).padStart(length, '0')
+    val sum = CharArray(length)
+    var carry = 0
+    for (i in length - 1 downTo 0) {
+        val digit = x[i].digitToInt() + y[i].digitToInt() + carry
+        sum[i] = (digit % 10).digitToChar()
+        carry = digit / 10
+    }
+    val all = sum.concatToString()
+    val whole = all.dropLast(scale).trimStart('0').ifEmpty { "0" }
+    val fraction = all.takeLast(scale).trimEnd('0')
+    return if (fraction.isEmpty()) whole else "$whole.$fraction"
+}
+
 internal fun timesFive(value: String): String {
     val scale = value.substringAfter('.', "").length
     val digits = value.replace(".","")

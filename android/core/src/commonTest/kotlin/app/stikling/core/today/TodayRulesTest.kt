@@ -386,7 +386,8 @@ class TodayRulesTest {
 
         assertEquals(listOf(id(1)), data.plants.map { it.id })
         assertEquals(listOf(id(4)), data.careLogs.map { it.id })
-        assertEquals(UserSettings(), data.settings)
+        // Only the setting that can't be read has its default
+        assertEquals(UserSettings(wateringReminder = true), data.settings)
         // The deleted one is never decoded, so it is not counted
         assertEquals(3, data.unreadable)
     }
