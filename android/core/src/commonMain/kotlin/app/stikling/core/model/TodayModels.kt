@@ -161,9 +161,8 @@ data class Photo(
     val isDeleted get() = deletedAt != null
 }
 
-@Serializable
+/** The settings Today and the notification follow. `SettingsReader` reads them. */
 data class UserSettings(
-    val id: String = SETTINGS_ID,
     val easyDay: LocalDate? = null,
     val photoReminder: Boolean = false,
     val goodMonthsLine: Boolean = false,
@@ -184,12 +183,7 @@ data class UserSettings(
     val notifyOn: NotifyDays = NotifyDays.EveryDay,
     /** The weekdays picked when [notifyOn] is [NotifyDays.Picked]. Null or empty means none. */
     val notifyWeekdays: List<Weekday>? = null,
-    val createdAt: Instant = MIN_INSTANT,
-    val updatedAt: Instant = MIN_INSTANT,
-    val deletedAt: Instant? = null,
-) {
-    val isDeleted get() = deletedAt != null
-}
+)
 
 @Serializable
 data class Place(

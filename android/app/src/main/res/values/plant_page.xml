@@ -105,6 +105,7 @@
     <string name="plant_page_ec_label">EC (mS/cm)</string>
     <string name="plant_page_ph_label">pH</string>
     <string name="plant_page_harvest_amount">Amount (%1$s)</string>
+    <string name="plant_page_harvest_amount_only">Amount</string>
     <string name="plant_page_harvest_unit">Unit</string>
     <string name="plant_page_notes">Notes</string>
     <string name="plant_page_optional">Optional</string>

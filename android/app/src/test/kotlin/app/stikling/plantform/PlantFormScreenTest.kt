@@ -237,6 +237,29 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun aPotThatIsWiderByExactlyTheLimitGetsNoWarning() {
+        seed(fern.replace("}", ""","innerPotId":"${id(10)}"}"""))
+        runBlocking {
+            app.records.open().saveLocal(listOf(5.3 to 10, 10.3 to 11, 10.4 to 12).map { (top, number) ->
+                record("pots", """{"id":"${id(number)}","name":"Pot $number","topCm":$top}""")
+            })
+        }
+        openEdit()
+        fun pick(from: String, to: String) {
+            ui.onNode(hasContentDescription("Pot: $from")).performScrollTo().performClick()
+            await(to)
+            ui.onNodeWithText(to).performClick()
+            await(hasContentDescription("Pot: $to"))
+        }
+        val warning = "That's a lot bigger"
+        pick("Pot 10, 5.3 cm", "Pot 11, 10.3 cm")
+        ui.onNodeWithText("From 5.3 cm to 10.3 cm across the top.").assertExists()
+        ui.onNodeWithText(warning, substring = true).assertDoesNotExist()
+        pick("Pot 11, 10.3 cm", "Pot 12, 10.4 cm")
+        ui.onNodeWithText(warning, substring = true).assertExists()
+    }
+
+    @Test
     fun leavingWithChangesAsksFirstAndWithoutThemDoesNot() {
         seed(fern)
         openEdit()

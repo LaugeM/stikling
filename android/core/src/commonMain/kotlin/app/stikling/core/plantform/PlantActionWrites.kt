@@ -101,6 +101,14 @@ object PlantActionWrites {
         return FullPlantFormWrites.update(record, after, lookups, ctx)
     }
 
+    /** Another length for a quarantine that is under way, as the plant's form changes it. */
+    fun setQuarantineDays(record: RawRecord, days: Int, lookups: PlantLookups, role: CollectionRole, ctx: WriteContext): List<RecordWrite> {
+        permit(role, ctx)
+        val data = plant(record, ctx)
+        if (PlantRow(data).whole("quarantineDays") == days) return emptyList()
+        return FullPlantFormWrites.update(record, LinkedHashMap<String, JsonElement>(data).apply { put("quarantineDays", JsonPrimitive(days)) }, lookups, ctx)
+    }
+
     /**
      * `PlantService.StartTransitionAsync`: starts tracking a move to LECA or PON. The steps start empty,
      * so a second move starts clean, and a check of the default length is stored as null.

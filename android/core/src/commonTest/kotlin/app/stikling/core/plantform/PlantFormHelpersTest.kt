@@ -40,6 +40,26 @@ class PlantFormHelpersTest {
     }
 
     @Test
+    fun aPotIsMuchWiderWhenTheWebSaysSo() {
+        val sizes = wireJson.parseToJsonElement(goldenVectors("pot-size-change")).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        assertTrue(sizes.isNotEmpty())
+        for (case in sizes) {
+            val input = case.input
+            fun pot(id: String, top: String) = raw("pots", buildJsonObject {
+                put("id", id)
+                put("topCm", input.getValue(top))
+            })
+            val was = "00000000-0000-0000-0000-000000000001"
+            val now = "00000000-0000-0000-0000-000000000002"
+            val form = records(mapOf("pots" to listOf(pot(was, "from"), pot(now, "to"))), buildJsonObject {
+                put("id", "00000000-0000-0000-0000-000000000003")
+                put("potUpWarnCm", input.getValue("limit"))
+            })
+            assertEquals(case.expected.jsonObject.getValue("warn").jsonPrimitive.boolean, form.muchWider(now, was), case.name)
+        }
+    }
+
+    @Test
     fun namesAreSuggestedInTheWebsOrder() {
         val shared = of("names").single().input
         val used = shared.rows("used").map { NameInUse(it.str("genus"), it.str("species"), it.str("cultivar")) }

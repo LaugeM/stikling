@@ -1,6 +1,9 @@
 package app.stikling.rooms
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -21,6 +24,9 @@ import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
+import app.stikling.core.rooms.Shade
+import app.stikling.core.rooms.SunHours
+import app.stikling.core.rooms.WindowDistance
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -80,6 +86,7 @@ class RoomsEditTest {
     private val store = GatedStore(memory)
     private var current = true
     private var sent = 0
+    private var revision by mutableLongStateOf(0)
 
     @After
     fun release() {
@@ -93,12 +100,18 @@ class RoomsEditTest {
             it.setContent {
                 StiklingTheme {
                     RoomsScreen(
-                        CollectionView(space), openStore = { store }, language = "en", onBack = {},
+                        CollectionView(space, revision), openStore = { store }, language = "en", onBack = {},
                         access = if (edits) RoomsAccess(owner, { current }, { sent++ }) else null,
                     )
                 }
             }
         }
+    }
+
+    /** Another device's change, as a sync brings it. */
+    private fun sync(record: RawRecord) {
+        runBlocking { memory.saveLocal(listOf(record)) }
+        revision++
     }
 
     private fun waitFor(text: String) {
@@ -410,6 +423,85 @@ class RoomsEditTest {
         app.onNodeWithText("Do the light check").performScrollTo().performClick()
         app.onNodeWithText("Some").performScrollTo().performClick()
         backAsksAndKeepsThenLeaves("Some")
+    }
+
+    @Test
+    fun aNameThatWasNotTouchedFollowsTheOneFromAnotherDevice() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        sync(room(1, "Study"))
+        waitFor("New name for Study")
+        field("New name for Study").assert(hasText("Study"))
+        app.pressBackInSheet()
+        waitForGone("New name for Study")
+        app.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun theLightCheckSavesOnlyWhatWasAnsweredHere() {
+        show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
+        openPage("Balcony")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().performClick()
+        // The new note is on the page behind the sheet when the change has arrived
+        sync(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow","notes":"Windy""""))
+        waitFor("Windy")
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
+        assertEquals("OverFour", named("Balcony").text("sunHours"))
+        assertEquals("AtWindow", named("Balcony").text("fromWindow"))
+    }
+
+    @Test
+    fun aNameThatWasPutBackFollowsTheOneFromAnotherDevice() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("Hall")
+        field("New name for Office").performTextReplacement("Office")
+        sync(room(1, "Study"))
+        waitFor("New name for Study")
+        field("New name for Study").assert(hasText("Study"))
+    }
+
+    @Test
+    fun savingANameThatWasNotTouchedLeavesTheOneFromAnotherDevice() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        // The page hasn't read it yet
+        runBlocking { memory.saveLocal(listOf(room(1, "Study"))) }
+        app.onNodeWithText("Save").performClick()
+        waitForGone("New name for Office")
+        assertEquals("Study", places().single().text("name"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun theLightCheckGoesOverTheAnswersThatAreStoredAndNotThoseOnThePage() {
+        show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
+        openPage("Balcony")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().performClick()
+        runBlocking { memory.saveLocal(listOf(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow""""))) }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
+        assertEquals(listOf("OverFour", "AtWindow"), listOf("sunHours", "fromWindow").map { named("Balcony").text(it) })
+    }
+
+    @Test
+    fun anAnswerThatWasPutBackFollowsTheOneThatIsSaved() {
+        val saved = LightAnswers(SunHours.None, WindowDistance.AtWindow, Shade.Some)
+        val draft = LightDraft().answer(saved.copy(shade = Shade.Lots), saved).answer(saved, saved)
+        val newer = LightAnswers(SunHours.OverFour, WindowDistance.OverTwoMetres, Shade.Nothing)
+        assertEquals(newer, draft.over(newer))
     }
 
     @Test

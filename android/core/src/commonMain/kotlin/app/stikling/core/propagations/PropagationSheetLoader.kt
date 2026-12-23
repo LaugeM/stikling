@@ -4,6 +4,7 @@ import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.rooms.Room
+import app.stikling.core.settings.personalUnits
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -97,7 +98,7 @@ class PropagationSheetLoader(
             fields.words("firstGerminatedOn")?.let(::day), fields.words("rootedOn")?.let(::day),
             PotUpSheetRules.start(batch, fields, places),
             Room.list(places, plants, standing, language), choices, pots(),
-            store.usesInches(person),
+            store.personalUnits(person, zone).inches,
             live(RecordKinds.soilMixes.name)
                 .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,

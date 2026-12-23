@@ -63,8 +63,8 @@ internal sealed interface JustSaved {
     data class Action(val action: PlantAction) : JustSaved
 }
 
-/** [Changed] is an action that no longer fits, because the plant was changed after the person opened it. */
-internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed }
+/** [Changed] and [BatchChanged] are an action that no longer fits, because the plant or the propagation was changed after the person opened it. */
+internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed, BatchChanged, BatchGone }
 
 /** The plant isn't as it was when the person chose what to do. */
 internal class PlantChangedException : Exception("The plant was changed in the meantime.")
@@ -90,6 +90,8 @@ internal data class PlantPageState(
     val busy: Boolean = false,
     val saved: JustSaved? = null,
     val problem: SaveProblem? = null,
+    /** Another one for each save that was refused because the plant was changed, and null when that isn't the [problem]. */
+    val refusal: String? = null,
     /** Writes that went through, so an open form knows when to close. */
     val writes: Int = 0,
 )
@@ -171,7 +173,7 @@ internal class PlantPageSession(
         if (state.saved == JustSaved.Action(PlantAction.Delete)) update { it.copy(phase = PlantPagePhase.Loading, saved = null) }
     }
 
-    fun messageSeen() = update { it.copy(saved = null, problem = null) }
+    fun messageSeen() = update { it.copy(saved = null, problem = null, refusal = null) }
 
     suspend fun addNote(text: String, day: LocalDate) = write { context ->
         val log = PlantLogWrites(context, role)
@@ -203,11 +205,16 @@ internal class PlantPageSession(
         careWrites(context).logReservoir(plantId, level, language == "da", day, notes) to JustSaved.Care
     }
 
-    suspend fun correctCare(logId: String, entry: PlantCareEntry) = write { context ->
-        listOf(careWrites(context).update(logId, entry)) to JustSaved.Correction
+    /** [correct] makes the correction from the entry as it is stored now. */
+    suspend fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = write { context ->
+        val (now) = stored<DiaryCare>(logId)
+        listOf(careWrites(context).update(logId, correct(now))) to JustSaved.Correction
     }
 
-    suspend fun correctNote(entryId: String, text: String?, day: LocalDate) = write { context ->
+    /** The same for a note and the day it is from. */
+    suspend fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = write { context ->
+        val (now, on) = stored<DiaryNote>(entryId)
+        val (text, day) = correct(now, on)
         PlantLogWrites(context, role).correctEntry(plantId, entry(entryId), text, day, photosAndMeasurements()) to JustSaved.Correction
     }
 
@@ -261,6 +268,12 @@ internal class PlantPageSession(
         return if (feeds) list(RecordKinds.careLogs) else store.mentioning(space, RecordKinds.careLogs.name, plantId)
     }
 
+    private suspend inline fun <reified T : DiaryEntry> stored(id: String): Pair<T, LocalDate> {
+        val page = reader.page(plantId, language, active.personId, role, today()) ?: throw RecordGoneException()
+        for (day in page.diary) for (entry in day.entries) if (entry.id == id && entry is T) return entry to day.day
+        throw RecordGoneException()
+    }
+
     private suspend fun entry(id: String) =
         store.mentioning(space, RecordKinds.timeline.name, id).firstOrNull { it.key.id == id } ?: throw RecordGoneException()
 
@@ -273,7 +286,7 @@ internal class PlantPageSession(
     private suspend fun write(plan: suspend (WriteContext) -> Pair<List<RecordWrite>, JustSaved?>): Boolean {
         synchronized(this) {
             if (state.busy) return false
-            state = state.copy(busy = true, saved = null, problem = null)
+            state = state.copy(busy = true, saved = null, problem = null, refusal = null)
         }
         changed()
         var done: JustSaved? = null
@@ -298,7 +311,8 @@ internal class PlantPageSession(
             }
         }
         load()
-        update { it.copy(busy = false, saved = done, problem = problem, writes = it.writes + if (problem == null) 1 else 0) }
+        val refusal = if (problem == SaveProblem.Changed) Uuid.random().toString() else null
+        update { it.copy(busy = false, saved = done, problem = problem, refusal = refusal, writes = it.writes + if (problem == null) 1 else 0) }
         return problem == null
     }
 

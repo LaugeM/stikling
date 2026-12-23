@@ -105,7 +105,7 @@ internal fun PlantFormRoute(
     }
     val activity = LocalActivity.current as? MainActivity
     PlantFormScreen(
-        state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null,
+        state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = model::refresh, save = {
@@ -116,7 +116,7 @@ internal fun PlantFormRoute(
         },
         leave = {
             // Also with none here yet, since one can still be on its way in
-            if (target != null) app.photos.drop(target)
+            if (target != null && !model.state.value.saved) app.photos.drop(target)
             leave()
         },
         removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
@@ -130,13 +130,15 @@ internal fun PlantFormRoute(
 @Composable
 internal fun PlantFormScreen(
     state: PlantFormState, draft: PlantFormDraft?, canEdit: Boolean, language: String, backLabel: Int, photos: List<WaitingPhoto>, photosBusy: Boolean,
+    /** One hung and is tried again at the next start, unless the form is left. */
+    photoLater: Boolean,
     update: ((PlantFormDraft) -> PlantFormDraft) -> Unit, retry: () -> Unit, save: () -> Unit, leave: () -> Unit, removePhoto: (String) -> Unit,
     takesPhotos: Boolean, addPhoto: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
     val records = state.records
     val choices = state.choices
-    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
+    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy || photoLater)
     var asking by rememberSaveable { mutableStateOf(false) }
     // Where a tap outside the form was headed, when that is what asked
     var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -179,7 +181,7 @@ internal fun PlantFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
+    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy || photoLater, stay = { asking = false }) {
         asking = false
         leave()
         headed?.invoke()

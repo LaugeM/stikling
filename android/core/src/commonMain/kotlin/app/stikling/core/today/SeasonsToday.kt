@@ -74,13 +74,29 @@ object WinterLight {
     }
 }
 
+/** A day of the year. */
+data class FrostDate(val month: Int, val day: Int)
+
 object FrostDates {
+    /** The month and day of a stored date like "10-15". Null when there is none, or it can't be read. */
+    fun read(stored: String?): FrostDate? = parse(stored)?.let { FrostDate(it.month.number, it.day) }
+
+    /** The date as it is stored, on the last day of the month when it hasn't that many. */
+    fun store(month: Int, day: Int): String =
+        "${month.toString().padStart(2, '0')}-${day.coerceIn(1, daysIn(month)).toString().padStart(2, '0')}"
+
+    /** How many days the month has at most. */
+    fun daysIn(month: Int): Int = LocalDate(2024, month, 1).let { it.daysUntil(it.plus(1, DateTimeUnit.MONTH)) }
+
+    // A leap year, so 29 February can be read
+    private fun parse(stored: String?): LocalDate? =
+        if (stored?.length != 5) null else runCatching { LocalDate.parse("2024-$stored") }.getOrNull()
+
     fun firstAround(stored: String?, day: LocalDate) = around(stored, day, 7, 14)
     fun lastAround(stored: String?, day: LocalDate) = around(stored, day, -1, 28)
 
     private fun around(stored: String?, day: LocalDate, before: Int, after: Int): LocalDate? {
-        if (stored == null || stored.length != 5) return null
-        val date = runCatching { LocalDate.parse("2024-$stored") }.getOrNull() ?: return null
+        val date = parse(stored) ?: return null
         return (day.year - 1..day.year + 1).map { date.plus(it - 2024, DateTimeUnit.YEAR) }
             .firstOrNull { day in it.plusDays(-before)..it.plusDays(after) }
     }

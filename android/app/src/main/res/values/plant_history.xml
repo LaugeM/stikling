@@ -79,7 +79,7 @@
     <string name="history_first_leaf_cleared">First leaf date cleared</string>
     <string name="history_seeds_came_up">Seeds: %1$s of %2$s came up</string>
     <string name="history_seed_count_cleared">Seed count cleared</string>
-    <string name="history_corm_size">Corm size: %1$s mm</string>
+    <string name="history_corm_size">Corm size: %1$s</string>
     <string name="history_corm_size_cleared">Corm size cleared</string>
     <string name="history_no_rooting_aids">No rooting aids</string>
     <string name="history_rooting_aids">Rooting aids: %1$s</string>
