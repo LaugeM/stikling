@@ -14,7 +14,7 @@ import kotlinx.serialization.json.*
  * Reads the settings one by one, in every form the web reads them in. One that can't be read counts as never picked and
  * leaves the others as they are. Every screen that follows a setting reads it here, so they never disagree.
  */
-internal class SettingsReader(stored: JsonObject?) {
+class SettingsReader(stored: JsonObject?) {
     private val data = stored?.takeIf { (it.webField("deletedAt") ?: JsonNull) == JsonNull } ?: JsonObject(emptyMap())
 
     /** Whether something read so far is stored in a form this version doesn't know. */

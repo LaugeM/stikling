@@ -42,13 +42,13 @@
     <string name="photos_not_allowed">Du kan ikke ændre det her i %1$s. Ejeren kan give dig flere rettigheder.</string>
     <string name="photos_this_collection">denne samling</string>
     <string name="photos_other_collection">En anden samling blev åbnet, så billederne blev ikke tilføjet.</string>
-    <string name="photos_subject_gone">Planten eller stiklingen er her ikke længere, så billederne blev ikke tilføjet.</string>
+    <string name="photos_subject_gone">Det, billederne var til, er her ikke længere, så de blev ikke tilføjet.</string>
     <string name="photos_no_space">Der er ikke plads nok på telefonen til at tilføje billederne.</string>
     <string name="photos_not_saved">Kunne ikke tilføje billederne.</string>
     <string name="photos_still_waiting">De venter stadig.</string>
     <string name="photos_waiting_in_more">De venter på siden Tilføj billeder under Mere.</string>
-    <string name="photos_for_form">Valgt til en plante du ikke har gemt endnu</string>
-    <string name="photos_for_form_note">De bliver gemt sammen med planten. Sæt kun hak ved dem hvis du vil bruge dem til noget andet.</string>
+    <string name="photos_for_form">Valgt til en plante eller stikling du ikke har gemt endnu</string>
+    <string name="photos_for_form_note">De bliver gemt sammen med den. Sæt kun hak ved dem hvis du vil bruge dem til noget andet.</string>
     <string name="photos_for_form_wish">Valgt til et ønske der ikke blev gemt</string>
     <string name="photos_for_form_wish_note">Sæt hak ved dem du vil tilføje til en plante eller en stikling, eller dem du vil kassere.</string>
     <plurals name="photos_waiting">
@@ -94,8 +94,8 @@
         <item quantity="other">%1$d billeder er på vej til %2$s.</item>
     </plurals>
     <plurals name="photos_coming_somewhere">
-        <item quantity="one">%1$d billede er på vej til en plante eller stikling.</item>
-        <item quantity="other">%1$d billeder er på vej til en plante eller stikling.</item>
+        <item quantity="one">%1$d billede er stadig ved at blive tilføjet.</item>
+        <item quantity="other">%1$d billeder er stadig ved at blive tilføjet.</item>
     </plurals>
     <plurals name="photos_missing">
         <item quantity="one">%1$d billede kom ikke med. Vælg det igen.</item>

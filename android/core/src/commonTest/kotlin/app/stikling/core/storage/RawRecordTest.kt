@@ -192,4 +192,11 @@ class RawRecordTest {
         assertNotEquals(record, differentKey)
         assertEquals("RawRecord(key=${record.key})", record.toString())
     }
+
+    @Test
+    fun aSpaceHashesTheSameInEveryProcess() {
+        // Written out, so a hash that changes between two starts of the app is seen
+        assertEquals(443162553, RecordSpace(RecordOwner.Collection, "person-1").hashCode())
+        assertEquals(443162584, RecordSpace(RecordOwner.Person, "person-1").hashCode())
+    }
 }

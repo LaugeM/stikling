@@ -114,18 +114,24 @@ internal fun TextBox(
  * a seller when the form is saved, unless it is the one the form [opened] with.
  */
 @Composable
-internal fun SellerBox(typed: String, sellers: List<String>, opened: String, change: (String) -> Unit) {
+internal fun SellerBox(
+    typed: String, sellers: List<String>, opened: String, example: Int = R.string.plant_form_seller_example, change: (String) -> Unit,
+) = NameBox(typed, change, stringResource(R.string.plant_form_seller), stringResource(example), sellers,
+    stringResource(R.string.plant_form_seller_chips), made = R.string.plant_form_seller_new, opened = opened)
+
+/** A box for a name, with the [names] there are as chips. [made] says that a name that isn't one of them is made one, unless it is as it [opened]. */
+@Composable
+internal fun NameBox(
+    typed: String, set: (String) -> Unit, label: String, example: String, names: List<String>, chips: String, made: Int? = null, opened: String = "",
+    help: String? = null,
+) {
     val clean = typed.trim()
     fun same(name: String) = name.trim().equals(clean, ignoreCase = true)
-    val isNew = clean.isNotEmpty() && sellers.none(::same) && typed != opened
-    TextBox(typed, change, stringResource(R.string.plant_form_seller), example = stringResource(R.string.plant_form_seller_example), correct = false,
-        help = if (isNew) stringResource(R.string.plant_form_seller_new, clean) else null)
-    val fitting = sellers.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
-    if (fitting.isNotEmpty()) {
-        val label = stringResource(R.string.plant_form_seller_chips)
-        FlowRow(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (name in fitting) PickChip(name, false, { change(name) })
-        }
+    val isNew = made != null && clean.isNotEmpty() && names.none(::same) && typed != opened
+    TextBox(typed, set, label, example = example, correct = false, help = if (isNew) stringResource(made, clean) else help)
+    val fitting = names.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
+    if (fitting.isNotEmpty()) FlowRow(Modifier.semantics { contentDescription = chips }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (name in fitting) PickChip(name, false, { set(name) })
     }
 }
 

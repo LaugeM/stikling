@@ -34,6 +34,7 @@ import app.stikling.core.stock.SupplyScreenRules
 import app.stikling.plantform.Below
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.Chips
+import app.stikling.plantform.GuardForm
 import app.stikling.plantform.SellerBox
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
@@ -80,6 +81,8 @@ private fun SheetFrame(
     title: String, model: SuppliesViewModel, sheet: StockSheet, close: () -> Unit, content: @Composable ColumnScope.(cancel: () -> Unit) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
+    // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
+    GuardForm(sheet.key, model.space?.id.orEmpty(), makes = null, unsaved = model.done != sheet.key && (sheet.changed || model.busy), photos = false, leave = close)
     PlaceSheet(title, close, changed = sheet.changed, saving = model.busy) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             content { if (sheet.changed) asking = true else close() }
