@@ -243,6 +243,8 @@ internal class RecordTransactions(
                 PendingChange(key, mark, body?.let { checked(key, it) })
             } catch (_: IllegalArgumentException) {
                 PendingChange(key, mark, null, unreadable = true)
+            } catch (_: IllegalStateException) {
+                PendingChange(key, mark, null, unreadable = true)
             }
         }
 
@@ -269,8 +271,8 @@ internal class RecordTransactions(
         override fun queueSpace(space: RecordSpace) {
             queries.queueAll(space.owner.storedKey, space.id)
             queries.deleteListed(space.droppedKey, space.id)
-            // Their bytes go on the upload list again.
-            queries.deleteListed(MEDIA_NOTES, space.id)
+            // Only a collection puts its bytes back on the upload list.
+            if (space.owner == RecordOwner.Collection) queries.deleteListed(MEDIA_NOTES, space.id)
         }
 
         override fun put(record: RawRecord) {
