@@ -99,5 +99,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `propagation-date-writes.json` | Save or clear one of the Stage sheet's dates without a history line. Compare the batch afterwards, or that it was `refused`. |
 | `pot-up-sheet.json` | Check what the Pot up sheet starts with for a batch, which soil batches it offers for a mix and which one it fills in, and which kinds of care the medium offers. |
 | `care-interval-writes.json` | Run `input.action` (`create`, `edit`, `delete`, `log`, `undo` or `firstDue`) on care intervals and due groups, with the role, person, clock, stored records and new ids given. Compare refusals, returned entry ids, first-due ranges and every written record in write order, keeping field order on new records and unknown fields on edits. |
+| `batch-end-sheets.json` | Read the defaults and valid counts for the failed, given away and split sheets, the sale price, available spares and the stages and reasons in their displayed order. Compare them with the C# forms. |
+| `batch-end-sheet-review.json` | Read a future numeric enum in each batch field, a personal round-day list containing an unknown weekday and a blank reminder reason. Compare which actions are offered, the next round and whether saving is allowed. |
 
 The Today files use a single settings record and arrays of records for each populated store. Treat unlisted stores as empty. Each day is calculated from the same collection, with no actions taken between days.
