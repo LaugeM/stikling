@@ -1,6 +1,9 @@
 package app.stikling.core.orders
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.names.*
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -22,7 +25,8 @@ class OrderPageTest {
         JsonObject(mapOf("id" to JsonPrimitive(id(n))) + fields.toMap()).toString())
     private fun obj(vararg f: Pair<String,String>) = JsonObject(f.associate { it.first to JsonPrimitive(it.second) })
     private fun read(rows: OrderRows, role: CollectionRole = CollectionRole.Editor) =
-        OrderPageLoader.read(rows, emptyList(), emptyList(), emptyList(), c, role, "da")
+        OrderPageLoader.read(records(rows), c, role, "da")
+    private fun records(rows: OrderRows) = OrderRecords(rows, emptyList(), emptyList())
 
     @Test
     fun pagesMatchTheOrderServiceForAllSevenReferenceCollections() {
@@ -68,62 +72,140 @@ class OrderPageTest {
         val rows = OrderRows(wishes=listOf(wish,got),sellers=listOf(seller,old))
         val data = read(rows)
         val f = OrderPageRules.form(data,today,null,{ id(91) },id(7).uppercase(),id(15))!!
-        assertEquals("Leaf",f.sellerText); assertEquals(JsonPrimitive("Hoya"),f.lines.single()["genus"])
-        assertEquals(JsonPrimitive(today.toString()),f.form["orderedOn"])
-        assertTrue(OrderPageRules.form(data,today,null,{ id(92) },wish=id(16))!!.lines.isEmpty())
+        assertEquals("Leaf",f.draft.seller); assertEquals("Hoya",f.draft.lines.single().genus)
+        assertEquals(today.toString(),f.draft.orderedOn); assertFalse(f.changed)
+        assertTrue(OrderPageRules.form(data,today,null,{ id(92) },wish=id(16))!!.draft.lines.isEmpty())
         assertNull(OrderPageRules.form(data,today,id(23),{ error("Existing orders do not need ids.") }))
         assertFailsWith<IllegalArgumentException> { OrderPageRules.form(read(rows,CollectionRole.Helper),today,null,{ id(20) }) }
     }
 
+    private fun open(draft: OrderDraft) = OpenOrder(OrderDraft(draft.id, true, orderedOn = draft.orderedOn), draft)
+    private fun order(vararg f: Pair<String,JsonElement>) = raw("orders",1,"sellerName" to JsonPrimitive("Leaf"),
+        "orderedOn" to JsonPrimitive("2026-12-01"),"createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"),"updatedAt" to JsonPrimitive("2026-12-02T00:00:00Z"),*f)
+    private fun item(n: Int, name: String, vararg f: Pair<String,JsonElement>) = raw("orderItems",n,"orderId" to JsonPrimitive(id(1)),
+        "name" to JsonPrimitive(name),"updatedAt" to JsonPrimitive("2026-12-02T00:00:00Z"),"createdAt" to JsonPrimitive("2026-12-0${n % 9 + 1}T00:00:00Z"),*f)
+    private fun edit(rows: OrderRows) = OrderPageRules.form(read(rows),today,id(1),{ id(90) })!!
+    private fun save(form: OpenOrder, rows: OrderRows) = OrderPageRules.save(form,rows,c,CollectionRole.Editor)!!
+    private fun fields(w: RecordWrite) = (w as RecordWrite.Edit).edits.filterIsInstance<JsonEdit.Set>()
+        .associate { (it.path.single() as JsonStep.Field).name to it.value } - "updatedAt"
+
     @Test
-    fun errorsComeOnceAndAnEmptyLineIsNotARequestToDeleteOrSaveAnything() {
-        val blank = obj("id" to id(10),"name" to "\u0085","price" to "-7")
-        val kept = obj("id" to id(14),"name" to "Moss","price" to "-1")
-        val head = obj("id" to id(4),"sellerId" to id(75),"shipping" to "-2","orderedOn" to "2026-05-01","expectedOn" to "2026-04-30")
-        val form = OrderDraft(head,"\u00a0",listOf(blank,kept,kept))
-        assertEquals(listOf("order_needs_seller","order_shipping_negative","order_expected_before_ordered","order_item_price_negative"),OrderPageRules.errors(form))
-        assertEquals(listOf(kept,kept),OrderPageRules.kept(form.lines))
-        val f = OrderDraft(obj("id" to id(4),"orderedOn" to "2026-05-01"),"  A\u0085 Shop ",listOf(blank))
-        val writes = OrderPageRules.save(f,emptySet(),OrderRows(),c,CollectionRole.Editor)
+    fun everyErrorNamesItsFieldAndAnUntouchedRowIsNotAnItem() {
+        val lines = listOf(OrderLineDraft(id(10)),OrderLineDraft(id(11),price="-7"),OrderLineDraft(id(12),"Moss",price="x"))
+        val form = open(OrderDraft(id(4),true,"\u00a0","2026-05-01","2026-04-30","-2",lines=lines))
+        assertEquals(listOf(OrderProblem.NeedsSeller to "seller",OrderProblem.ShippingNegative to "shipping",
+            OrderProblem.ExpectedBeforeOrdered to "expectedOn",OrderProblem.NameNeeded to id(11),OrderProblem.PriceNegative to id(11),
+            OrderProblem.NotANumber to id(12)),OrderPageRules.errors(form).map { it.problem to it.field })
+        val writes = save(open(OrderDraft(id(4),true,"  A\u0085 Shop ","2026-05-01",lines=lines.take(1))),OrderRows())
         assertEquals(listOf("sellers","orders"),writes.map { (it as RecordWrite.New).record.key.kind })
         assertEquals(JsonPrimitive("A Shop"),(writes.last() as RecordWrite.New).record.data["sellerName"])
     }
 
     @Test
-    fun unpackingCanMarkAnItemWithoutCreatingARoomOrAPlant() {
-        val order = raw("orders",1,"sellerName" to JsonPrimitive("Leaf"))
-        val row = raw("orderItems",2,"name" to JsonPrimitive("B"),"orderId" to JsonPrimitive(id(1)))
-        val rows = OrderRows(listOf(order),listOf(row))
-        val data = read(rows); val p = data.onWay.single()
-        val picked = OrderPageRules.startingChoices(p).single()
-        val marked = picked.toggle().copy(missing=true)
+    fun savingWritesOnlyWhatThePersonChanged() {
+        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B"))))
+        assertTrue(save(form,OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B")))).isEmpty())
+        val elsewhere = OrderRows(listOf(order("notes" to JsonPrimitive("theirs"))),
+            listOf(item(2,"A","price" to JsonPrimitive(4)),item(3,"Theirs"),item(5,"Added")))
+        val typed = form.copy(draft=form.draft.copy(shipping="9,5").line(id(2)) { it.typed("A2") })
+        val writes = save(typed,elsewhere)
+        assertEquals(listOf(id(1),id(2)),writes.map { (it as RecordWrite.Edit).key.id })
+        assertEquals(mapOf<String,JsonElement>("shipping" to JsonPrimitive(9.5)).toString(),fields(writes[0]).toString())
+        assertEquals(mapOf<String,JsonElement>("name" to JsonPrimitive("A2")),fields(writes[1]))
+        val removed = save(form.copy(draft=form.draft.remove(id(3))),elsewhere)
+        assertEquals(setOf("deletedAt"),fields(removed.single()).keys)
+    }
+
+    @Test
+    fun anOrderDeletedElsewhereComesBackWithItsItems() {
+        val gone = "deletedAt" to JsonPrimitive("2026-12-18T00:00:00Z")
+        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B"))))
+        val rows = OrderRows(listOf(raw("orders",1,gone)),listOf(raw("orderItems",2,gone),raw("orderItems",3,gone)))
+        val writes = save(form.copy(draft=form.draft.copy(notes="keep")),rows)
+        assertEquals(listOf(id(1),id(2),id(3)),writes.map { (it as RecordWrite.Edit).key.id })
+        assertTrue(writes.all { fields(it)["deletedAt"] == JsonNull })
+        val new = open(OrderDraft(id(1),true,"Leaf","2026-12-01"))
+        assertNull(OrderPageRules.save(new,rows,c,CollectionRole.Editor))
+    }
+
+    @Test
+    fun aDayMovedElsewhereNeverMakesASaveImpossible() {
+        val form = edit(OrderRows(listOf(order())))
+        val writes = save(form.copy(draft=form.draft.copy(expectedOn="2026-12-05")),OrderRows(listOf(order("orderedOn" to JsonPrimitive("2026-12-10")))))
+        assertEquals(mapOf<String,JsonElement>("orderedOn" to JsonPrimitive("2026-12-01"),"expectedOn" to JsonPrimitive("2026-12-05")),fields(writes.single()))
+    }
+
+    @Test
+    fun aPriceTypedOnAPlantReachesThePlant() {
+        val plant = raw("plants",17,"status" to JsonPrimitive("Active"),"createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"),"nickname" to JsonPrimitive("P"),"pricePaid" to JsonPrimitive(15),
+            "updatedAt" to JsonPrimitive("2026-12-02T00:00:00Z"))
+        val rows = OrderRows(listOf(order()),listOf(item(2,"P","price" to JsonPrimitive(10),"plantId" to JsonPrimitive(id(17)))),listOf(plant))
+        val form = edit(rows)
+        assertEquals("15",form.draft.lines.single().price)
+        fun typed(text: String) = save(form.copy(draft=form.draft.line(id(2)) { it.copy(price=text) }),rows)
+        assertEquals("10",fields(typed("10").single { (it as RecordWrite.Edit).key.kind == "plants" })["pricePaid"].toString())
+        assertEquals(JsonNull,fields(typed("").single { (it as RecordWrite.Edit).key.kind == "plants" })["pricePaid"])
+        val renamed = save(form.copy(draft=form.draft.copy(notes="x")),rows)
+        assertEquals(listOf("orders"),renamed.map { (it as RecordWrite.Edit).key.kind })
+    }
+
+    @Test
+    fun theFormSurvivesBeingKeptAsText() {
+        val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"))))
+        assertEquals(form,wireJson.decodeFromString<OpenOrder>(wireJson.encodeToString(OpenOrder.serializer(),form)))
+    }
+
+    @Test
+    fun unpackingSkipsWhatAnotherDeviceDidAndMakesNoRoomForNothing() {
+        val waiting = OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B")))
+        val picked = OrderPageRules.startingChoices(read(waiting).onWay.single())
+        val marked = picked[0].toggle().copy(missing=true)
         assertTrue(marked.toggle().ticked); assertFalse(marked.toggle().missing)
-        assertFalse(OrderPageRules.canSave(listOf(picked.toggle())))
-        val done = OrderPageRules.unpack(p,listOf(marked),today,"Unused Room",data,rows,emptyList(),emptyList(),c,CollectionRole.Editor)
-        assertEquals("orderItems",(done.writes.single() as RecordWrite.Edit).key.kind)
-        assertTrue(done.plantIds.isEmpty())
-        assertFailsWith<IllegalArgumentException> { OrderPageRules.unpack(p,listOf(picked),today,null,data,rows, emptyList(),emptyList(),c,CollectionRole.Helper) }
+        assertFalse(OrderPageRules.canSave(listOf(marked.copy(missing=false))))
+        fun unpack(choices: List<ParcelChoice>, rows: OrderRows, role: CollectionRole = CollectionRole.Editor) =
+            OrderPageRules.unpack(id(1),choices,today,"New Room",records(rows),emptyList(),
+                c.copy(newId={ kotlin.uuid.Uuid.random().toString() }),role)
+        assertEquals("orderItems",(unpack(listOf(marked),waiting)!!.result.writes.single() as RecordWrite.Edit).key.kind)
+        val taken = waiting.copy(items=listOf(item(2,"A","didNotCome" to JsonPrimitive(true)),item(3,"B")))
+        val done = unpack(picked,taken)!!
+        assertEquals(1,done.skipped); assertEquals(1,done.result.plantIds.size)
+        assertEquals("places",(done.result.writes.first() as RecordWrite.New).record.key.kind)
+        val late = unpack(picked.take(1),taken)!!
+        assertEquals(1,late.skipped); assertTrue(late.result.writes.isEmpty())
+        assertNull(unpack(picked,OrderRows()))
+        assertFailsWith<IllegalArgumentException> { unpack(picked,waiting,CollectionRole.Helper) }
     }
 
     @Test
-    fun suggestionsKeepCultureSensitiveSubstringsSeparateFromSellerIdentity() {
-        val sellers = listOf("Åland", "Bark", " A   Shop ", "Moss", "North")
-            .mapIndexed { n, name -> raw("sellers", n + 4, "name" to JsonPrimitive(name)) }
+    fun aTidiedNameWithoutAGenusKeepsTheNameItHad() {
+        val choice = ParcelChoice(id(2),"Tiny one",false,species="kerrii")
+        assertEquals("Tiny one",choice.choice().name)
+        assertNull(choice.copy(genus="Hoya").choice().name)
+    }
+
+    @Test
+    fun theWholeNameIsFoundOnOneLine() {
+        val names = listOf(NameInUse("Monstera","deliciosa","Albo"),NameInUse("Hoya","kerrii",null))
+        val suggest = NameSuggester(PlantDictionary.read("""{"genera":[]}"""),names)
+        assertEquals("Monstera",suggest.whole("monst").first().genus)
+        assertEquals("deliciosa",suggest.whole("monstera deli").first().species)
+        assertEquals("Hoya",suggest.whole("kerr").first().genus)
+        assertTrue(suggest.whole("m").isEmpty())
+    }
+
+    @Test
+    fun plantsThatDiedAreNotOffered() {
         val plants = listOf(raw("plants",17,"status" to JsonPrimitive(0)),raw("plants",18,"status" to JsonPrimitive(78)))
-        val data = read(OrderRows(plants=plants,sellers=sellers))
-        assertEquals(listOf("Åland"), data.matchingSellers("aal"))
-        assertTrue(data.mayOfferNewSeller("Aaland"))
-        assertFalse(data.mayOfferNewSeller("a shop"))
-        assertTrue(data.matchingSellers("a shop").isEmpty())
+        val data = read(OrderRows(plants=plants))
         assertEquals(listOf(id(17)),data.plantChoices.map { it.plant.id })
+        assertTrue(data.choices(listOf(OrderLineDraft(id(3),plantId=id(17)))).isEmpty())
     }
 
     @Test
-    fun pricesAreTypedLikeTheWebAndRoundedOnlyWhenShown() {
-        assertEquals("12.5",OrderPageRules.parsePrice(" 12,500 ").jsonPrimitive.content)
-        assertEquals("-12.5",OrderPageRules.parsePrice("12,5-").jsonPrimitive.content)
-        assertEquals(JsonNull,OrderPageRules.parsePrice("1e3"))
-        assertEquals(JsonNull,OrderPageRules.parsePrice("1,2.5"))
+    fun pricesAreReadWithACommaAndRoundedOnlyWhenShown() {
+        assertEquals("12.5",OrderPageRules.parsePrice(" 12,500 ")!!.jsonPrimitive.content)
+        assertEquals(JsonNull,OrderPageRules.parsePrice(" "))
+        for (bad in listOf("1e3","1,2.5","abc","9".repeat(40))) assertNull(OrderPageRules.parsePrice(bad),bad)
         assertEquals("1,24",OrderPageRules.priceText("1.235","da"))
         assertEquals("79228162514264337593543950335",OrderPageAmounts.add("79228162514264337593543950334","1"))
         assertEquals("-1.34",OrderPageAmounts.add("-4.25","2.91"))

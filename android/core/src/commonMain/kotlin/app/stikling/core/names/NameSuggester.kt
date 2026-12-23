@@ -100,6 +100,24 @@ class NameSuggester(private val dictionary: PlantDictionary, used: List<NameInUs
             .take(max).toList()
     }
 
+    /**
+     * What a whole name typed on one line can be: "monst", "deliciosa" or "monstera deli". The web searches every name as one
+     * text, with the everyday names, which the app doesn't have.
+     */
+    fun whole(typed: String?, max: Int = 6): List<NameSuggestion> {
+        val words = DotNetText.trim(typed.orEmpty()).split(' ').filter { it.isNotEmpty() }
+        if (words.joinToString(" ").length < MIN_LETTERS_WITHOUT_GENUS) return emptyList()
+        val all = words.joinToString(" ")
+        val genus = words.first()
+        val rest = words.drop(1).joinToString(" ")
+        val found = if (rest.isEmpty()) suggest(NameField.Genus, all, null, null, max) + suggest(NameField.Species, null, all, null, max) +
+            suggest(NameField.Cultivar, null, null, all, max)
+        else suggest(NameField.Species, genus, rest, null, max) +
+            (if (words.size > 2) suggest(NameField.Cultivar, genus, words[1], words.drop(2).joinToString(" "), max) else emptyList()) +
+            suggest(NameField.Cultivar, genus, null, rest, max) + suggest(NameField.Cultivar, null, null, all, max)
+        return found.distinctBy { Triple(nameKey(it.genus), nameKey(it.species), nameKey(it.cultivar)) }.take(max)
+    }
+
     private fun unchanged(s: NameSuggestion, genus: String?, species: String?, cultivar: String?) = same(s.genus, genus) &&
         (s.species == null || same(s.species, species)) && (s.cultivar == null || same(s.cultivar, cultivar))
 
@@ -122,6 +140,8 @@ object PlantNames {
     fun genus(text: String?) = clean(text)?.let { DotNetText.lower(it).replaceFirstChar(Char::uppercaseChar) }
     fun species(text: String?) = clean(text)?.let(DotNetText::lower)
     fun cultivar(text: String?) = clean(text)?.trim('\'', '"')?.ifEmpty { null }
+    fun botanical(genus: String?, species: String?, cultivar: String?) =
+        listOfNotNull(genus(genus), species(species), cultivar(cultivar)?.let { "'$it'" }).joinToString(" ").ifEmpty { null }
 }
 
 private const val ignored = "×'‘’\"“”-"

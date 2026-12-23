@@ -245,10 +245,11 @@ object OrderWrites {
      * the order and its lines as the form loaded them, empty for a new order. An order or a line deleted on
      * another device since comes back from there, as the web saves its whole copy, because the server strips a
      * deleted record to its id and dates. A deleted one that isn't in [opened] is refused.
-     * The form passes every line it shows, since a deleted line that is left out stays deleted.
+     * A deleted line that is left out stays deleted. For the lines in [repriced] the person changed the price, so a plant gets
+     * it also when the line had that price already, or when it was emptied. The others follow the web, which compares with the line.
      */
     fun save(form: JsonObject, lines: List<JsonObject>, removed: Set<String>, rows: OrderRows, opened: OrderRows,
-             context: WriteContext, role: CollectionRole): List<RecordWrite> {
+             context: WriteContext, role: CollectionRole, repriced: Set<String> = emptySet()): List<RecordWrite> {
         val c = Changes(rows, context, role, "orders", opened)
         val orderId = requireNotNull(form.id("id"))
         val order = c.stored("orders", orderId)
@@ -273,7 +274,7 @@ object OrderWrites {
             val previous = stored[id]
             if (previous == null) c.find("plants", linked)?.let { c.giveSeller(it, orderFields.id("sellerId"), clean(orderFields.s("sellerName"))) }
             val price = fields["price"]
-            if (price != null && price != JsonNull && !same("price", previous?.data?.value("price"), price))
+            if (price != null && (id in repriced || price != JsonNull && !same("price", previous?.data?.value("price"), price)))
                 c.find("plants", linked)?.let { plant ->
                     if (!same("pricePaid", plant.data.value("pricePaid"), price))
                         c.savePlant(plant, buildJsonObject { put("pricePaid", price) })
