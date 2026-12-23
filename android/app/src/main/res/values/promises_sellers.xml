@@ -1,10 +1,12 @@
 <resources>
     <string name="promises_sellers_labels_seller_online_shop">Online shop</string>
+    <string name="promises_sellers_labels_seller_other">Other</string>
     <string name="promises_sellers_labels_seller_person">Person</string>
     <string name="promises_sellers_labels_seller_shop">Shop</string>
     <string name="promises_sellers_labels_seller_swap_event">Swap event</string>
     <string name="promises_sellers_labels_status_lives_with">Lives with %1$s</string>
     <string name="promises_sellers_labels_status_not_yours">Not yours</string>
+    <string name="promises_sellers_labels_status_potted_with">Potted with %1$s</string>
     <string name="promises_sellers_orders_seller_no_orders">No orders from here yet.</string>
     <string name="promises_sellers_orders_seller_order_arrived">%1$s · arrived</string>
     <string name="promises_sellers_orders_seller_order_on_the_way">%1$s · on the way</string>
@@ -78,15 +80,18 @@
     <string name="promises_sellers_supplies_seller_delete_confirm">Delete %1$s? Plants and propagations from it keep the name written on them, but no longer link to a seller.</string>
     <string name="promises_sellers_supplies_seller_died">%1$s died</string>
     <string name="promises_sellers_supplies_seller_fallback_name">Seller</string>
+    <string name="promises_sellers_supplies_seller_given_away">%1$s given away</string>
     <string name="promises_sellers_supplies_seller_gone">That seller isn\'t there any more.</string>
     <string name="promises_sellers_supplies_seller_how_arrived">How they arrived</string>
     <string name="promises_sellers_supplies_seller_how_they_did">How they have done</string>
+    <string name="promises_sellers_supplies_seller_merge">Merge</string>
     <string name="promises_sellers_supplies_seller_merge_hint">Everything from %1$s moves to the one you pick, and %1$s is taken off the list.</string>
     <string name="promises_sellers_supplies_seller_merge_into">Merge into</string>
     <string name="promises_sellers_supplies_seller_merge_link">Merge into…</string>
     <string name="promises_sellers_supplies_seller_missing">That seller doesn\'t exist.</string>
     <string name="promises_sellers_supplies_seller_needs_name">Give the seller a name.</string>
     <string name="promises_sellers_supplies_seller_no_pest_cases">No pest cases in the first %1$s days</string>
+    <string name="promises_sellers_supplies_seller_none">None</string>
     <string name="promises_sellers_supplies_seller_not_rated">Not rated</string>
     <string name="promises_sellers_supplies_seller_nothing_yet">Nothing comes from this seller yet. Pick it under Where from on a plant.</string>
     <string name="promises_sellers_supplies_seller_page_title">%1$s · Stikling</string>
@@ -96,6 +101,9 @@
     <string name="promises_sellers_supplies_seller_pests_early">Pests early on</string>
     <string name="promises_sellers_supplies_seller_pick">Pick a seller</string>
     <string name="promises_sellers_supplies_seller_pick_another">Pick another seller to merge into.</string>
+    <string name="promises_sellers_supplies_seller_plants">Plants</string>
+    <string name="promises_sellers_supplies_seller_plants_breakdown">%1$s: %2$s</string>
+    <string name="promises_sellers_supplies_seller_propagations">Propagations</string>
     <string name="promises_sellers_supplies_seller_rename_hint">Renaming it also changes the name written on every plant and propagation from it.</string>
     <string name="promises_sellers_supplies_seller_sold">%1$s sold</string>
     <string name="promises_sellers_supplies_seller_still_here">%1$s still here</string>
@@ -105,12 +113,22 @@
     <string name="promises_sellers_supplies_sellers_intro">Everyone your plants came from: shops, online sellers, friends and swap events.</string>
     <string name="promises_sellers_supplies_sellers_nothing_yet">nothing from it yet</string>
     <string name="promises_sellers_supplies_sellers_page_title">Sellers · Stikling</string>
+    <string name="promises_sellers_supplies_sellers_plants_and_propagations">%1$s and %2$s</string>
     <string name="promises_sellers_supplies_sellers_title">Sellers</string>
     <string name="promises_sellers_supplies_sellers_your">Your sellers</string>
+    <string name="promises_sellers_supplies_supplies_sellers">Sellers</string>
+    <string name="promises_sellers_supplies_supplies_sellers_none">Where your plants came from</string>
+    <plurals name="promises_sellers_supplies_supplies_seller">
+        <item quantity="one">%1$d seller</item>
+        <item quantity="other">%1$d sellers</item>
+    </plurals>
+    <string name="promises_sellers_supplies_name">Name</string>
+    <string name="promises_sellers_supplies_notes">Notes</string>
     <string name="promises_sellers_supplies_what_it_is">What it is</string>
     <string name="promises_sellers_arrived_poor">arrived in poor shape</string>
     <string name="promises_sellers_arrived_poor_with">arrived in poor shape: %1$s</string>
     <string name="promises_sellers_problem_damaged">damaged or broken</string>
+    <string name="promises_sellers_problem_pests">pests</string>
     <string name="promises_sellers_problem_root_rot">root rot</string>
     <string name="promises_sellers_problem_smaller">smaller than shown</string>
     <string name="promises_sellers_problem_wrong_plant">the wrong plant</string>

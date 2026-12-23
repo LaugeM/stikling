@@ -1,10 +1,12 @@
 <resources>
     <string name="promises_sellers_labels_seller_online_shop">Webshop</string>
+    <string name="promises_sellers_labels_seller_other">Andet</string>
     <string name="promises_sellers_labels_seller_person">Person</string>
     <string name="promises_sellers_labels_seller_shop">Butik</string>
     <string name="promises_sellers_labels_seller_swap_event">Byttemarked</string>
     <string name="promises_sellers_labels_status_lives_with">Bor hos %1$s</string>
     <string name="promises_sellers_labels_status_not_yours">Ikke din</string>
+    <string name="promises_sellers_labels_status_potted_with">Står i samme potte som %1$s</string>
     <string name="promises_sellers_orders_seller_no_orders">Ingen bestillinger herfra endnu.</string>
     <string name="promises_sellers_orders_seller_order_arrived">%1$s · ankommet</string>
     <string name="promises_sellers_orders_seller_order_on_the_way">%1$s · undervejs</string>
@@ -78,15 +80,18 @@
     <string name="promises_sellers_supplies_seller_delete_confirm">Vil du slette %1$s? Planter og stiklinger derfra beholder det navn der står på dem, men er ikke længere knyttet til en sælger.</string>
     <string name="promises_sellers_supplies_seller_died">%1$s døde</string>
     <string name="promises_sellers_supplies_seller_fallback_name">Sælger</string>
+    <string name="promises_sellers_supplies_seller_given_away">%1$s givet væk</string>
     <string name="promises_sellers_supplies_seller_gone">Den sælger findes ikke mere.</string>
     <string name="promises_sellers_supplies_seller_how_arrived">Hvordan de kom frem</string>
     <string name="promises_sellers_supplies_seller_how_they_did">Hvordan de har klaret sig</string>
+    <string name="promises_sellers_supplies_seller_merge">Slå sammen</string>
     <string name="promises_sellers_supplies_seller_merge_hint">Alt fra %1$s flytter over til den du vælger, og %1$s fjernes fra listen.</string>
     <string name="promises_sellers_supplies_seller_merge_into">Slå sammen med</string>
     <string name="promises_sellers_supplies_seller_merge_link">Slå sammen med…</string>
     <string name="promises_sellers_supplies_seller_missing">Den sælger findes ikke.</string>
     <string name="promises_sellers_supplies_seller_needs_name">Giv sælgeren et navn.</string>
     <string name="promises_sellers_supplies_seller_no_pest_cases">Ingen sager i de første %1$s dage</string>
+    <string name="promises_sellers_supplies_seller_none">Ingen</string>
     <string name="promises_sellers_supplies_seller_not_rated">Ikke bedømt</string>
     <string name="promises_sellers_supplies_seller_nothing_yet">Du har ikke noget fra denne sælger endnu. Vælg den under \"Hvorfra\" på en plante.</string>
     <string name="promises_sellers_supplies_seller_page_title">%1$s · Stikling</string>
@@ -96,6 +101,9 @@
     <string name="promises_sellers_supplies_seller_pests_early">Skadedyr i starten</string>
     <string name="promises_sellers_supplies_seller_pick">Vælg en sælger</string>
     <string name="promises_sellers_supplies_seller_pick_another">Vælg en anden sælger at slå sammen med.</string>
+    <string name="promises_sellers_supplies_seller_plants">Planter</string>
+    <string name="promises_sellers_supplies_seller_plants_breakdown">%1$s: %2$s</string>
+    <string name="promises_sellers_supplies_seller_propagations">Stiklinger</string>
     <string name="promises_sellers_supplies_seller_rename_hint">Omdøber du den, ændres navnet også på alle planter og stiklinger derfra.</string>
     <string name="promises_sellers_supplies_seller_sold">%1$s solgt</string>
     <string name="promises_sellers_supplies_seller_still_here">%1$s er her stadig</string>
@@ -105,12 +113,22 @@
     <string name="promises_sellers_supplies_sellers_intro">Alle dem dine planter kommer fra: butikker, webshops, venner og byttemarkeder.</string>
     <string name="promises_sellers_supplies_sellers_nothing_yet">intet derfra endnu</string>
     <string name="promises_sellers_supplies_sellers_page_title">Sælgere · Stikling</string>
+    <string name="promises_sellers_supplies_sellers_plants_and_propagations">%1$s og %2$s</string>
     <string name="promises_sellers_supplies_sellers_title">Sælgere</string>
     <string name="promises_sellers_supplies_sellers_your">Dine sælgere</string>
+    <string name="promises_sellers_supplies_supplies_sellers">Sælgere</string>
+    <string name="promises_sellers_supplies_supplies_sellers_none">Hvor dine planter kommer fra</string>
+    <plurals name="promises_sellers_supplies_supplies_seller">
+        <item quantity="one">%1$d sælger</item>
+        <item quantity="other">%1$d sælgere</item>
+    </plurals>
+    <string name="promises_sellers_supplies_name">Navn</string>
+    <string name="promises_sellers_supplies_notes">Noter</string>
     <string name="promises_sellers_supplies_what_it_is">Hvad det er</string>
     <string name="promises_sellers_arrived_poor">ankom i dårlig stand</string>
     <string name="promises_sellers_arrived_poor_with">ankom i dårlig stand: %1$s</string>
     <string name="promises_sellers_problem_damaged">beskadiget eller knækket</string>
+    <string name="promises_sellers_problem_pests">skadedyr</string>
     <string name="promises_sellers_problem_root_rot">rodråd</string>
     <string name="promises_sellers_problem_smaller">mindre end vist</string>
     <string name="promises_sellers_problem_wrong_plant">den forkerte plante</string>

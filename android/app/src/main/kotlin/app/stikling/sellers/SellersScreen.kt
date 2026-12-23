@@ -1,0 +1,495 @@
+package app.stikling.sellers
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.CollectionView
+import app.stikling.Loading
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.core.sellers.SellerDetailData
+import app.stikling.core.sellers.SellerEntry
+import app.stikling.core.sellers.SellerKind
+import app.stikling.core.sellers.SellerPages
+import app.stikling.core.sellers.SellerThing
+import app.stikling.plantform.ChipLabel
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardForm
+import app.stikling.plantform.GuardFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plants.OpenPages
+import app.stikling.plants.Retry
+import app.stikling.problems.BackButton
+import app.stikling.rooms.Hint
+import app.stikling.rooms.LinkButton
+import app.stikling.rooms.Message
+import app.stikling.rooms.PickChip
+import app.stikling.rooms.SectionLabel
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.Json
+
+/** Saved state for the edit form, so a turn of the phone and a stop by Android don't lose it. */
+private val sellerDraftSaver = Saver<SellerDraft?, String>(
+    { it?.let { draft -> Json.encodeToString(SellerDraft.serializer(), draft) } },
+    { Json.decodeFromString(SellerDraft.serializer(), it) },
+)
+
+private val sellerModeSaver = Saver<SellerMode, String>(
+    { it.name },
+    { SellerMode.valueOf(it) },
+)
+
+/** The sellers pages, opened from the Supplies page. */
+@Composable
+internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val resources = LocalResources.current
+    val language = stringResource(R.string.today_language)
+    val text = remember(resources, language) { SellersText(resources, language) }
+    val model: SellersViewModel = viewModel(factory = SellersViewModel.Factory)
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val active = sync.active?.takeIf { it.space == collection.space }
+
+    // The open seller, or null for the list. The pages opened from a seller, the last one shown.
+    var openSellerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val load = { model.load(collection, language, openSellerId) }
+    LaunchedEffect(collection, active, openSellerId, language) {
+        load()
+    }
+
+    GuardFormPlace(FormPlace.More)
+
+    // A save, merge or delete that ended acts on the screen that is shown now, once.
+    val done = model.done
+    LaunchedEffect(done) {
+        if (done == null) return@LaunchedEffect
+        model.clearDone()
+        when (done.action) {
+            SellerAction.Saved -> Unit // The detail stays, with the saved values read again
+            SellerAction.Merged -> {
+                openPages = emptyList()
+                openSellerId = done.targetId
+            }
+            SellerAction.Deleted -> {
+                openPages = emptyList()
+                openSellerId = null
+            }
+        }
+    }
+
+    val back: () -> Unit = {
+        model.clearProblem()
+        if (openPages.isNotEmpty()) openPages = openPages.dropLast(1)
+        else if (openSellerId != null) openSellerId = null
+        else onBack()
+    }
+    BackHandler(onBack = back)
+
+    if (openPages.isNotEmpty()) {
+        OpenPages(app, collection, openPages, R.string.promises_sellers_supplies_seller_back) { openPages = it }
+        return
+    }
+
+    val pages = model.data(collection.space, openSellerId)
+    val openId = openSellerId
+    when {
+        model.failed && pages == null -> Retry(R.string.supplies_failed, load)
+        pages == null -> Loading(Modifier.padding(32.dp))
+        openId == null -> SellersList(pages, text, back) { id ->
+            model.clearProblem()
+            openSellerId = id
+        }
+        else -> SellerDetail(pages, text, model, collection, openId, back,
+            openPlant = { openPages = listOf("plant:$it") },
+            openPropagation = { openPages = listOf("propagation:$it") })
+    }
+}
+
+/** The list of sellers, with the way back, the heading and the intro inside one scrolling list. */
+@Composable
+private fun SellersList(
+    pages: SellerPages,
+    text: SellersText,
+    back: () -> Unit,
+    open: (String) -> Unit,
+) {
+    LazyColumn(
+        Modifier.widthIn(max = 600.dp).fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item { BackButton(stringResource(R.string.promises_sellers_supplies_back_to_supplies), back) }
+        item {
+            Text(stringResource(R.string.promises_sellers_supplies_sellers_title),
+                Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        }
+        item { Hint(stringResource(R.string.promises_sellers_supplies_sellers_intro)) }
+        val list = pages.list
+        if (list.isEmpty()) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.promises_sellers_supplies_sellers_empty_title),
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.promises_sellers_supplies_sellers_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            item { SectionLabel(stringResource(R.string.promises_sellers_supplies_sellers_your)) }
+            items(list, key = { it.seller.id }) { entry ->
+                SellerRow(entry, text, open)
+            }
+        }
+    }
+}
+
+/** One seller on the list: the name, the kind and how many plants and propagations. */
+@Composable
+private fun SellerRow(entry: SellerEntry, text: SellersText, open: (String) -> Unit) {
+    Surface(
+        onClick = { open(entry.seller.id) },
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(entry.seller.name, style = MaterialTheme.typography.titleMedium)
+            Text(text.used(entry), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** One seller: the numbers, the plants and propagations, the orders, and for an editor the form. */
+@Composable
+private fun SellerDetail(
+    pages: SellerPages,
+    text: SellersText,
+    model: SellersViewModel,
+    collection: CollectionView,
+    sellerId: String,
+    back: () -> Unit,
+    openPlant: (String) -> Unit,
+    openPropagation: (String) -> Unit,
+) {
+    val redirect = pages.redirect
+    val detail = pages.detail
+    val entry = detail?.entry
+    val today = model.clock.now().toLocalDateTime(model.zone).date
+    val guard = LocalUnsavedForms.current
+    val formId = "seller|${collection.space.id}|$sellerId"
+
+    // What is typed, kept through a turn of the phone and a stop by Android
+    var draft by rememberSaveable(sellerId, stateSaver = sellerDraftSaver) { mutableStateOf<SellerDraft?>(null) }
+    var mode by rememberSaveable(sellerId, stateSaver = sellerModeSaver) { mutableStateOf(SellerMode.None) }
+    var mergeTarget by rememberSaveable(sellerId) { mutableStateOf<String?>(null) }
+    var nameError by rememberSaveable(sellerId) { mutableStateOf(false) }
+
+    // The draft opens from what is stored, once, and a new read never touches what is typed
+    LaunchedEffect(detail) {
+        if (draft == null && detail != null) {
+            val e = detail.entry
+            draft = SellerDraft(sellerId,
+                OpenedSeller(e.seller.name, e.kind, e.notes),
+                e.seller.name, e.kind, e.notes.orEmpty())
+        }
+    }
+
+    // A seller that was merged opens the one it was merged into
+    LaunchedEffect(redirect) {
+        if (redirect != null && redirect != sellerId) back()
+    }
+
+    val current = draft
+    val changed = current?.changed == true
+    val leave = {
+        guard?.forget(formId)
+        draft = null
+        mode = SellerMode.None
+        back()
+    }
+    if (current != null && detail?.editable == true) {
+        GuardForm(formId, collection.space.id, makes = null, unsaved = changed || model.busy,
+            photos = false, leave = leave)
+    }
+
+    LazyColumn(
+        Modifier.widthIn(max = 600.dp).fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item { BackButton(stringResource(R.string.promises_sellers_supplies_seller_back), back) }
+        if (redirect != null && redirect != sellerId) {
+            item {
+                Text(stringResource(R.string.promises_sellers_supplies_seller_gone),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else if (detail == null || entry == null) {
+            item {
+                Text(stringResource(R.string.promises_sellers_supplies_seller_missing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            item {
+                Text(entry.seller.name, Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineLarge)
+                val kindAndNotes = listOfNotNull(text.kind(entry.kind),
+                    entry.notes?.takeIf { it.isNotBlank() }).joinToString(" · ")
+                Text(kindAndNotes, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            // The error is shown where the save was asked for, with what was typed still there
+            val problem = model.problem?.takeIf { it.sellerId == sellerId }
+            if (problem != null) item {
+                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                    else R.string.act_save_failed), error = true)
+            }
+            if (nameError) item {
+                Message(stringResource(R.string.promises_sellers_supplies_seller_needs_name), error = true)
+            }
+
+            item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_how_they_did)) }
+            val numbers = text.howTheyDid(detail, today)
+            if (numbers.isEmpty()) {
+                item {
+                    Text(stringResource(R.string.promises_sellers_supplies_seller_nothing_yet),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                for ((label, value) in numbers) item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
+            if (detail.plants.isNotEmpty()) {
+                item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_plants)) }
+                items(detail.plants, key = { it.id }) { thing ->
+                    ThingRow(thing, text, { openPlant(thing.id) })
+                }
+            }
+            if (detail.batches.isNotEmpty()) {
+                item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_propagations)) }
+                items(detail.batches, key = { it.id }) { thing ->
+                    ThingRow(thing, text, { openPropagation(thing.id) })
+                }
+            }
+
+            item { SectionLabel(stringResource(R.string.promises_sellers_orders_seller_orders)) }
+            if (detail.orders.isEmpty()) {
+                item {
+                    Text(stringResource(R.string.promises_sellers_orders_seller_no_orders),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                // Plain rows without a tap, since the app has no orders page yet
+                for (order in detail.orders) item {
+                    val (state, count) = text.order(order, today)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp)
+                        .semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(state, style = MaterialTheme.typography.bodyMedium)
+                        Text(count, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            // The form and the tidy up are only for the one who may edit
+            if (detail.editable && current != null) {
+                item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+                item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_about)) }
+                item {
+                    OutlinedTextField(
+                        value = current.name,
+                        onValueChange = {
+                            if (!model.busy) {
+                                draft = current.copy(name = it)
+                                nameError = false
+                            }
+                        },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.promises_sellers_supplies_name)) },
+                        singleLine = true,
+                        enabled = !model.busy,
+                        isError = nameError,
+                    )
+                    Hint(stringResource(R.string.promises_sellers_supplies_seller_rename_hint))
+                }
+                item {
+                    ChipLabel(stringResource(R.string.promises_sellers_supplies_what_it_is))
+                    val group = stringResource(R.string.promises_sellers_supplies_what_it_is)
+                    FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (kind in SellerKind.entries) {
+                            PickChip(text.kind(kind), current.kind == kind,
+                                { if (!model.busy) draft = current.copy(kind = kind) }, enabled = !model.busy)
+                        }
+                    }
+                }
+                item {
+                    OutlinedTextField(
+                        value = current.notes,
+                        onValueChange = { if (!model.busy) draft = current.copy(notes = it) },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.promises_sellers_supplies_notes)) },
+                        minLines = 2,
+                        enabled = !model.busy,
+                    )
+                }
+                item {
+                    Button(
+                        onClick = {
+                            val name = current.savedName
+                            if (name == null) {
+                                nameError = true
+                            } else {
+                                nameError = false
+                                model.save(collection, sellerId, name, current.kind,
+                                    current.notes.trim().ifEmpty { null }, current.toOpened())
+                            }
+                        },
+                        Modifier.heightIn(min = 48.dp),
+                        enabled = !model.busy,
+                    ) {
+                        Text(stringResource(R.string.promises_sellers_supplies_save_changes))
+                    }
+                }
+
+                item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_tidy)) }
+                when (mode) {
+                    SellerMode.Merging -> item {
+                        ChipLabel(stringResource(R.string.promises_sellers_supplies_seller_merge_into))
+                        val group = stringResource(R.string.promises_sellers_supplies_seller_merge_into)
+                        FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (other in detail.mergeChoices) {
+                                PickChip(other.seller.name, mergeTarget == other.seller.id,
+                                    { mergeTarget = other.seller.id }, enabled = !model.busy)
+                            }
+                        }
+                        Hint(stringResource(R.string.promises_sellers_supplies_seller_merge_hint, entry.seller.name))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val target = mergeTarget
+                                    if (target != null) model.merge(collection, sellerId, target)
+                                },
+                                Modifier.heightIn(min = 48.dp),
+                                enabled = !model.busy && mergeTarget != null,
+                            ) {
+                                Text(stringResource(R.string.promises_sellers_supplies_seller_merge))
+                            }
+                            LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
+                        }
+                    }
+                    SellerMode.Deleting -> item {
+                        Text(stringResource(R.string.promises_sellers_supplies_seller_delete_confirm, entry.seller.name))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = { model.remove(collection, sellerId, sellerId) },
+                                Modifier.heightIn(min = 48.dp),
+                                enabled = !model.busy,
+                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            ) {
+                                Text(stringResource(R.string.plant_page_delete_yes))
+                            }
+                            LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
+                        }
+                    }
+                    SellerMode.None -> item {
+                        val deleteLabel = stringResource(R.string.plant_page_delete_yes)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (detail.mergeChoices.isNotEmpty()) {
+                                LinkButton(stringResource(R.string.promises_sellers_supplies_seller_merge_link),
+                                    { mode = SellerMode.Merging; mergeTarget = null }, enabled = !model.busy)
+                            }
+                            LinkButton(deleteLabel,
+                                { mode = SellerMode.Deleting }, enabled = !model.busy,
+                                modifier = Modifier.semantics {
+                                    contentDescription = "$deleteLabel ${entry.seller.name}"
+                                })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A plant or propagation from the seller, with its note, opening its own page. */
+@Composable
+private fun ThingRow(thing: SellerThing, text: SellersText, open: () -> Unit) {
+    val note = text.thingNote(thing)
+    Surface(
+        onClick = open,
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(thing.name, style = MaterialTheme.typography.titleMedium)
+            if (note != null) {
+                Text(note, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
