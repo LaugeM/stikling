@@ -170,11 +170,9 @@ internal class PhoneTransfer(
     /** Android has handed over everything. */
     fun received() {
         synchronized(lock) {
-            if (!started || refused) return
+            if (refused) return
             val records = File(coming, RECORDS)
-            // A file that is missing costs only that file, but not a transfer that waits and can be used
-            val better = !isWorthKeeping(arrived) || !missing && isWorthKeeping(records) && isReadable(records)
-            if (!records.exists() || complete.exists() && !better) {
+            if (!records.exists() || complete.exists() && !isBetter(records)) {
                 coming.deleteRecursively()
                 return
             }
@@ -185,6 +183,16 @@ internal class PhoneTransfer(
                 // The next start does it.
             }
         }
+    }
+
+    /**
+     * A file that is missing costs only that file, but never a transfer that waits and can be used. Records from a
+     * newer version wait until the app is updated.
+     */
+    private fun isBetter(records: File): Boolean {
+        val waits = versionOf(arrived) ?: return true
+        val comes = versionOf(records) ?: return false
+        return !missing && (comes in versions || waits !in versions)
     }
 
     /** Lets a transfer that is whole take the place of one that waits. It can be repeated. */
@@ -304,16 +312,16 @@ internal class PhoneTransfer(
 
     // An older version is migrated when it is opened. A newer one can't be read by this app.
     private fun isReadable(file: File): Boolean = try {
-        opened(file) { it.version in 1..RecordDatabase.Schema.version.toInt() && isWhole(it) }
+        opened(file) { it.version in versions && isWhole(it) }
     } catch (_: SQLiteException) {
         false
     }
 
-    /** Also records from a newer version, which wait until the app is updated. */
-    private fun isWorthKeeping(file: File) = file.exists() && isUsed(file) && try {
-        opened(file) { it.version > 0 && isWhole(it) }
+    /** The version of a database that is whole and holds something. */
+    private fun versionOf(file: File): Int? = if (!file.exists() || !isUsed(file)) null else try {
+        opened(file) { db -> db.version.takeIf { it > 0 && isWhole(db) } }
     } catch (_: SQLiteException) {
-        false
+        null
     }
 
     private fun isWhole(db: SQLiteDatabase) =
@@ -337,6 +345,8 @@ internal class PhoneTransfer(
     private companion object {
         /** The app and Android's agent each have their own [PhoneTransfer], and can be in one process. */
         val lock = Any()
+        /** The versions this app can open. */
+        val versions = 1..RecordDatabase.Schema.version.toInt()
         const val MEDIA = "media"
         /** The folder of PhotoInbox. */
         const val INBOX = "photo-inbox"

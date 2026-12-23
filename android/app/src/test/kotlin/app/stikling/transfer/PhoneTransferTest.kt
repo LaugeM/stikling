@@ -289,6 +289,10 @@ class PhoneTransferTest {
         send(empty, new)
         assertTrue(new.plants().isEmpty())
         assertTrue(new.files("transfer/in").any { it.contains(id(900)) })
+        // A later one from the same version waits in its place.
+        newer.media().putPhoto(main, id(901), byteArrayOf(7), byteArrayOf(8))
+        send(newer, new)
+        assertTrue(new.files("transfer/in").any { it.contains(id(901)) })
         send(Phone("third-usable").also { it.fill() }, new)
         checkArrived(new)
     }
@@ -304,7 +308,22 @@ class PhoneTransferTest {
             File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/$place"))
             checkArrived(new)
             assertTrue(new.files("transfer").isEmpty())
+            assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
         }
+    }
+
+    @Test
+    fun aSecondTransferThatCannotTakeOverIsKeptWhenTheFirstHeldNothing() = runBlocking {
+        val empty = Phone("nothing-old").also { assertTrue(it.plants().isEmpty()) }
+        val first = Phone("nothing-first").also { send(empty, it) }
+        val second = Phone("nothing-second").also { send(Phone("nothing-more").also { old -> old.fill() }, it) }
+        val (new, transfer) = arrivedAt("nothing", first) { from, to ->
+            if (from.name == "next") throw IOException("It can't be moved.")
+            move(from, to)
+        }
+        File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/next"))
+        transfer.adopt()
+        checkArrived(new)
     }
 
     @Test
