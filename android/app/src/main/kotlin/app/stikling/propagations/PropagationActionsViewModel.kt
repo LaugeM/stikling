@@ -22,6 +22,7 @@ import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,6 +98,28 @@ internal class PotUpInput(start: PotUpStart, today: LocalDate) {
     fun countIn(remaining: Int) = count.trim().toIntOrNull()?.takeIf { it in 1..remaining }
 }
 
+/** One of the three ways a batch ends. The id for a split is made when the form opens and kept on a retry. */
+internal class EndInput(
+    val action: BatchUnitAction,
+    data: BatchEndSheetData,
+    today: LocalDate,
+    val newId: String,
+) {
+    var count by mutableStateOf("1")
+    var reason by mutableStateOf<OutcomeFailure?>(null)
+    var note by mutableStateOf("")
+    var recipient by mutableStateOf("")
+    var sold by mutableStateOf(false)
+    var price by mutableStateOf("")
+    var stage by mutableStateOf(data.defaultSplitStage)
+    var day by mutableStateOf(today)
+
+    fun countOrNull() = count.trim().toIntOrNull()
+
+    /** A comma or a dot is accepted as the decimal sign and goes to the rules with a dot. Empty means no price. */
+    fun priceOrNull() = price.trim().replace(',', '.').ifEmpty { null }
+}
+
 /** One open sheet and what has been typed in it. It belongs to the collection it was opened in. */
 internal class SheetState(val kind: SheetKind, val batchId: String, val owner: ActiveRecords) {
     var session: PropagationSession? = null
@@ -109,6 +132,10 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
 
     /** Set while the Stage sheet shows Pot up. */
     var potUp by mutableStateOf<PotUpInput?>(null)
+
+    /** Set while the Stage sheet shows one of the ending forms, with the choices it was opened from. */
+    var end by mutableStateOf<EndInput?>(null)
+    var endData by mutableStateOf<BatchEndSheetData?>(null)
 }
 
 /**
@@ -126,6 +153,14 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
         private set
     var notice by mutableStateOf<Notice?>(null)
         private set
+
+    /** The propagation a split made, held once for the route to open and then cleared. */
+    var createdBatch by mutableStateOf<String?>(null)
+        private set
+
+    fun createdBatchOpened() {
+        createdBatch = null
+    }
 
     init {
         // Watched here, since the screen isn't drawn while another collection is being opened
@@ -173,6 +208,9 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
             try {
                 val session = open.session ?: session(open.owner).also { open.session = it }
                 open.data = withContext(Dispatchers.Default) { session.load(open.batchId) }
+                if (open.kind == SheetKind.Stage) {
+                    open.endData = withContext(Dispatchers.Default) { session.loadEnd(open.batchId) }
+                }
                 open.loadFailed = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -283,6 +321,43 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
         act({ potUp(it, request, place) }) { opened, made ->
             sheet = null
             notice = Notice(opened.batchId, potted = made)
+        }
+    }
+
+    fun startEnd(action: BatchUnitAction) {
+        val open = sheet ?: return
+        val data = open.endData ?: return
+        if (busy) return
+        open.error = null
+        open.end = EndInput(action, data, today(), Uuid.random().toString())
+    }
+
+    fun backFromEnd() {
+        if (busy) return
+        sheet?.let {
+            it.error = null
+            it.end = null
+        }
+    }
+
+    fun saveEnd() {
+        val open = sheet ?: return
+        val input = open.end ?: return
+        val data = open.endData ?: return
+        val count = input.countOrNull() ?: return
+        val price = input.priceOrNull()
+        if (!data.unitSaveEnabled(input.action, count, busy, input.sold, price)) return
+        if (!data.dateFits(input.day)) return
+        val change = when (input.action) {
+            BatchUnitAction.Failed -> BatchEndChange.Failed(count, input.reason, input.note, input.day)
+            BatchUnitAction.GiveAway -> BatchEndChange.Given(count, input.recipient, input.sold, price, input.day)
+            BatchUnitAction.Split -> BatchEndChange.Split(count, input.stage, input.day, input.newId,
+                app.getString(R.string.today_language))
+        }
+        act({ end(it, change) }) { _, _ ->
+            sheet = null
+            // A split opens the propagation it made; the others simply close the sheet
+            if (input.action == BatchUnitAction.Split) createdBatch = input.newId
         }
     }
 

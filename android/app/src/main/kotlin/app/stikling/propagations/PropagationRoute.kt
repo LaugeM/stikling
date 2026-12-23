@@ -66,6 +66,13 @@ internal fun PropagationRoute(
         val resources = LocalResources.current
         val text = remember(resources, language) { PropagationText(resources) }
         val actions: PropagationActionsViewModel = viewModel(factory = PropagationActionsViewModel.Factory)
+        // A split opens the propagation it made. The value is cleared here, so a turn of the phone opens nothing.
+        LaunchedEffect(actions.createdBatch) {
+            actions.createdBatch?.let {
+                selected = it
+                actions.createdBatchOpened()
+            }
+        }
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
