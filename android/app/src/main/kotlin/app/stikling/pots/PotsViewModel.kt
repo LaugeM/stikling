@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 
 /**
  * Holds the pot library through a turn of the phone. The reading and writing is in [PotsSession];
@@ -43,6 +44,25 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     var busy by mutableStateOf(false)
         private set
     private var failedSpaces by mutableStateOf<Set<RecordSpace>>(emptySet())
+    private var readFailedSpaces by mutableStateOf<Set<RecordSpace>>(emptySet())
+
+    /** The form that was saved, its id and whether another size was asked for. The screen acts once. */
+    var savedForm by mutableStateOf<Pair<String, Boolean>?>(null)
+        private set
+    /** The pot whose deletion finished. The screen acts once. */
+    var removedId by mutableStateOf<String?>(null)
+        private set
+    /** The pot that went on the shopping list. The screen acts once. */
+    var shoppingId by mutableStateOf<String?>(null)
+        private set
+    /** The record read for a form, with the pot's id. The screen acts once. */
+    var potRead by mutableStateOf<Pair<String, RawRecord?>?>(null)
+        private set
+
+    fun clearSavedForm() { savedForm = null }
+    fun clearRemovedId() { removedId = null }
+    fun clearShoppingId() { shoppingId = null }
+    fun clearPotRead() { potRead = null }
 
     private var session: PotsSession? = null
     private var owner: ActiveRecords? = null
@@ -63,34 +83,48 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     /** Whether a write or form read failed in this collection. The text is chosen by the screen. */
     fun saveError(space: RecordSpace): Boolean = space in failedSpaces
 
+    /** Whether reading a pot's record for its form failed in this collection. */
+    fun readError(space: RecordSpace): Boolean = space in readFailedSpaces
+
     fun clearError() {
         failedSpaces = emptySet()
+        readFailedSpaces = emptySet()
     }
 
     private fun clearError(space: RecordSpace) {
         failedSpaces = failedSpaces - space
+        readFailedSpaces = readFailedSpaces - space
     }
 
     private fun fail(space: RecordSpace) {
         failedSpaces = failedSpaces + space
     }
 
+    private fun failRead(space: RecordSpace) {
+        readFailedSpaces = readFailedSpaces + space
+    }
+
+    /** Tells the view model that a record read for a form could not be parsed, from the screen. */
+    fun reportReadError(space: RecordSpace) {
+        failRead(space)
+    }
+
     /** Reads the stored record for a pot, so a form that edits it opens with the original. */
-    fun readPot(view: CollectionView, id: String, done: (RawRecord?) -> Unit) {
+    fun readPot(view: CollectionView, id: String) {
         clearError(view.space)
         val session = session ?: run {
-            fail(view.space)
+            failRead(view.space)
             return
         }
         viewModelScope.launch {
             try {
                 val raw = withContext(Dispatchers.Default) { session.getPot(id) }
-                done(raw)
+                potRead = id to raw
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 log(error)
-                fail(view.space)
+                failRead(view.space)
             }
         }
     }
@@ -102,16 +136,20 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                if (owner != active) {
-                    owner = active
-                    session = PotsSession(
+                val current = if (owner != active) {
+                    PotsSession(
                         app.records.open(), active, clock, TimeZone.currentSystemDefault(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
-                    )
+                    ).also {
+                        session = it
+                        owner = active
+                    }
+                } else {
+                    checkNotNull(session)
                 }
                 val loaded = withContext(Dispatchers.Default) {
-                    session!!.load(language, savedTab(), null, generatedName)
+                    current.load(language, savedTab(), null, generatedName)
                 }
                 if (loaded != null) {
                     read = view.space to loaded
@@ -133,7 +171,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
 
     fun save(view: CollectionView, language: String, potId: String, pot: LibraryPot,
              original: RawRecord?, removedPhotos: Set<String>,
-             generatedName: (LibraryPot) -> String, done: () -> Unit) {
+             generatedName: (LibraryPot) -> String, anotherSize: Boolean) {
         val session = session ?: return
         if (busy) return
         busy = true
@@ -141,7 +179,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.save(potId, pot, original, removedPhotos) }
-                done()
+                savedForm = potId to anotherSize
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -155,7 +193,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun remove(view: CollectionView, language: String, id: String,
-               generatedName: (LibraryPot) -> String, done: (List<String>) -> Unit) {
+               generatedName: (LibraryPot) -> String) {
         val session = session ?: return
         if (busy) return
         busy = true
@@ -163,12 +201,24 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 val photoIds = withContext(Dispatchers.Default) { session.remove(id) }
+                // Free the photos only when their record, read again under the lock, is still
+                // deleted, so a restore can't lose its only copy. A failure here is only logged.
                 withContext(Dispatchers.IO) {
-                    app.media.withSpaceLock(view.space) {
-                        for (photoId in photoIds) app.media.removePhoto(view.space, photoId)
+                    try {
+                        val store = app.records.open()
+                        app.media.withSpaceLock(view.space) {
+                            for (photoId in photoIds) {
+                                val record = store.findMany(view.space, "photos", listOf(photoId)).singleOrNull()
+                                if (record == null || record.data["deletedAt"]?.let { it != JsonNull } == true) {
+                                    app.media.removePhoto(view.space, photoId)
+                                }
+                            }
+                        }
+                    } catch (error: Exception) {
+                        log(error)
                     }
                 }
-                done(photoIds)
+                removedId = id
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -183,7 +233,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
 
     fun addToShopping(view: CollectionView, language: String, id: String,
                       generatedFamilyName: (RawRecord) -> String,
-                      generatedName: (LibraryPot) -> String, done: () -> Unit) {
+                      generatedName: (LibraryPot) -> String) {
         val session = session ?: return
         if (busy) return
         busy = true
@@ -191,12 +241,12 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.addToShopping(id, generatedFamilyName) }
-                done()
+                shoppingId = id
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: PotGoneException) {
-                done()
+                shoppingId = id
                 load(view, language, generatedName)
             } catch (error: Exception) {
                 log(error)

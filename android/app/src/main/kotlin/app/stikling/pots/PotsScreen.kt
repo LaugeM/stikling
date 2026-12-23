@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -250,21 +252,7 @@ internal fun PotsScreen(
 
     fun startEdit(row: LibraryRow) {
         // The original record is read when the form opens, so a change from another device is built on
-        model.readPot(collection, row.potId) { raw ->
-            if (raw == null) {
-                draft = null
-                originalJson = null
-                model.load(collection, language, generatedName)
-            } else {
-                val opened = LibraryPot.from(raw.data)
-                originalJson = raw.json
-                formErrors = emptyList()
-                detailsOpen = opened.hasDetails
-                materialPicked = true
-                removedPhotos = emptySet()
-                draft = PotFormDraft.edit(row.potId, opened)
-            }
-        }
+        model.readPot(collection, row.potId)
     }
 
     fun closeForm() {
@@ -316,119 +304,192 @@ internal fun PotsScreen(
             onBack()
         }
     }
+    // The result of a save is kept in the view model, so a turn of the phone during the save
+    // can't leave the new screen with a form that saves again under the id of a stored pot.
+    LaunchedEffect(model.savedForm) {
+        val saved = model.savedForm ?: return@LaunchedEffect
+        model.clearSavedForm()
+        val d = draft
+        if (d != null && d.id == saved.first) {
+            tabName = d.kind.name
+            model.saveTab(d.kind.name)
+            if (saved.second) {
+                originalJson = null
+                formErrors = emptyList()
+                removedPhotos = emptySet()
+                draft = d.anotherSize(java.util.UUID.randomUUID().toString())
+            } else {
+                closeForm()
+            }
+        }
+    }
+    LaunchedEffect(model.removedId) {
+        val id = model.removedId ?: return@LaunchedEffect
+        model.clearRemovedId()
+        if (sheetId == id) {
+            sheetId = null
+            confirmingDelete = false
+        }
+    }
+    LaunchedEffect(model.shoppingId) {
+        val id = model.shoppingId ?: return@LaunchedEffect
+        model.clearShoppingId()
+        if (sheetId == id) {
+            sheetId = null
+            confirmingDelete = false
+        }
+    }
+    LaunchedEffect(model.potRead) {
+        val read = model.potRead ?: return@LaunchedEffect
+        model.clearPotRead()
+        if (draft == null) {
+            val (id, raw) = read
+            if (raw == null) {
+                model.load(collection, language, generatedName)
+            } else {
+                try {
+                    val opened = LibraryPot.from(raw.data)
+                    originalJson = raw.json
+                    formErrors = emptyList()
+                    detailsOpen = opened.hasDetails
+                    materialPicked = true
+                    removedPhotos = emptySet()
+                    draft = PotFormDraft.edit(id, opened)
+                } catch (error: Exception) {
+                    model.reportReadError(collection.space)
+                }
+            }
+        }
+    }
+    // A sheet whose row is gone is closed, so a failed save is told on the page.
+    LaunchedEffect(data, sheetId) {
+        if (sheetId != null && sheetRow == null) {
+            sheetId = null
+            confirmingDelete = false
+        }
+    }
+
+    val readFailed = model.readError(collection.space)
+    val saveMessage = remember { BringIntoViewRequester() }
+    LaunchedEffect(saveFailed, readFailed) {
+        if ((saveFailed || readFailed) && sheetRow == null) saveMessage.bringIntoView()
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LinkButton(stringResource(R.string.back), onClick = ::tryBack)
-            if (mayEdit && draft == null) {
-                val addText = when (shownTab) {
-                    LibraryKind.Inner -> stringResource(R.string.pots_add_nursery)
-                    LibraryKind.Outer -> stringResource(R.string.pots_add_outer)
-                    LibraryKind.Propagation -> stringResource(R.string.pots_add_propagation)
-                    LibraryKind.Standalone -> stringResource(R.string.pots_add_standalone)
-                }
-                LinkButton(addText, onClick = ::startNew)
-            }
-        }
-        if (draft == null) {
-            Text(stringResource(R.string.pots_title), Modifier.padding(horizontal = 16.dp).semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge)
-            Text(stringResource(R.string.pots_intro), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            val tabLabel = stringResource(R.string.pots_which_to_show)
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).selectableGroup()
-                .semantics { contentDescription = tabLabel },
+        if (draft != null) {
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (kind in LibraryKind.entries) {
-                    PickChip(text.tab(kind), shownTab == kind, onClick = {
-                        tabName = kind.name
-                        model.saveTab(kind.name)
-                    })
-                }
+                LinkButton(stringResource(R.string.back), onClick = ::tryBack)
             }
-        }
-
-        if (saveFailed && sheetId == null) {
-            Message(stringResource(R.string.act_save_failed), error = true,
-                modifier = Modifier.padding(horizontal = 16.dp))
-        }
-
-        when {
-            model.failed -> Retry(R.string.plants_failed) { model.load(collection, language, generatedName) }
-            data == null -> Loading(Modifier.padding(32.dp))
-            draft != null -> {
-                PotForm(
-                    draft = draft!!,
-                    editing = !draft!!.isNew,
-                    detailsOpen = detailsOpen,
-                    materialPicked = materialPicked,
-                    errors = formErrors,
-                    names = formNames,
-                    text = text,
-                    busy = model.busy,
-                    onDraft = { draft = it },
-                    onDetailsOpen = { detailsOpen = it },
-                    onMaterialPicked = { materialPicked = it },
-                    onSave = { again ->
-                        val d = draft!!
-                        val errs = d.errors(text.inches)
-                        if (errs.isNotEmpty()) {
-                            formErrors = errs
-                            if (errs.any { it.field in setOf("bottomCm", "heightCm", "rimMm") }) detailsOpen = true
-                        } else {
-                            model.save(collection, language, d.id, d.values, original, removedPhotos, generatedName) {
-                                tabName = d.kind.name
-                                model.saveTab(d.kind.name)
-                                if (again) {
-                                    originalJson = null
-                                    formErrors = emptyList()
-                                    removedPhotos = emptySet()
-                                    draft = d.anotherSize(java.util.UUID.randomUUID().toString())
-                                } else {
-                                    closeForm()
-                                }
+            PotForm(
+                draft = draft!!,
+                editing = !draft!!.isNew,
+                detailsOpen = detailsOpen,
+                materialPicked = materialPicked,
+                errors = formErrors,
+                names = formNames,
+                text = text,
+                busy = model.busy,
+                onDraft = { draft = it },
+                onDetailsOpen = { detailsOpen = it },
+                onMaterialPicked = { materialPicked = it },
+                onSave = { again ->
+                    val d = draft!!
+                    val errs = d.errors(text.inches)
+                    if (errs.isNotEmpty()) {
+                        formErrors = errs
+                        if (errs.any { it.field in setOf("bottomCm", "heightCm", "rimMm") }) detailsOpen = true
+                    } else {
+                        model.save(collection, language, d.id, d.values, original, removedPhotos, generatedName, again)
+                    }
+                },
+                onCancel = ::tryBack,
+            )
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize(),
+            ) {
+                item {
+                    FlowRow(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LinkButton(stringResource(R.string.back), onClick = ::tryBack)
+                        if (mayEdit) {
+                            val addText = when (shownTab) {
+                                LibraryKind.Inner -> stringResource(R.string.pots_add_nursery)
+                                LibraryKind.Outer -> stringResource(R.string.pots_add_outer)
+                                LibraryKind.Propagation -> stringResource(R.string.pots_add_propagation)
+                                LibraryKind.Standalone -> stringResource(R.string.pots_add_standalone)
                             }
+                            LinkButton(addText, onClick = ::startNew)
                         }
-                    },
-                    onCancel = ::tryBack,
-                )
-            }
-            families.isEmpty() -> {
-                val emptyTitle = when (shownTab) {
-                    LibraryKind.Inner -> stringResource(R.string.pots_empty_nursery)
-                    LibraryKind.Outer -> stringResource(R.string.pots_empty_outer)
-                    LibraryKind.Propagation -> stringResource(R.string.pots_empty_propagation)
-                    LibraryKind.Standalone -> stringResource(R.string.pots_empty_standalone)
+                    }
                 }
-                val emptyHint = when (shownTab) {
-                    LibraryKind.Inner -> stringResource(R.string.pots_hint_nursery)
-                    LibraryKind.Outer -> stringResource(R.string.pots_hint_outer)
-                    LibraryKind.Propagation -> stringResource(R.string.pots_hint_propagation)
-                    LibraryKind.Standalone -> stringResource(R.string.pots_hint_standalone)
+                item {
+                    Text(stringResource(R.string.pots_title), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineLarge)
                 }
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    FirstRunCard(emptyTitle, emptyHint)
+                item {
+                    Text(stringResource(R.string.pots_intro),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
-            else -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize(),
-                ) {
-                    for (family in families) {
-                        item(key = "family:${family.name}") {
-                            Text(family.name, Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.titleLarge)
+                item {
+                    val tabLabel = stringResource(R.string.pots_which_to_show)
+                    FlowRow(Modifier.fillMaxWidth().selectableGroup()
+                        .semantics { contentDescription = tabLabel },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (kind in LibraryKind.entries) {
+                            PickChip(text.tab(kind), shownTab == kind, onClick = {
+                                tabName = kind.name
+                                model.saveTab(kind.name)
+                            })
                         }
-                        items(family.rows, key = { it.potId }) { row ->
-                            PotRow(app, collection, row, text) {
-                                sheetId = row.potId
-                                confirmingDelete = false
+                    }
+                }
+                if ((saveFailed || readFailed) && sheetRow == null) {
+                    item {
+                        Message(
+                            stringResource(if (readFailed) R.string.pots_open_failed else R.string.act_save_failed),
+                            error = true,
+                            modifier = Modifier.bringIntoViewRequester(saveMessage),
+                        )
+                    }
+                }
+                when {
+                    model.failed -> item {
+                        Retry(R.string.pots_load_failed) { model.load(collection, language, generatedName) }
+                    }
+                    data == null -> item { Loading(Modifier.padding(32.dp)) }
+                    families.isEmpty() -> item {
+                        val emptyTitle = when (shownTab) {
+                            LibraryKind.Inner -> stringResource(R.string.pots_empty_nursery)
+                            LibraryKind.Outer -> stringResource(R.string.pots_empty_outer)
+                            LibraryKind.Propagation -> stringResource(R.string.pots_empty_propagation)
+                            LibraryKind.Standalone -> stringResource(R.string.pots_empty_standalone)
+                        }
+                        val emptyHint = when (shownTab) {
+                            LibraryKind.Inner -> stringResource(R.string.pots_hint_nursery)
+                            LibraryKind.Outer -> stringResource(R.string.pots_hint_outer)
+                            LibraryKind.Propagation -> stringResource(R.string.pots_hint_propagation)
+                            LibraryKind.Standalone -> stringResource(R.string.pots_hint_standalone)
+                        }
+                        FirstRunCard(emptyTitle, emptyHint)
+                    }
+                    else -> {
+                        for (family in families) {
+                            item(key = "family:${family.name}") {
+                                Text(family.name, Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.titleLarge)
+                            }
+                            items(family.rows, key = { it.potId }) { row ->
+                                PotRow(app, collection, row, text) {
+                                    sheetId = row.potId
+                                    confirmingDelete = false
+                                }
                             }
                         }
                     }
@@ -451,20 +512,14 @@ internal fun PotsScreen(
             onCancelDelete = { confirmingDelete = false },
             onAddToShopping = {
                 model.addToShopping(collection, language, sheetRow.potId,
-                    { raw -> text.generatedName(LibraryPot.from(raw.data)) }, generatedName) {
-                    sheetId = null
-                    confirmingDelete = false
-                }
+                    { raw -> text.generatedName(LibraryPot.from(raw.data)) }, generatedName)
             },
             onEdit = {
                 sheetId = null
                 startEdit(sheetRow)
             },
             onDelete = {
-                model.remove(collection, language, sheetRow.potId, generatedName) {
-                    sheetId = null
-                    confirmingDelete = false
-                }
+                model.remove(collection, language, sheetRow.potId, generatedName)
             },
             onClose = { sheetId = null; confirmingDelete = false },
         )

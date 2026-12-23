@@ -84,6 +84,8 @@
     <string name="pots_tall_cm">%1$s høj</string>
     <string name="pots_inside_result">Så er den %1$s bred indvendigt.</string>
     <string name="pots_intro">De potter du har, så du kan vælge en til en plante i stedet for at skrive den igen.</string>
+    <string name="pots_load_failed">Kunne ikke hente potterne.</string>
+    <string name="pots_open_failed">Kunne ikke åbne den potte. Prøv igen.</string>
     <string name="pots_made_of">Lavet af</string>
     <string name="pots_made_of_label">Hvad potten er lavet af</string>
     <string name="pots_measurements_hint">Mål på ydersiden, sådan som potter bliver solgt.</string>

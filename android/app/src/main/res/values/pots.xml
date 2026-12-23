@@ -84,6 +84,8 @@
     <string name="pots_tall_cm">%1$s tall</string>
     <string name="pots_inside_result">That makes it %1$s wide inside.</string>
     <string name="pots_intro">The pots you own, so you can pick one for a plant instead of typing it again.</string>
+    <string name="pots_load_failed">Couldn\'t load the pots.</string>
+    <string name="pots_open_failed">Couldn\'t open that pot. Try again.</string>
     <string name="pots_made_of">Made of</string>
     <string name="pots_made_of_label">What the pot is made of</string>
     <string name="pots_measurements_hint">Measure on the outside, the same way pots are sold.</string>

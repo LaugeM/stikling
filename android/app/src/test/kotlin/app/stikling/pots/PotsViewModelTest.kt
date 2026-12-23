@@ -3,10 +3,11 @@ package app.stikling.pots
 import android.os.Looper
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
+import app.stikling.core.pots.LibraryKind
+import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.PhotoSize
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -56,13 +57,66 @@ class PotsViewModelTest {
         model.load(view, "en") { "Box" }
         waitFor { model.data(space) != null || model.failed }
         assertNotNull("The pot library did not load", model.data(space))
-        val done = AtomicBoolean()
 
-        model.remove(view, "en", id(1), { "Box" }) { done.set(true) }
+        model.remove(view, "en", id(1), { "Box" })
 
-        waitFor { done.get() || model.saveError(space) || !model.busy }
-        assertTrue("The delete did not finish", done.get())
+        waitFor { model.removedId != null || model.saveError(space) || !model.busy }
+        assertTrue("The delete did not finish", model.removedId == id(1))
         assertFalse(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Full) })
         assertFalse(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Thumbnail) })
+    }
+
+    @Test
+    fun aSaveSetsTheSavedFormStateForTheScreenToActOn() {
+        runBlocking {
+            app.records.open().saveLocal(emptyList())
+        }
+        val active = runBlocking { app.sync.active() }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.load(view, "en") { "Box" }
+        waitFor { model.data(space) != null || model.failed }
+
+        val pot = LibraryPot(
+            kind = LibraryKind.Inner,
+            name = "Box",
+            topCm = "13",
+        )
+        model.save(view, "en", id(1), pot, null, emptySet(), { "Box" }, anotherSize = true)
+
+        waitFor { model.savedForm != null || model.saveError(space) || !model.busy }
+        assertEquals(id(1) to true, model.savedForm)
+        assertFalse("The save should not have failed", model.saveError(space))
+
+        model.clearSavedForm()
+        assertEquals(null, model.savedForm)
+    }
+
+    @Test
+    fun aReadPotSetsThePotReadStateForTheScreenToActOn() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                RawRecord.read(space, "pots", """{"id":"${id(1)}","name":"Box","group":"Inner","topCm":"13"}"""),
+            ))
+        }
+        val active = runBlocking { app.sync.active() }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.load(view, "en") { "Box" }
+        waitFor { model.data(space) != null || model.failed }
+
+        model.readPot(view, id(1))
+
+        waitFor { model.potRead != null || model.readError(space) }
+        val read = model.potRead
+        assertNotNull("The read did not finish", read)
+        assertEquals(id(1), read!!.first)
+        assertNotNull(read.second)
+        assertFalse("The read should not have failed", model.readError(space))
+
+        model.clearPotRead()
+        assertEquals(null, model.potRead)
     }
 }

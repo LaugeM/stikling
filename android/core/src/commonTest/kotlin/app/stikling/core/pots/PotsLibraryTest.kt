@@ -124,6 +124,41 @@ class PotsLibraryTest {
         assertEquals(edited,LibraryPot.from(saved))
     }
 
+    @Test fun aRevivedPotBringsBackUnknownFieldsFromTheOpenedRecord() {
+        val old = row("pots",1,""""name":"Box","owned":4,"topCm":"14.00","futureField":"keep me","futureNum":42""")
+        // Another device deletes the pot, stripping it to its id and dates.
+        val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z","updatedAt":"2025-01-03T00:00:00Z"""")
+        val draft = LibraryPot.from(old.data).copy(notes="Edited")
+        val edit = PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = removed.edit(edit.edits).data
+        assertEquals(JsonNull,saved.webField("deletedAt"))
+        assertEquals(JsonPrimitive("keep me"),saved["futureField"])
+        assertEquals(JsonPrimitive(42),saved["futureNum"])
+        assertEquals(JsonPrimitive("Edited"),saved["notes"])
+    }
+
+    @Test fun aMergeThatBreaksTheRulesSavesNothing() {
+        val original = row("pots",1,""""name":"Box","topCm":"13","bottomCm":"10"""")
+        // Another device widens the bottom while the form is open.
+        val latest = row("pots",1,""""name":"Box","topCm":"13","bottomCm":"15","updatedAt":"2026-01-01T00:00:00Z"""")
+        // The form only changes the name, so the merged pot has a bottom wider than the top.
+        val draft = LibraryPot.from(original.data).copy(name = "New name")
+        assertFailsWith<IllegalArgumentException> {
+            PotsLibraryForm.save(id(1),draft,original,latest,emptySet(),ctx,editor)
+        }
+    }
+
+    @Test fun aMergeThatStaysWithinTheRulesSaves() {
+        val original = row("pots",1,""""name":"Box","topCm":"13","bottomCm":"10"""")
+        // Another device changes the name while the form changes the bottom.
+        val latest = row("pots",1,""""name":"From elsewhere","topCm":"13","bottomCm":"10","updatedAt":"2026-01-01T00:00:00Z"""")
+        val draft = LibraryPot.from(original.data).copy(bottomCm = "12")
+        val write = PotsLibraryForm.save(id(1),draft,original,latest,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = latest.edit(write.edits).data
+        assertEquals(JsonPrimitive("From elsewhere"),saved["name"])
+        assertEquals("12",saved.webField("bottomCm")?.jsonPrimitive?.content)
+    }
+
     @Test fun savingAnOpenFormUpsertsAMissingPot() {
         val old = savedOriginal()
         val edited = LibraryPot.from(old.data).copy(notes="Recovered")

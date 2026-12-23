@@ -151,19 +151,33 @@ object PotsLibraryForm {
         val before = if (original == null || tombstone) null
         else LibraryPot.from(original.data).fields(original.data.idAt("coverPhotoId"))
         // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
-        val changed = buildJsonObject {
+        val formFields = buildJsonObject {
             pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
-            if (tombstone || latest == null) put("deletedAt",JsonNull)
-            val creation = when {
-                original != null && original.data.instant("createdAt",context) != formEpoch ->
-                    original.data.webField("createdAt")!!
-                original == null && latest != null ->
-                    latest.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
-                else -> JsonPrimitive(formStamp(context.now))
+        }
+        val creation = when {
+            original != null && original.data.instant("createdAt",context) != formEpoch ->
+                original.data.webField("createdAt")!!
+            original == null && latest != null ->
+                latest.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
+            else -> JsonPrimitive(formStamp(context.now))
+        }
+        // A pot deleted elsewhere comes back with every field the opened record had, as the web
+        // saves its whole copy, so a field this version doesn't know isn't lost.
+        val changed = if (tombstone && original != null) {
+            restored(original.data, formFields + ("createdAt" to creation))
+        } else {
+            buildJsonObject {
+                formFields.forEach { (k,v) -> put(k,v) }
+                if (tombstone || latest == null) put("deletedAt",JsonNull)
+                put("createdAt",creation)
             }
-            put("createdAt",creation)
         }
         val save = edit(current, changed, context, firstSave = false)
+        // The merge with a change from another device must still hold by the same rules as the form.
+        if (latest != null) {
+            val merged = LibraryPot.from(current.edit(save.edits).data)
+            require(errors(merged).isEmpty()) { "The pot would be invalid after the merge." }
+        }
         return if (latest == null) RecordWrite.New(requireNotNull(original).edit(save.edits)) else save
     }
 

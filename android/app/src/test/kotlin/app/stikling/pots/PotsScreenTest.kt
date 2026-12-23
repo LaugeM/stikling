@@ -212,7 +212,7 @@ class PotsScreenTest {
     }
 
     @Test
-    fun aBrokenRecordShowsTheSaveErrorInsteadOfOpeningTheForm() {
+    fun aBrokenRecordShowsTheOpenErrorInsteadOfOpeningTheForm() {
         show(pot(1, """"name":"Box","group":"Inner","topCm":"13","owned":3"""))
         waitFor("13 cm")
         runBlocking {
@@ -224,7 +224,7 @@ class PotsScreenTest {
         app.onNodeWithText("13 cm", substring = true).performClick()
         app.onNodeWithText("Edit").performClick()
 
-        waitFor("Couldn't save that. Try again.")
+        waitFor("Couldn't open that pot. Try again.")
         app.onNodeWithText("Edit pot").assertDoesNotExist()
     }
 
