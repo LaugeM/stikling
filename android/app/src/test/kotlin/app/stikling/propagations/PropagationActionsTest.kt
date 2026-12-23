@@ -349,6 +349,17 @@ class PropagationActionsTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land")
+    fun aFormOpensAtItsTopAlsoWhenTheChoiceWasFurtherDown() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Gave some away")
+        press("Gave some away")
+        waitFor("Who got it?")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).assertIsDisplayed()
+    }
+
+    @Test
     fun givingAwayShowsANoticeOnTheProfile() {
         openProfile()
         ui.onNodeWithText("Rooting?").performClick()
