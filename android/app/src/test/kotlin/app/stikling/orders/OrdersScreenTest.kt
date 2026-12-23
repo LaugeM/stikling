@@ -288,6 +288,11 @@ class OrdersScreenTest {
 
     private fun show(content: @Composable () -> Unit) = ui.activityRule.scenario.onActivity { it.setContent { StiklingTheme { content() } } }
 
+    private fun open(): ActiveRecords {
+        ui.waitUntil(15_000) { app.sync.state.value.active != null }
+        return checkNotNull(app.sync.state.value.active)
+    }
+
     private fun deleteOrder() = put(
         "orders" to """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z","deletedAt":"2026-12-03T00:00:00Z"}""",
     )
@@ -304,7 +309,7 @@ class OrdersScreenTest {
                 return Clock.System.now()
             }
         }
-        val model = OrdersViewModel(app, checkNotNull(app.sync.state.value.active), "en", clock)
+        val model = OrdersViewModel(app, open(), "en", clock)
         ui.runOnUiThread { model.refresh() }
         show { OrderPage(model, id(1), false, R.string.orders_list_title, {}, {}, {}) }
         press("Unpack")
@@ -368,9 +373,10 @@ class OrdersScreenTest {
         val guard = UnsavedForms({})
         guard.draw(UnsavedForm("box", FormPlace.More, "space", null, false), true) {}
         var shown by mutableStateOf(true)
+        val active = open()
         show {
             CompositionLocalProvider(LocalUnsavedForms provides guard) {
-                if (shown) OrdersScreen(CollectionView(), checkNotNull(app.sync.state.value.active), {})
+                if (shown) OrdersScreen(CollectionView(), active, {})
             }
         }
         ui.waitForIdle()
@@ -391,7 +397,7 @@ class OrdersScreenTest {
         )
         val input = UnpackInput("saved before the restart",
             listOf(ParcelChoice(id(2), "Fern", false), ParcelChoice(id(3), "Hoya", true, ticked = false)), saveStarted = true)
-        val model = OrdersViewModel(app, checkNotNull(app.sync.state.value.active), "en")
+        val model = OrdersViewModel(app, open(), "en")
         ui.runOnUiThread { model.refresh() }
         ui.waitUntil(15_000) { model.data != null }
         var closed = false
