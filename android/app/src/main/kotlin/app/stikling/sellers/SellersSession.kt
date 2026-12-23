@@ -24,6 +24,9 @@ internal data class OpenedSeller(val name: String?, val kind: SellerKind, val no
 /** The seller a write was going to change is not stored any more, or was merged somewhere else. */
 internal class SellerGoneException : Exception()
 
+/** The seller a merge was going to move everything to is not on the list any more. */
+internal class SellerTargetGoneException : Exception()
+
 /**
  * The reads and writes of the sellers pages for one collection. Every write reads the records again
  * under the pull lock and changes only what the person changed. It holds no Android and no texts, so
@@ -62,6 +65,7 @@ internal class SellersSession(
 
     /** Merges the seller into another one. Everything moves, and the seller is taken off the list. */
     suspend fun merge(sellerId: String, target: String) = write(sellerId) { rows, detail ->
+        if (detail.mergeChoices.none { it.seller.id == target }) throw SellerTargetGoneException()
         val writer = SellerWrites(rows.getValue("sellers"), context(), role)
         detail.merge(writer, target, rows.getValue("plants"), rows.getValue("propagations"))
     }
