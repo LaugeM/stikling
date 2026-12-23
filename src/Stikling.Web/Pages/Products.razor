@@ -270,6 +270,7 @@ else
     // What was typed for each nutrient, and which nutrients have a box or a row, in the order added.
     private readonly Dictionary<Nutrient, string> texts = [];
     private readonly List<Nutrient> listed = [];
+    private List<NutrientAmount> opened = [];
     private bool adding;
 
     private bool NpkBoxes => draft?.Kind == ProductKind.Fertiliser;
@@ -310,6 +311,7 @@ else
     {
         texts.Clear();
         listed.Clear();
+        opened = product.Nutrients;
         adding = false;
         foreach (var amount in product.Nutrients)
         {
@@ -321,7 +323,7 @@ else
     /// <summary>Builds the list from what was typed. A box or row left empty is dropped.</summary>
     private bool TryReadNutrients(Product product)
     {
-        var read = new List<NutrientAmount>();
+        var read = new List<(Nutrient, decimal)>();
         foreach (var nutrient in listed)
         {
             var text = TextOf(nutrient).Trim().Replace(',', '.');
@@ -333,9 +335,9 @@ else
                 showErrors = true;
                 return false;
             }
-            read.Add(new NutrientAmount { Nutrient = nutrient, Percent = percent });
+            read.Add((nutrient, percent));
         }
-        product.Nutrients = read;
+        product.SetNutrients(read, opened);
         return true;
     }
 

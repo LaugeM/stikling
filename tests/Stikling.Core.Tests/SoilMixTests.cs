@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Stikling.Core.Models;
 using Stikling.Core.SoilMixes;
 
@@ -157,6 +158,19 @@ public class SoilMixTests
 
         Assert.Equal("Potting soil", mix.Ingredients[0].Name);
         Assert.Equal(4, mix.Ingredients.Count);
+    }
+
+    [Fact]
+    public void Editing_a_mix_keeps_what_a_newer_version_stored_on_an_ingredient()
+    {
+        var mix = Chunky();
+        mix.Ingredients[0].ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement("kept") };
+
+        var draft = mix.Copy();
+        draft.Tidy();
+
+        Assert.Equal("kept", draft.Ingredients[0].ExtensionData!["future"].GetString());
+        Assert.Equal("kept", mix.CopyAsNew("Another").Ingredients[0].ExtensionData!["future"].GetString());
     }
 
     [Fact]
