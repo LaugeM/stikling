@@ -41,7 +41,9 @@ class DeletedMedia(
             }
         }
         for ((kind, isDeleted) in listOf(SyncKinds.PHOTOS to deletedBefore, SyncKinds.FILES to deleted)) tried {
-            val queued = queued(space, kind)
+            // Without the list only an entry whose image is gone already is missed
+            var queued = emptySet<String>()
+            tried { queued = queued(space, kind) }
             for (record in records.listReadable(space, kind)) {
                 val id = record.key.id
                 // The records stay, so most of them were freed at an earlier start
