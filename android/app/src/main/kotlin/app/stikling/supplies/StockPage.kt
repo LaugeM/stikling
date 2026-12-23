@@ -66,7 +66,7 @@ internal fun StockPage(model: SuppliesViewModel, data: StockPageData, text: Stoc
         wide {
             Column {
                 Hint(stringResource(R.string.supplies_stock_stock_intro))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     if (data.mayEdit) MainButton(stringResource(R.string.supplies_stock_stock_add_button), { open(SupplySheet.new()) })
                     LinkButton(stringResource(R.string.supplies_stock_shopping_page_title), openShopping)
                 }
@@ -111,7 +111,7 @@ private fun SupplyCard(
                 row.form.notes?.takeIf { it.isNotBlank() }?.let { Meta(it) }
             }
             if (!data.mayEdit) return@Column
-            FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 for (level in ShelfLevel.entries.filter { it != row.level }) {
                     val label = stringResource(R.string.supplies_stock_stock_level_aria, row.name) + ": " + text.level(level)
                     OutlineButton({ model.save(id, says = "${row.name}: ${text.level(level)}") { setLevel(id, level) } },
