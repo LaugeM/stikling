@@ -13,6 +13,7 @@ internal class StockNameOrder(name: String, private val danish: Boolean) : Compa
         val rhs = other.folded
         var i = 0
         var j = 0
+        var firstAccentDifference = 0
         while (i < folded.length && j < rhs.length) {
             val leftSeparator = separator(folded[i])
             val rightSeparator = separator(rhs[j])
@@ -29,11 +30,19 @@ internal class StockNameOrder(name: String, private val danish: Boolean) : Compa
                 val startJ = j
                 while (i < folded.length && !separator(folded[i])) i++
                 while (j < rhs.length && !separator(rhs[j])) j++
-                val order = compareNames(folded.substring(startI,i),rhs.substring(startJ,j),danish)
+                val left = folded.substring(startI, i)
+                val right = rhs.substring(startJ, j)
+                val order = compareStockLetters(left, right, danish)
                 if (order != 0) return order
+                if (firstAccentDifference == 0) firstAccentDifference = compareNames(left, right, danish)
             }
         }
-        return (folded.length - i).compareTo(rhs.length - j)
+        val tail = (folded.length - i).compareTo(rhs.length - j)
+        if (tail != 0) return tail
+        // Every word and separator tied at primary strength. Accents can now break the tie.
+        return firstAccentDifference
     }
 }
+internal expect fun compareStockLetters(a: String, b: String, danish: Boolean): Int
+
 internal fun String.shelfOrder(language: String) = StockNameOrder(this,language.substringBefore('-').equals("da",true))

@@ -12,7 +12,15 @@
           "NEEMOIL",
           "Åle",
           "Aale",
-          "Oil"
+          "Oil",
+          "Rosé-frø",
+          "Rose-jord",
+          "Rosé frø",
+          "Rose jord",
+          "Rose-frø",
+          "Rose frø",
+          "Rosé-frø A",
+          "Rose-frø B"
         ],
         "stocked": [
           "NEEMOIL",
@@ -34,7 +42,15 @@
           "abcdef00-1234-4567-89ab-000000000002",
           "abcdef00-1234-4567-89ab-000000000001",
           "abcdef00-1234-4567-89ab-000000000004",
-          "abcdef00-1234-4567-89ab-000000000007"
+          "abcdef00-1234-4567-89ab-000000000007",
+          "abcdef00-1234-4567-89ab-000000000013",
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011",
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000008",
+          "abcdef00-1234-4567-89ab-000000000014",
+          "abcdef00-1234-4567-89ab-000000000015",
+          "abcdef00-1234-4567-89ab-000000000009"
         ],
         "suggestions": [
           "Sticky traps",
@@ -44,7 +60,15 @@
           "Predatory mites",
           "Neem-oil",
           "Aale",
-          "Oil"
+          "Oil",
+          "Rosé-frø",
+          "Rose-jord",
+          "Rosé frø",
+          "Rose jord",
+          "Rose-frø",
+          "Rose frø",
+          "Rosé-frø A",
+          "Rose-frø B"
         ],
         "spaceResults": [
           {
@@ -82,7 +106,15 @@
           "NEEMOIL",
           "Åle",
           "Aale",
-          "Oil"
+          "Oil",
+          "Rosé-frø",
+          "Rose-jord",
+          "Rosé frø",
+          "Rose jord",
+          "Rose-frø",
+          "Rose frø",
+          "Rosé-frø A",
+          "Rose-frø B"
         ],
         "stocked": [
           "NEEMOIL",
@@ -103,6 +135,14 @@
           "abcdef00-1234-4567-89ab-000000000001",
           "abcdef00-1234-4567-89ab-000000000004",
           "abcdef00-1234-4567-89ab-000000000007",
+          "abcdef00-1234-4567-89ab-000000000013",
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011",
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000008",
+          "abcdef00-1234-4567-89ab-000000000014",
+          "abcdef00-1234-4567-89ab-000000000015",
+          "abcdef00-1234-4567-89ab-000000000009",
           "abcdef00-1234-4567-89ab-000000000005",
           "abcdef00-1234-4567-89ab-000000000006"
         ],
@@ -114,7 +154,15 @@
           "Rovmider",
           "Neem-oil",
           "Neem oil",
-          "Oil"
+          "Oil",
+          "Rosé-frø",
+          "Rose-jord",
+          "Rosé frø",
+          "Rose jord",
+          "Rose-frø",
+          "Rose frø",
+          "Rosé-frø A",
+          "Rose-frø B"
         ],
         "spaceResults": [
           {

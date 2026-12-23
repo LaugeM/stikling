@@ -21,7 +21,8 @@ public partial class GoldenVectors
             foreach (var language in new[] { "en", "da" })
             {
                 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
-                string[] words = ["Neemoil", "Neem-oil", "Neem oil", "NEEMOIL", "Åle", "Aale", "Oil"];
+                string[] words = ["Neemoil", "Neem-oil", "Neem oil", "NEEMOIL", "Åle", "Aale", "Oil",
+                    "Rosé-frø", "Rose-jord", "Rosé frø", "Rose jord", "Rose-frø", "Rose frø", "Rosé-frø A", "Rose-frø B"];
                 var supplies = words.Select((name, i) => new Supply { Id = Id(i + 1), Name = name, Kind = SupplyKind.Pests }).ToList();
                 var recipe = new TreatmentRecipe { Id = Id(101), Ingredients = [.. words.Select(w => new RecipeIngredient { Name = w })] };
                 var day = new DateOnly(2026, 12, 21);

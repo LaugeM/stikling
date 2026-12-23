@@ -99,7 +99,11 @@ class SupplyScreenTest {
                 val store = TodayStore(collection(namesOnShelf))
                 return SupplyScreenLoader(store,store.space,day,zone,lang,StockWords(emptyList(),common) { "Pot" }).stock(CollectionRole.Editor)
             }
-            assertEquals(strings(expected,"sorted"),load(names).shelf.supplies.map { it.raw.key.id },lang)
+            val expectedIds = strings(expected,"sorted")
+            val nameById = names.mapIndexed { i,name -> id(i + 1) to name }.toMap()
+            val shelf = load(names).shelf.supplies
+            assertEquals(expectedIds.map(nameById::getValue),shelf.map { it.name },lang)
+            assertEquals(expectedIds,shelf.map { it.raw.key.id },lang)
             assertEquals(strings(expected,"suggestions"),load(strings(input,"stocked")).suggestions(StockKind.Pests),lang)
             for (record in expected.getValue("spaceResults").jsonArray) {
                 val r = record.jsonObject
