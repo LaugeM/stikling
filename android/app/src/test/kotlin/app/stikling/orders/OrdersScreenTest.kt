@@ -152,7 +152,7 @@ class OrdersScreenTest {
         tap("Leaf shop")
         press("Edit")
         type("Shipping", "8")
-        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         await(hasText("Leave without saving?"))
         press("Keep editing")
         ui.onNode(hasSetTextAction() and hasText("8")).assertExists()
@@ -161,6 +161,7 @@ class OrdersScreenTest {
     @Test
     fun anOrderExpectedTodayOpensItsBoxFromToday() {
         parcel(expected = LocalDate.now().toString())
+        put("plants" to """{"id":"${id(9)}","nickname":"Ivy"}""")
         // Read again, since the records were put in behind the app's back
         ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
@@ -205,8 +206,10 @@ class OrdersScreenTest {
         parcel()
         ui.onNodeWithText("Mere").performClick()
         tap("Bestillinger")
+        await(hasScrollToNodeAction())
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Leaf shop"))
         tap("Leaf shop")
-        tap("Redigér")
+        tap("Rediger")
         type("Fragt", "9")
         press("Gem")
         tap("Pak ud")

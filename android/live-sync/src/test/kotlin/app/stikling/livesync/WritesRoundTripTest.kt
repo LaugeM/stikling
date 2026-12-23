@@ -458,7 +458,8 @@ class WritesRoundTripTest : LiveTest() {
         val first = device(person)
         val ctx = context(space, person.personId())
         val day = ctx.day()
-        fun loader(device: Device) = OrderPageLoader(device.store, context(space, person.personId()))
+        val personId = person.personId()
+        fun loader(device: Device) = OrderPageLoader(device.store, context(space, personId))
         suspend fun unpack(device: Device, orderId: String, choices: List<ParcelChoice>) = OrderPageRules.unpack(orderId, choices, day, "Kitchen",
             loader(device).records(), device.store.list(space, "photos"), context(space, person.personId()), CollectionRole.Editor)!!
 
