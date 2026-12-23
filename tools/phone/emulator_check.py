@@ -1,0 +1,405 @@
+"""Opens the Android app on an emulator with example records in it, goes through its pages and saves
+a picture of each. android/README.md says when CI runs it and how to run it by hand.
+
+usage:
+  python tools/phone/emulator_check.py APP_DEBUG_APK [--serial emulator-5554] [--out emulator-shots]
+                                       [--only english-light form]
+
+It fails when a page doesn't open, says that something couldn't be read, or the app crashes or stops
+answering. It also types in the form for a new plant, turns the phone, lets Android stop the app, and
+checks that the text is still there and that the saved plant survives a new start. How the pages look
+is only in the pictures, so somebody has to look at them.
+
+The app on the emulator is uninstalled first, along with what is in it. That is why it refuses to run
+on a real phone. It needs a debug build, since only that can load records from a file, Android 13 or
+later on the emulator, and adb on PATH.
+"""
+import argparse
+import datetime
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+RES = ROOT / "android" / "app" / "src" / "main" / "res"
+APP = "app.stikling"
+LANGUAGES = {"en": ("values", "en-GB"), "da": ("values-da", "da-DK")}
+
+PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", "Test room", "Test wish"
+
+# The rows on More, and what only the page behind each shows: a record, or the name of a text
+MORE = [
+    ("problems", "problems_pests_title", "problems_open_acase"),
+    ("rooms", "rooms_title", ROOM),
+    ("wishlist", "wishes_wishlist_title", WISH),
+    ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
+    ("care-intervals", "ci_title", "ci_add"),
+    ("away", "away_title", "away_empty"),
+    ("settings", "settings", "appearance"),
+]
+TABS = ("today", "plants", "propagate", "more")
+
+# A page that says one of these has not opened, also when nothing crashed
+FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
+          "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
+          "supplies_failed", "away_failed")
+OTHER_TEXTS = ("plant_form_add", "plant_form_genus", "plants_back", "back")
+
+
+class CheckFailed(Exception):
+    """Something the app should have done didn't happen."""
+
+
+def texts(folder):
+    """The app's plain texts by name, as they look on screen."""
+    found = {}
+    for file in sorted((RES / folder).glob("*.xml")):
+        for item in ET.parse(file).getroot().iter("string"):
+            text = "".join(item.itertext()).strip().strip('"')
+            found[item.get("name")] = re.sub(r"\\(['\"@?])", r"\1", text).replace("\\n", "\n")
+    return found
+
+
+def example(now):
+    """A small made up collection as a backup's data.json. The dates count back from today, so Today
+    always has something on it."""
+    def record(number, days=60, **fields):
+        stamp = (now - datetime.timedelta(days=days)).isoformat()
+        return {"id": f"abcdef00-1234-4567-89ab-{number:012d}", "createdAt": stamp, "updatedAt": stamp, **fields}
+
+    def day(days):
+        return (now - datetime.timedelta(days=days)).date().isoformat()
+
+    room = record(1, name=ROOM)
+    fern = record(10, nickname=PLANT, genus="Nephrolepis", species="exaltata", placeId=room["id"], waterAt=3)
+    palm = record(11, nickname=FLAGGED, genus="Chamaedorea", placeId=room["id"],
+                  attention={"reason": "Yellow leaves", "since": day(3)})
+    more = [record(20 + n, nickname=f"Test plant {n + 1}", genus="Hoya", cultivar="A long made up cultivar name")
+            for n in range(12)]
+    return {
+        "version": 1,
+        "app": "Stikling",
+        "exportedAt": now.isoformat(),
+        "places": [room, record(2, name="Test shelf", roomId=room["id"])],
+        "plants": [fern, palm, *more],
+        "careLogs": [record(100 + n, days=7 * n + 7, plantId=fern["id"], occurredOn=day(7 * n + 7), kind="Watered")
+                     for n in range(5)],
+        "propagations": [record(200, days=20, nickname=CUTTING, genus="Epipremnum", parentPlantId=fern["id"],
+                                type="Cutting", medium="Water", startedOn=day(20), initialCount=3, stage="Started")],
+        # Without a botanical name, since the list shows the everyday name for one that has it
+        "wishes": [record(300, name=WISH)],
+    }
+
+
+def nodes(xml):
+    """What uiautomator sees on the screen: the text, the app it belongs to and its place."""
+    found = []
+    for node in ET.fromstring(xml[xml.index("<?xml"):xml.rindex(">") + 1]).iter("node"):
+        left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+        found.append({
+            "texts": {t for t in (node.get("text"), node.get("content-desc")) if t},
+            "app": node.get("package"), "class": node.get("class"),
+            "left": left, "top": top, "right": right, "bottom": bottom,
+        })
+    return found
+
+
+def matching(screen, text, whole=True):
+    """The app's nodes with this text that take up room on the screen, from the top down."""
+    return sorted(
+        (n for n in screen
+         if n["app"] == APP and n["right"] > n["left"] and n["bottom"] > n["top"]
+         and any(text == t or not whole and text in t for t in n["texts"])),
+        key=lambda n: n["top"],
+    )
+
+
+class Emulator:
+    def __init__(self, serial, out):
+        if not re.fullmatch(r"emulator-\d+", serial):
+            raise SystemExit(f"{serial} is not an emulator. This check removes the app and its records.")
+        self.serial, self.out = serial, out
+        # Reading the screen is what takes the time, so the last reading is used again while it is fresh
+        self.last = []
+
+    def adb(self, *args, data=None, check=True, timeout=120):
+        done = subprocess.run(["adb", "-s", self.serial, *args], input=data, capture_output=True, timeout=timeout)
+        answer = (done.stdout + (b"" if done.returncode == 0 else done.stderr)).decode("utf-8", "replace").strip()
+        if check and done.returncode:
+            raise CheckFailed(f"adb {' '.join(args)[:120]}: {answer[-400:]}")
+        return answer
+
+    def shell(self, command, **more):
+        return self.adb("shell", command, **more)
+
+    def screen(self):
+        # It gives up while something moves, so it gets a few tries
+        for _ in range(8):
+            xml = self.adb("exec-out", "uiautomator dump --compressed /dev/tty", check=False)
+            if "<?xml" in xml and "</hierarchy>" in xml:
+                self.last = nodes(xml)
+                return self.last
+            time.sleep(0.5)
+        raise CheckFailed("the screen couldn't be read: " + xml[-200:])
+
+    def wait_for(self, text, whole=True, seconds=30):
+        end = time.monotonic() + seconds
+        while True:
+            found = matching(self.screen(), text, whole)
+            if found:
+                return found
+            if time.monotonic() > end:
+                raise CheckFailed(f'"{text}" is not on the screen after {seconds} s')
+            time.sleep(0.3)
+
+    def tap(self, node):
+        self.shell(f"input tap {(node['left'] + node['right']) // 2} {(node['top'] + node['bottom']) // 2}")
+
+    def wait_gone(self, text, seconds=30):
+        end = time.monotonic() + seconds
+        while matching(self.screen(), text):
+            if time.monotonic() > end:
+                raise CheckFailed(f'"{text}" is still on the screen after {seconds} s')
+            time.sleep(0.3)
+
+    def find(self, text, whole=False):
+        """Finds a text on the page, further down too, and moves it away from the bars at the edges.
+        Pages open at the top, so it only looks downwards. On a page with two columns it only scrolls
+        the one on the right."""
+        size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
+        width, height = map(int, re.findall(r"\d+", size))
+        before = None
+        end = time.monotonic() + 30
+        # The page may still be loading, so it isn't scrolled at once
+        try:
+            self.wait_for(text, whole, seconds=4)
+        except CheckFailed:
+            pass
+        screen = self.last
+        while True:
+            found = matching(screen, text, whole)
+            clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
+            if clear:
+                return clear[0]
+            # A page that doesn't move is at its end, or not loaded yet
+            if screen == before and found or time.monotonic() > end:
+                break
+            before = screen
+            self.shell(f"input swipe {width // 2} {int(height * 0.55)} {width // 2} {int(height * 0.3)} 400")
+            time.sleep(0.4)
+            screen = self.screen()
+        # The end of the page, so what is there can't come further up
+        if found:
+            return found[0]
+        raise CheckFailed(f'"{text}" is not on the page, also further down')
+
+    def picture(self, name):
+        done = subprocess.run(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
+        self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / f"{name}.png").write_bytes(done.stdout)
+
+    def running(self):
+        return self.shell(f"pidof {APP}", check=False)
+
+    def crash(self):
+        """What the log says about a crash of the app, or that it stopped answering."""
+        log = self.adb("logcat", "-d", "-b", "crash,system", "-v", "brief", check=False)
+        lines = log.splitlines()
+        for at, line in enumerate(lines):
+            if f"Process: {APP}" in line or f"ANR in {APP}" in line:
+                return "\n".join(lines[max(0, at - 1):at + 15])
+        return None
+
+    def start(self):
+        self.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {APP}/.MainActivity")
+
+    def look(self, language, dark, size, side):
+        self.shell(f"am force-stop {APP}")
+        self.shell(f"cmd locale set-app-locales {APP} --user 0 --locales {LANGUAGES[language][1]}")
+        self.shell(f"cmd uimode night {'yes' if dark else 'no'}")
+        self.shell(f"settings put system font_scale {size}")
+        self.turn(side)
+
+    def turn(self, side):
+        self.shell("settings put system accelerometer_rotation 0")
+        self.shell(f"settings put system user_rotation {1 if side else 0}")
+        time.sleep(1)
+
+
+class Walk:
+    """One look at every page, in one language and one shape of the screen."""
+
+    def __init__(self, phone, name, language):
+        self.phone, self.name, self.text = phone, name, texts(LANGUAGES[language][0])
+        self.count = 0
+        self.tabs = {}
+
+    def start(self):
+        self.phone.start()
+        # The menu isn't there to be tapped until the app has drawn it
+        self.tabs = {}
+
+    def tab(self, name):
+        # The menu stays where it is while the phone isn't turned. A tab's name can also be a heading
+        # on the page, and the menu is at the bottom.
+        if not self.tabs:
+            self.phone.wait_for(self.text[name])
+            self.tabs = {tab: matching(self.phone.last, self.text[tab])[-1] for tab in TABS}
+        self.phone.tap(self.tabs[name])
+
+    def seen(self, page, text=None):
+        """Finds what the page has to show, takes its picture and checks that it isn't an error."""
+        self.count += 1
+        try:
+            self.phone.find(text) if text else self.phone.screen()
+        finally:
+            self.phone.picture(f"{self.name}-{self.count:02d}-{page}")
+        screen = self.phone.last
+        for failed in FAILED:
+            if matching(screen, self.text[failed]):
+                raise CheckFailed(f'{page} says "{self.text[failed]}"')
+        if not any(n["app"] == APP for n in screen):
+            raise CheckFailed(f"{page}: the app is not on the screen")
+
+    def pages(self):
+        self.start()
+        self.seen("today", FLAGGED)
+        self.tab("plants")
+        self.seen("plants", PLANT)
+        self.phone.tap(self.phone.find(FLAGGED))
+        # The list shows the name too, so it is the button back that proves that the page opened
+        self.phone.wait_for(self.text["plants_back"])
+        self.seen("plant", FLAGGED)
+        self.tab("propagate")
+        self.seen("propagations", CUTTING)
+        self.phone.tap(self.phone.find(CUTTING))
+        self.phone.wait_for(self.text["back"])
+        self.seen("propagation", CUTTING)
+        self.tab("more")
+        self.seen("more", self.text["rooms_title"])
+        for page, row, expected in MORE:
+            # The tab that is already open keeps its page, so go by another one
+            self.tab("today")
+            self.tab("more")
+            self.phone.tap(self.phone.find(self.text[row], whole=True))
+            self.seen(page, self.text.get(expected, expected))
+
+    def form(self):
+        """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""
+        name, add = "Testgenus", self.text["plant_form_add"]
+        self.start()
+        self.tab("plants")
+        self.phone.tap(self.phone.wait_for(add)[0])
+        self.phone.tap(self.phone.wait_for(self.text["plant_form_genus"])[0])
+        self.phone.shell(f"input text {name}")
+        self.seen("typed", name)
+        self.phone.turn(True)
+        self.seen("turned", name)
+        self.phone.turn(False)
+        self.phone.find(name)
+        self.phone.shell("input keyevent KEYCODE_HOME")
+        end = time.monotonic() + 30
+        while self.phone.running():
+            # Android only stops an app that has been in the background for a moment
+            time.sleep(1)
+            self.phone.shell(f"am kill {APP}")
+            if time.monotonic() > end:
+                raise CheckFailed("Android didn't stop the app, so what it keeps wasn't tried")
+        self.start()
+        self.seen("after-a-stop", name)
+        # The title says the same as the button at the bottom
+        self.phone.tap(self.phone.wait_for(add)[-1])
+        self.phone.wait_gone(add)
+        self.phone.shell(f"am force-stop {APP}")
+        self.start()
+        self.tab("plants")
+        self.seen("saved", name)
+
+
+# Each part by name: the language, dark mode, the text size, whether the phone is on its side, and what is done
+RUNS = {
+    "english-light": (("en", False, "1.0", False), Walk.pages),
+    "danish-dark": (("da", True, "1.0", False), Walk.pages),
+    "danish-large-text": (("da", False, "2.0", False), Walk.pages),
+    "danish-large-text-on-its-side": (("da", True, "2.0", True), Walk.pages),
+    "english-on-its-side": (("en", False, "1.0", True), Walk.pages),
+    "form": (("en", False, "1.0", False), Walk.form),
+}
+
+
+def prepare(phone, apk):
+    phone.shell("wm size 1080x2376")
+    phone.shell("wm density 420")
+    # The emulator's own apps can be slow to answer on a busy machine, and their dialog covers the app
+    phone.shell("settings put global hide_error_dialogs 1")
+    # An emulator counts as having a keyboard of its own, and then the one on the screen stays away
+    phone.shell("settings put secure show_ime_with_hard_keyboard 1")
+    phone.adb("uninstall", APP, check=False)
+    phone.adb("install", str(apk), timeout=300)
+    data = json.dumps(example(datetime.datetime.now(datetime.timezone.utc))).encode()
+    phone.shell(f"run-as {APP} mkdir -p files/debug-import")
+    phone.shell(f"run-as {APP} sh -c 'cat > files/debug-import/data.json'", data=data)
+    phone.adb("logcat", "-b", "all", "-c", check=False)
+    phone.shell(f"am start -W -n {APP}/{APP}.debug.DebugImportActivity")
+    phone.wait_for("Imported.", whole=False, seconds=60)
+
+
+def restore(phone):
+    """Puts the emulator's own settings back, for one that is used for other things too."""
+    for command in ("wm size reset", "wm density reset", "settings delete global hide_error_dialogs",
+                    "settings delete secure show_ime_with_hard_keyboard", "settings put system font_scale 1.0",
+                    "cmd uimode night no", "settings put system user_rotation 0",
+                    "settings put system accelerometer_rotation 1"):
+        phone.shell(command, check=False)
+
+
+def run(phone, args):
+    """Runs the parts one by one and gives the names of those that failed."""
+    prepare(phone, args.apk)
+    problems = []
+    for name in args.only:
+        (language, dark, size, side), part = RUNS[name]
+        started = time.monotonic()
+        problem = None
+        try:
+            phone.look(language, dark, size, side)
+            part(Walk(phone, name, language))
+        except (CheckFailed, subprocess.TimeoutExpired) as e:
+            problem = str(e)
+            phone.picture(f"{name}-FAILED")
+        crash = phone.crash()
+        if crash:
+            problem = f"{problem or 'the app crashed'}\n{crash}"
+            phone.adb("logcat", "-b", "all", "-c", check=False)
+        print(f"{'FAILED' if problem else 'ok':6} {name} ({time.monotonic() - started:.0f} s)", flush=True)
+        if problem:
+            print("       " + problem.replace("\n", "\n       "), flush=True)
+            problems.append(name)
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Tries the Android app on an emulator.")
+    parser.add_argument("apk", type=pathlib.Path)
+    parser.add_argument("--serial", default="emulator-5554")
+    parser.add_argument("--only", nargs="+", choices=RUNS, default=list(RUNS), help="the parts to run, all by default")
+    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("emulator-shots"))
+    args = parser.parse_args()
+    phone = Emulator(args.serial, args.out)
+    # adb also calls a phone emulator-5554 when it is reached through a forwarded port
+    if phone.shell("getprop ro.hardware") not in ("ranchu", "goldfish"):
+        raise SystemExit(f"{phone.serial} is not an emulator. This check removes the app and its records.")
+    try:
+        problems = run(phone, args)
+    finally:
+        restore(phone)
+    print(f"Pictures are in {args.out}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
