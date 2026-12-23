@@ -180,7 +180,8 @@ class SyncEngine(
         } else {
             saveSettings(space, remote)
         }
-        checkNotNull(store.latestSettings(space, zone))
+        // Only the server's record, since an older one with another id may be unreadable.
+        checkNotNull(store.find(RecordKey(space, SyncKinds.SETTINGS, stamp.id)))
         if (state != null && state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
         return received
     }
@@ -318,7 +319,7 @@ class SyncEngine(
                 if (best == null || SyncRules.replaces(json, best, zone)) winners[id] = json
             }
 
-            val here = store.findMany(space, kind, winners.keys).associateBy { it.key.id }
+            val here = store.findReadable(space, kind, winners.keys).associateBy { it.key.id }
             val copies = winners.mapNotNull { (id, json) ->
                 val local = here[id]
                 if (!SyncRules.shouldApplyPull(json, local?.json, zone)) return@mapNotNull null

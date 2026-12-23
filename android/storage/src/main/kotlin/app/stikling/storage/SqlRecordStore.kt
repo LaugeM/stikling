@@ -54,6 +54,9 @@ class SqlRecordStore(
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
         transactions.read { many(space, kind, ids) }
 
+    override suspend fun findReadable(space: RecordSpace, kind: String, ids: Collection<String>) =
+        transactions.read { readable(space, kind, ids) }
+
     override suspend fun find(key: RecordKey): RawRecord? = transactions.read { find(key) }
 
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
@@ -161,7 +164,8 @@ class SqlRecordStore(
         requireOneSpace(copies.map { it.record.key.space })
         val written = mutableSetOf<RecordKey>()
         for (copy in copies) {
-            if (storedUpdatedAt(find(copy.record.key)) == copy.expectedUpdatedAt) {
+            val (space, kind, id) = copy.record.key
+            if (storedUpdatedAt(readable(space, kind, listOf(id)).singleOrNull()) == copy.expectedUpdatedAt) {
                 put(copy.record)
                 deleteMark(copy.record.key)
                 written += copy.record.key
