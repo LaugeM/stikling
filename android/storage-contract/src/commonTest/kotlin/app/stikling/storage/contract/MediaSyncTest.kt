@@ -1,12 +1,15 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.media.MediaStore
+import app.stikling.core.media.MediaUpload
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.FileSyncResult
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.PhotoSize
@@ -51,6 +54,8 @@ class MediaSyncTest {
 
     private fun sync(store: MediaStore = media, recordStore: RecordStore = records) =
         MediaSync(recordStore, store, server, TimeZone.UTC, refusals = refusals) { time }
+
+    private fun sweep(recordStore: RecordStore = records, store: MediaStore = media) = DeletedMedia(recordStore, store, TimeZone.UTC)
 
     private suspend fun upload(role: CollectionRole = CollectionRole.Editor) = sync().syncPhotos(COLLECTION, ME, role)
 
@@ -374,7 +379,7 @@ class MediaSyncTest {
         assertEquals(listOf(record("files", 7).key, record("photos", 3).key, record("photos", 4).key), notes())
 
         delete("photos", 4)
-        sync().freeDeleted(home, time + 1000.minutes)
+        sweep().freeDeleted(home, time + 1000.minutes)
         assertEquals(listOf(record("files", 7).key, record("photos", 3).key), notes())
     }
 
@@ -732,11 +737,11 @@ class MediaSyncTest {
         takenPhoto(1)
         records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z", ME, updatedAt = "2026-10-01T10:00:00Z")))
         val puttingBack = object : RecordStore by records {
-            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
-                records.list(space, kind).also { if (kind == "photos") putBack(1) }
+            override suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> =
+                records.listReadable(space, kind).also { if (kind == "photos") putBack(1) }
         }
 
-        sync(recordStore = puttingBack).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        sweep(puttingBack).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
 
         assertTrue(media.hasPhoto(home, id(1), PhotoSize.Full))
         assertEquals(listOf(id(1)), listedPhotos())
@@ -833,15 +838,139 @@ class MediaSyncTest {
         )
         addedFile(5)
         addedFile(6)
-        records.saveLocal(listOf(record("files", 5, "2026-12-01T09:59:00Z")))
+        addedFile(7)
+        records.saveLocal(listOf(record("files", 5, "2026-12-01T09:59:00Z"), record("files", 7, "not a date")))
 
-        sync().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        sweep().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
 
         assertEquals(listOf(false, true, true, true), (1..4).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
         assertFalse(media.hasFile(home, id(5)))
         assertTrue(media.hasFile(home, id(6)))
+        assertTrue(media.hasFile(home, id(7)))
         assertEquals(4, records.list(home, "photos").size)
-        assertEquals(2, records.list(home, "files").size)
+        assertEquals(3, records.list(home, "files").size)
+    }
+
+    @Test
+    fun onePhotoThatCannotBeFreedKeepsNoOther() = runTest {
+        for (n in 1..3) takenPhoto(n)
+        records.saveLocal((1..3).map { record("photos", it, "2026-10-01T10:00:00Z") })
+        addedFile(4)
+        records.saveLocal(listOf(record("files", 4, "2026-10-01T10:00:00Z")))
+        val failing = object : MediaStore by media {
+            override suspend fun removePhoto(space: RecordSpace, id: String) =
+                if (id == id(2)) error("The disk failed") else media.removePhoto(space, id)
+        }
+
+        assertFailsWith<IllegalStateException> { sweep(store = failing).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z")) }
+        assertEquals(listOf(false, true, false), (1..3).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
+        assertFalse(media.hasFile(home, id(4)))
+
+        sweep().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        assertFalse(media.hasPhoto(home, id(2), PhotoSize.Full))
+    }
+
+    @Test
+    fun theSweepOnlyTakesTheLockForWhatIsStillHere() = runTest {
+        for (n in 1..2) takenPhoto(n)
+        records.saveLocal((1..3).map { record("photos", it, "2026-10-01T10:00:00Z") })
+        addedFile(4)
+        records.saveLocal(listOf(record("files", 4, "2026-10-01T10:00:00Z")))
+        var locks = 0
+        val counting = object : MediaStore by media {
+            override suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T {
+                locks++
+                return media.withSpaceLock(space, block)
+            }
+        }
+
+        sweep(store = counting).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        assertEquals(3, locks)
+        sweep(store = counting).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        assertEquals(3, locks)
+    }
+
+    @Test
+    fun theSweepLeavesWhatAnotherCollectionHasUnderTheSameId() = runTest {
+        val other = RecordSpace(RecordOwner.Collection, "other")
+        takenPhoto(1)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z")))
+        media.putPhoto(other, id(1), full, thumb)
+
+        sweep().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+
+        assertFalse(media.hasPhoto(home, id(1), PhotoSize.Full))
+        assertTrue(media.hasPhoto(other, id(1), PhotoSize.Full))
+    }
+
+    @Test
+    fun anUploadListThatCannotBeReadKeepsNothingFromBeingFreed() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z"), record("files", 2, "2026-10-01T10:00:00Z")))
+        val unreadable = object : MediaStore by media {
+            override suspend fun photoUploads(space: RecordSpace, after: String?, max: Int): List<MediaUpload> =
+                error("The entry can't be read")
+
+            override suspend fun fileUploads(space: RecordSpace, after: String?, max: Int): List<MediaUpload> =
+                error("The entry can't be read")
+        }
+
+        assertFailsWith<IllegalStateException> { sweep(store = unreadable).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z")) }
+
+        assertFalse(media.hasPhoto(home, id(1), PhotoSize.Full))
+        assertFalse(media.hasFile(home, id(2)))
+    }
+
+    @Test
+    fun theSweepClearsAnUploadEntryThatWasLeftWithoutItsImage() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z"), record("files", 2, "2026-10-01T10:00:00Z")))
+        // As after a stop between freeing the images and taking them off the lists
+        val gone = object : MediaStore by media {
+            override suspend fun hasPhoto(space: RecordSpace, id: String, size: PhotoSize) = false
+            override suspend fun hasFile(space: RecordSpace, id: String) = false
+        }
+
+        sweep(store = gone).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
+    }
+
+    @Test
+    fun aStopRightAfterTheImageIsFreedLeavesNoNoteAboutIt() = runTest {
+        takenPhoto(1)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z")))
+        records.noteMediaOnlyHere(listOf(record("photos", 1).key))
+        val stopping = object : MediaStore by media {
+            override suspend fun removePhoto(space: RecordSpace, id: String) {
+                media.removePhoto(space, id)
+                error("The app was stopped")
+            }
+        }
+
+        assertFailsWith<IllegalStateException> { sweep(store = stopping).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z")) }
+
+        // With the image gone, no later sweep would come back to the note
+        assertTrue(notes().isEmpty())
+    }
+
+    @Test
+    fun aCancelledSweepStops() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z"), record("files", 2, "2026-10-01T10:00:00Z")))
+        val cancelled = object : MediaStore by media {
+            override suspend fun removePhoto(space: RecordSpace, id: String): Unit =
+                throw CancellationException("The sweep was cancelled")
+        }
+
+        assertFailsWith<CancellationException> { sweep(store = cancelled).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z")) }
+
+        // The files come after the photos
+        assertTrue(media.hasFile(home, id(2)))
     }
 
     @Test
