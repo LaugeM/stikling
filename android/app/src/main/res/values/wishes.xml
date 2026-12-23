@@ -93,6 +93,7 @@
     <string name="wishes_wishlist_share_app">End with \"%1$s\"</string>
     <string name="wishes_wishlist_share_as_text">Share as text</string>
     <string name="wishes_wishlist_share_hint">Sends the plants you\'re looking for as plain text.</string>
+    <string name="wishes_wishlist_share_notes">Notes</string>
     <string name="wishes_wishlist_share_preview">What will be shared</string>
     <string name="wishes_wishlist_share_price">The most I would pay</string>
     <string name="wishes_wishlist_share_priority">Say how much I want each</string>

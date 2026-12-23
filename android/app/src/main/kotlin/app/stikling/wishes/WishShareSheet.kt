@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -23,13 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.wishes.WishEntry
@@ -37,6 +33,7 @@ import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishShareLabels
 import app.stikling.core.wishes.WishShareOptions
 import app.stikling.core.wishes.WishScreenRules
+import app.stikling.plantform.SwitchRow
 import app.stikling.rooms.Hint
 import app.stikling.rooms.MainButton
 
@@ -84,20 +81,11 @@ internal fun WishShareSheet(
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge)
             Hint(stringResource(R.string.wishes_wishlist_share_hint))
-            ShareSwitch(
-                // The text for this switch is missing from wishes.xml; the coordinator adds it.
-                label = "Notes",
-                checked = notes, onCheckedChange = { notes = it })
-            ShareSwitch(
-                label = stringResource(R.string.wishes_wishlist_share_price),
-                checked = price, onCheckedChange = { price = it })
-            ShareSwitch(
-                label = stringResource(R.string.wishes_wishlist_share_priority),
-                checked = priority, onCheckedChange = { priority = it })
-            ShareSwitch(
-                label = stringResource(R.string.wishes_wishlist_share_app,
-                    stringResource(R.string.wishes_kept_in_stikling)),
-                checked = app, onCheckedChange = { app = it })
+            SwitchRow(stringResource(R.string.wishes_wishlist_share_notes), notes) { notes = it }
+            SwitchRow(stringResource(R.string.wishes_wishlist_share_price), price) { price = it }
+            SwitchRow(stringResource(R.string.wishes_wishlist_share_priority), priority) { priority = it }
+            SwitchRow(stringResource(R.string.wishes_wishlist_share_app,
+                stringResource(R.string.wishes_kept_in_stikling)), app) { app = it }
             Text(stringResource(R.string.wishes_wishlist_share_preview),
                 Modifier.padding(top = 8.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium)
@@ -123,22 +111,12 @@ internal fun WishShareSheet(
 }
 
 @Composable
-private fun ShareSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onCheckedChange)
-    }
-}
-
-@Composable
 private fun SurfacePreview(text: String) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(text, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium,
-            fontFamily = FontFamily.Monospace)
+        Text(text, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }

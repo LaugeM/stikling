@@ -93,6 +93,7 @@
     <string name="wishes_wishlist_share_app">Slut med \"%1$s\"</string>
     <string name="wishes_wishlist_share_as_text">Del som tekst</string>
     <string name="wishes_wishlist_share_hint">Sender de planter du leder efter, som almindelig tekst.</string>
+    <string name="wishes_wishlist_share_notes">Noter</string>
     <string name="wishes_wishlist_share_preview">Det der bliver delt</string>
     <string name="wishes_wishlist_share_price">Det højeste jeg vil betale</string>
     <string name="wishes_wishlist_share_priority">Skriv hvor gerne jeg vil have dem</string>

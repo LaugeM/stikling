@@ -1,6 +1,9 @@
 package app.stikling.wishes
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -9,18 +12,24 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.wishes.WishFallbacks
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,16 +57,27 @@ class WishlistScreenTest {
     private fun plant(n: Int, json: String) =
         RawRecord.read(space, "plants", """{"id":"${id(n)}",$json}""")
 
-    private fun show(vararg records: RawRecord) {
+    private fun show(vararg records: RawRecord, viewer: Boolean = false) {
         runBlocking { application.records.open().saveLocal(records.toList()) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 StiklingTheme {
-                    WishlistScreen(CollectionView(space), onBack = {})
+                    if (viewer) ViewerScreen() else WishlistScreen(CollectionView(space), onBack = {})
                 }
             }
         }
+    }
+
+    /** The list of this phone, shown to someone who may only look at it. */
+    @Composable
+    private fun ViewerScreen() {
+        val model: WishlistViewModel = viewModel(factory = WishlistViewModel.Factory)
+        val names = WishFallbacks("Unnamed wish", "Name lost")
+        LaunchedEffect(Unit) { model.load(CollectionView(space), "en", names) }
+        WishlistScreen(application, model, CollectionView(space),
+            ActiveRecords(Login("synthetic"), id(98), id(97), CollectionRole.Viewer),
+            "en", LocalResources.current, names, onBack = {})
     }
 
     private fun wishes(): List<JsonObject> =
@@ -85,8 +105,9 @@ class WishlistScreenTest {
             wish(3, """"genus":"Ficus","priority":"MustHave","createdAt":"2024-01-02T00:00:00Z""""),
         )
         waitFor("Hoya")
-        app.onNodeWithText("Ficus").assertIsDisplayed()
-        app.onNodeWithText("Monstera").assertIsDisplayed()
+        fun top(name: String) = app.onNodeWithText(name).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("Ficus") < top("Hoya"))
+        assertTrue(top("Hoya") < top("Monstera"))
     }
 
     @Test
@@ -125,6 +146,26 @@ class WishlistScreenTest {
         waitForGone("Got (1)")
         waitFor("Monstera")
         assertNull(wishes().single().text("gotOn"))
+    }
+
+    @Test
+    fun aViewerSeesAGotWishButCannotPutItBack() {
+        show(wish(1, """"genus":"Monstera","gotOn":"2024-01-15","isGot":true"""), viewer = true)
+        waitFor("Got (1)")
+        app.onNodeWithText("Monstera").assertIsDisplayed()
+        app.onNodeWithText("Put back").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSharedTextHasTheNotesOnlyWhenTheyAreAskedFor() {
+        show(wish(1, """"genus":"Monstera","notes":"Look for white leaves""""))
+        waitFor("Share as text")
+        app.onNodeWithText("Share as text").performClick()
+        waitFor("What will be shared")
+        app.onNodeWithText("- Monstera", substring = true).assertExists()
+        app.onNodeWithText("- Monstera\n  Look for white leaves", substring = true).assertDoesNotExist()
+        app.onNodeWithText("Notes").performScrollTo().performClick()
+        waitFor("- Monstera\n  Look for white leaves")
     }
 
     @Test

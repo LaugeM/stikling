@@ -12,13 +12,14 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
-import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishScreenData
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -33,9 +34,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
 
     var clock: Clock = Clock.System
 
-    /** The last data that was read, kept while a new read is under way. */
-    var data by mutableStateOf<WishScreenData?>(null)
-        private set
+    private var read by mutableStateOf<Pair<RecordSpace, WishScreenData>?>(null)
     var failed by mutableStateOf(false)
         private set
     var busy by mutableStateOf(false)
@@ -45,9 +44,15 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
 
     private var session: WishSession? = null
     private var owner: ActiveRecords? = null
+    private var loading: Job? = null
+
+    /** The last data read from [space], kept while a new read is under way. Never another collection's. */
+    fun data(space: RecordSpace): WishScreenData? = read?.takeIf { it.first == space }?.second
 
     fun load(view: CollectionView, language: String, fallbacks: WishFallbacks) {
-        viewModelScope.launch {
+        // An older read that ends late would put back what a newer one has replaced
+        loading?.cancel()
+        loading = viewModelScope.launch {
             try {
                 val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return@launch
                 if (owner != active) {
@@ -59,14 +64,14 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
                     )
                 }
                 val loaded = withContext(Dispatchers.Default) { session!!.load(language, fallbacks) }
-                data = loaded
+                read = view.space to loaded
                 failed = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 log(error)
                 // What was read before stays, since the next revision reads the records again anyway
-                failed = data == null
+                failed = data(view.space) == null
             }
         }
     }

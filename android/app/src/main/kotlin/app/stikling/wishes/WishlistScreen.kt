@@ -2,7 +2,6 @@ package app.stikling.wishes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.FirstRunCard
 import app.stikling.Loading
@@ -54,7 +54,6 @@ import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishNotice
 import app.stikling.core.wishes.WishPriority
-import app.stikling.core.wishes.WishSubject
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.plants.OpenPages
@@ -80,10 +79,13 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
             unknown = resources.getString(R.string.wishes_name_lost),
         )
     }
-    LaunchedEffect(collection, language) {
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    // For a moment after a change of collection the two can differ, so the list is read when they agree
+    val active = sync.active?.takeIf { it.space == collection.space }
+    LaunchedEffect(collection, active, language) {
         model.load(collection, language, fallbacks)
     }
-    WishlistScreen(app, model, collection, language, resources, fallbacks, onBack)
+    WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack)
 }
 
 @Composable
@@ -91,6 +93,7 @@ internal fun WishlistScreen(
     app: StiklingApplication,
     model: WishlistViewModel,
     collection: CollectionView,
+    active: ActiveRecords?,
     language: String,
     resources: android.content.res.Resources,
     fallbacks: WishFallbacks,
@@ -101,10 +104,8 @@ internal fun WishlistScreen(
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var shareOpen by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberLazyGridState()
-    val sync by app.sync.state.collectAsStateWithLifecycle()
-    val active = sync.active?.takeIf { it.space == collection.space }
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
-    val data = model.data
+    val data = model.data(collection.space)
     val listing = remember(data, search, level, language, role) {
         data?.list(language, role, search, level, WishNames.None)
     }
@@ -175,7 +176,7 @@ internal fun WishlistScreen(
                     }
                     if (model.saveError) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text(stringResource(R.string.wishes_share_failed),
+                            Text(stringResource(R.string.act_save_failed),
                                 color = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -229,13 +230,13 @@ internal fun WishlistScreen(
                         }
                         for (plant in listing.plants) {
                             item(key = "have-plant:${plant.id}") {
-                                HaveRow(plant.name, plant.botanical, onClick = { pages = listOf("plant:${plant.id}") })
+                                HaveRow(plant.name, plant.botanical.takeIf { it != plant.name }, subItalic = true, onClick = { pages = listOf("plant:${plant.id}") })
                             }
                         }
                         for (propagation in listing.propagations) {
                             item(key = "have-propagation:${propagation.id}") {
                                 HaveRow(propagation.listName,
-                                    stringResource(R.string.wishes_wishlist_in_progress),
+                                    stringResource(R.string.wishes_wishlist_in_progress), subItalic = false,
                                     onClick = { pages = listOf("propagation:${propagation.id}") })
                             }
                         }
@@ -372,7 +373,7 @@ private fun GotWishCard(
 
 /** A plant or propagation the search found in the collection. A tap opens it. */
 @Composable
-private fun HaveRow(name: String, sub: String?, onClick: () -> Unit) {
+private fun HaveRow(name: String, sub: String?, subItalic: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
@@ -381,7 +382,7 @@ private fun HaveRow(name: String, sub: String?, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
-            if (sub != null) Meta(sub)
+            if (sub != null) Meta(sub, italic = subItalic)
         }
     }
 }
