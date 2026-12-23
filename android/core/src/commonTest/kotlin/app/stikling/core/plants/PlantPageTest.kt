@@ -52,6 +52,22 @@ class PlantPageTest {
     }
 
     @Test
+    fun careLogsWithImportedNamesAreReadAsTheWebReadsThem() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-10", """"kind":"Watered"""")
+        care(3, "2026-12-12", """"kind":"Watered","DeletedAt":"2026-12-12T09:00:00Z"""")
+        put("careLogs", 4, """"PlantId":"${id(1)}","OccurredOn":"2026-12-11","Kind":"Harvested","OwnKindId":"${id(60)}","HarvestAmount":2""")
+
+        val page = page()!!
+        val logged = page.diary.flatMap { it.entries }.filterIsInstance<DiaryCare>()
+        assertEquals(id(2), page.lastWatering?.id)
+        assertEquals(setOf(id(2), id(4)), logged.map { it.id }.toSet())
+        val harvest = logged.single { it.id == id(4) }
+        assertEquals(id(60), harvest.ownKindId)
+        assertEquals("2", harvest.harvestAmount)
+    }
+
+    @Test
     fun harvestUnitsUseTheWebsCaseSensitiveStringConverter() = runTest {
         val fields = listOf(
             """"harvestUnit":"1"""",

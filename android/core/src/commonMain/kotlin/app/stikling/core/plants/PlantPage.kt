@@ -227,9 +227,9 @@ private suspend fun PlantReader.diary(
 
     val careWritten = mutableListOf<Pair<Instant, String?>>()
     for (record in all.mentioning(space, RecordKinds.careLogs.name, id)) {
-        val data = record.data
+        val data = careLogFields(record.data)
         if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
-        val care = readable { readCare(record, allowed(record), zone) }
+        val care = readable { readCare(record.key.id, data, allowed(record), zone) }
         if (care == null) {
             unreadable++
             continue
@@ -257,8 +257,8 @@ private suspend fun PlantReader.diary(
 
 private inline fun <T> readable(read: () -> T?): T? = try { read() } catch (_: IllegalArgumentException) { null }
 
-private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): DiaryCare? {
-    val data = record.data
+/** [data] is the log as [careLogFields] reads it. */
+private fun readCare(id: String, data: JsonObject, canChange: Boolean, zone: TimeZone): DiaryCare? {
     val day = data.day("occurredOn") ?: return null
     val created = timestamp(data.webField("createdAt").string, zone)
     // Care only has a day. What was logged on the day itself is placed at that time.
@@ -273,7 +273,7 @@ private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): Dia
     val stored = data.webField("harvestUnit")?.takeUnless { it == JsonNull }
     val unit = stored?.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) }
     return DiaryCare(
-        id = record.key.id, at = at, day = day,
+        id = id, at = at, day = day,
         kind = kind,
         ownKindId = guid(data.text("ownKindId")), ownName = data.text("ownKindName"),
         moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),

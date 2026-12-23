@@ -313,7 +313,9 @@ class SearchLoader(
         fun momentOn(day: LocalDate): Instant =
             if (day == today) now else day.atTime(12, 0).toInstant(zone)
 
-        val careLogs = live(RecordKinds.careLogs.name) { id, data ->
+        val careLogs = live(RecordKinds.careLogs.name) { id, stored ->
+            val data = careLogFields(stored)
+            if (data.hasValue("deletedAt")) return@live null
             val plantId = guid(data.text("plantId")) ?: return@live null
             val day = data.day("occurredOn") ?: return@live null
             val kind = data.enumOrDefault("kind", CareKind.Watered) ?: CareKind.Watered

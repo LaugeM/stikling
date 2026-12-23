@@ -7,11 +7,9 @@ import app.stikling.core.model.PestCaseStatus
 import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.RecordReader
-import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
-import app.stikling.core.storage.spelling
+import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.SyncRules
@@ -344,18 +342,12 @@ object CaseWrites {
 
     private fun delete(record: RawRecord, context: WriteContext): RecordWrite {
         val stamp = JsonPrimitive(touched(record.data, context))
-        return RecordWrite.Edit(record.key, listOf(set(record, "deletedAt", stamp), set(record, "updatedAt", stamp)))
+        return RecordWrite.Edit(record.key, record.data.setEdits("deletedAt", stamp) + record.data.setEdits("updatedAt", stamp))
     }
 
     private fun edit(record: RawRecord, context: WriteContext, fields: List<Pair<String, JsonElement>>): RecordWrite =
-        RecordWrite.Edit(record.key, fields.map { set(record, it.first, it.second) } +
-            set(record, "updatedAt", JsonPrimitive(touched(record.data, context))))
-
-    // Cases and treatments are read by the last spelling of a field. The history's lines are read by exact names.
-    private fun set(record: RawRecord, name: String, value: JsonElement): JsonEdit {
-        val spelled = record.data.spelling(name).takeUnless { record.key.kind == RecordKinds.timeline.name }
-        return JsonEdit.Set(listOf(JsonStep.Field(spelled ?: name)), value)
-    }
+        RecordWrite.Edit(record.key, fields.flatMap { record.data.setEdits(it.first, it.second) } +
+            record.data.setEdits("updatedAt", JsonPrimitive(touched(record.data, context))))
 
     internal fun touched(record: JsonObject, context: WriteContext): String {
         val previous = timestamp(ProblemWrites.run { record.string("updatedAt") }, TimeZone.UTC)

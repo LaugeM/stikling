@@ -173,13 +173,12 @@ object ProblemWrites {
         require(!parent.present("deletedAt") && parent.present("closedOn")) { "The problem is not over." }
         val today = context.now.toLocalDateTime(context.zone).date
         val entry = timeline(parent, context, today, listOf(Line("ProblemReopened", "The problem came back")), emptyList())
-        fun change(field: String, value: JsonElement) =
-            JsonEdit.Set(listOf(JsonStep.Field(parent.spelling(field) ?: field)), value)
+        fun change(field: String, value: JsonElement) = parent.setEdits(field, value)
         return listOf(entry, RecordWrite.Edit(source.key, listOf(
             change("closedOn", JsonNull), change("outcome", JsonNull), change("closedTimelineEntryId", JsonNull),
             change("reopenedOn", JsonPrimitive(today.toString())), change("reopenedAt", JsonPrimitive(stamp(context.now))),
             change("lookAgainOn", JsonNull), change("updatedAt", JsonPrimitive(CaseWrites.touched(parent, context))),
-        )))
+        ).flatten()))
     }
 
     private fun signEnglish(sign: ProblemSign) = when (sign) {
@@ -243,9 +242,8 @@ object ProblemWrites {
         val line = Line("ProblemClosed", "Problem over: " + outcome.english.replaceFirstChar { it.lowercaseChar() },
             listOf(arg(enum = "ProblemOutcome." + outcome.name)))
         val entry = timeline(parent, context, day, listOf(line), emptyList())
-        fun change(field: String, value: String) =
-            JsonEdit.Set(listOf(JsonStep.Field(parent.spelling(field) ?: field)), JsonPrimitive(value))
+        fun change(field: String, value: String) = parent.setEdits(field, JsonPrimitive(value))
         return listOf(entry, RecordWrite.Edit(source.key, listOf(change("closedOn", day.toString()), change("outcome", outcome.name),
-            change("closedTimelineEntryId", entry.record.key.id), change("updatedAt", updated))))
+            change("closedTimelineEntryId", entry.record.key.id), change("updatedAt", updated)).flatten()))
     }
 }

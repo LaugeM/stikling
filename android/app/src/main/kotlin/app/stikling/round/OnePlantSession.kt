@@ -20,6 +20,7 @@ import app.stikling.core.today.RoundWrites
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.WateringForms
+import app.stikling.core.today.dataAsRead
 import app.stikling.core.today.WriteContext
 import app.stikling.plants.SaveProblem
 import java.util.UUID
@@ -318,7 +319,7 @@ internal class OnePlantSession(
     private fun RawRecord.day(field: String) = (data[field] as? JsonPrimitive)?.contentOrNull
         ?.let { Instant.parseOrNull(it) }?.toLocalDateTime(zone)?.date
 
-    private fun RawRecord.isDeleted() = (data["deletedAt"] ?: JsonNull) != JsonNull
+    private fun RawRecord.isDeleted() = (dataAsRead()["deletedAt"] ?: JsonNull) != JsonNull
 
     private suspend fun write(writes: List<RecordWrite>) {
         val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }

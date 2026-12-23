@@ -16,6 +16,7 @@ import app.stikling.careintervals.TodayCareSession
 import app.stikling.careintervals.TodayCareState
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.dataAsRead
 import kotlinx.serialization.json.JsonNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -76,7 +77,7 @@ class TodayViewModel(
                 withContext(Dispatchers.Default) {
                     careSession.pruneDeleted { ids ->
                         store.findMany(owner.space, RecordKinds.careLogs.name, ids)
-                            .filter { it.data["deletedAt"].let { v -> v == null || v is JsonNull } }
+                            .filter { it.dataAsRead()["deletedAt"].let { v -> v == null || v is JsonNull } }
                             .mapTo(mutableSetOf()) { it.key.id }
                     }
                     mutableCareState.value = careSession.snapshot()

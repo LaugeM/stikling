@@ -1,6 +1,5 @@
 package app.stikling.core.storage
 
-import app.stikling.core.model.DotNetText
 import app.stikling.core.sync.guid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -82,10 +81,13 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
     }
 }
 
-/** The spelling of [key] that is read, since Core takes any letter case and the last one wins. Null when there is none. */
-internal fun JsonObject.spelling(key: String) = keys.lastOrNull {
-    it == key || DotNetText.ignoreCaseKey(it) == DotNetText.ignoreCaseKey(key)
-}
+/**
+ * Sets [field] under its own name and in every other spelling this record has. The pages read the last spelling and
+ * sync reads the exact name, so they have to say the same.
+ */
+internal fun JsonObject.setEdits(field: String, value: JsonElement): List<JsonEdit> =
+    (keys.filter { it.equals(field, ignoreCase = true) } + field).distinct()
+        .map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
 
 /** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */
 sealed interface JsonStep {

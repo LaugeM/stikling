@@ -1,11 +1,13 @@
 /** Read-only projections. Edit raw records with JsonEdit so unknown fields survive. */
 package app.stikling.core.model
 
+import app.stikling.core.care.CareLog
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.isWireTimestamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.today.careLogFields
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -45,10 +47,13 @@ internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     },
 )
 
-private val placeLinks = listOf("roomId", "mergedIntoId")
+private val placeNames = listOf(
+    "name", "roomId", "mergedIntoId", "outdoors", "frostFree", "notes", "windows", "sunHours", "fromWindow", "inTheWay",
+    "leftOn", "roundOrder", "map", "createdAt", "updatedAt", "deletedAt",
+)
 
 /** [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. */
-private fun JsonObject.inAnyCase(names: List<String>) = JsonObject(
+internal fun JsonObject.inAnyCase(names: Collection<String>) = JsonObject(
     buildMap {
         for ((key, value) in this@inAnyCase) put(names.firstOrNull { it.equals(key, ignoreCase = true) } ?: key, value)
     },
@@ -59,14 +64,16 @@ private fun JsonObject.inAnyCase(names: List<String>) = JsonObject(
 @PublishedApi
 internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
     CareInterval::class -> careIntervalFields(stored)
-    Place::class -> linksInAnyCase(stored)
+    Place::class -> placeFields(stored)
+    CareLog::class -> careLogFields(stored)
     Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
         fieldsInAnyCase(stored, serializer<T>().descriptor)
     else -> stored
 }
 
+/** A room or spot with its names as the app reads them. */
 @PublishedApi
-internal fun linksInAnyCase(stored: JsonObject): JsonObject = stored.inAnyCase(placeLinks)
+internal fun placeFields(stored: JsonObject): JsonObject = stored.inAnyCase(placeNames)
 
 // The id stays as it is, since the record is kept under it
 @OptIn(ExperimentalSerializationApi::class)

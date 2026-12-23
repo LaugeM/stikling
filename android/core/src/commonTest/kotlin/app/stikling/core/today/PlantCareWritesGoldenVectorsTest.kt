@@ -1,7 +1,9 @@
 package app.stikling.core.today
 
 import app.stikling.core.care.CareKind
+import app.stikling.core.care.CareLog
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.string
@@ -98,6 +100,25 @@ class PlantCareWritesGoldenVectorsTest {
         val after = row.edit(edit.edits).data
         assertEquals(JsonPrimitive("pieces"), after["harvestUnit"])
         assertEquals(JsonPrimitive("Sweet"), after["notes"])
+    }
+
+    @Test
+    fun aLogWithImportedNamesIsReadAndCorrectedAsTheWebReadsIt() {
+        val log = "abcdef00-1234-4567-89ab-000000000001"
+        val row = RawRecord.read(space, "careLogs", """{"id":"$log","PlantId":"abcdef00-1234-4567-89ab-000000000002",
+            "OccurredOn":"2026-12-01","Kind":"MoistureReading","moisture":1,"Moisture":4,
+            "createdAt":"2026-12-01T10:00:00+00:00","updatedAt":"2026-12-01T10:00:00+00:00"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-02T10:00:00Z"), zone, null) { error("Nothing is new.") }
+        val writer = PlantCareWrites(context, CollectionRole.Editor, listOf(row))
+
+        assertEquals(CareKind.MoistureReading, RecordReader(zone).decode<CareLog>(row.data)?.kind)
+
+        val edit = writer.update(log, PlantCareEntry(LocalDate(2026, 12, 1), CareKind.MoistureReading, moisture = 6))
+        val after = row.edit(edit.edits).data
+        // The web takes the last spelling and sync the exact one
+        assertEquals(JsonPrimitive(6), after["Moisture"])
+        assertEquals(JsonPrimitive(6), after["moisture"])
+        assertEquals(6, RecordReader(zone).decode<CareLog>(after)?.moisture)
     }
 
     @Test

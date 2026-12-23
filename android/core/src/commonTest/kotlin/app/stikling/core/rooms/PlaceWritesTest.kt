@@ -66,6 +66,28 @@ class PlaceWritesTest {
     }
 
     @Test
+    fun aMergedRoomDeletedInAnotherLetterCaseStillCountsForItsRoom() {
+        val merged = place(3, "Study", ""","mergedIntoId":"${id(1)}","DeletedAt":"2026-10-01T12:00:00+00:00" """)
+        val plant = record("plants", """{"id":"${id(11)}","placeId":"${id(3)}"}""")
+
+        val refusal = assertFailsWith<PlaceRefused> {
+            writes(listOf(place(1, "Office"), merged)).remove(id(1), listOf(plant), emptyList())
+        }
+
+        assertEquals(PlaceRefusal.NotEmpty, refusal.reason)
+    }
+
+    @Test
+    fun aRemovalIsWrittenInEverySpelling() {
+        val office = place(1, "Office", ""","deletedAt":null,"DeletedAt":null""")
+
+        val removed = writes(listOf(office)).remove(id(1), emptyList(), emptyList()).single().data
+
+        assertTrue(removed.getValue("deletedAt") != JsonNull)
+        assertEquals(removed.getValue("deletedAt"), removed.getValue("DeletedAt"))
+    }
+
+    @Test
     fun aMergeLinkIsWrittenWhereItIsRead() {
         val places = listOf(place(1, "Office"), place(2, "Study", ""","mergedIntoId":null,"MergedIntoId":null"""))
 

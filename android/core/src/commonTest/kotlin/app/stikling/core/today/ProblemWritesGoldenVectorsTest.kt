@@ -132,6 +132,24 @@ class ProblemWritesGoldenVectorsTest {
     }
 
     @Test
+    fun aPhotoLineLinkedInAnotherLetterCaseIsUnlinkedFromARemovedTreatment() {
+        val case = "abcdef00-1234-4567-89ab-000000000022"
+        val treatment = RawRecord.read(space, "pestTreatments", """{"id":"abcdef00-1234-4567-89ab-000000000033",
+            "caseId":"$case","updatedAt":"2026-01-03T09:00:00+00:00"}""")
+        val line = RawRecord.read(space, "timeline", """{"id":"abcdef00-1234-4567-89ab-000000000044",
+            "subjectId":"abcdef00-1234-4567-89ab-000000000001","subjectType":"Plant","kind":"Event","event":"Pest",
+            "pestCaseId":null,"PestCaseId":"$case","pestTreatmentId":"${treatment.key.id}",
+            "photoIds":["abcdef00-1234-4567-89ab-000000000055"],"updatedAt":"2026-01-03T09:00:00+00:00"}""")
+
+        val edit = CaseWrites.removeTreatment(treatment, atNoon(), CollectionRole.Editor, listOf(line))
+            .filterIsInstance<RecordWrite.Edit>().single { it.key == line.key }
+        val after = line.edit(edit.edits).data
+
+        assertEquals(JsonNull, after["PestCaseId"])
+        assertEquals(JsonNull, after["pestCaseId"])
+    }
+
+    @Test
     fun anOffsetLessStampIsReadInTheContextZone() {
         // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
         // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
