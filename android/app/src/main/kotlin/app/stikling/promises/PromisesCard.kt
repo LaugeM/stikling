@@ -208,7 +208,7 @@ internal fun PromisesSheets(promises: Promises) {
         // Asks before a tap from outside the app drops what is typed
         GuardForm("promise-${promises.of}-${promises.subjectId}", promises.view.space.id, makes = null,
             unsaved = model.done != PromiseAction.Saved && (draft.changed || model.busy), photos = false,
-            leave = promises::close)
+            leave = promises::close, saving = model.busy)
         PromiseFormSheet(
             card = card,
             draft = draft,
