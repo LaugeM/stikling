@@ -2,6 +2,7 @@ package app.stikling.core.propagations
 
 import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
+import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
@@ -88,22 +89,8 @@ class BatchEndSheetLoader(
         val batchId = requireNotNull(guid(id))
         val row = store.find(RecordKey(collection, "propagations", batchId)) ?: return null
         if (row.data.webField("deletedAt")?.let { it != JsonNull } == true) return null
-        val settings = store.latestSettings(person, zone)?.data
         // Round days that can't be read mean no round days, not a sheet that fails to open
-        val days = try {
-            settings?.takeUnless { it.webField("deletedAt")?.let { v -> v != JsonNull } == true }
-                ?.webField("roundDays")?.takeUnless { it == JsonNull }?.jsonArray?.mapNotNull {
-                    val name = requireNotNull(outcomeEnum<Weekday>(it))
-                    // Only actual weekdays can match one of the next seven dates.
-                    DotNetEnum.parse(name, Weekday.entries)
-                }
-        } catch (_: kotlinx.serialization.SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        } catch (_: NoSuchElementException) {
-            null
-        }
+        val days = SettingsReader(store.latestSettings(person, zone)?.data).days("roundDays")
         return read(row.data, role, today, RoundSchedule.next(days, today), zone)
     }
 

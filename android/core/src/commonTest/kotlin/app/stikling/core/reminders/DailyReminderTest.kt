@@ -217,6 +217,19 @@ class DailyReminderTest {
     }
 
     @Test
+    fun weekdaysStoredAsNumbersAreReadAndOneWithoutANameStays() = runTest {
+        val store = ReminderStore()
+        store.put(person, "settings", buildJsonObject {
+            put("id", SETTINGS_ID)
+            putJsonArray("notifyWeekdays") { add(0); add(9) }
+        })
+        val reminders = DailyReminders(store, person, collection)
+        assertEquals(listOf(Weekday.Monday), reminders.settings().notifyWeekdays)
+        reminders.setWeekdays(listOf(Weekday.Monday, Weekday.Friday), Instant.parse("2026-11-02T10:00:00Z"))
+        assertEquals("""["Monday","Friday",9]""", store.records.values.single().data["notifyWeekdays"].toString())
+    }
+
+    @Test
     fun aTimeMovedLaterWhileReadingTodayDoesNotHandleTheOldAlarm() = runTest {
         val records = ReminderStore()
         fun setTime(text: String) = records.put(person, "settings", buildJsonObject {

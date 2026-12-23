@@ -33,9 +33,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.stikling.Announced
 import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
 import app.stikling.FirstRunCard
@@ -80,6 +84,8 @@ import app.stikling.largeText
 import app.stikling.plants.ControlShape
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.round.RoundRequest
+import app.stikling.settings.SettingNotSaved
+import app.stikling.settings.SettingTrouble
 
 /** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
 private val RowGap = 10.dp
@@ -124,11 +130,14 @@ internal fun TodayScreen(
     canEdit: Boolean = true,
     /** Says that photos didn't come along. It also shows when there is nothing else here. */
     missingPhotos: @Composable () -> Unit = {},
+    /** Null while the person's settings can't be changed. */
+    easyDay: EasyDay? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         careActions?.let { CareAnnouncer(it) }
+        if (easyDay != null) EasyDayAnnouncer(state as? TodayUi.Ready)
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -193,7 +202,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, missingPhotos)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, missingPhotos, easyDay)
             }
         }
     }
@@ -216,6 +225,7 @@ private fun LazyListScope.ready(
     tooOld: Boolean,
     careActions: TodayCareActions?,
     missingPhotos: @Composable () -> Unit,
+    easyDay: EasyDay?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -225,7 +235,9 @@ private fun LazyListScope.ready(
     state.unreadable?.let { line ->
         item(key = "unreadable") { Text(line, Modifier.padding(bottom = 20.dp), style = metaStyle()) }
     }
-    if (state.onePlant && onOnePlant != null) item(key = "one-plant") { OnePlantEntry(onOnePlant) }
+    val easier = easyDay?.takeIf { state.away == null && state.easyEnd == null }
+    val one = onOnePlant?.takeIf { state.onePlant }
+    if (easier != null || one != null) item(key = "one-plant") { LowDay(easier, one) }
     state.backup?.let { message ->
         item(key = "backup") {
             Column(
@@ -245,20 +257,58 @@ private fun LazyListScope.ready(
     state.worthALook?.let { section(it, onStartRound, expanded, careActions) }
     state.easyEnd?.let { line ->
         item(key = "easy-end") {
-            Text(line, Modifier.fillMaxWidth().padding(top = 8.dp), style = metaStyle(), textAlign = TextAlign.Center)
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(line, style = metaStyle(), textAlign = TextAlign.Center)
+                if (easyDay != null) {
+                    OutlineButton(stringResource(R.string.synced_settings_today_show_everything), { easyDay.set(false) },
+                        Modifier.padding(top = 8.dp))
+                    SettingNotSaved(easyDay.trouble)
+                }
+            }
         }
     }
 }
 
-/** A quiet way out for a day with little energy: one plant to look at, no list. */
+/** Turns an easy day on or off. [trouble] is set when that couldn't be saved. */
+@Immutable
+internal class EasyDay(val trouble: SettingTrouble?, val set: (Boolean) -> Unit)
+
+/** Two quiet ways out for a day with little energy: a shorter list, or one plant to look at and no list. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OnePlantEntry(onClick: () -> Unit) {
+private fun LowDay(easyDay: EasyDay?, onOnePlant: (() -> Unit)?) {
     Column(Modifier.padding(bottom = 16.dp)) {
-        TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.round_one))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (easyDay != null) {
+                WayOut(R.string.synced_settings_today_easy_day, R.string.synced_settings_today_easy_day_hint) { easyDay.set(true) }
+            }
+            if (onOnePlant != null) WayOut(R.string.round_one, R.string.one_plant_hint, onOnePlant)
         }
-        Text(stringResource(R.string.one_plant_hint), style = metaStyle())
+        if (easyDay != null) SettingNotSaved(easyDay.trouble)
     }
+}
+
+@Composable
+private fun WayOut(label: Int, hint: Int, onClick: () -> Unit) {
+    Column {
+        TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(label)) }
+        Text(stringResource(hint), style = metaStyle())
+    }
+}
+
+/** Says that the list got shorter or longer, since the button that did it is gone from the screen. */
+@Composable
+private fun EasyDayAnnouncer(state: TodayUi.Ready?) {
+    val everything = stringResource(R.string.today_easy_over)
+    var before by remember { mutableStateOf<Boolean?>(null) }
+    var said by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state) {
+        if (state == null || state.away != null) return@LaunchedEffect
+        val easy = state.easyEnd != null
+        if (before != null && before != easy) said = state.easyEnd ?: everything
+        before = easy
+    }
+    Announced { said?.let { text -> Box(Modifier.size(1.dp).semantics { contentDescription = text }) } }
 }
 
 @Composable
