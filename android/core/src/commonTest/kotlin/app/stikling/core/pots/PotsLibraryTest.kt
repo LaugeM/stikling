@@ -157,13 +157,15 @@ class PotsLibraryTest {
         val opened = LibraryPot(name = "Clear", topCm = "13", bottomCm = "9", colour = LibraryColour.Clear)
         val newest = opened.copy(name = "Tall", topCm = "14", bottomCm = "12.5", owned = 4,
             material = LibraryMaterial.Plastic, unknownOptions = mapOf("material" to JsonPrimitive("Hemp")))
-        val form = PotFormDraft.edit(id(1), opened).number("topCm", "12,0", false).toggleColour(LibraryColour.Green)
+        val form = PotFormDraft.edit(id(1), opened).number("topCm", "12,0", false)
+            .number("bottomCm", "9.0", false).toggleColour(LibraryColour.Green)
 
         val next = form.onto(newest)
 
         assertEquals(newest.copy(topCm = "12", colour = LibraryColour.Green), next.values)
         assertEquals(newest, next.opened)
         assertEquals("12,0", next.shown("topCm", false))
+        assertEquals("12.5", next.shown("bottomCm", false))
         assertEquals(listOf(PotFormIssue("bottomCm", "PotBottomWider")), next.errors(false))
     }
 

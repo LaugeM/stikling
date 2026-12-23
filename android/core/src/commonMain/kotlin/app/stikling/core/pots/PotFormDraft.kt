@@ -97,7 +97,8 @@ data class PotFormDraft(
 
     /**
      * The same form on top of [newest], a record changed on another device since the form opened.
-     * What was changed here stays, and every other field shows the newest value.
+     * What was changed here stays, and every other field shows the newest value. A number typed
+     * another way without changing it, like 10.0 for 10, gives way to the newest one too.
      */
     fun onto(newest: LibraryPot): PotFormDraft {
         fun <T> pick(field: (LibraryPot) -> T): T =
@@ -109,7 +110,8 @@ data class PotFormDraft(
         val watering = pick { it.watering to it.unknownOptions["selfWatering"] }
         val unknown = mapOf("group" to kind.second, "material" to material.second,
             "colour" to colour.second, "selfWatering" to watering.second)
-        return copy(opened = newest, values = LibraryPot(
+        val stillTyped = typed.filterKeys { values.number(it) != opened.number(it) }
+        return copy(opened = newest, typed = stillTyped, values = LibraryPot(
             kind = kind.first, name = pick { it.name }, material = material.first, colour = colour.first,
             topCm = pick { it.topCm }, bottomCm = pick { it.bottomCm }, heightCm = pick { it.heightCm },
             rimMm = pick { it.rimMm }, owned = pick { it.owned }, watering = watering.first,

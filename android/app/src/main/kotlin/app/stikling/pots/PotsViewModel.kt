@@ -29,6 +29,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 
+/** The record read for a form in [space], or null when the pot is gone. */
+internal class PotRead(val space: RecordSpace, val id: String, val record: RawRecord?)
+
 /**
  * Holds the pot library through a turn of the phone. The reading and writing is in [PotsSession];
  * this connects it to the screen. One save runs at a time, so a second tap does nothing. A new
@@ -57,8 +60,8 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         private set
     private var goneSpaces by mutableStateOf<Set<RecordSpace>>(emptySet())
     private var mergeProblems by mutableStateOf<Map<RecordSpace, List<String>>>(emptyMap())
-    /** The record read for a form, with the pot's id. The screen acts once. */
-    var potRead by mutableStateOf<Pair<String, RawRecord?>?>(null)
+    /** What was read for a form. The screen acts once. */
+    var potRead by mutableStateOf<PotRead?>(null)
         private set
 
     /** The newest record of a pot whose form didn't hold together with it. The screen acts once. */
@@ -140,7 +143,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 val raw = withContext(Dispatchers.Default) { session.getPot(id) }
-                potRead = id to raw
+                potRead = PotRead(view.space, id, raw)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

@@ -112,8 +112,8 @@ class PotsViewModelTest {
         waitFor { model.potRead != null || model.readError(space) }
         val read = model.potRead
         assertNotNull("The read did not finish", read)
-        assertEquals(id(1), read!!.first)
-        assertNotNull(read.second)
+        assertEquals(id(1), read!!.id)
+        assertNotNull(read.record)
         assertFalse("The read should not have failed", model.readError(space))
 
         model.clearPotRead()

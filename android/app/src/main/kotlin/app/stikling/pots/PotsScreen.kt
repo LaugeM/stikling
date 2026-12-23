@@ -329,8 +329,10 @@ internal fun PotsScreen(
     LaunchedEffect(model.potRead) {
         val read = model.potRead ?: return@LaunchedEffect
         model.clearPotRead()
-        if (draft == null) {
-            val (id, raw) = read
+        // The collection can have been changed while the record was read
+        if (draft == null && read.space == collection.space) {
+            val id = read.id
+            val raw = read.record
             if (raw == null) {
                 model.reportGone(collection.space)
                 model.load(collection, language, generatedName)
@@ -353,7 +355,7 @@ internal fun PotsScreen(
     LaunchedEffect(model.changedElsewhere) {
         val (id, latest) = model.changedElsewhere ?: return@LaunchedEffect
         model.clearChangedElsewhere()
-        val d = draft?.takeIf { it.id == id } ?: return@LaunchedEffect
+        val d = draft?.takeIf { it.id == id && latest.key.space == collection.space } ?: return@LaunchedEffect
         val next = d.onto(LibraryPot.from(latest.data))
         originalJson = latest.json
         draft = next

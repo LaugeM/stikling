@@ -118,12 +118,14 @@ class PotsFormInteractionTest {
     private class TestStore(private val inner: RecordStore) : RecordStore by inner {
         val saves = AtomicInteger()
         var gate: CompletableDeferred<Unit>? = null
+        /** Holds a save after it is stored, before the app is told so. */
+        var stored: CompletableDeferred<Unit>? = null
         var fails = false
 
         override suspend fun <T> withPullLock(block: suspend () -> T): T {
             saves.incrementAndGet()
             gate?.await()
-            return inner.withPullLock(block)
+            return inner.withPullLock(block).also { stored?.await() }
         }
 
         override suspend fun saveLocal(records: List<RawRecord>) {
@@ -358,12 +360,26 @@ class PotsFormInteractionTest {
 
     @Test
     fun aPotDeletedHereIsNotSaidToBeGone() {
-        show(clear13())
+        val store = testStore()
+        runBlocking { store.saveLocal(listOf(clear13())) }
+        var view by mutableStateOf(CollectionView(space, revision = System.nanoTime()))
+        application.collectionView.value = view
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { PotsScreen(view, onBack = {}) } }
+        }
         openRow()
         app.onNodeWithText("Delete").performClick()
+        val hold = CompletableDeferred<Unit>()
+        store.stored = hold
         app.onNodeWithText("Delete").performClick()
+        // A sync reads the collection again after the pot is stored as deleted, before the delete has ended
+        app.waitUntil(10_000) { pots().single().text("deletedAt") != null }
+        app.runOnIdle { view = CollectionView(space, revision = System.nanoTime()) }
 
         waitFor("No nursery pots yet.")
+        app.onNodeWithText("That pot isn't there any more.").assertDoesNotExist()
+        hold.complete(Unit)
+        app.waitForIdle()
         app.onNodeWithText("That pot isn't there any more.").assertDoesNotExist()
     }
 
