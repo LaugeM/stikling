@@ -45,8 +45,10 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
             ),
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
+            // Each form in the sheet starts at its top, however far down the choice was that opened it
+            val scroll = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -59,16 +61,22 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
                         if (data != null) CareSheet(model, open, data, text)
                     }
                     SheetKind.Stage -> {
-                        val input = open.potUp
-                        Title(stringResource(when {
-                            input == null -> R.string.act_how_far
-                            data != null && PotUpSheetRules.inPlantMedium(data.batch.medium) -> R.string.act_plant_now
-                            else -> R.string.act_pot_up
-                        }))
-                        Problem(model, open)
-                        if (data != null) {
-                            if (input == null) StageSheet(model, open, data, text)
-                            else PotUpSheet(model, input, data, text)
+                        val end = open.end
+                        val endData = open.endData
+                        if (end != null && endData != null) {
+                            EndSheet(model, open, end, endData, text)
+                        } else {
+                            val input = open.potUp
+                            Title(stringResource(when {
+                                input == null -> R.string.act_how_far
+                                data != null && PotUpSheetRules.inPlantMedium(data.batch.medium) -> R.string.act_plant_now
+                                else -> R.string.act_pot_up
+                            }))
+                            Problem(model, open)
+                            if (data != null) {
+                                if (input == null) StageSheet(model, open, data, endData, text)
+                                else PotUpSheet(model, input, data, text)
+                            }
                         }
                     }
                 }
@@ -83,7 +91,7 @@ internal fun Title(text: String) {
 }
 
 @Composable
-private fun Problem(model: PropagationActionsViewModel, open: SheetState) {
+internal fun Problem(model: PropagationActionsViewModel, open: SheetState) {
     if (open.data == null && open.error == null) {
         if (open.loadFailed) {
             Warning(stringResource(R.string.prop_error))
@@ -142,7 +150,8 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
 
 @Composable
 private fun StageSheet(
-    model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData, text: PropagationText,
+    model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData,
+    endData: BatchEndSheetData?, text: PropagationText,
 ) {
     val input = open.stage
     val batch = data.batch
@@ -180,6 +189,28 @@ private fun StageSheet(
         Text(stringResource(
             if (PotUpSheetRules.inPlantMedium(batch.medium)) R.string.act_plant_now else R.string.act_pot_up,
         ))
+    }
+    if (endData != null) {
+        for (action in endData.unitActions) {
+            OutlinedButton(
+                shape = ControlShape,
+                onClick = { model.startEnd(action) }, enabled = !model.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(when (action) {
+                    BatchUnitAction.GiveAway -> if (endData.batch.remainingCount == 1)
+                        R.string.batch_end_propagations_det_gave_it
+                    else R.string.batch_end_propagations_det_gave_some
+                    BatchUnitAction.Split -> R.string.batch_end_propagations_det_move_some
+                    BatchUnitAction.Failed -> R.string.batch_end_propagations_det_mark_failed
+                }))
+            }
+        }
+    } else if (open.endFailed) {
+        Warning(stringResource(R.string.prop_error))
+        TextButton(onClick = model::reload, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.prop_retry))
+        }
     }
 }
 

@@ -1,0 +1,96 @@
+{
+  "description": "New enum numbers, mixed round days and blank reminder reasons.",
+  "cases": [
+    {
+      "name": "A future type leaves the batch accessible.",
+      "input": {
+        "field": "type",
+        "fields": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Example",
+          "type": 101
+        }
+      },
+      "expected": {
+        "active": true,
+        "offersVerdict": false,
+        "splitStage": "Rooting"
+      }
+    },
+    {
+      "name": "A future stage leaves the batch accessible.",
+      "input": {
+        "field": "stage",
+        "fields": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Example",
+          "stage": 101
+        }
+      },
+      "expected": {
+        "active": true,
+        "offersVerdict": true,
+        "splitStage": "Rooted"
+      }
+    },
+    {
+      "name": "A future medium leaves the batch accessible.",
+      "input": {
+        "field": "medium",
+        "fields": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "nickname": "Example",
+          "medium": 101
+        }
+      },
+      "expected": {
+        "active": true,
+        "offersVerdict": true,
+        "splitStage": "Rooting"
+      }
+    },
+    {
+      "name": "A real weekday still makes a round.",
+      "input": {
+        "days": [
+          101,
+          "Monday"
+        ],
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "next": "2026-12-21"
+      }
+    },
+    {
+      "name": "An unknown weekday makes no round.",
+      "input": {
+        "days": [
+          101
+        ],
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "next": null
+      }
+    },
+    {
+      "name": "A blank reminder cannot be saved.",
+      "input": {
+        "reason": "\u0085"
+      },
+      "expected": {
+        "canSave": false
+      }
+    },
+    {
+      "name": "A reminder with words can be saved.",
+      "input": {
+        "reason": "\u0085Water\u0085"
+      },
+      "expected": {
+        "canSave": true
+      }
+    }
+  ]
+}

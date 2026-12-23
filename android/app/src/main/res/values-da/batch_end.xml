@@ -1,0 +1,127 @@
+<resources>
+    <plurals name="batch_end_mark_failed">
+        <item quantity="one">Markér som mislykket</item>
+        <item quantity="other">Markér %1$d som mislykkede</item>
+    </plurals>
+    <plurals name="batch_end_mark_given">
+        <item quantity="one">Markér som givet væk</item>
+        <item quantity="other">Markér %1$d som givet væk</item>
+    </plurals>
+    <plurals name="batch_end_split_amount">
+        <item quantity="one">Del fra</item>
+        <item quantity="other">Del %1$d fra</item>
+    </plurals>
+    <plurals name="batch_end_marked_failed">
+        <item quantity="one">Markerede 1 som mislykket.</item>
+        <item quantity="other">Markerede %1$d som mislykkede.</item>
+    </plurals>
+    <plurals name="batch_end_marked_given">
+        <item quantity="one">Markerede 1 som givet væk.</item>
+        <item quantity="other">Markerede %1$d som givet væk.</item>
+    </plurals>
+    <plurals name="batch_end_dormant_days">
+        <item quantity="one">i %1$d dag</item>
+        <item quantity="other">i %1$d dage</item>
+    </plurals>
+    <string name="batch_end_propagations_chip_dried_out">Tørrede ud</string>
+    <string name="batch_end_propagations_chip_mould">Skimmel</string>
+    <string name="batch_end_propagations_chip_never_rooted">Slog aldrig rødder</string>
+    <string name="batch_end_propagations_chip_pests">Skadedyr</string>
+    <string name="batch_end_propagations_chip_rotted">Rådnede</string>
+    <string name="batch_end_propagations_chip_unknown">Ved ikke</string>
+    <string name="batch_end_files_add">Tilføj fil</string>
+    <string name="batch_end_files_add_hint">En kvittering, et plantemærke eller et plejekort</string>
+    <string name="batch_end_labels_month_year_format">MMMM yyyy</string>
+    <string name="batch_end_plant_detail_optional">(valgfrit)</string>
+    <string name="batch_end_propagations_attention_aday">En dag…</string>
+    <string name="batch_end_propagations_attention_change">Ændr</string>
+    <string name="batch_end_propagations_attention_day">Dag</string>
+    <string name="batch_end_propagations_attention_flag_it">Markér den</string>
+    <string name="batch_end_propagations_attention_later">Senere</string>
+    <string name="batch_end_propagations_attention_later_info">Markeringen bliver på planten, men dukker først op på \"I dag\" den dag du vælger. Bruger du rundedage, kan den vente til næste rundedag.</string>
+    <string name="batch_end_propagations_attention_next_round_day">Næste rundedag, %1$s</string>
+    <string name="batch_end_propagations_attention_now">Nu</string>
+    <string name="batch_end_propagations_attention_placeholder">fx %1$s</string>
+    <string name="batch_end_propagations_attention_reason_look">Se nærmere efter</string>
+    <string name="batch_end_propagations_attention_reason_pot_up">Klar til at potte op</string>
+    <string name="batch_end_propagations_attention_round_day_format">dddd d. MMM</string>
+    <string name="batch_end_propagations_attention_since">markeret %1$s</string>
+    <string name="batch_end_propagations_attention_stays_off_until">Den vises først på \"I dag\" fra da, og bliver der til du markerer den som færdig.</string>
+    <string name="batch_end_propagations_attention_stays_on">Den bliver på \"I dag\" til du markerer den som færdig.</string>
+    <string name="batch_end_propagations_attention_suggestions">Forslag</string>
+    <string name="batch_end_propagations_attention_topic">\"Gør det senere\"</string>
+    <string name="batch_end_propagations_attention_what">Hvad har den brug for?</string>
+    <string name="batch_end_propagations_attention_when">Hvornår den skal vises</string>
+    <string name="batch_end_propagations_det_change_flag">Ændr markeringen</string>
+    <string name="batch_end_propagations_det_confirm_delete">Slet &lt;strong&gt;%1$s&lt;/strong&gt;? Planter der er pottet op fra den, bliver. Hvis den ikke klarede den, kan du i stedet bruge &lt;em&gt;Markér som mislykket&lt;/em&gt; under trinknappen, så beholder den sin historik. Inden for 30 dage kan du sætte en slettet stikling tilbage fra \"Fjernet for nylig\" under Ryd op.</string>
+    <string name="batch_end_propagations_det_delete">Slet stikling</string>
+    <string name="batch_end_propagations_det_dormant_for">Hviler %1$s</string>
+    <string name="batch_end_propagations_det_dormant_help">Den hviler og sidder altså ikke fast, fx en knold der venter vinteren ud. Den dukker ikke op på \"I dag\" før den vågner.</string>
+    <string name="batch_end_propagations_det_dormant_hint">Hviler, som en knold der venter vinteren ud</string>
+    <string name="batch_end_propagations_det_edit_hint">Navn, vækstmedie og startdato</string>
+    <string name="batch_end_propagations_det_failed_hint">Den bliver i historikken og i resultaterne. Hvis det var en fejl, kan du rette antallet under Rediger.</string>
+    <string name="batch_end_propagations_det_failed_note_placeholder">fx stod for vådt</string>
+    <string name="batch_end_propagations_det_finishes">Så er stiklingen færdig.</string>
+    <string name="batch_end_propagations_det_flag_hint">Holder den på \"I dag\" til det er gjort</string>
+    <string name="batch_end_propagations_det_gave_hint">Den bliver i historikken og i resultaterne.</string>
+    <string name="batch_end_propagations_det_gave_it">Gav den væk</string>
+    <string name="batch_end_propagations_det_gave_some">Gav nogle væk</string>
+    <plurals name="batch_end_propagations_det_how_many_left">
+        <item quantity="one">Hvor mange (%1$d tilbage)</item>
+        <item quantity="other">Hvor mange (%1$d tilbage)</item>
+    </plurals>
+    <string name="batch_end_propagations_det_mark_as_failed">Markér som mislykket</string>
+    <string name="batch_end_propagations_det_mark_dormant">Markér som hvilende</string>
+    <string name="batch_end_propagations_det_mark_failed">Markér som mislykket</string>
+    <string name="batch_end_propagations_det_mark_failed_failed">Kunne ikke markere som mislykket: %1$s</string>
+    <string name="batch_end_propagations_det_mark_given_failed">Kunne ikke markere som givet væk: %1$s</string>
+    <string name="batch_end_propagations_det_more_label">Flere valg for denne stikling</string>
+    <string name="batch_end_propagations_det_move_some">Del i to</string>
+    <string name="batch_end_propagations_det_offer_some">Tilbyd nogle af dem</string>
+    <plurals name="batch_end_propagations_det_offered">
+        <item quantity="one">%1$d tilbudt</item>
+        <item quantity="other">%1$d tilbudt</item>
+    </plurals>
+    <string name="batch_end_propagations_det_optional">(valgfrit)</string>
+    <string name="batch_end_propagations_det_other_outcomes">Andet der skete</string>
+    <string name="batch_end_propagations_det_print_label_hint">Til dens glas eller potte</string>
+    <string name="batch_end_propagations_det_print_label_menu">Print en etiket</string>
+    <string name="batch_end_propagations_det_send_history">Send dens historik</string>
+    <string name="batch_end_propagations_det_share">Del</string>
+    <string name="batch_end_propagations_det_share_hint">En historie, et link og et billedkort</string>
+    <string name="batch_end_propagations_det_since_today_lower">siden i dag</string>
+    <string name="batch_end_propagations_det_sold">De blev solgt</string>
+    <string name="batch_end_propagations_det_sold_price">Pris for alle sammen</string>
+    <string name="batch_end_propagations_det_sold_price_hint">Et tal, så det kan lægges sammen under Økonomi.</string>
+    <string name="batch_end_propagations_det_split_failed">Kunne ikke dele fra: %1$s</string>
+    <string name="batch_end_propagations_det_split_hint">En eller flere er kommet foran de andre. De bliver til en stikling for sig, med deres eget trin. Resten bliver her.</string>
+    <plurals name="batch_end_propagations_det_split_how_many">
+        <item quantity="one">Hvor mange (op til %1$d)</item>
+        <item quantity="other">Hvor mange (op til %1$d)</item>
+    </plurals>
+    <string name="batch_end_propagations_det_split_off">Del fra</string>
+    <string name="batch_end_propagations_det_split_stage">Hvor langt er de nået?</string>
+    <plurals name="batch_end_propagations_det_swap_hint">
+        <item quantity="one">Op til %1$d, så mange som der er tilbage. De vises på %2$s, og når du giver nogle væk, bliver de trukket fra her først.</item>
+        <item quantity="other">Op til %1$d, så mange som der er tilbage. De vises på %2$s, og når du giver nogle væk, bliver de trukket fra her først.</item>
+    </plurals>
+    <string name="batch_end_propagations_det_who_got">Hvem fik den?</string>
+    <string name="batch_end_propagations_det_why">Hvorfor?</string>
+    <string name="batch_end_propagations_det_woken_up">Den er vågnet</string>
+    <string name="batch_end_propagations_edit_spare">Stiklinger til bytte</string>
+    <string name="batch_end_propagations_edit_swap">Til bytte</string>
+    <string name="batch_end_propagations_list_swap_link">Tilgængelig til bytte</string>
+    <string name="batch_end_public_page_items_sync">Ændringer når siden efter næste synkronisering.</string>
+    <string name="batch_end_public_page_on_your_page">På din offentlige side</string>
+    <string name="batch_end_shared_leaf_menu_hint">Skriv et blad op, og hvor broget det er</string>
+    <string name="batch_end_shared_leaf_this_leaf">Dette blad</string>
+    <string name="batch_end_shared_verdict_clear">Fjern valget</string>
+    <string name="batch_end_shared_verdict_hint">Behold den, fravælg den eller vent med at beslutte dig, med en kort begrundelse og en bedømmelse fra 1 til 5.</string>
+    <string name="batch_end_shared_verdict_keep">Behold</string>
+    <string name="batch_end_shared_verdict_menu_hint">Beslut efter du har kigget på den</string>
+    <string name="batch_end_shared_verdict_pass">Fravalgt</string>
+    <string name="batch_end_shared_verdict_rating">Bedømmelse</string>
+    <string name="batch_end_shared_verdict_reason">Hvorfor, med få ord</string>
+    <string name="batch_end_shared_verdict_reason_placeholder">mørke nye blade</string>
+    <string name="batch_end_shared_verdict_title">Beholde eller fravælge</string>
+</resources>
