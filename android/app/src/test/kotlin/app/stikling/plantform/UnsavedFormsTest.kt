@@ -271,41 +271,6 @@ class UnsavedFormsTest {
         noQuestion()
     }
 
-<<<<<<< HEAD
-    private fun openOrders() {
-        tapTab("More")
-        await("Orders")
-        ui.onNodeWithText("Orders").performScrollTo().performClick()
-    }
-
-    @Test
-    fun anOrderThatIsTypedAsksUntilItIsSaved() {
-        val seller = hasSetTextAction() and hasText("Seller")
-        fun startOne() {
-            openOrders()
-            await(hasText("New order") and hasClickAction())
-            tap("New order")
-            await(seller)
-            type("Seller", "Leaf shop")
-        }
-
-        startOne()
-        tapTab("Plants")
-        await(question)
-        ui.onNodeWithText("Keep editing").performClick()
-        box("Seller").assertTextContains("Leaf shop")
-        tapTab("Plants")
-        await(question)
-        ui.onNodeWithText("Leave").performClick()
-        ui.waitUntil(20_000) { ui.onAllNodes(seller).fetchSemanticsNodes().isEmpty() }
-        noQuestion()
-
-        startOne()
-        tap("Save")
-        await("Order from Leaf shop")
-        tapTab("Plants")
-        ui.waitForIdle()
-=======
     private val every = hasSetTextAction() and hasText("Every")
 
     private fun newCareInterval() {
@@ -340,12 +305,64 @@ class UnsavedFormsTest {
         await(hasText("Add an interval") and hasClickAction())
         ui.onNode(every).assertDoesNotExist()
         tapTab("Plants")
->>>>>>> origin/main
         noQuestion()
     }
 
     @Test
-<<<<<<< HEAD
+    fun aCareIntervalWithNothingToLoseIsNotAskedAbout() {
+        newCareInterval()
+        type("Every", "5")
+        type("Every", "2")
+        back()
+        noQuestion()
+        ui.onNode(every).assertDoesNotExist()
+
+        tap("Add an interval")
+        await(every)
+        type("Every", "5")
+        ui.onNode(hasText("Add interval") and hasClickAction()).performScrollTo().performClick()
+        await(hasText("Every 5 weeks", substring = true))
+        tapTab("Plants")
+        noQuestion()
+    }
+
+    private fun openOrders() {
+        tapTab("More")
+        await("Orders")
+        ui.onNodeWithText("Orders").performScrollTo().performClick()
+    }
+
+    @Test
+    fun anOrderThatIsTypedAsksUntilItIsSaved() {
+        val seller = hasSetTextAction() and hasText("Seller")
+        fun startOne() {
+            openOrders()
+            await(hasText("New order") and hasClickAction())
+            tap("New order")
+            await(seller)
+            type("Seller", "Leaf shop")
+        }
+
+        startOne()
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Seller").assertTextContains("Leaf shop")
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(seller).fetchSemanticsNodes().isEmpty() }
+        noQuestion()
+
+        startOne()
+        tap("Save")
+        await("Order from Leaf shop")
+        tapTab("Plants")
+        ui.waitForIdle()
+        noQuestion()
+    }
+
+    @Test
     fun aBoxWithSomethingPickedAsksUntilItIsUnpacked() {
         runBlocking {
             app.records.open().saveLocal(listOf(
@@ -383,22 +400,6 @@ class UnsavedFormsTest {
         closed()
         tapWidget()
         ui.waitForIdle()
-=======
-    fun aCareIntervalWithNothingToLoseIsNotAskedAbout() {
-        newCareInterval()
-        type("Every", "5")
-        type("Every", "2")
-        back()
-        noQuestion()
-        ui.onNode(every).assertDoesNotExist()
-
-        tap("Add an interval")
-        await(every)
-        type("Every", "5")
-        ui.onNode(hasText("Add interval") and hasClickAction()).performScrollTo().performClick()
-        await(hasText("Every 5 weeks", substring = true))
-        tapTab("Plants")
->>>>>>> origin/main
         noQuestion()
     }
 
