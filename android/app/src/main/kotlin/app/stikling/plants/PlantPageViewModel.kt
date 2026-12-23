@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
+import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.propagations.potName
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
@@ -55,6 +57,7 @@ internal class PlantPageViewModel(
         isCurrent = { app.sync.state.value.active == active },
         saved = { app.sync.localWrite(active) },
         changed = ::publish, failed = ::log,
+        potName = { potName(it, inches = false, app.resources) },
     ).also { session = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time
@@ -74,6 +77,8 @@ internal class PlantPageViewModel(
         viewModelScope.launch { page.action() }
     }
 
+    fun left() { session?.left() }
+
     override fun retry() = refresh()
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
@@ -85,6 +90,8 @@ internal class PlantPageViewModel(
     override fun correctNote(entryId: String, text: String?, day: LocalDate) = write { correctNote(entryId, text, day) }
     override fun delete(entry: DiaryEntry) = write { delete(entry) }
     override fun setStatus(changes: JsonObject) = write { setStatus(changes) }
+    override fun act(action: PlantAction) = write { act(action) }
+    override fun offers() = write { readOffers() }
 }
 
 /** What the page can ask for. */
@@ -100,4 +107,7 @@ internal interface PlantPageActions {
     fun correctNote(entryId: String, text: String?, day: LocalDate)
     fun delete(entry: DiaryEntry)
     fun setStatus(changes: JsonObject)
+    fun act(action: PlantAction)
+    /** Reads what the sheets have to pick from. */
+    fun offers()
 }

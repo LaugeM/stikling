@@ -75,6 +75,7 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.Failed -> R.string.plant_page_problem_failed
     SaveProblem.Refused -> R.string.plant_page_problem_refused
     SaveProblem.Gone -> R.string.plant_page_problem_gone
+    SaveProblem.Changed -> R.string.plant_actions_changed
     SaveProblem.PlantGone -> R.string.one_plant_note_gone
 }
 
@@ -298,12 +299,12 @@ private fun NumberField(
 /** The day something happened, today or earlier. */
 @Composable
 private fun DayField(label: Int, day: LocalDate, today: LocalDate, words: DiaryText, pick: (LocalDate) -> Unit) =
-    DayField(stringResource(label), words.picked(day, today), day, today, today, pick)
+    DayField(stringResource(label), words.picked(day, today), day, today, today, pick = pick)
 
-/** A button that shows a day and opens a calendar. With no [latest] a day to come can be picked too. */
+/** A button that shows a day and opens a calendar. With no [latest] a day to come can be picked too. Days before [earliest] can't. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalDate, latest: LocalDate?, pick: (LocalDate) -> Unit) {
+internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalDate, latest: LocalDate?, earliest: LocalDate? = null, pick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val change = stringResource(R.string.plant_page_change_date)
     OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { onClick(change, null) }, shape = ControlShape,
@@ -323,7 +324,8 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
     val lastYear = latest?.year ?: maxOf(day.year, today.year + 60)
     val state = rememberDatePickerState(day.millis(), yearRange = minOf(day.year, today.year - 60)..lastYear,
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = latest == null || utcTimeMillis <= latest.millis()
+            override fun isSelectableDate(utcTimeMillis: Long) = (latest == null || utcTimeMillis <= latest.millis()) &&
+                (earliest == null || utcTimeMillis >= earliest.millis())
             override fun isSelectableYear(year: Int) = year <= lastYear
         })
     val colours = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface)
