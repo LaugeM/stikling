@@ -98,6 +98,8 @@ import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
+import app.stikling.ownkinds.KindsOfCareScreen
+import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.wishes.WishlistScreen
 
 class MainActivity : ComponentActivity() {
@@ -348,6 +350,8 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var careKindsOpen by rememberSaveable { mutableStateOf(false) }
+    var measureKindsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -374,6 +378,8 @@ internal fun StiklingApp(
         roomsOpen = false
         careIntervalsOpen = false
         wishlistOpen = false
+        careKindsOpen = false
+        measureKindsOpen = false
         backupOpen = false
         settingsOpen = false
         problems = null
@@ -395,6 +401,8 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            careKindsOpen -> careKindsOpen = false
+            measureKindsOpen -> measureKindsOpen = false
             settingsOpen -> settingsOpen = false
             else -> current = Tab.Today
         }
@@ -508,7 +516,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, missingPhotos = photosLine)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || careKindsOpen || measureKindsOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                             current != Tab.More -> EmptyPage(current)
@@ -518,6 +526,12 @@ internal fun StiklingApp(
                             }
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            careKindsOpen -> key(sync.active?.space) {
+                                KindsOfCareScreen(collection, onBack = { careKindsOpen = false })
+                            }
+                            measureKindsOpen -> key(sync.active?.space) {
+                                MeasurementKindsScreen(collection, onBack = { measureKindsOpen = false })
                             }
                             help == MoreHelp.Migration -> MigrationGuide { help = null }
                             help == MoreHelp.Report -> ReportProblemPage { help = null }
@@ -539,6 +553,8 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenCareKinds = { careKindsOpen = true },
+                                onOpenMeasureKinds = { measureKindsOpen = true },
                                 onOpenProblems = { problems = "" },
                             )
                         }

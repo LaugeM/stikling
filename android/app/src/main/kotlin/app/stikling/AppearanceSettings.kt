@@ -31,6 +31,8 @@ internal fun MorePage(
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
     onOpenCareIntervals: () -> Unit = {},
     onOpenWishlist: () -> Unit = {},
+    onOpenCareKinds: () -> Unit = {},
+    onOpenMeasureKinds: () -> Unit = {},
     photos: @Composable () -> Unit = {},
     onOpenProblems: () -> Unit = {},
     removal: RemoveFromPhone? = null,
@@ -43,6 +45,10 @@ internal fun MorePage(
         HelpRow(R.string.rooms_title, onOpenRooms)
         HelpRow(R.string.wishes_wishlist_title, onOpenWishlist)
         HelpRow(R.string.ci_title, onOpenCareIntervals)
+        if (sync.active?.canEdit == true) {
+            HelpRow(R.string.own_kinds_care_title, onOpenCareKinds)
+            HelpRow(R.string.own_kinds_measure_title, onOpenMeasureKinds)
+        }
         photos()
         HelpRow(R.string.settings, onOpenSettings)
         MoreHelpRows(onHelp, signedIn = sync.signedIn)

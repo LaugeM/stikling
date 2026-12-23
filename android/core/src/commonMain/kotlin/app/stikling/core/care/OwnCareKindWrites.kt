@@ -90,14 +90,12 @@ class OwnCareKindWrites(private val context: WriteContext, private val role: Col
         if (row.data.text("name") == clean) return emptyList()
         kinds.forEach { checkReadable(it) }
         require(kinds.none { it.key != row.key && it.live(context) && names.equal(it.data.text("name").orEmpty(),clean) })
-        allowed(row.data.enumCode<CareKind>("countsAs"))
         return listOf(edit(row,buildJsonObject { put("name", clean) },context))
     }
 
     fun setOnHistory(stored: List<RawRecord>, key: String, value: Boolean): List<RecordWrite> {
         val row = live(permitted(stored),key)
         if (row.data.flag("onHistory") == value) return emptyList()
-        allowed(row.data.enumCode<CareKind>("countsAs"))
         require(DotNetText.trim(row.data.text("name").orEmpty()).isNotEmpty())
         return listOf(edit(row,buildJsonObject { put("onHistory",value) },context))
     }
