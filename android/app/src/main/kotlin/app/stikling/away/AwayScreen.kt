@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -88,7 +87,6 @@ internal fun AwayScreen(
     val sync by app.sync.state.collectAsStateWithLifecycle()
     // For a moment after a change of collection the two can differ, so the list is read when they agree
     val active = sync.active?.takeIf { it.space == collection.space }
-    LaunchedEffect(collection, active) { model.load(collection) }
     AwayScreen(app, model, collection, active, onBack, openEditId, openedFromToday, navId)
 }
 
@@ -106,32 +104,12 @@ internal fun AwayScreen(
     val mayEdit = active?.canEdit == true
     val data = model.data(collection.space)
     val draft = model.draft
-    // A fresh opening (navId changed) shows the form for openEditId or the list, replacing
-    // a form left from a previous opening. A turn of the phone keeps navId, and the
-    // ViewModel's saved form comes back with what was typed.
-    var handledNavId by rememberSaveable { mutableIntStateOf(-1) }
-    // Whether the open form was opened from Today's Change, so Back from it returns there.
-    var formFromToday by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(navId, openEditId, data, mayEdit) {
-        if (handledNavId == navId) return@LaunchedEffect
-        if (openEditId == null) {
-            // Opened without one: the list, closing a form left from a previous opening
-            handledNavId = navId
-            if (model.draft != null) model.closeForm()
-            formFromToday = false
-        } else if (mayEdit && data != null) {
-            handledNavId = navId
-            if (model.draft?.id == openEditId) {
-                // The form is already open for this stretch: keep what was typed
-                formFromToday = openedFromToday
-            } else {
-                val stretch = data.stretches.firstOrNull { it.id == openEditId }
-                if (stretch != null) {
-                    model.openEdit(stretch)
-                    formFromToday = openedFromToday
-                }
-            }
-        }
+    LaunchedEffect(model, collection, active, navId) { model.load(collection) }
+    // The reads begun before this opening. Its form waits for a later one.
+    val readsBefore = remember(model, navId) { model.reads }
+    val fresh = model.data(collection.space, after = readsBefore)
+    LaunchedEffect(model, navId, openEditId, fresh, mayEdit) {
+        model.arrive(navId, openEditId, openedFromToday, fresh.takeIf { mayEdit })
     }
     val today = model.today()
     val resources = LocalResources.current
@@ -144,6 +122,17 @@ internal fun AwayScreen(
     // Where a tap outside the form was headed, when that is what asked
     var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
 
+    // The web's page needs the right to edit, so an open form closes when the role loses it
+    val lostEdit = active?.canEdit == false
+    LaunchedEffect(lostEdit) {
+        if (lostEdit) {
+            asking = false
+            confirmingDelete = false
+            headed = null
+            model.closeForm()
+        }
+    }
+
     // Back from the form asks before what was changed is dropped. Only the form that
     // Today's Change opened goes back to Today; one opened from the list goes back to the list.
     val closeForm = {
@@ -151,7 +140,7 @@ internal fun AwayScreen(
         else if (draft?.changed == true) { headed = null; asking = true }
         else {
             model.closeForm()
-            if (formFromToday) onBack()
+            if (model.formFromToday) onBack()
         }
     }
     // A tap outside the form, like one on the bottom bar, asks too
@@ -164,9 +153,12 @@ internal fun AwayScreen(
 
     if (draft == null) {
         AwayList(model, collection, data, mayEdit, today, dateFormat, onBack,
-            onAdd = { model.openNew() },
+            onAdd = {
+                model.handled(navId)
+                model.openNew()
+            },
             onOpen = {
-                formFromToday = false
+                model.handled(navId)
                 model.openEdit(it)
             },
         )
@@ -179,7 +171,7 @@ internal fun AwayScreen(
     if (asking) LeaveDialog(stay = { asking = false; headed = null }) {
         asking = false
         model.closeForm()
-        if (formFromToday) onBack()
+        if (model.formFromToday) onBack()
         headed?.invoke()
         headed = null
     }
@@ -237,7 +229,7 @@ private fun AwayList(
                     StretchCard(stretch, mayEdit, today, dateFormat, onOpen)
                 }
                 item {
-                    BackLengthSection(model, collection, data.backLength, model.problem)
+                    BackLengthSection(model, collection, data.backLength, model.lengthProblem)
                 }
             }
         }
@@ -305,7 +297,7 @@ private fun BackLengthSection(model: AwayViewModel, collection: CollectionView, 
             for ((value, label) in listOf(3 to "3", 5 to "5", 10 to "10", 0 to all)) {
                 PickChip(label, backLength == value, {
                     if (value != backLength) model.setBackLength(collection, value)
-                }, enabled = !model.busy)
+                }, enabled = !model.savingLength)
             }
         }
         Hint(stringResource(R.string.away_after_break_hint))
@@ -327,7 +319,7 @@ private fun AwayForm(
     // The error is at the top while Save is at the bottom, so it is brought into view when it comes
     val errorRequester = remember { BringIntoViewRequester() }
     val problem = model.problem
-    LaunchedEffect(problem) {
+    LaunchedEffect(problem, model.tries) {
         if (problem != null) errorRequester.bringIntoView()
     }
     Column(

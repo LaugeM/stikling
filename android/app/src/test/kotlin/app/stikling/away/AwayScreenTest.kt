@@ -1,9 +1,13 @@
 package app.stikling.away
 
+import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -23,10 +27,13 @@ import app.stikling.account.Login
 import app.stikling.core.care.AwayKind
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -41,6 +48,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+/** Holds each write until [gate] is completed, and then fails it. */
+private class SlowSaveStore(private val inner: RecordStore, private val gate: CompletableDeferred<Unit>) :
+    RecordStore by inner {
+    override suspend fun <T> withPullLock(block: suspend () -> T): T {
+        gate.await()
+        error("The database failed")
+    }
+}
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
@@ -61,14 +77,18 @@ class AwayScreenTest {
     private fun stretch(n: Int, json: String) =
         RawRecord.read(space, "awayStretches", """{"id":"${id(n)}",$json}""")
 
-    private fun model(): AwayViewModel {
-        val model = ViewModelProvider(app.activity, AwayViewModel.Factory)[AwayViewModel::class.java]
+    private fun model(): AwayViewModel =
+        pinned(ViewModelProvider(app.activity, AwayViewModel.Factory)[AwayViewModel::class.java])
+
+    private fun pinned(model: AwayViewModel): AwayViewModel {
         model.clock = object : Clock {
             override fun now() = fixedNow
         }
         model.zone = { TimeZone.UTC }
         return model
     }
+
+    private lateinit var shownAs: MutableState<ActiveRecords>
 
     private fun show(
         model: AwayViewModel,
@@ -83,11 +103,11 @@ class AwayScreenTest {
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
         // The sign-in is read async, and load does nothing until a collection is open
         app.waitUntil(10_000) { application.sync.state.value.active != null }
+        shownAs = mutableStateOf(active)
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 StiklingTheme {
-                    LaunchedEffect(view) { model.load(view) }
-                    AwayScreen(application, model, view, active, onBack, openEditId, openedFromToday, navId)
+                    AwayScreen(application, model, view, shownAs.value, onBack, openEditId, openedFromToday, navId)
                 }
             }
         }
@@ -106,6 +126,18 @@ class AwayScreenTest {
         }
         app.waitForIdle()
     }
+
+    /** Waits for the page to have dealt with the opening, which can take a read. */
+    private fun arrived(model: AwayViewModel, navId: Int) {
+        app.waitUntil(10_000) {
+            pump()
+            model.handledNavId == navId
+        }
+        app.waitForIdle()
+    }
+
+    private fun away(n: Int, until: String, from: String = "2025-06-10") =
+        stretch(n, """"from":"$from","until":"$until","kind":"Away"""")
 
     private fun stretches(): List<JsonObject> =
         runBlocking { application.records.open().list(space, "awayStretches") }.map { it.data }
@@ -468,5 +500,175 @@ class AwayScreenTest {
 
         waitFor("Back on has to be after you leave.")
         app.onNodeWithText("Back on has to be after you leave.").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h300dp")
+    fun theSameErrorIsBroughtIntoViewAgain() {
+        val model = model()
+        show(model)
+        model.openNew()
+        waitFor("Add away or quiet time")
+        model.update { it.copy(kind = AwayKind.Quiet, length = QuietLength.Date, until = it.from) }
+        pump()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("The end has to be after the start.")
+        app.waitForIdle()
+
+        // The same wrong days again, from the bottom of the form
+        app.onNodeWithText("Save").performScrollTo()
+        app.waitForIdle()
+        app.onNodeWithText("The end has to be after the start.").assertIsNotDisplayed()
+        app.onNodeWithText("Save").performClick()
+        app.waitForIdle()
+        app.onNodeWithText("The end has to be after the start.").assertIsDisplayed()
+    }
+
+    @Test
+    fun changeOpensTheFormFromWhatIsStoredNow() {
+        val model = model()
+        show(model, away(1, "2025-06-20"))
+
+        // A sync moved the day back since the list was read
+        show(model, away(1, "2025-06-25"), openEditId = id(1), openedFromToday = true, navId = 1)
+
+        arrived(model, 1)
+        assertEquals(LocalDate(2025, 6, 25), model.draft?.until)
+    }
+
+    @Test
+    fun changeOpensAStretchThatCameAfterTheLastVisit() {
+        val model = model()
+        show(model, away(1, "2025-06-20"))
+
+        show(model, away(2, "2025-07-08", from = "2025-07-01"), openEditId = id(2), openedFromToday = true, navId = 1)
+
+        arrived(model, 1)
+        assertEquals(id(2), model.draft?.id)
+    }
+
+    @Test
+    fun anUntouchedFormLeftBehindIsOpenedAgainFromWhatIsStored() {
+        val model = model()
+        show(model, away(1, "2025-06-20"))
+        arrived(model, 0)
+        model.openEdit(model.data(space)!!.stretches.single())
+
+        show(model, away(1, "2025-06-25"), openEditId = id(1), openedFromToday = true, navId = 1)
+
+        arrived(model, 1)
+        assertEquals(LocalDate(2025, 6, 25), model.draft?.until)
+    }
+
+    @Test
+    fun aChangedFormLeftBehindStays() {
+        val model = model()
+        show(model, away(1, "2025-06-20"))
+        arrived(model, 0)
+        model.openEdit(model.data(space)!!.stretches.single())
+        model.update { it.copy(kind = AwayKind.Quiet) }
+
+        show(model, away(1, "2025-06-25"), openEditId = id(1), openedFromToday = true, navId = 1)
+
+        arrived(model, 1)
+        assertEquals(AwayKind.Quiet, model.draft?.kind)
+    }
+
+    @Test
+    fun aStopBringsBackTheFormThatWasTypedIn() {
+        val saved = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, saved))
+        show(before, away(1, "2025-06-20"), away(2, "2025-07-08", from = "2025-07-01"),
+            openEditId = id(1), openedFromToday = true, navId = 1)
+        arrived(before, 1)
+        // Then another one from the list, with something typed
+        before.closeForm()
+        before.openEdit(before.data(space)!!.stretches.first { it.id == id(2) })
+        before.update { it.copy(kind = AwayKind.Quiet) }
+
+        val stopped: Bundle = saved.savedStateProvider().saveState()
+        val after = pinned(AwayViewModel(application, SavedStateHandle.createHandle(stopped, null)))
+        show(after, openEditId = id(1), openedFromToday = true, navId = 1)
+
+        app.waitForIdle()
+        assertEquals(id(2), after.draft?.id)
+        assertEquals(AwayKind.Quiet, after.draft?.kind)
+    }
+
+    @Test
+    fun aStopKeepsThatTheFormCameFromToday() {
+        val saved = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, saved))
+        show(before, away(1, "2025-06-20"), openEditId = id(1), openedFromToday = true, navId = 1)
+        arrived(before, 1)
+
+        val stopped: Bundle = saved.savedStateProvider().saveState()
+        val after = pinned(AwayViewModel(application, SavedStateHandle.createHandle(stopped, null)))
+        var backCalls = 0
+        show(after, onBack = { backCalls++ }, openEditId = id(1), openedFromToday = true, navId = 1)
+        waitFor("Away or quiet time")
+
+        app.onNodeWithText("Back").performClick()
+        app.waitForIdle()
+        assertEquals(1, backCalls)
+    }
+
+    @Test
+    fun backFromAddShowsTheListAfterAFormFromToday() {
+        val model = model()
+        var backCalls = 0
+        show(model, away(1, "2025-06-20"), onBack = { backCalls++ },
+            openEditId = id(1), openedFromToday = true, navId = 1)
+        arrived(model, 1)
+        tap("Save", scroll = true)
+        waitFor("on now")
+
+        tap("Add")
+        waitFor("Add away or quiet time")
+        app.onNodeWithText("Back").performClick()
+
+        waitFor("Away and quiet time")
+        assertEquals(0, backCalls)
+    }
+
+    @Test
+    fun aSlowSaveOfTheLengthLeavesTheFormAloneAndSaysSoByTheLength() {
+        val gate = CompletableDeferred<Unit>()
+        val model = model()
+        model.openStore = { SlowSaveStore(application.records.open(), gate) }
+        show(model, away(1, "2025-06-20"))
+
+        tap("All")
+        app.waitUntil(10_000) {
+            pump()
+            model.savingLength
+        }
+        tap("Away")
+        waitFor("Away or quiet time")
+        app.onNodeWithText("Save").assertIsEnabled()
+
+        gate.complete(Unit)
+        app.waitUntil(10_000) {
+            pump()
+            !model.savingLength
+        }
+        app.onNodeWithText("Couldn't save that. Try again.").assertDoesNotExist()
+        app.onNodeWithText("Back").performClick()
+        waitFor("Couldn't save that. Try again.")
+    }
+
+    @Test
+    fun aFormClosesWhenTheRightToEditIsLost() {
+        val model = model()
+        show(model, away(1, "2025-06-20"))
+        tap("Away")
+        waitFor("Away or quiet time")
+
+        app.runOnUiThread {
+            shownAs.value = ActiveRecords(login = Login("synthetic"), role = CollectionRole.Viewer)
+        }
+
+        waitFor("Away and quiet time")
+        assertEquals(null, model.draft)
     }
 }

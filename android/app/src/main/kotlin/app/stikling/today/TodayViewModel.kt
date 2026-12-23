@@ -14,6 +14,7 @@ import app.stikling.away.AwaySession
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareSession
 import app.stikling.careintervals.TodayCareState
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import kotlinx.serialization.json.JsonNull
 import kotlin.coroutines.cancellation.CancellationException
@@ -32,7 +33,12 @@ import kotlinx.datetime.toLocalDateTime
  * Loads the Today tab. The screen calls [refresh] each time it comes to the front, and keeps
  * showing what it had until the new [state] is ready.
  */
-class TodayViewModel(application: Application, private val clock: Clock = Clock.System) : AndroidViewModel(application) {
+class TodayViewModel(
+    application: Application,
+    private val clock: Clock = Clock.System,
+    /** What "I'm back" writes to. */
+    private val awayStore: suspend () -> RecordStore = { (application as StiklingApplication).records.open() },
+) : AndroidViewModel(application) {
     private val mutableState = MutableStateFlow<TodayUi>(TodayUi.Loading)
     val state: StateFlow<TodayUi> = mutableState.asStateFlow()
 
@@ -41,6 +47,8 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
 
     private val mutableAwayState = MutableStateFlow(TodayAwayState())
     internal val awayState: StateFlow<TodayAwayState> = mutableAwayState.asStateFlow()
+    /** The stretch Today showed at the latest "I'm back". */
+    private var askedAbout: AwayUi? = null
 
     private val careSession = TodayCareSession(
         openStore = { getApplication<StiklingApplication>().records.open() },
@@ -89,11 +97,16 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 TodayUi.Failed(builder.date(today), e.javaClass.name)
             }
             mutableState.value = result
+            // A failure says nothing about a stretch that has since changed or ended
+            if (result is TodayUi.Ready && result.away != askedAbout && mutableAwayState.value.failed) {
+                mutableAwayState.value = mutableAwayState.value.copy(failed = false)
+            }
         }
     }
 
     internal fun imBack(active: ActiveRecords) {
         if (mutableAwayState.value.busy) return
+        askedAbout = (mutableState.value as? TodayUi.Ready)?.away
         mutableAwayState.value = TodayAwayState(busy = true)
         viewModelScope.launch {
             val app = getApplication<StiklingApplication>()
@@ -101,7 +114,7 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 withContext(Dispatchers.Default) {
                     val zone = TimeZone.currentSystemDefault()
                     AwaySession(
-                        app.records.open(), active, clock, zone,
+                        awayStore(), active, clock, zone,
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                     ).imBack()

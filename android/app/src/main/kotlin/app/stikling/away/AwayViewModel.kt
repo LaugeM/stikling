@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Bundle
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -20,6 +21,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +81,9 @@ internal enum class AwayProblemKind { Gone, Unreadable, BackAfterLeave, EndAfter
 
 internal data class AwayProblem(val kind: AwayProblemKind)
 
+/** What one reading gave, and which in the row of readings it was. */
+private data class Read(val space: RecordSpace, val data: AwayData, val number: Int)
+
 /**
  * Holds the away page through a turn of the phone. The reading and writing is in [AwaySession];
  * this connects it to the screen. One save runs at a time, so a second tap does nothing. A new
@@ -91,16 +96,36 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     /** The time zone is read each time it is used, so a journey moves the days with it. Tests can pin it. */
     var zone: () -> TimeZone = { TimeZone.currentSystemDefault() }
 
-    private var read by mutableStateOf<Pair<RecordSpace, AwayData>?>(null)
+    var openStore: suspend () -> RecordStore = { app.records.open() }
+
+    private var read by mutableStateOf<Read?>(null)
+    /** How many reads have begun. */
+    var reads = 0
+        private set
     var failed by mutableStateOf(false)
         private set
     var busy by mutableStateOf(false)
         private set
     var problem by mutableStateOf<AwayProblem?>(null)
         private set
+    /** Goes up with each save or delete, so the same error is shown anew. */
+    var tries by mutableIntStateOf(0)
+        private set
+
+    /** The back list's length has its own, so a slow server doesn't hold the form. */
+    var savingLength by mutableStateOf(false)
+        private set
+    var lengthProblem by mutableStateOf<AwayProblem?>(null)
+        private set
 
     /** The form, while one is open. Null shows the list. */
     var draft by mutableStateOf<AwayDraft?>(null)
+        private set
+    /** The latest opening of the page that has been dealt with. */
+    var handledNavId = -1
+        private set
+    /** Whether the open form came from Today's Change, so Back from it returns there. */
+    var formFromToday = false
         private set
 
     private var session: AwaySession? = null
@@ -108,15 +133,25 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     private var loading: Job? = null
 
     init {
-        draft = savedState.get<Bundle>(SAVED)?.getString(DRAFT)
-            ?.let { runCatching { Json.decodeFromString<AwayDraft>(it) }.getOrNull() }
+        val saved = savedState.get<Bundle>(SAVED)
+        draft = saved?.getString(DRAFT)?.let { runCatching { Json.decodeFromString<AwayDraft>(it) }.getOrNull() }
+        handledNavId = saved?.getInt(HANDLED, -1) ?: -1
+        formFromToday = saved?.getBoolean(FROM_TODAY) == true
         savedState.setSavedStateProvider(SAVED) {
-            Bundle().apply { putString(DRAFT, draft?.let { Json.encodeToString(it) }) }
+            Bundle().apply {
+                putString(DRAFT, draft?.let { Json.encodeToString(it) })
+                putInt(HANDLED, handledNavId)
+                putBoolean(FROM_TODAY, formFromToday)
+            }
         }
     }
 
-    /** The last data read from [space], kept while a new read is under way. Never another collection's. */
-    fun data(space: RecordSpace): AwayData? = read?.takeIf { it.first == space }?.second
+    /**
+     * The last data read from [space], kept while a new read is under way. Never another collection's.
+     * With [after], only from a read that began when [reads] had passed it.
+     */
+    fun data(space: RecordSpace, after: Int = 0): AwayData? =
+        read?.takeIf { it.space == space && it.number > after }?.data
 
     fun today(): LocalDate = clock.now().toLocalDateTime(zone()).date
 
@@ -125,19 +160,20 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return
         // An older read that ends late would put back what a newer one has replaced
         loading?.cancel()
+        val number = ++reads
         loading = viewModelScope.launch {
             try {
                 if (owner != active) {
                     owner = active
                     session = AwaySession(
-                        app.records.open(), active, clock, zone(),
+                        openStore(), active, clock, zone(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                         recheck = { app.sync.recheckSettings(active) },
                     )
                 }
                 val loaded = withContext(Dispatchers.Default) { session!!.load() }
-                read = view.space to loaded
+                read = Read(view.space, loaded, number)
                 failed = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -149,8 +185,35 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         }
     }
 
+    /**
+     * An opening of the page. Without a stretch it shows the list. With one, from Today's Change, a form
+     * for that stretch which was left with changes stays. Otherwise the form opens from [fresh], read since
+     * the opening, as the days may have moved since the last visit. Until there is such a read the opening
+     * is not handled.
+     */
+    fun arrive(navId: Int, editId: String?, fromToday: Boolean, fresh: AwayData?) {
+        if (navId == handledNavId) return
+        lengthProblem = null
+        if (editId != null && draft?.id == editId && draft?.changed == true) {
+            formFromToday = fromToday
+        } else {
+            closeForm()
+            if (editId != null) {
+                val stretches = fresh?.stretches ?: return
+                stretches.firstOrNull { it.id == editId }?.let { openEdit(it, fromToday) }
+            }
+        }
+        handledNavId = navId
+    }
+
+    /** Something was picked on the list, which an opening still waiting for its read must not replace. */
+    fun handled(navId: Int) {
+        handledNavId = navId
+    }
+
     /** Opens the form for a new stretch, with the days the web starts it with. */
     fun openNew() {
+        formFromToday = false
         val today = today()
         val until = today.plus(7, DateTimeUnit.DAY)
         draft = AwayDraft(from = today, until = until, opened = OpenedAway(AwayKind.Away, today, until, QuietLength.Week))
@@ -158,7 +221,8 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     }
 
     /** Opens the form for a stretch already stored, with the length that fits its days. */
-    fun openEdit(stretch: AwayStretch) {
+    fun openEdit(stretch: AwayStretch, fromToday: Boolean = false) {
+        formFromToday = fromToday
         val length = quietLength(stretch.from, stretch.until)
         draft = AwayDraft(
             from = stretch.from, until = stretch.until,
@@ -184,6 +248,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         val session = session ?: return
         val form = draft ?: return
         if (busy) return
+        tries++
         val end = form.end
         if (end <= form.from) {
             problem = AwayProblem(
@@ -225,6 +290,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         val session = session ?: return
         val id = draft?.id ?: return
         if (busy) return
+        tries++
         busy = true
         problem = null
         viewModelScope.launch {
@@ -248,9 +314,9 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     /** The back list's length is saved at once. It is a personal setting, so everyone may change it. */
     fun setBackLength(view: CollectionView, value: Int) {
         val session = session ?: return
-        if (busy) return
-        busy = true
-        problem = null
+        if (savingLength) return
+        savingLength = true
+        lengthProblem = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.setBackLength(value) }
@@ -259,14 +325,14 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
                 throw cancelled
             } catch (_: AwaySettingsNotReadyException) {
                 // The same words as the settings page: the settings haven't been read from the server yet
-                problem = AwayProblem(AwayProblemKind.SettingsNotReady)
+                lengthProblem = AwayProblem(AwayProblemKind.SettingsNotReady)
             } catch (_: SettingsUnavailableException) {
-                problem = AwayProblem(AwayProblemKind.SettingsNotReady)
+                lengthProblem = AwayProblem(AwayProblemKind.SettingsNotReady)
             } catch (error: Exception) {
                 log(error)
-                problem = AwayProblem(AwayProblemKind.SaveFailed)
+                lengthProblem = AwayProblem(AwayProblemKind.SaveFailed)
             } finally {
-                busy = false
+                savingLength = false
             }
         }
     }
@@ -279,6 +345,8 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     companion object {
         private const val SAVED = "away"
         private const val DRAFT = "draft"
+        private const val HANDLED = "handled"
+        private const val FROM_TODAY = "fromToday"
 
         val Factory = viewModelFactory {
             initializer { AwayViewModel(checkNotNull(this[APPLICATION_KEY]), createSavedStateHandle()) }
