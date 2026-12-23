@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,8 +20,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +46,8 @@ import app.stikling.plants.ControlShape
 import app.stikling.plants.ProblemLine
 import app.stikling.rooms.Hint
 import app.stikling.rooms.PickChip
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -58,11 +66,13 @@ internal data class PromiseDraft(
     val tried: Boolean = false,
     /** The form as it opened, or null for a new promise. */
     val from: PromiseDraft? = null,
+    /** The id a new promise is saved with, kept with what is typed. */
+    val newId: String? = null,
 ) {
     val pickedState: PromiseState get() = PromiseState.valueOf(state)
 
     /** Whether closing would lose something. */
-    val changed: Boolean get() = copy(tried = false, from = null) != (from ?: PromiseDraft())
+    val changed: Boolean get() = copy(tried = false, from = null, newId = null) != (from ?: PromiseDraft())
 
     /** The price to save: the stored one when the box was not touched, else what was typed. */
     fun savedPrice(danish: Boolean): String? = when {
@@ -80,6 +90,9 @@ internal data class PromiseDraft(
     )
 
     companion object {
+        /** An empty form for a new promise. */
+        fun new() = PromiseDraft(newId = Uuid.random().toString())
+
         val Kept = Saver<PromiseDraft?, String>(
             { it?.let { draft -> Json.encodeToString(serializer(), draft) } },
             { Json.decodeFromString(serializer(), it) },
@@ -110,6 +123,7 @@ internal fun promiseProblemText(problem: PromiseProblem): String {
         is PromiseRefused.Settled -> stringResource(R.string.promises_sellers_promises_err_settled)
         is PromiseRefused.NotOpen -> stringResource(R.string.promises_sellers_promises_err_not_open)
         is PromiseRefused.SubjectGone -> stringResource(R.string.promises_sellers_promises_err_not_found)
+        is PromiseRefused.Future -> stringResource(R.string.promises_sellers_promises_err_future)
         is PromiseRefused.UsedUp -> stringResource(R.string.promises_sellers_promises_err_used_up)
         is PromiseRefused.TooMany -> if (refused.left <= 0)
             stringResource(R.string.promises_sellers_promises_err_all_reserved)
@@ -156,6 +170,11 @@ internal fun PromiseFormSheet(
     val shownCount = countError.takeIf { draft.tried }
     val shownPrice = priceError.takeIf { draft.tried }
 
+    // Where Save goes when a box is wrong: the name, how many and the price
+    val focus = remember { List(3) { FocusRequester() } }
+    val places = remember { List(3) { BringIntoViewRequester() } }
+    val scope = rememberCoroutineScope()
+
     FormSheet(close, changed = draft.changed, saving = busy) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
@@ -167,7 +186,7 @@ internal fun PromiseFormSheet(
             OutlinedTextField(
                 value = draft.to,
                 onValueChange = { if (!busy) change(draft.copy(to = it)) },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().bringIntoViewRequester(places[0]).focusRequester(focus[0]),
                 label = { Text(stringResource(R.string.promises_sellers_promises_to)) },
                 singleLine = true,
                 enabled = !busy,
@@ -181,7 +200,7 @@ internal fun PromiseFormSheet(
                 OutlinedTextField(
                     value = draft.count,
                     onValueChange = { if (!busy) change(draft.copy(count = it)) },
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().bringIntoViewRequester(places[1]).focusRequester(focus[1]),
                     label = { Text(stringResource(R.string.promises_sellers_promises_how_many)) },
                     placeholder = { Text(stringResource(R.string.plant_page_optional)) },
                     singleLine = true,
@@ -197,7 +216,7 @@ internal fun PromiseFormSheet(
             OutlinedTextField(
                 value = draft.price,
                 onValueChange = { if (!busy) change(draft.copy(price = it)) },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().bringIntoViewRequester(places[2]).focusRequester(focus[2]),
                 label = { Text(stringResource(R.string.promises_sellers_promises_price)) },
                 placeholder = { Text(stringResource(R.string.plant_page_optional)) },
                 singleLine = true,
@@ -236,7 +255,14 @@ internal fun PromiseFormSheet(
             // A refused write says why, above the buttons
             problem?.let { ProblemLine(promiseProblemText(it)) }
 
-            Button({ if (ready) submit() else change(draft.copy(tried = true)) },
+            Button({
+                if (ready) submit() else {
+                    change(draft.copy(tried = true))
+                    val wrong = listOf(toError, countError, priceError).indexOfFirst { it != null }
+                    focus[wrong].requestFocus()
+                    scope.launch { places[wrong].bringIntoView() }
+                }
+            },
                 Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, shape = ControlShape) {
                 Text(stringResource(R.string.plant_page_save))
             }
@@ -270,7 +296,7 @@ internal fun PromiseHandOverSheet(
 
             // "They paid" only when there is a price
             row.price?.let { price ->
-                SwitchRow(stringResource(R.string.promises_sellers_promises_they_paid, displayPrice(price, danish)), paid) {
+                SwitchRow(stringResource(R.string.promises_sellers_promises_they_paid, cardPrice(price, danish)), paid) {
                     if (!busy) setPaid(it)
                 }
             }

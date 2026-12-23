@@ -50,6 +50,7 @@
     <string name="promises_sellers_promises_hand_over_question">Aflever den til %1$s?</string>
     <string name="promises_sellers_promises_heading">Lovet og reserveret</string>
     <string name="promises_sellers_promises_how_many">Hvor mange</string>
+    <string name="promises_sellers_promises_load_failed">Løfterne kunne ikke hentes.</string>
     <string name="promises_sellers_promises_menu_hint">Holdes tilbage til nogen og går fra byttelisten</string>
     <string name="promises_sellers_promises_lot_hand_over">Partiet bliver som det er. Kun løftet ændrer sig.</string>
     <string name="promises_sellers_promises_partly_saved">Løftet til %1$s er markeret som afleveret, men stiklingen eller planten blev ikke ændret. Tjek antallet og historikken før du ændrer mere.</string>
@@ -66,6 +67,7 @@
     <string name="promises_sellers_promises_state_owed_back">Skal komme tilbage</string>
     <string name="promises_sellers_promises_state_reserved">Reserveret</string>
     <string name="promises_sellers_promises_state_sold">Solgt</string>
+    <string name="promises_sellers_promises_state_unknown">Ukendt</string>
     <string name="promises_sellers_promises_they_paid">Betalte %1$s</string>
     <string name="promises_sellers_promises_to">Til hvem</string>
     <string name="promises_sellers_supplies_back_to_supplies">Udstyr</string>

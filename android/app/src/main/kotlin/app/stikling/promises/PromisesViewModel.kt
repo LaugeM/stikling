@@ -66,9 +66,18 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
     var formRequested by mutableStateOf(false)
         private set
 
+    /** True when nothing could be read, so there is no card to open the form on. */
+    var unread by mutableStateOf(false)
+        private set
+
     /** The plant's menu asks for the form for a new promise. */
     fun requestForm() {
         formRequested = true
+        // A read that failed earlier is tried again first
+        if (unread) {
+            unread = false
+            again()
+        }
     }
 
     /** The card has opened the form, so the request is cleared. */
@@ -101,6 +110,8 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                         openStore(), active, clock, zone,
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
+                        recheck = { app.sync.recheckSettings(active) },
+                        skipped = { Log.w("Promises", "Promises on Today was not turned on: $it") },
                     )
                     owner = active
                 }
@@ -108,18 +119,20 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                 val card = withContext(Dispatchers.Default) { session.load(of, subjectId, asksCount, showWhenEmpty) }
                 if (gen != generation) return@launch
                 read = PromisesRead(view.space, subjectId, card)
+                unread = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 // What was read before stays, since the next revision reads the records again anyway
                 log(error)
+                if (gen == generation && data(view.space, subjectId) == null) unread = true
             }
         }
     }
 
     /** Saves a new promise or an edit of one. [card] and [row] are as the form was opened on them. */
-    fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?): Unit =
-        write(PromiseAction.Saved) { save(card, draft, row) }
+    fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?, id: String? = null): Unit =
+        write(PromiseAction.Saved) { save(card, draft, row, id) }
 
     /** Hands a promise over. [card] and [row] are as the sheet was opened on them. */
     fun handOver(card: PromiseCard, row: PromiseCardRow, paid: Boolean): Unit =

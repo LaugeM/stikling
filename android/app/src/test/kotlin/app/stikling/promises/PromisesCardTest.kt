@@ -2,8 +2,10 @@ package app.stikling.promises
 
 import android.os.Looper
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
@@ -37,6 +39,10 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForms
 import app.stikling.pressBackInSheet
 import app.stikling.reminders.reminderScope
 import java.io.IOException
@@ -50,6 +56,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +70,10 @@ import org.robolectric.annotation.GraphicsMode
 private class HeldStore(private val inner: RecordStore) : RecordStore by inner {
     val saves = AtomicInteger()
     @Volatile var gate: CompletableDeferred<Unit>? = null
+    @Volatile var failsReads = false
+
+    override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
+        if (failsReads) throw IOException() else inner.list(space, kind)
 
     override suspend fun saveLocal(records: List<RawRecord>) {
         // The person's preference goes in a call of its own, and isn't a second promise
@@ -110,9 +121,10 @@ class PromisesCardTest {
             """{"id":"${id(n)}","nickname":"Cuttings","stage":"Rooted","initialCount":$remaining,"pottedUpCount":0,"failedCount":0,"givenAwayCount":0,"remainingCount":$remaining,"startedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null$more}""")
 
     private fun promise(n: Int, of: String, subject: Int, to: String, state: String = "Reserved",
-        count: Int? = null, price: String? = null, note: String? = null, updated: String = "2026-12-01") =
+        count: Int? = null, price: String? = null, note: String? = null, updated: String = "2026-12-01",
+        madeOn: String = "2026-12-01") =
         RawRecord.read(space, "promises",
-            """{"id":"${id(n)}","of":"$of","subjectId":"${id(subject)}","to":"$to","state":"$state","madeOn":"2026-12-01","count":${count?.toString() ?: "null"},"price":${price ?: "null"},"note":${note?.let { "\"$it\"" } ?: "null"},"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"${updated}T00:00:00.0000000+00:00","deletedAt":null}""")
+            """{"id":"${id(n)}","of":"$of","subjectId":"${id(subject)}","to":"$to","state":"$state","madeOn":"$madeOn","count":${count?.toString() ?: "null"},"price":${price ?: "null"},"note":${note?.let { "\"$it\"" } ?: "null"},"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"${updated}T00:00:00.0000000+00:00","deletedAt":null}""")
 
     private fun save(vararg records: RawRecord) = runBlocking { application.records.open().saveLocal(records.toList()) }
 
@@ -395,6 +407,98 @@ class PromisesCardTest {
         tapSave()
         await { rows("promises").size == 1 }
         assertEquals("Anna", rows("promises").single().text("to"))
+    }
+
+    @Test
+    fun aStateFromANewerVersionIsCalledUnknown() {
+        show(plant(1), promise(10, "Plant", 1, "Anna", state = "Lent"))
+        app.onNodeWithText("Unknown").assertIsDisplayed()
+        app.onNodeWithText("Reserved").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPriceIsShownWithAtMostTwoDecimals() {
+        show(plant(1), promise(10, "Plant", 1, "Anna", price = "12.345"))
+        app.onNodeWithText("asked 12.35", substring = true).assertIsDisplayed()
+        tap(R.string.promises_sellers_promises_hand_over)
+        waitFor("They paid 12.35")
+    }
+
+    @Test
+    fun saveGoesToTheFirstBoxThatIsWrong() {
+        show(plant(1))
+        openForm()
+        type(R.string.promises_sellers_promises_price, "-5")
+        tapSave()
+        field(R.string.promises_sellers_promises_to).assertIsFocused()
+        type(R.string.promises_sellers_promises_to, "Anna")
+        tapSave()
+        field(R.string.promises_sellers_promises_price).assertIsFocused()
+    }
+
+    @Test
+    fun anEditOfAPromiseDatedAfterTodaySaysSo() {
+        show(plant(1), promise(10, "Plant", 1, "Anna", madeOn = "2099-01-01"))
+        tap(R.string.rooms_edit)
+        type(R.string.promises_sellers_promises_to, "Ben")
+        tapSave()
+        waitFor(string(R.string.promises_sellers_promises_err_future))
+        assertEquals("Anna", rows("promises").single().text("to"))
+    }
+
+    @Test
+    fun whatIsTypedIsKnownToTheGuardForUnsavedForms() {
+        show(plant(1))
+        val guard = UnsavedForms({})
+        val shown = model!!
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
+                        PromisesRoute(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
+                    }
+                }
+            }
+        }
+        await { shown.data(space, id(1)) != null }
+        val form = "promise-Plant-${id(1)}"
+        openForm()
+        assertFalse(guard.knows(form))
+        type(R.string.promises_sellers_promises_to, "Anna")
+        await { guard.knows(form) }
+        tapSave()
+        saved()
+        await { !guard.knows(form) }
+    }
+
+    @Test
+    fun theMenuSaysSoWhenThePromisesCantBeRead() {
+        save(plant(1))
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        await { application.sync.state.value.active != null }
+        val store = HeldStore(runBlocking { application.records.open() }).apply { failsReads = true }
+        val shown = modelOf(PromiseOf.Plant)
+        app.runOnUiThread { shown.openStore = { store } }
+        held = store
+        model = shown
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme { PromisesRoute(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true) }
+            }
+        }
+        await { shown.unread }
+        app.runOnUiThread { shown.requestForm() }
+        val failed = string(R.string.promises_sellers_promises_load_failed)
+        waitFor(failed)
+        tap(android.R.string.ok)
+        waitForGone(failed)
+        assertFalse(shown.formRequested)
+
+        // Read again later, the card comes and no form pops up
+        store.failsReads = false
+        app.runOnUiThread { application.collectionView.value = CollectionView(space, revision = System.nanoTime()) }
+        waitFor("Nothing is promised yet.")
+        app.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
     @Test

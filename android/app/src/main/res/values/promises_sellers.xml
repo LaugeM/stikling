@@ -50,6 +50,7 @@
     <string name="promises_sellers_promises_hand_over_question">Hand it over to %1$s?</string>
     <string name="promises_sellers_promises_heading">Promised and reserved</string>
     <string name="promises_sellers_promises_how_many">How many</string>
+    <string name="promises_sellers_promises_load_failed">Couldn\'t load the promises.</string>
     <string name="promises_sellers_promises_menu_hint">Held back for someone, so it comes off the swap list</string>
     <string name="promises_sellers_promises_lot_hand_over">The lot stays as it is. Only the promise moves.</string>
     <string name="promises_sellers_promises_partly_saved">The promise to %1$s is marked handed over, but the cutting or the plant wasn\'t changed. Check its count and history before you change anything else.</string>
@@ -66,6 +67,7 @@
     <string name="promises_sellers_promises_state_owed_back">Owed back</string>
     <string name="promises_sellers_promises_state_reserved">Reserved</string>
     <string name="promises_sellers_promises_state_sold">Sold</string>
+    <string name="promises_sellers_promises_state_unknown">Unknown</string>
     <string name="promises_sellers_promises_they_paid">They paid %1$s</string>
     <string name="promises_sellers_promises_to">To</string>
     <string name="promises_sellers_supplies_back_to_supplies">Supplies</string>

@@ -19,6 +19,18 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 internal object PromiseHandover {
+    private val batchFields = listOf("id", "nickname", "genus", "species", "cultivar", "stage", "type", "medium",
+        "startedOn", "finishedOn", "rootedOn", "firstRootOn", "firstLeafOn", "firstGerminatedOn", "seedsGerminated",
+        "waterChangeDays", "initialCount", "pottedUpCount", "failedCount", "givenAwayCount", "splitOffCount",
+        "spareCount", "cormSizeMm", "dormantSince", "attention", "attentionLater", "createdAt", "updatedAt", "deletedAt")
+
+    /**
+     * A batch's fields under the names they are read by, whatever letter case they were stored in. Only for
+     * reading: a write goes to every spelling the stored record has.
+     */
+    fun batchFieldNames(raw: JsonObject) =
+        JsonObject(raw.entries.associate { (key, value) -> (batchFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+
     /** CapacityAsync must be able to read the subject before the promise is written. */
     fun requireReadableBatch(data: JsonObject) {
         // These fields affect the later save but are not part of the list projection.
@@ -40,7 +52,8 @@ internal object PromiseHandover {
     fun cuttings(raw: RawRecord, promise: Promise, price: JsonPrimitive?, ctx: WriteContext): List<RecordWrite> {
         val today = ctx.now.toLocalDateTime(ctx.zone).date
         val data = raw.data
-        val batch = requireNotNull(RecordReader(ctx.zone).decode<Propagation>(data))
+        val named = batchFieldNames(data)
+        val batch = requireNotNull(RecordReader(ctx.zone).decode<Propagation>(named))
         val count = promise.count ?: 1
         require(batch.isActive && count in 1..batch.remainingCount && today >= batch.startedOn)
         require(listOf(batch.pottedUpCount, batch.failedCount, batch.givenAwayCount, batch.splitOffCount).all { it >= 0 })
@@ -51,7 +64,7 @@ internal object PromiseHandover {
             require(!plain.startsWith('-') && plain != "0" &&
                 (plain == "200" || plain.substringBefore('.').toIntOrNull() in 0..199))
         }
-        validateBatch(JsonObject(data - "cormSizeMm"), batch, done, today)
+        validateBatch(JsonObject(named - "cormSizeMm"), batch, done, today)
         val total = batch.givenAwayCount + count
         val edits = data.setEdits("givenAwayCount", JsonPrimitive(total)).toMutableList()
         data.webField("spareCount")?.takeUnless { it == JsonNull }?.jsonPrimitive?.int?.takeIf { it > 0 }?.let {

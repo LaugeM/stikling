@@ -13,6 +13,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncState
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
@@ -36,10 +37,11 @@ private fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0
 private class GatedStore(private val inner: MemoryRecordStore) : RecordStore by inner {
     val saves = AtomicInteger()
     var fails = false
+    var failsSettings = false
 
     override suspend fun saveLocal(records: List<RawRecord>) {
         saves.incrementAndGet()
-        if (fails) error("The database failed")
+        if (fails || failsSettings && records.any { it.key.kind == "settings" }) error("The database failed")
         inner.saveLocal(records)
     }
 }
@@ -49,6 +51,7 @@ class PromisesSessionTest {
     private val store = GatedStore(memory)
     private var current = true
     private var sent = 0
+    private val skipped = mutableListOf<String>()
     private var time = Instant.parse("2026-12-21T12:00:00Z")
     private val clock = object : Clock {
         override fun now() = time
@@ -57,6 +60,8 @@ class PromisesSessionTest {
     init {
         // The settings record already has promises on Today, so the first promise writes no settings
         runBlocking {
+            // The settings have been read from the server, which a signed-in person's writes to them wait for
+            memory.saveSyncState(personSpace, SyncState(1L, ""))
             memory.saveLocal(listOf(RawRecord.read(personSpace, "settings",
                 """{"id":"$SETTINGS_ID","promisesOnToday":true,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")))
         }
@@ -65,7 +70,7 @@ class PromisesSessionTest {
     private fun session(role: CollectionRole = CollectionRole.Editor, login: Login? = null) = PromisesSession(
         store, ActiveRecords(login = login, role = role, personId = personId),
         clock, TimeZone.UTC,
-        isCurrent = { current }, saved = { sent++ },
+        isCurrent = { current }, saved = { sent++ }, skipped = { skipped += it },
     )
 
     private fun put(kind: String, n: Int, json: String, scope: RecordSpace = space) = runBlocking {
@@ -106,22 +111,141 @@ class PromisesSessionTest {
         assertEquals(1, sent)
     }
 
+    /** A store with one plant and no settings, and whether they have been read from the server. */
+    private fun fresh(read: Boolean = true, settings: String? = null, settingsId: String = SETTINGS_ID) = MemoryRecordStore().also {
+        plant(1)
+        runBlocking {
+            it.saveLocal(memory.list(space, "plants"))
+            if (read) it.saveSyncState(personSpace, SyncState(1L, ""))
+            if (settings != null) it.saveLocal(listOf(RawRecord.read(personSpace, "settings",
+                """{"id":"$settingsId",$settings,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")))
+        }
+    }
+
+    private fun promiseOn(on: RecordStore, id: String? = null, recheck: suspend () -> Unit = {}) = runBlocking {
+        val session = PromisesSession(on, ActiveRecords(role = CollectionRole.Editor, personId = personId),
+            clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ }, recheck = recheck,
+            skipped = { skipped += it })
+        val card = session.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
+        session.save(card, PromiseCardDraft(to = "Anna", state = PromiseState.Reserved), null, id)
+    }
+
+    private fun settingsOf(on: MemoryRecordStore) = runBlocking { on.list(personSpace, "settings") }.map { it.data }
+
     @Test
     fun theFirstPromiseEverAlsoTurnsPromisesOnForToday() {
-        // Nothing in the person's settings yet, so the write reaches two record spaces
-        val fresh = MemoryRecordStore()
-        val session = PromisesSession(fresh, ActiveRecords(role = CollectionRole.Editor, personId = personId),
-            clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ })
-        plant(1)
-        runBlocking { fresh.saveLocal(memory.list(space, "plants")) }
+        val fresh = fresh()
 
-        runBlocking {
-            val card = session.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
-            session.save(card, PromiseCardDraft(to = "Anna", state = PromiseState.Reserved), null)
-        }
+        promiseOn(fresh)
 
         assertEquals("Anna", runBlocking { fresh.list(space, "promises") }.single().data.text("to"))
-        assertEquals("true", runBlocking { fresh.list(personSpace, "settings") }.single().data.text("promisesOnToday"))
+        assertEquals("true", settingsOf(fresh).single().text("promisesOnToday"))
+        assertTrue(skipped.isEmpty())
+    }
+
+    @Test
+    fun noSettingsAreMadeBeforeTheyAreReadFromTheServer() {
+        val fresh = fresh(read = false)
+
+        promiseOn(fresh)
+
+        assertEquals(1, runBlocking { fresh.list(space, "promises") }.size)
+        assertTrue(settingsOf(fresh).isEmpty())
+        assertEquals(1, skipped.size)
+        assertEquals(1, sent)
+
+        // The next promise tries again
+        runBlocking { fresh.saveSyncState(personSpace, SyncState(1L, "")) }
+        promiseOn(fresh)
+
+        assertEquals("true", settingsOf(fresh).single().text("promisesOnToday"))
+    }
+
+    @Test
+    fun settingsUnderAnotherIdAreChangedAndNoNewOnesAreMade() {
+        val fresh = fresh(settings = """"theme":"Dark"""", settingsId = id(50))
+
+        promiseOn(fresh)
+
+        val settings = settingsOf(fresh).single()
+        assertEquals("Dark", settings.text("theme"))
+        assertEquals("true", settings.text("promisesOnToday"))
+    }
+
+    @Test
+    fun aChoiceAlreadyMadeIsLeftAlone() {
+        for (chosen in listOf("\"promisesOnToday\":false", "\"PromisesOnToday\":false", "\"promisesOnToday\":true")) {
+            val fresh = fresh(settings = chosen)
+            val before = settingsOf(fresh)
+
+            promiseOn(fresh)
+
+            assertEquals(chosen, before, settingsOf(fresh))
+        }
+        assertTrue(skipped.isEmpty())
+    }
+
+    @Test
+    fun aChoiceTheServerOnlyHasNowIsLeftAlone() {
+        val fresh = fresh()
+
+        promiseOn(fresh, recheck = {
+            fresh.saveLocal(listOf(RawRecord.read(personSpace, "settings",
+                """{"id":"$SETTINGS_ID","promisesOnToday":false,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")))
+        })
+
+        assertEquals("false", settingsOf(fresh).single().text("promisesOnToday"))
+    }
+
+    @Test
+    fun noSettingsAreMadeWhenTheServerCantBeAsked() {
+        val fresh = fresh()
+
+        promiseOn(fresh, recheck = { error("Offline") })
+
+        assertEquals(1, runBlocking { fresh.list(space, "promises") }.size)
+        assertTrue(settingsOf(fresh).isEmpty())
+        assertEquals(1, skipped.size)
+    }
+
+    @Test
+    fun thePromiseCountsAsSavedWhenTheSettingCantBe() {
+        val fresh = fresh()
+
+        promiseOn(GatedStore(fresh).apply { failsSettings = true })
+
+        assertEquals(1, runBlocking { fresh.list(space, "promises") }.size)
+        assertTrue(settingsOf(fresh).isEmpty())
+        assertEquals(1, skipped.size)
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun aSecondSaveOfTheSameFormMakesNoOtherPromise() {
+        val fresh = fresh()
+
+        promiseOn(fresh, id(70))
+        promiseOn(fresh, id(70))
+
+        assertEquals(id(70), runBlocking { fresh.list(space, "promises") }.single().key.id)
+    }
+
+    @Test
+    fun aSaveThatFailedCanBeTriedAgain() {
+        plant(1)
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        val draft = PromiseCardDraft(to = "Anna", state = PromiseState.Reserved)
+        store.fails = true
+
+        assertTrue(runCatching { runBlocking { session().save(card, draft, null, id(70)) } }.isFailure)
+        assertTrue(live("promises").isEmpty())
+        assertEquals(0, sent)
+
+        store.fails = false
+        runBlocking { session().save(card, draft, null, id(70)) }
+
+        assertEquals("Anna", live("promises").single().text("to"))
+        assertEquals(1, sent)
     }
 
     @Test

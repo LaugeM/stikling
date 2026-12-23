@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -29,10 +31,13 @@ import app.stikling.core.model.PromiseState
 import app.stikling.core.promises.PromiseCardLoader
 import app.stikling.core.promises.PromiseCardRow
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plantform.GuardForm
 import app.stikling.plants.DiaryText
 import app.stikling.plants.Meta
 import app.stikling.plants.ProblemLine
 import app.stikling.rooms.LinkButton
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.time.Clock
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
@@ -47,7 +52,8 @@ internal fun promiseStateText(state: PromiseState?): String = stringResource(whe
     PromiseState.Sold -> R.string.promises_sellers_promises_state_sold
     PromiseState.OwedBack -> R.string.promises_sellers_promises_state_owed_back
     PromiseState.Dropped -> R.string.promises_sellers_promises_state_dropped
-    null -> R.string.promises_sellers_promises_state_reserved
+    // A state a newer version wrote
+    null -> R.string.promises_sellers_promises_state_unknown
 })
 
 /** How many, in the words for what it is. A whole plant is one thing, so it says nothing. */
@@ -65,6 +71,10 @@ internal fun promiseCountText(row: PromiseCardRow): String? {
 /** A stored price as it reads in the person's language, with the decimal sign it uses. */
 internal fun displayPrice(stored: String, danish: Boolean): String =
     if (danish) stored.replace('.', ',') else stored
+
+/** A price as the card says it, with at most two decimals, as the web does. */
+internal fun cardPrice(stored: String, danish: Boolean): String =
+    displayPrice(BigDecimal(stored).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), danish)
 
 /** The note about what handing over does to the plant or the batch underneath, in a sentence. */
 @Composable
@@ -124,7 +134,7 @@ internal fun PromisesCard(promises: Promises, modifier: Modifier = Modifier) {
             }
 
             if (card.mayAdd) {
-                OutlineButton({ promises.open("new", form = PromiseDraft()) },
+                OutlineButton({ promises.open("new", form = PromiseDraft.new()) },
                     Modifier.heightIn(min = 48.dp), enabled = !model.busy) {
                     Text(stringResource(R.string.promises_sellers_promises_add))
                 }
@@ -141,6 +151,15 @@ internal fun PromisesCard(promises: Promises, modifier: Modifier = Modifier) {
 internal fun PromisesSheets(promises: Promises) {
     LoadPromises(promises)
     val model = promises.model ?: return
+    // The menu asked for the form, and there is nothing to open it on
+    if (model.formRequested && model.unread && promises.card == null) {
+        AlertDialog(
+            onDismissRequest = model::clearFormRequest,
+            confirmButton = { TextButton(model::clearFormRequest) { Text(stringResource(android.R.string.ok)) } },
+            text = { Text(stringResource(R.string.promises_sellers_promises_load_failed)) },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
+    }
     val card = promises.card ?: return
     val danish = stringResource(R.string.today_language) == "da"
 
@@ -162,7 +181,7 @@ internal fun PromisesSheets(promises: Promises) {
     LaunchedEffect(model.formRequested) {
         if (!model.formRequested) return@LaunchedEffect
         model.clearFormRequest()
-        if (card.mayAdd) promises.open("new", form = PromiseDraft())
+        if (card.mayAdd) promises.open("new", form = PromiseDraft.new())
     }
 
     val sheet = promises.sheet.value ?: return
@@ -182,6 +201,10 @@ internal fun PromisesSheets(promises: Promises) {
 
     if (sheet == "new" || sheet == "edit" && row != null) {
         val draft = promises.draft.value ?: return
+        // Asks before a tap from outside the app drops what is typed
+        GuardForm("promise-${promises.of}-${promises.subjectId}", promises.view.space.id, makes = null,
+            unsaved = model.done != PromiseAction.Saved && (draft.changed || model.busy), photos = false,
+            leave = promises::close)
         PromiseFormSheet(
             card = card,
             draft = draft,
@@ -190,7 +213,7 @@ internal fun PromisesSheets(promises: Promises) {
             problem = problem?.takeIf { it.action == PromiseAction.Saved },
             change = { promises.draft.value = it },
             close = promises::close,
-            submit = { model.save(then ?: card, draft.toCardDraft(danish), row) },
+            submit = { model.save(then ?: card, draft.toCardDraft(danish), row, draft.newId) },
         )
     } else if (sheet == "handover" && then != null && row != null) {
         PromiseHandOverSheet(
@@ -232,7 +255,7 @@ private fun PromiseRow(
             Text(promise.to.orEmpty(), style = MaterialTheme.typography.titleMedium)
             promiseCountText(row)?.let { Text("· $it", style = MaterialTheme.typography.bodyMedium) }
             row.price?.let {
-                Text("· " + stringResource(R.string.promises_sellers_promises_price_line, displayPrice(it, danish)),
+                Text("· " + stringResource(R.string.promises_sellers_promises_price_line, cardPrice(it, danish)),
                     style = MaterialTheme.typography.bodyMedium)
             }
             Text(promiseStateText(promise.state), style = MaterialTheme.typography.labelLarge,
