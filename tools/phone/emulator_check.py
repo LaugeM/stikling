@@ -30,21 +30,22 @@ APP = "app.stikling"
 LANGUAGES = {"en": ("values", "en-GB"), "da": ("values-da", "da-DK")}
 
 PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", "Test room", "Test wish"
+REASON = "Yellow leaves"
 
-# The rows on More, and what the page behind each has to show
+# The rows on More, and what only the page behind each shows: a record, or the name of a text
 MORE = [
-    ("problems", "problems_pests_title", None),
+    ("problems", "problems_pests_title", "problems_open_acase"),
     ("rooms", "rooms_title", ROOM),
     ("wishlist", "wishes_wishlist_title", WISH),
-    ("care-intervals", "ci_title", None),
-    ("settings", "settings", None),
+    ("care-intervals", "ci_title", "ci_add"),
+    ("settings", "settings", "appearance"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
-          "ci_load_failed", "synced_settings_unreadable")
-OTHER_TEXTS = ("back", "plant_form_add", "plant_form_genus")
+          "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable")
+OTHER_TEXTS = ("plant_form_add", "plant_form_genus", "prop_history")
 
 
 class CheckFailed(Exception):
@@ -74,7 +75,7 @@ def example(now):
     room = record(1, name=ROOM)
     fern = record(10, nickname=PLANT, genus="Nephrolepis", species="exaltata", placeId=room["id"], waterAt=3)
     palm = record(11, nickname=FLAGGED, genus="Chamaedorea", placeId=room["id"],
-                  attention={"reason": "Yellow leaves", "since": day(3)})
+                  attention={"reason": REASON, "since": day(3)})
     more = [record(20 + n, nickname=f"Test plant {n + 1}", genus="Hoya", cultivar="A long made up cultivar name")
             for n in range(12)]
     return {
@@ -163,30 +164,33 @@ class Emulator:
             time.sleep(0.3)
 
     def find(self, text, whole=False):
-        """Finds a text on the page, further down too, and moves it away from the bars at the edges."""
+        """Finds a text on the page, further down too, and moves it away from the bars at the edges.
+        Pages open at the top, so it only looks downwards."""
         size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
         width, height = map(int, re.findall(r"\d+", size))
-        before, last = None, None
+        before = None
+        end = time.monotonic() + 30
         # The page may still be loading, so it isn't scrolled at once
         try:
-            self.wait_for(text, whole, seconds=6)
+            self.wait_for(text, whole, seconds=4)
         except CheckFailed:
             pass
         screen = self.last
-        for _ in range(20):
+        while True:
             found = matching(screen, text, whole)
             clear = [n for n in found if height * 0.15 < (n["top"] + n["bottom"]) / 2 < height * 0.75]
             if clear:
                 return clear[0]
-            if screen == before:
+            # A page that doesn't move is at its end, or not loaded yet
+            if screen == before and found or time.monotonic() > end:
                 break
-            before, last = screen, found
-            self.shell(f"input swipe {width // 2} {int(height * 0.65)} {width // 2} {int(height * 0.4)} 400")
+            before = screen
+            self.shell(f"input swipe {width // 2} {int(height * 0.55)} {width // 2} {int(height * 0.3)} 400")
             time.sleep(0.4)
             screen = self.screen()
         # The end of the page, so what is there can't come further up
-        if last:
-            return last[0]
+        if found:
+            return found[0]
         raise CheckFailed(f'"{text}" is not on the page, also further down')
 
     def picture(self, name):
@@ -258,11 +262,12 @@ class Walk:
         self.tab("plants")
         self.seen("plants", PLANT)
         self.phone.tap(self.phone.find(FLAGGED))
-        self.seen("plant", "Chamaedorea")
+        # The list shows the name and the genus too, so those don't prove that the page opened
+        self.seen("plant", REASON)
         self.tab("propagate")
         self.seen("propagations", CUTTING)
         self.phone.tap(self.phone.find(CUTTING))
-        self.seen("propagation", "Epipremnum")
+        self.seen("propagation", self.text["prop_history"])
         self.tab("more")
         self.seen("more", self.text["rooms_title"])
         for page, row, expected in MORE:
@@ -270,9 +275,7 @@ class Walk:
             self.tab("today")
             self.tab("more")
             self.phone.tap(self.phone.find(self.text[row], whole=True))
-            if not expected:
-                self.phone.wait_for(self.text["back"])
-            self.seen(page, expected)
+            self.seen(page, self.text.get(expected, expected))
 
     def form(self):
         """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""
@@ -318,6 +321,9 @@ RUNS = {
 
 
 def prepare(phone, apk):
+    # adb also calls a phone emulator-5554 when it is reached through a forwarded port
+    if phone.shell("getprop ro.hardware") not in ("ranchu", "goldfish"):
+        raise SystemExit(f"{phone.serial} is not an emulator. This check removes the app and its records.")
     phone.shell("wm size 1080x2376")
     phone.shell("wm density 420")
     # The emulator's own apps can be slow to answer on a busy machine, and their dialog covers the app
@@ -334,16 +340,18 @@ def prepare(phone, apk):
     phone.wait_for("Imported.", whole=False, seconds=60)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Tries the Android app on an emulator.")
-    parser.add_argument("apk", type=pathlib.Path)
-    parser.add_argument("--serial", default="emulator-5554")
-    parser.add_argument("--only", nargs="+", choices=RUNS, default=list(RUNS), help="the parts to run, all by default")
-    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("emulator-shots"))
-    args = parser.parse_args()
-    phone = Emulator(args.serial, args.out)
-    prepare(phone, args.apk)
+def restore(phone):
+    """Puts the emulator's own settings back, for one that is used for other things too."""
+    for command in ("wm size reset", "wm density reset", "settings delete global hide_error_dialogs",
+                    "settings delete secure show_ime_with_hard_keyboard", "settings put system font_scale 1.0",
+                    "cmd uimode night no", "settings put system user_rotation 0",
+                    "settings put system accelerometer_rotation 1"):
+        phone.shell(command, check=False)
 
+
+def run(phone, args):
+    """Runs the parts one by one and gives the names of those that failed."""
+    prepare(phone, args.apk)
     problems = []
     for name in args.only:
         (language, dark, size, side), part = RUNS[name]
@@ -363,7 +371,21 @@ def main():
         if problem:
             print("       " + problem.replace("\n", "\n       "), flush=True)
             problems.append(name)
-    phone.look("en", False, "1.0", False)
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Tries the Android app on an emulator.")
+    parser.add_argument("apk", type=pathlib.Path)
+    parser.add_argument("--serial", default="emulator-5554")
+    parser.add_argument("--only", nargs="+", choices=RUNS, default=list(RUNS), help="the parts to run, all by default")
+    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("emulator-shots"))
+    args = parser.parse_args()
+    phone = Emulator(args.serial, args.out)
+    try:
+        problems = run(phone, args)
+    finally:
+        restore(phone)
     print(f"Pictures are in {args.out}")
     return 1 if problems else 0
 

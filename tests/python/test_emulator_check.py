@@ -6,6 +6,7 @@ import importlib.util
 import pathlib
 import re
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("emulator_check", ROOT / "tools" / "phone" / "emulator_check.py")
@@ -26,7 +27,8 @@ SCREEN = """UI hierarchy dumped to: /dev/tty
 
 class EmulatorCheckTests(unittest.TestCase):
     def test_every_text_it_looks_for_is_in_the_app_in_both_languages(self):
-        names = {*check.TABS, *check.FAILED, *check.OTHER_TEXTS, *(row for _, row, _ in check.MORE)}
+        names = {*check.TABS, *check.FAILED, *check.OTHER_TEXTS, *(row for _, row, _ in check.MORE),
+                 *(shown for _, _, shown in check.MORE if shown not in (check.ROOM, check.WISH))}
         for folder, _ in check.LANGUAGES.values():
             texts = check.texts(folder)
             for name in names:
@@ -66,6 +68,31 @@ class EmulatorCheckTests(unittest.TestCase):
         for serial in ("192.0.2.7:5555", "1a2b3c4d", ""):
             with self.subTest(serial=serial), self.assertRaises(SystemExit):
                 check.Emulator(serial, pathlib.Path("shots"))
+
+    def test_it_refuses_a_real_phone_that_adb_calls_an_emulator(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        asked = []
+        phone.adb = lambda *args, **more: asked.append(args) or "qcom"
+        with self.assertRaises(SystemExit):
+            check.prepare(phone, "app.apk")
+        self.assertEqual([("shell", "getprop ro.hardware")], asked)
+
+    def test_a_page_that_loads_slowly_is_waited_for(self):
+        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+        clock = [0.0]
+
+        def adb(*args, **more):
+            clock[0] += 1
+            if "dumpsys" in args[-1]:
+                return "cur=1080x2376"
+            return SCREEN if clock[0] > 15 else SCREEN.replace("Photo of Test fern", "Loading")
+
+        phone.adb = adb
+        with unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]), \
+                unittest.mock.patch.object(check.time, "sleep", lambda seconds: None):
+            self.assertEqual(500, phone.find("Test fern")["top"])
+            with self.assertRaises(check.CheckFailed):
+                phone.find("Not there")
 
     def test_the_example_uses_the_backups_names_and_ids_of_its_own(self):
         example = check.example(datetime.datetime(2026, 11, 1, 12, tzinfo=datetime.timezone.utc))
