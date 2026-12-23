@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -373,6 +374,8 @@ private fun SellerDetail(
 
     // Where Save goes when the name is empty
     val nameFocus = remember { FocusRequester() }
+    // An open keyboard would cover the questions at the bottom
+    val focus = LocalFocusManager.current
     val nameView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
 
@@ -599,6 +602,7 @@ private fun SellerDetail(
                             if (detail.mergeChoices.isNotEmpty()) {
                                 LinkButton(stringResource(R.string.promises_sellers_supplies_seller_merge_link),
                                     {
+                                        focus.clearFocus()
                                         mode = SellerMode.Merging
                                         mergeTarget = null
                                         pickAnother = false
@@ -606,7 +610,7 @@ private fun SellerDetail(
                                     }, enabled = !model.busy)
                             }
                             LinkButton(deleteLabel,
-                                { mode = SellerMode.Deleting }, enabled = !model.busy,
+                                { focus.clearFocus(); mode = SellerMode.Deleting }, enabled = !model.busy,
                                 modifier = Modifier.semantics {
                                     contentDescription = "$deleteLabel ${entry.seller.name}"
                                 })
