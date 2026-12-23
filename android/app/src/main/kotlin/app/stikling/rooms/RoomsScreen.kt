@@ -152,7 +152,7 @@ internal fun RoomsScreen(
     // What is half done on the page that is open. Another page starts without it.
     var sheet by rememberSaveable(open) { mutableStateOf<Sheet?>(null) }
     var draft by rememberSaveable(open) { mutableStateOf("") }
-    // Null until the name is touched, so it follows a name that is changed on another device
+    // Null while it is the name that is saved, so it follows one that is changed on another device
     var renamed by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var sheetMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var twinId by rememberSaveable(open) { mutableStateOf<String?>(null) }
@@ -405,7 +405,7 @@ internal fun RoomsScreen(
     val id = here.place.id
     val spot = here.room != null
     val newName = renamed ?: here.place.name
-    val savedLight = here.details.run { LightAnswers(sunHours, fromWindow, inTheWay) }
+    val savedLight = here.details.light
     when (sheet) {
         null, Sheet.AddRoom -> Unit
         Sheet.Menu -> PlaceSheet(here.name, onDismiss = { show(null) }) {
@@ -441,14 +441,15 @@ internal fun RoomsScreen(
             NameForm(
                 stringResource(R.string.rooms_new_name, here.place.name), newName,
                 onDraft = {
-                    renamed = it
+                    renamed = it.takeIf { name -> name != here.place.name }
                     sheetMessage = null
                 },
                 message = sheetMessage,
                 busy = busy,
                 onSave = {
-                    val name = newName
-                    submit(Saving.Rename) { rename(id, name, mergeWith = null) }
+                    val name = renamed
+                    // The page can be behind, so a name that wasn't changed here isn't saved over the one that is stored
+                    if (name == null) show(null) else submit(Saving.Rename) { rename(id, name, mergeWith = null) }
                 },
                 onCancel = { show(Sheet.Menu) },
             )
@@ -505,9 +506,13 @@ internal fun RoomsScreen(
                 message = sheetMessage,
                 busy = busy,
                 onSave = {
-                    val answers = light.over(savedLight)
+                    val answers = light
                     submit(Saving.Light) {
-                        change { setLightCheck(id, answers.sun, answers.distance, answers.shade) }
+                        change {
+                            setLightCheck(id) { stored ->
+                                answers.over(stored.light).let { stored.copy(sunHours = it.sun, fromWindow = it.distance, inTheWay = it.shade) }
+                            }
+                        }
                     }
                 },
             )

@@ -24,6 +24,9 @@ import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
+import app.stikling.core.rooms.Shade
+import app.stikling.core.rooms.SunHours
+import app.stikling.core.rooms.WindowDistance
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -451,6 +454,54 @@ class RoomsEditTest {
         app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
         assertEquals("OverFour", named("Balcony").text("sunHours"))
         assertEquals("AtWindow", named("Balcony").text("fromWindow"))
+    }
+
+    @Test
+    fun aNameThatWasPutBackFollowsTheOneFromAnotherDevice() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("Hall")
+        field("New name for Office").performTextReplacement("Office")
+        sync(room(1, "Study"))
+        waitFor("New name for Study")
+        field("New name for Study").assert(hasText("Study"))
+    }
+
+    @Test
+    fun savingANameThatWasNotTouchedLeavesTheOneFromAnotherDevice() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        // The page hasn't read it yet
+        runBlocking { memory.saveLocal(listOf(room(1, "Study"))) }
+        app.onNodeWithText("Save").performClick()
+        waitForGone("New name for Office")
+        assertEquals("Study", places().single().text("name"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun theLightCheckGoesOverTheAnswersThatAreStoredAndNotThoseOnThePage() {
+        show(room(1, "Balcony", ""","sunHours":"None","fromWindow":"OverTwoMetres""""))
+        openPage("Balcony")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().performClick()
+        runBlocking { memory.saveLocal(listOf(room(1, "Balcony", ""","sunHours":"OverFour","fromWindow":"AtWindow""""))) }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
+        assertEquals(listOf("OverFour", "AtWindow"), listOf("sunHours", "fromWindow").map { named("Balcony").text(it) })
+    }
+
+    @Test
+    fun anAnswerThatWasPutBackFollowsTheOneThatIsSaved() {
+        val saved = LightAnswers(SunHours.None, WindowDistance.AtWindow, Shade.Some)
+        val draft = LightDraft().answer(saved.copy(shade = Shade.Lots), saved).answer(saved, saved)
+        val newer = LightAnswers(SunHours.OverFour, WindowDistance.OverTwoMetres, Shade.Nothing)
+        assertEquals(newer, draft.over(newer))
     }
 
     @Test

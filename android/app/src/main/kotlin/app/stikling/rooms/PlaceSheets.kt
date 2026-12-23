@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.rooms.LightChecks
 import app.stikling.core.rooms.LightGuess
+import app.stikling.core.rooms.PlaceDetails
 import app.stikling.core.rooms.Shade
 import app.stikling.core.rooms.SunHours
 import app.stikling.core.rooms.WindowDistance
@@ -40,18 +41,18 @@ import app.stikling.core.rooms.WindowDistance
 /** The answers of the light check while its sheet is open. */
 internal data class LightAnswers(val sun: SunHours? = null, val distance: WindowDistance? = null, val shade: Shade? = null) : java.io.Serializable
 
-/** What was answered on the sheet. A question that wasn't touched shows what is saved, also when that changes meanwhile. */
+/** What was answered on the sheet. A question left as it is saved shows what is saved, also when that changes meanwhile. */
 internal data class LightDraft(
     private val answers: LightAnswers = LightAnswers(), private val sun: Boolean = false, private val distance: Boolean = false, private val shade: Boolean = false,
 ) : java.io.Serializable {
     fun over(saved: LightAnswers) = LightAnswers(if (sun) answers.sun else saved.sun, if (distance) answers.distance else saved.distance,
         if (shade) answers.shade else saved.shade)
 
-    fun answer(now: LightAnswers, saved: LightAnswers): LightDraft {
-        val shown = over(saved)
-        return LightDraft(now, sun || now.sun != shown.sun, distance || now.distance != shown.distance, shade || now.shade != shown.shade)
-    }
+    fun answer(now: LightAnswers, saved: LightAnswers) =
+        LightDraft(now, now.sun != saved.sun, now.distance != saved.distance, now.shade != saved.shade)
 }
+
+internal val PlaceDetails.light get() = LightAnswers(sunHours, fromWindow, inTheWay)
 
 /** The box for adding or renaming a room or spot. A blank name can't be saved. */
 @Composable
