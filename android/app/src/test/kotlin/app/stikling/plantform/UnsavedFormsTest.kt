@@ -271,6 +271,7 @@ class UnsavedFormsTest {
         noQuestion()
     }
 
+<<<<<<< HEAD
     private fun openOrders() {
         tapTab("More")
         await("Orders")
@@ -304,10 +305,47 @@ class UnsavedFormsTest {
         await("Order from Leaf shop")
         tapTab("Plants")
         ui.waitForIdle()
+=======
+    private val every = hasSetTextAction() and hasText("Every")
+
+    private fun newCareInterval() {
+        tapTab("More")
+        await("Care intervals")
+        ui.onNodeWithText("Care intervals").performScrollTo().performClick()
+        await(hasText("Add an interval") and hasClickAction())
+        tap("Add an interval")
+        await(every)
+    }
+
+    private fun back() = ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+
+    @Test
+    fun aCareIntervalThatIsTypedAsksOnEveryWayOut() {
+        newCareInterval()
+        type("Every", "5")
+        ui.activityRule.scenario.recreate()
+        await(every)
+
+        val cancel = { ui.onNode(hasText("Cancel") and hasClickAction()).performScrollTo().performClick(); Unit }
+        for (way in listOf<() -> Unit>(::back, cancel, ::tapWidget)) {
+            way()
+            await(question)
+            ui.onNodeWithText("Keep editing").performClick()
+            ui.onNode(every).assertTextContains("5")
+        }
+
+        back()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        await(hasText("Add an interval") and hasClickAction())
+        ui.onNode(every).assertDoesNotExist()
+        tapTab("Plants")
+>>>>>>> origin/main
         noQuestion()
     }
 
     @Test
+<<<<<<< HEAD
     fun aBoxWithSomethingPickedAsksUntilItIsUnpacked() {
         runBlocking {
             app.records.open().saveLocal(listOf(
@@ -345,6 +383,22 @@ class UnsavedFormsTest {
         closed()
         tapWidget()
         ui.waitForIdle()
+=======
+    fun aCareIntervalWithNothingToLoseIsNotAskedAbout() {
+        newCareInterval()
+        type("Every", "5")
+        type("Every", "2")
+        back()
+        noQuestion()
+        ui.onNode(every).assertDoesNotExist()
+
+        tap("Add an interval")
+        await(every)
+        type("Every", "5")
+        ui.onNode(hasText("Add interval") and hasClickAction()).performScrollTo().performClick()
+        await(hasText("Every 5 weeks", substring = true))
+        tapTab("Plants")
+>>>>>>> origin/main
         noQuestion()
     }
 
