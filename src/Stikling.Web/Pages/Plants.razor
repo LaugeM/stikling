@@ -22,6 +22,7 @@
 @inject SitterSheetActions Sharer
 @inject WishService WishService
 @inject SavedViewService ViewService
+@inject ListFilterMemory FilterMemory
 @inject CrossService CrossService
 @inject Announcer Announcer
 @inject ShelfService ShelfService
@@ -958,18 +959,30 @@ else
             await Task.Yield();
             paneId = Open;
         }
-        // A link to another code, from the plant in the pane, changes the address of this same page
-        if (CodeFilter != codeSeen)
+        // A link to a filter from the plant in the pane, like one of its tags, changes the address of this same page
+        if (Asked != askedSeen)
         {
-            codeSeen = CodeFilter;
-            if (CodeAsked is { } code)
+            askedSeen = Asked;
+            if (Asked != default)
             {
+                started = false;
+                await Task.Yield();
                 ClearFilters();
-                PickCode(code);
+                status = StatusFilter.Active;
+                goneAs = null;
+                StartFromAddress();
                 await LoadAsync();
+                PickPlace();
+                started = true;
+                Refresh();
             }
         }
     }
+
+    // The filters in the address, and the ones last read from it. They leave the address once the list shows them
+    private (string? Tag, Guid? Place, string? Genus, string? GoodFor, string? Code) Asked =>
+        (Tag, PlaceFilter, GenusFilter, GoodForFilter, CodeFilter);
+    private (string? Tag, Guid? Place, string? Genus, string? GoodFor, string? Code) askedSeen;
 
     private static (StatusFilter Value, string Label)[] statusOptions =>
     [
@@ -1006,7 +1019,6 @@ else
     private StatusFilter status = StatusFilter.Active;
     private PlantStatus? goneAs; // under Gone: how they left, null for all
     private string? genus; // only this genus, from the collection page
-    private string? codeSeen; // the code last read from the address
     private string? codePick; // only the plants sharing this collector code, from a plant's page
     private IReadOnlySet<Guid>? codeIds; // those plants, found again whenever the plants load
     private bool noGenus; // only the plants with no genus
@@ -1077,6 +1089,34 @@ else
     protected override async Task OnInitializedAsync()
     {
         scanAvailable = await Camera.IsAvailableAsync();
+        var last = FilterMemory.Recall<LastShown>("plants");
+        askedSeen = Asked;
+        if (last is not null)
+            codePick = last.Code;
+        else
+            StartFromAddress();
+        if (Enum.TryParse<PlantSort>(await Device.GetAsync(SortKey), out var stored) && Enum.IsDefined(stored))
+            sort = stored;
+        view = await Device.GetAsync(ViewKey) switch { "Grid" => PlantView.Grid, "Table" => PlantView.Table, _ => PlantView.List };
+        fields = await OwnFieldBook.GetAllAsync();
+        columns = CoreTable.Parse(await Device.GetAsync(ColumnsKey), fields);
+        tableSort = CoreTable.ParseSort(await Device.GetAsync(TableSortKey), fields);
+        await LoadAsync();
+        if (last is not null)
+            Narrow(last.Filters);
+        else
+            PickPlace();
+        started = true;
+        Refresh();
+    }
+
+    // The filters as the list was left, for coming back to it from a plant. A saved view doesn't hold a code, so it is beside them
+    private sealed record LastShown(PlantListFilters Filters, string? Code);
+
+    private bool started; // not before the list has its filters, or an empty set would be kept over the last one
+
+    private void StartFromAddress()
+    {
         if (PlantTags.Clean(Tag) is { } tag)
         {
             pickedTags.Add(tag);
@@ -1089,17 +1129,8 @@ else
         }
         if (Enum.TryParse<GoodMonthKind>(GoodForFilter, true, out var goodForAsked) && Enum.IsDefined(goodForAsked))
             goodFor = goodForAsked;
-        codeSeen = CodeFilter;
         if (CodeAsked is { } code)
             PickCode(code);
-        if (Enum.TryParse<PlantSort>(await Device.GetAsync(SortKey), out var stored) && Enum.IsDefined(stored))
-            sort = stored;
-        view = await Device.GetAsync(ViewKey) switch { "Grid" => PlantView.Grid, "Table" => PlantView.Table, _ => PlantView.List };
-        fields = await OwnFieldBook.GetAllAsync();
-        columns = CoreTable.Parse(await Device.GetAsync(ColumnsKey), fields);
-        tableSort = CoreTable.ParseSort(await Device.GetAsync(TableSortKey), fields);
-        await LoadAsync();
-        PickPlace();
     }
 
     // The code in the address, when it is one that plants can share
@@ -1121,7 +1152,6 @@ else
 
         room = (place.IsSpot ? places.Find(place.RoomId)?.Id ?? place.Id : place.Id).ToString();
         spot = place.IsSpot || PickedRoom is null ? place.Id : null;
-        Refresh();
     }
 
     private async Task SetViewAsync(PlantView value)
@@ -1437,12 +1467,32 @@ else
 
     /// <summary>
     /// Opens a saved view: its search and filters, its sort and layout, and in the table its columns and
-    /// sort, which the device then remembers. A room, spot, tag or own field that isn't there any more is
-    /// left out, never an error.
+    /// sort, which the device then remembers.
     /// </summary>
     private async Task ApplyAsync(SavedView saved)
     {
-        var filters = PlantListFilters.Parse(saved.Filters);
+        Narrow(PlantListFilters.Parse(saved.Filters));
+        // A view doesn't store a code, and a code left on would narrow what the view shows
+        codePick = null;
+        codeIds = null;
+
+        if (Enum.TryParse<PlantSort>(saved.Sort, out var parsedSort) && Enum.IsDefined(parsedSort))
+        {
+            sort = parsedSort;
+            await Device.SetAsync(SortKey, sort.ToString());
+        }
+        if (Enum.TryParse<PlantView>(saved.Layout, out var parsedView) && Enum.IsDefined(parsedView))
+            await SetViewAsync(parsedView);
+        if (saved.Columns is not null)
+            await SetColumnsAsync(CoreTable.Parse(saved.Columns, fields));
+        if (saved.TableSort is not null)
+            await TableSortChangedAsync(CoreTable.ParseSort(saved.TableSort, fields));
+        Refresh();
+    }
+
+    // Sets the search and the filters. A room, spot, tag or own field that isn't there any more is left out, never an error
+    private void Narrow(PlantListFilters filters)
+    {
         search = filters.Search;
         status = filters.Status;
         goneAs = filters.GoneAs;
@@ -1465,22 +1515,6 @@ else
         underGrowLight = filters.UnderGrowLight;
         lightAt = filters.LightAt;
         goodFor = filters.GoodFor;
-        // A view doesn't store a code, and a code left on would narrow what the view shows
-        codePick = null;
-        codeIds = null;
-
-        if (Enum.TryParse<PlantSort>(saved.Sort, out var parsedSort) && Enum.IsDefined(parsedSort))
-        {
-            sort = parsedSort;
-            await Device.SetAsync(SortKey, sort.ToString());
-        }
-        if (Enum.TryParse<PlantView>(saved.Layout, out var parsedView) && Enum.IsDefined(parsedView))
-            await SetViewAsync(parsedView);
-        if (saved.Columns is not null)
-            await SetColumnsAsync(CoreTable.Parse(saved.Columns, fields));
-        if (saved.TableSort is not null)
-            await TableSortChangedAsync(CoreTable.ParseSort(saved.TableSort, fields));
-        Refresh();
     }
 
     /// <summary>
@@ -1555,6 +1589,8 @@ else
         FindGroups();
         wishMatches = WishSearch.OpenWishes(wishes, search, dictionary);
         SortTable();
+        if (started)
+            FilterMemory.Keep("plants", new LastShown(CurrentFilters(), codePick));
     }
 
     // Under a heading each when sorted by genus or room. The letter strip jumps to the first

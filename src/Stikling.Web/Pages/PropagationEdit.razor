@@ -243,7 +243,6 @@ else
                     <GooglePhotosPick @ref="googlePick" SubjectType="SubjectType.Propagation" SubjectId="propagation!.Id" OnSaved="GoogleSavedAsync" BusyChanged="busy => googleBusy = busy" />
                 }
 
-                <div class="form-text">@Strings.Propagations.EditPhotoHint</div>
                 @if (photoStatus is not null)
                 {
                     <p class="composer-status" role="status">@photoStatus</p>
@@ -398,11 +397,10 @@ else
                             <option value="@propagation.Stage">@Labels.Stage(propagation.Stage, propagation.Type)</option>
                         }
                     </InputSelect>
-                    <div class="form-text">
-                        @(propagation.IsActive
-                            ? Strings.Propagations.EditStageHint
-                            : Strings.Propagations.EditStageDone)
-                    </div>
+                    @if (!propagation.IsActive)
+                    {
+                        <div class="form-text">@Strings.Propagations.EditStageDone</div>
+                    }
                 </div>
                 @* Only once something has been potted up, given away or failed, so there is a count to correct *@
                 @if (form!.Original is { PottedUpCount: > 0 } or { FailedCount: > 0 } or { GivenAwayCount: > 0 })
@@ -470,7 +468,6 @@ else
                             <InputDate id="first-leaf" class="form-control" @bind-Value="propagation.FirstLeafOn"
                                        min="@propagation.StartedOn.ToString("yyyy-MM-dd")" max="@Today.ToString("yyyy-MM-dd")" />
                         </div>
-                        <div class="form-text">@Strings.Propagations.EditSignsHint</div>
                     </div>
                 }
             </FormSection>

@@ -4,6 +4,10 @@
     flex-wrap: wrap;
 }
 
+.info-row.above-field {
+    margin-bottom: 0.5rem;
+}
+
 .info-button {
     flex-shrink: 0;
     display: inline-flex;
