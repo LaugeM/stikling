@@ -257,7 +257,11 @@ internal fun potName(pot: PotChoice, inches: Boolean, resources: Resources): Str
 
 private fun generatedPotName(pot: PotChoice, resources: Resources): String {
     val kind = resources.getString(
-        if (pot.group == "Standalone") R.string.act_pot_plain else R.string.act_pot_nursery,
+        when (pot.group) {
+            "Standalone" -> R.string.act_pot_plain
+            "Outer" -> R.string.plant_form_pot_cover
+            else -> R.string.act_pot_nursery
+        },
     )
     val colour = when (pot.colour) {
         "White" -> R.string.act_pot_colour_white

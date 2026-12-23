@@ -95,7 +95,7 @@ class PropagationSheetLoader(
             Room.list(places, plants, standing, language), choices, pots(),
             settings?.get("lengths").string == "Inches",
             live(RecordKinds.soilMixes.name)
-                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), recipe(data), data.hasValue("retiredOn")) },
+                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
             care(batchId, role, personId),
         )
@@ -156,20 +156,20 @@ class PropagationSheetLoader(
     private fun day(text: String) = try { LocalDate.parse(text) } catch (_: IllegalArgumentException) { null }
 
     private fun JsonObject.words(key: String) = get(key).string?.trim()?.ifEmpty { null }
+}
 
-    /** `SoilMix.Recipe`: what is in it, in the order of the mix. */
-    private fun recipe(mix: JsonObject): String {
-        val unit = mix["unit"].string
-        return (mix["ingredients"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { ingredient ->
-            val name = ingredient.words("name") ?: return@mapNotNull null
-            val amount = (ingredient["amount"] as? JsonPrimitive)?.doubleOrNull
-            when {
-                unit == "Parts" && amount != null -> "${twoDecimals(amount)} × $name"
-                unit == "Percent" && amount != null -> "$name ${twoDecimals(amount)}%"
-                else -> name
-            }
-        }.joinToString(", ")
-    }
+/** `SoilMix.Recipe`: what is in it, in the order of the mix. */
+internal fun soilMixRecipe(mix: JsonObject): String {
+    val unit = mix["unit"].string
+    return (mix["ingredients"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { ingredient ->
+        val name = ingredient["name"].string?.trim()?.ifEmpty { null } ?: return@mapNotNull null
+        val amount = (ingredient["amount"] as? JsonPrimitive)?.doubleOrNull
+        when {
+            unit == "Parts" && amount != null -> "${twoDecimals(amount)} × $name"
+            unit == "Percent" && amount != null -> "$name ${twoDecimals(amount)}%"
+            else -> name
+        }
+    }.joinToString(", ")
 }
 
 /** At most two decimals and no trailing zeros, so 13 stays "13" and 5.8 stays "5.8". */

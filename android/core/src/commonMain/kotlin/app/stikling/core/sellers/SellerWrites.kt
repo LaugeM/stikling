@@ -114,11 +114,7 @@ class SellerWrites(
             val name = clean(data.text("source")) ?: continue
             val key = DotNetText.ignoreCaseKey(name)
             if (key in names) continue
-            val kind = if (row.key.kind == "plants") when (origin(data)) {
-                PlantOriginName.Purchased -> SellerKind.Shop
-                PlantOriginName.Gift, PlantOriginName.Swap -> SellerKind.Person
-                else -> SellerKind.Other
-            } else SellerKind.Other
+            val kind = if (row.key.kind == "plants") guess(origin(data)) else SellerKind.Other
             names[key] = name to kind
         }
         val writes = names.values.mapNotNull { (name, kind) ->
@@ -262,6 +258,23 @@ class SellerWrites(
         val token = data["origin"] ?: return PlantOriginName.Purchased
         return sellerPlantOrigin(token)
     }
+
+    /** `SellerName.Guess`: what kind of seller a new name is, from how the plant was got. */
+    private fun guess(origin: PlantOriginName) = when (origin) {
+        PlantOriginName.Purchased -> SellerKind.Shop
+        PlantOriginName.Gift, PlantOriginName.Swap -> SellerKind.Person
+        else -> SellerKind.Other
+    }
+
+    /** [choose] for a plant that was got in the way [origin] says. */
+    fun chooseFor(text: String?, origin: String, currentId: String? = null): SellerChoice =
+        choose(text, guess(DotNetEnum.parse(origin, PlantOriginName.entries) ?: PlantOriginName.Unknown), currentId)
+
+    /** `SellerList.For`: the seller a plant points at, or its written source leads to. */
+    internal fun sellerId(sellerId: String?, source: String?): String? = from(sellerId, source)
+
+    /** `SellerList.For`: the name of the seller a plant points at, or its written source leads to. */
+    fun nameFor(sellerId: String?, source: String?): String? = from(sellerId, source)?.let { byId[it]?.data?.text("name") }
 
     private fun key(text: String?) = clean(text)?.let(DotNetText::ignoreCaseKey)
 
