@@ -571,7 +571,7 @@ class PlantActionsScreenTest {
 
     @Test
     fun aFlagThatFailsAfterBackIsStillThereWhenItsSheetOpensAgain() {
-        show()
+        show(""","verdict":"Undecided"""")
         menu("Health", "Flag it")
         ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
         saveAndLeaveBeforeItFails("Flag it")
@@ -580,6 +580,7 @@ class PlantActionsScreenTest {
         menu("Health", "Keep or pass")
         ui.onNodeWithText("Needs a stake").assertDoesNotExist()
         ui.pressBackInSheet()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
         menu("Health", "Flag it")
         ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
         save("Flag it")

@@ -329,6 +329,8 @@ class PropagationActionsTest {
         assertEquals(2, backs.size)
         val lower = backs.indices.maxBy { backs[it].boundsInRoot.bottom }
         ui.onAllNodes(hasText("Back") and hasClickAction())[lower].performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Leave").performClick()
         waitFor("How far along")
         assertTrue(list("timeline").isEmpty())
         assertNull(text(list("propagations").single()["failedCount"]))
