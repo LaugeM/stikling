@@ -1,11 +1,9 @@
 package app.stikling.core.photos
 
 import app.stikling.core.care.SubjectType
-import app.stikling.core.plantform.formEpoch
+import app.stikling.core.measurements.edit
+import app.stikling.core.measurements.webField
 import app.stikling.core.plantform.formStamp
-import app.stikling.core.plantform.formUpdated
-import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
@@ -13,8 +11,6 @@ import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
-import app.stikling.core.sync.string
-import app.stikling.core.sync.timestamp
 import app.stikling.core.today.PlantLogPhoto
 import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
@@ -23,9 +19,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -87,18 +81,11 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
             RecordWrite.New(RawRecord.read(context.space, RecordKinds.photos.name, body.toString()))
         }
         val entries = PlantLogWrites(context, role).addPhotos(subject.key.id, dated, note, subjectType = type)
-        val cover = if (role != CollectionRole.Editor || data.hasValue("coverPhotoId")) null else {
-            // The newest, since it shows the plant as it is now
-            val edits = mutableListOf(
-                set("coverPhotoId", JsonPrimitive(guid(dated.maxBy { it.takenAt.instant }.id))),
-                set("updatedAt", JsonPrimitive(formUpdated(data["updatedAt"].string, context))),
-            )
-            val created = timestamp(data["createdAt"].string, context.zone)
-            if (created == null || created == formEpoch) edits += set("createdAt", JsonPrimitive(stamp))
-            RecordWrite.Edit(subject.key, edits)
+        val chosen = data.webField("coverPhotoId")
+        val cover = if (role != CollectionRole.Editor || (chosen != null && chosen != JsonNull)) null else {
+            // The newest photo shows the plant as it is now.
+            edit(subject, buildJsonObject { put("coverPhotoId", guid(dated.maxBy { it.takenAt.instant }.id)) }, context)
         }
         return records + entries + listOfNotNull(cover)
     }
-
-    private fun set(name: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(name)), value)
 }

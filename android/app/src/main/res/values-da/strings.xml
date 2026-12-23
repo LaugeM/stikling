@@ -124,7 +124,7 @@
     <string name="today_bring_in_lowest">tåler ned til %1$s</string>
     <string name="today_put_out">Kan komme ud igen</string>
     <string name="today_put_out_text">Den sidste frost plejer at være ovre nu. De her planter stod udendørs sidste sommer.</string>
-    <string name="today_winter_light">De korte dage nærmer sig. De her kan lide meget lys og har ikke vækstlys.</string>
+    <string name="today_winter_light">Dagene er korte nu. De her kan lide meget lys og har ikke vækstlys.</string>
     <string name="today_winter_advice">Flyt dem tættere på et vindue, eller tilføj et vækstlys på rummets side.</string>
     <string name="today_sun_never_sets">Solen går ikke ned i dag.</string>
     <string name="today_sun_never_rises">Solen står ikke op i dag.</string>

@@ -328,18 +328,61 @@ class PhotosTest {
     }
 
     @Test
-    fun aCoverThatCannotBeSavedKeepsThePhoto() = runBlocking {
+    fun aCoverThatCannotBeSavedIsSetWhenThePhotoIsTriedAgain() = runBlocking {
         plant()
+        var fail = true
         val store = object : RecordStore by records {
             override suspend fun edit(
                 key: app.stikling.core.storage.RecordKey, edits: List<app.stikling.core.storage.JsonEdit>,
-            ): RawRecord? = throw IllegalStateException("Made up")
+            ): RawRecord? = if (fail) throw IllegalStateException("Made up") else records.edit(key, edits)
+
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                if (fail && records.any { it.key.kind == "plants" }) throw IllegalStateException("Made up")
+                this@PhotosTest.records.saveLocal(records)
+            }
         }
         val photos = photos(store)
         photos.add(listOf(photo("a")), target)!!.join()
-        assertEquals(1, photos.state.value.button!!.added)
-        assertEquals(1, all("photos").size)
-        assertEquals(1, images().size)
+        assertEquals(PhotoFailure.NotSaved, photos.state.value.button!!.failure)
+        val waiting = photos.state.value.waiting!!.single().id
+        assertEquals(0, all("photos").size + all("timeline").size)
+        assertTrue(images().isEmpty())
+
+        fail = false
+        photos.place(listOf(waiting), target, null, null)!!.join()
+        assertEquals(waiting, all("photos").single().key.id)
+        assertEquals(1, all("timeline").size)
+        assertEquals(waiting, all("plants").single().text("coverPhotoId"))
+        assertEquals(0, photos.state.value.waiting!!.size)
+    }
+
+    /** An inbox where the first [failures] moves are refused, and how many times it tried to move something. */
+    private fun refusing(failures: Int): Pair<PhotoInbox, () -> Int> {
+        var tries = 0
+        return PhotoInbox(context, clock) { from, to ->
+            if (++tries <= failures) throw IOException("Refused")
+            java.nio.file.Files.move(from.toPath(), to.toPath())
+        } to { tries }
+    }
+
+    @Test
+    fun aMoveThatIsRefusedTwiceIsTriedAgainAndThePhotoWaits() {
+        val (inbox, tries) = refusing(2)
+        inbox.add(id(5), photo("a"))
+        assertEquals(3, tries())
+        val waiting = inbox.list().single()
+        assertEquals(id(5), waiting.id)
+        assertTrue(waiting.full.length() > 0 && waiting.thumbnail.length() > 0)
+    }
+
+    @Test
+    fun aMoveThatIsAlwaysRefusedSaysThePhoneIsFullAndLeavesNothingHalfDone() {
+        val (inbox, tries) = refusing(Int.MAX_VALUE)
+        val problem = org.junit.Assert.assertThrows(PhotoException::class.java) { inbox.add(id(5), photo("a")) }
+        assertEquals(PhotoProblem.Full, problem.problem)
+        assertEquals(4, tries())
+        assertTrue(inbox.list().isEmpty())
+        assertEquals(0, File(context.filesDir, "photo-inbox/tmp").list()!!.size)
     }
 
     @Test
@@ -448,5 +491,24 @@ class PhotosTest {
         photos.discard(listOf(first))!!.join()
         assertEquals(listOf(second), photos.state.value.waiting!!.map { it.id })
         assertEquals(listOf(second), File(context.filesDir, "photo-inbox/waiting").list()!!.toList())
+    }
+
+    @Test
+    fun aPhotoFromTheCameraWaitsForTheSignInOfAnAppThatJustStarted() = runBlocking {
+        plant()
+        active = null
+        val read = CompletableDeferred<Unit>()
+        val photos = Photos(
+            CoroutineScope(SupervisorJob() + Dispatchers.Default), PhotoInbox(context, clock), { records }, { images },
+            { active }, { synchronized(saves) { saves += it } }, clock, { TimeZone.UTC }, signInRead = { read.await() },
+        )
+        val job = photos.taken(photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }, target)
+        while (inbox.list().isEmpty()) kotlinx.coroutines.delay(10)
+        active = ActiveRecords()
+        read.complete(Unit)
+        job.join()
+
+        assertNull(photos.state.value.button!!.failure)
+        assertEquals(id(1), all("photos").single().text("subjectId"))
     }
 }

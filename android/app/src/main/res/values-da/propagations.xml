@@ -77,7 +77,7 @@
     <string name="prop_care_watered_with">Vandet med %1$s</string>
     <string name="prop_care_changed_water_with">Skiftede vandet og tilsatte %1$s</string>
     <string name="prop_medium_changed">Vokser nu i %1$s (var %2$s)</string>
-    <string name="prop_stage_changed">Fase: %1$s (var %2$s)</string>
+    <string name="prop_stage_changed">Trin: %1$s (var %2$s)</string>
     <string name="prop_count_changed">Antal: %1$s (var %2$s)</string>
     <string name="prop_potted_up_changed">Pottet op: %1$s (var %2$s)</string>
     <string name="prop_given_away_changed">Givet væk: %1$s (var %2$s)</string>
@@ -120,7 +120,7 @@
     <string name="prop_unavailable">Billedet er ikke på denne enhed eller kunne ikke åbnes.</string>
     <string name="prop_error">Kunne ikke hente stiklingerne.</string>
     <string name="prop_retry">Prøv igen</string>
-    <string name="prop_unknown_stage">Ukendt fase</string>
+    <string name="prop_unknown_stage">Ukendt trin</string>
     <string name="prop_history">Historik</string>
     <string name="prop_no_history">Ingen historik endnu.</string>
     <string name="prop_care">Pleje</string>

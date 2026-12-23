@@ -184,7 +184,7 @@
     <value>Holdt op med at følge skiftet til {0}</value>
   </data>
   <data name="StageChanged" xml:space="preserve">
-    <value>Fase: {0} (var {1})</value>
+    <value>Trin: {0} (var {1})</value>
   </data>
   <data name="CountChanged" xml:space="preserve">
     <value>Antal: {0} (var {1})</value>

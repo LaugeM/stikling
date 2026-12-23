@@ -912,4 +912,48 @@ class RoundSessionTest {
         assertEquals(JsonPrimitive(day(3).toString()), putOffUntil(key))
         assertTrue(failures.isEmpty())
     }
+
+    @Test
+    fun aCardHasTheCoverOfItsPlantOrCuttingAndKeepsUpWithAPull() = runBlocking {
+        rooms()
+        store.put("plants", """{"id":"${id(1)}","nickname":"A","placeId":"${id(kitchen)}","coverPhotoId":"${id(80)}","updatedAt":"$stamp"}""")
+        store.put("plants", """{"id":"${id(2)}","nickname":"B","placeId":"${id(kitchen)}"}""")
+        store.put("propagations", """{"id":"${id(3)}","nickname":"C","placeId":"${id(kitchen)}"}""")
+        store.put(
+            "photos",
+            """{"id":"${id(80)}","subjectType":"Plant","subjectId":"${id(1)}","takenAt":"${day(-9)}T10:00:00Z"}""",
+            """{"id":"${id(81)}","subjectType":"Plant","subjectId":"${id(1)}","takenAt":"${day(-1)}T10:00:00Z"}""",
+            """{"id":"${id(82)}","subjectType":"Propagation","subjectId":"${id(3)}","takenAt":"${day(-1)}T10:00:00Z"}""",
+        )
+        val (over, pull) = pulling(
+            """{"id":"${id(1)}","nickname":"A2","placeId":"${id(kitchen)}","coverPhotoId":"${id(81)}","updatedAt":"${clock.now()}"}""",
+        )
+        val round = roundOf(over)
+        assertEquals(mapOf(id(1) to id(80), id(3) to id(82)), round.snapshot.covers)
+
+        while (round.snapshot.cards[round.snapshot.index!!].subject.id != id(1)) round.skip()
+        pull()
+        round.lookedOver()
+        assertEquals(id(81), round.snapshot.covers[id(1)])
+        assertEquals(id(82), round.snapshot.covers[id(3)])
+    }
+
+    @Test
+    fun photosThatCanNotBeReadNeverStopTheRound() = runBlocking {
+        fourInTheKitchen()
+        val round = roundOf(object : RecordStore by store {
+            // Today's own reading comes first, and only the covers after it fail here
+            var timelines = 0
+            override suspend fun list(space: app.stikling.core.storage.RecordSpace, kind: String): List<RawRecord> {
+                if (kind == "timeline") timelines++
+                if (kind == "photos" && timelines > 1) throw java.io.IOException()
+                return store.list(space, kind)
+            }
+        })
+        assertEquals(RoundPhase.Round, round.snapshot.phase)
+        assertTrue(round.snapshot.covers.isEmpty())
+        round.lookedOver()
+        assertEquals(1, round.snapshot.pos)
+        assertNull(round.snapshot.failure)
+    }
 }

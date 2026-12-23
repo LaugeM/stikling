@@ -56,6 +56,9 @@ class SqlRecordStore(
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
         transactions.read { many(space, kind, ids) }
 
+    override suspend fun findReadable(space: RecordSpace, kind: String, ids: Collection<String>) =
+        transactions.read { readable(space, kind, ids) }
+
     override suspend fun find(key: RecordKey): RawRecord? = transactions.read { find(key) }
 
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
@@ -186,7 +189,7 @@ class SqlRecordStore(
         // A first sync comes in pages of new records, so what is here is read and unmarked together.
         for ((kind, group) in copies.groupBy { it.record.key.kind }) {
             val space = group.first().record.key.space
-            val here = many(space, kind, group.map { it.record.key.id }).associateByTo(mutableMapOf()) { it.key }
+            val here = readable(space, kind, group.map { it.record.key.id }).associateByTo(mutableMapOf()) { it.key }
             val replaced = group.map { it.record }.zip(group.map { it.expectedUpdatedAt }).filter { (record, expected) ->
                 (storedUpdatedAt(here[record.key]) == expected).also {
                     if (it) {

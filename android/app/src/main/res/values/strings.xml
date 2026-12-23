@@ -124,7 +124,7 @@
     <string name="today_bring_in_lowest">takes down to %1$s</string>
     <string name="today_put_out">Put out again</string>
     <string name="today_put_out_text">The last frost has usually passed by now. These plants were outdoors last summer.</string>
-    <string name="today_winter_light">Short days ahead. These like bright light and have no grow light.</string>
+    <string name="today_winter_light">The days are short now. These like bright light and have no grow light.</string>
     <string name="today_winter_advice">Move them closer to a window, or add a grow light on their room\'s page.</string>
     <string name="today_sun_never_sets">The sun doesn\'t set today.</string>
     <string name="today_sun_never_rises">The sun doesn\'t rise today.</string>

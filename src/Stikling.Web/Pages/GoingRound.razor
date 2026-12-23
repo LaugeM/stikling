@@ -130,6 +130,10 @@ else
     var handLine = plant is not null && NeedsAHand.Line(plant) is { } hand ? F(Strings.Plants.NeedsAHandLine, hand) : null;
     var dueLine = card.DueNow && card.Guess is { } dueGuess && plant is not null && day.WateredId is null
         ? WateringText.Row(new WateringDue(plant, dueGuess, (dueGuess.CheckOn ?? Today) <= Today, Today, false), Today) : null;
+    var dueNamesReading = dueLine is not null && card.Guess is { } guess
+        && guess.Form == WateringForm.TopWatered && guess.Mode == WateringMode.Meter && guess.LatestReading is not null;
+    if (dueNamesReading)
+        lastReading = null;
     <div class="round" tabindex="-1" @ref="wrapper" @onkeydown="OnKeyAsync">
         <div class="round-head">
             <h1>@Title</h1>
@@ -187,7 +191,7 @@ else
                     {
                         <p class="round-meta">@handLine</p>
                     }
-                    @if (MetaOf(card, day) is { Length: > 0 } meta)
+                    @if (MetaOf(card, day, dueNamesReading) is { Length: > 0 } meta)
                     {
                         <p class="round-meta">@meta</p>
                     }
@@ -553,7 +557,7 @@ else
     };
 
     // "watered 9 days ago · reads 4", or the newest reading when none is logged today
-    private string? MetaOf(RoundCard card, RoundDay day)
+    private string? MetaOf(RoundCard card, RoundDay day, bool dueNamesReading)
     {
         if (card.Form is not { } form)
             return null;
@@ -578,7 +582,7 @@ else
 
         if (day.Reading is { } reading)
             parts.Add(F(Strings.Care.RoundReads, reading.Value));
-        else if (CareSummary.LatestMoisture(careLogs, card.Subject.Id, Today) is { } latest)
+        else if (!dueNamesReading && CareSummary.LatestMoisture(careLogs, card.Subject.Id, Today) is { } latest)
             parts.Add(F(Strings.Care.RoundLastReading, latest.Value, Labels.DaysAgo(latest.DaysAgo)));
 
         return string.Join(" · ", parts);

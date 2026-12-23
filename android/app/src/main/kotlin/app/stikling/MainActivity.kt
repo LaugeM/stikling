@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
@@ -57,10 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -93,11 +88,9 @@ import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
-import app.stikling.round.OnePlantScreen
-import app.stikling.round.OnePlantViewModel
+import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
-import app.stikling.round.RoundScreen
-import app.stikling.round.RoundViewModel
+import app.stikling.round.RoundRoute
 import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
@@ -116,6 +109,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        // The counts survive the process ending, so a tap after that is not lost against seenToday.
+        if (savedInstanceState != null) {
+            openToday.intValue = savedInstanceState.getInt(KEY_OPEN_TODAY, 0)
+            openPhotos.intValue = savedInstanceState.getInt(KEY_OPEN_PHOTOS, 0)
+        }
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
@@ -174,14 +172,23 @@ class MainActivity : ComponentActivity() {
                 // Just one plant is a screen of its own, opened the same way
                 var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
                 var addPhotos by rememberSaveable { mutableStateOf(false) }
+                // The counts come back when the activity is recreated, so only one that has grown is a new tap
+                var seenToday by rememberSaveable { mutableIntStateOf(0) }
+                var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
                 LaunchedEffect(openToday.intValue) {
-                    if (openToday.intValue > 0) {
+                    if (openToday.intValue != seenToday) {
+                        seenToday = openToday.intValue
                         round = null
                         onePlant = null
                         addPhotos = false
                     }
                 }
-                LaunchedEffect(openPhotos.intValue) { if (openPhotos.intValue > 0) addPhotos = true }
+                LaunchedEffect(openPhotos.intValue) {
+                    if (openPhotos.intValue != seenPhotos) {
+                        seenPhotos = openPhotos.intValue
+                        addPhotos = true
+                    }
+                }
                 val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
@@ -279,11 +286,22 @@ class MainActivity : ComponentActivity() {
         if (opensPhotos(intent)) openPhotos.intValue++
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
+        outState.putInt(KEY_OPEN_PHOTOS, openPhotos.intValue)
+    }
+
     private fun opensPhotos(intent: Intent?) =
         intent?.getBooleanExtra(ShareActivity.EXTRA_OPEN_PHOTOS, false) == true
 
     private fun opensToday(intent: Intent?) =
         intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
+
+    private companion object {
+        const val KEY_OPEN_TODAY = "openToday"
+        const val KEY_OPEN_PHOTOS = "openPhotos"
+    }
 }
 
 private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = null, val emptyText: Int? = null) {
@@ -291,26 +309,6 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
     Plants(R.string.plants, R.drawable.ic_plants, R.string.plants_title, R.string.plants_text),
     Propagate(R.string.propagate, R.drawable.ic_propagate, R.string.propagate_title, R.string.propagate_text),
     More(R.string.more, R.drawable.ic_more),
-}
-
-@Composable
-private fun RoundRoute(
-    key: String, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
-) {
-    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request, active))
-    val state by round.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant)
-    }
-}
-
-@Composable
-private fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Unit) {
-    val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
-    val state by one.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        OnePlantScreen(state, one, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

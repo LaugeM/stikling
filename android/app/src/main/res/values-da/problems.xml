@@ -81,6 +81,7 @@
     <string name="problems_case_plan_done">Planen er gennemført. Du bliver spurgt på \"I dag\" hvad der skal ske nu.</string>
     <string name="problems_case_plan_heading">Plan: %1$s</string>
     <string name="problems_case_plan_stopped">Stoppet %1$s. Sagen fortsætter med sit interval.</string>
+    <string name="problems_case_plan_stopped_closed">Stoppet %1$s.</string>
     <string name="problems_case_plants">Planter</string>
     <string name="problems_case_put_up_trap">Satte en ny fælde op</string>
     <string name="problems_case_released">Sat ud: %1$s</string>

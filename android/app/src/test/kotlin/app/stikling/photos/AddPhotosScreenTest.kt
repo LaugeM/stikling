@@ -9,8 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -266,5 +270,23 @@ class AddPhotosScreenTest {
             it.intent = own
         }
         waitForHeading("2 photos waiting")
+    }
+
+    @Test
+    fun searchingPutsTheFieldAtTheTopAndAChoiceEndsTheSearch() {
+        // Enough plants for the list to scroll
+        for (n in 1..15) put("plants", """{"id":"${id(n)}","nickname":"Plant $n"}""")
+        openWith(gallery("a"), gallery("b"))
+        val search = "Search your plants and propagations"
+        waitFor(search)
+        compose.onNodeWithText("Add a note (optional)").assertIsDisplayed()
+
+        compose.onNodeWithText(search).performClick()
+        compose.onNodeWithText(search).assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithText("Add a note (optional)").assertIsNotDisplayed()
+
+        compose.onNodeWithText("Plant 1").performClick()
+        compose.onNodeWithText(search).assertIsNotFocused()
+        compose.onNodeWithText("Add 2 photos").assertIsDisplayed().assertIsEnabled()
     }
 }
