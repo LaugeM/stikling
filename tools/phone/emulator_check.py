@@ -30,7 +30,6 @@ APP = "app.stikling"
 LANGUAGES = {"en": ("values", "en-GB"), "da": ("values-da", "da-DK")}
 
 PLANT, FLAGGED, CUTTING, ROOM, WISH = "Test fern", "Test palm", "Test cutting", "Test room", "Test wish"
-REASON = "Yellow leaves"
 
 # The rows on More, and what only the page behind each shows: a record, or the name of a text
 MORE = [
@@ -45,7 +44,7 @@ TABS = ("today", "plants", "propagate", "more")
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable")
-OTHER_TEXTS = ("plant_form_add", "plant_form_genus", "prop_history")
+OTHER_TEXTS = ("plant_form_add", "plant_form_genus", "plants_back", "back")
 
 
 class CheckFailed(Exception):
@@ -75,7 +74,7 @@ def example(now):
     room = record(1, name=ROOM)
     fern = record(10, nickname=PLANT, genus="Nephrolepis", species="exaltata", placeId=room["id"], waterAt=3)
     palm = record(11, nickname=FLAGGED, genus="Chamaedorea", placeId=room["id"],
-                  attention={"reason": REASON, "since": day(3)})
+                  attention={"reason": "Yellow leaves", "since": day(3)})
     more = [record(20 + n, nickname=f"Test plant {n + 1}", genus="Hoya", cultivar="A long made up cultivar name")
             for n in range(12)]
     return {
@@ -165,7 +164,8 @@ class Emulator:
 
     def find(self, text, whole=False):
         """Finds a text on the page, further down too, and moves it away from the bars at the edges.
-        Pages open at the top, so it only looks downwards."""
+        Pages open at the top, so it only looks downwards. On a page with two columns it only scrolls
+        the one on the right."""
         size = self.shell("dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1")
         width, height = map(int, re.findall(r"\d+", size))
         before = None
@@ -262,12 +262,14 @@ class Walk:
         self.tab("plants")
         self.seen("plants", PLANT)
         self.phone.tap(self.phone.find(FLAGGED))
-        # The list shows the name and the genus too, so those don't prove that the page opened
-        self.seen("plant", REASON)
+        # The list shows the name too, so it is the button back that proves that the page opened
+        self.phone.wait_for(self.text["plants_back"])
+        self.seen("plant", FLAGGED)
         self.tab("propagate")
         self.seen("propagations", CUTTING)
         self.phone.tap(self.phone.find(CUTTING))
-        self.seen("propagation", self.text["prop_history"])
+        self.phone.wait_for(self.text["back"])
+        self.seen("propagation", CUTTING)
         self.tab("more")
         self.seen("more", self.text["rooms_title"])
         for page, row, expected in MORE:
