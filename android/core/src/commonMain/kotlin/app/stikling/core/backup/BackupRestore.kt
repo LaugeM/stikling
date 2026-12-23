@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
+import app.stikling.core.storage.select
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
@@ -85,9 +86,9 @@ object BackupRestore {
             val incoming = records.map { data ->
                 backupStamp(data, zone)
                 val record = RawRecord.read(space, list.kind.name, data.toString())
-                if ("updatedAt" in data) record else withUpdatedAt(record, EARLIEST_TEXT)
+                if ("updatedAt" in data) record.textOnly() else withUpdatedAt(record, EARLIEST_TEXT)
             }
-            val existing = store.list(space, list.kind.name).associateBy { it.key }
+            val existing = store.select(space, list.kind.name) { it.textOnly() }.associateBy { it.key }
             val merged = BackupMerge.merge(
                 existing = existing.values,
                 incoming = incoming,
@@ -117,5 +118,5 @@ object BackupRestore {
 
     private fun withUpdatedAt(record: RawRecord, value: String): RawRecord = record.edit(
         listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(value))),
-    )
+    ).textOnly()
 }

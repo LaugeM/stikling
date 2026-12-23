@@ -6,6 +6,7 @@ import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
 import app.stikling.core.photos.covers
+import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -126,6 +127,7 @@ internal class RoundSession(
     private val active: ActiveRecords = ActiveRecords(),
     private val isCurrent: () -> Boolean = { true },
     private val saved: () -> Unit = {},
+    private val kept: ReadRecords = ReadRecords(),
     private val handDay: () -> String? = { null },
     private val saveHandDay: (String?) -> Unit = {},
 ) {
@@ -134,7 +136,7 @@ internal class RoundSession(
         private set
 
     private val space = active.space
-    private val loader = TodayLoader(store, active.person)
+    private val loader = TodayLoader(store, active.person, kept)
     private var data = TodayData()
 
     // The reminder waits started by Looked over in this visit, by the entry's id, so taking one back can end its wait

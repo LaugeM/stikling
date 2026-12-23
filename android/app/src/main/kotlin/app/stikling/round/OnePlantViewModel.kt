@@ -78,7 +78,7 @@ internal class OnePlantViewModel(
                     app.records.open(), clock, TimeZone::currentSystemDefault, language,
                     failed = ::log, changed = ::publish,
                     active = owner, isCurrent = { app.sync.state.value.active == owner },
-                    saved = { app.sync.localWrite(owner) }, earlier = earlierVisit,
+                    saved = { app.sync.localWrite(owner) }, earlier = earlierVisit, kept = app.readRecords,
                 )
                 session = one
                 one.load()

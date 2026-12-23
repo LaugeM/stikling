@@ -1,10 +1,12 @@
 package app.stikling
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import androidx.core.content.edit
 import app.stikling.account.Accounts
 import app.stikling.account.RemoveFromPhone
+import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.reminders.DailyReminderScheduler
@@ -35,6 +37,9 @@ open class StiklingApplication : Application() {
             }
         })
     }
+
+    /** The records of the open collection as Today, the rounds and the widget last read them. */
+    internal val readRecords = ReadRecords()
     internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
     internal val photos by lazy {
@@ -65,6 +70,7 @@ open class StiklingApplication : Application() {
 
     /** The part of a removal that isn't in the database or the media folder. */
     private fun forget(space: RecordSpace) {
+        readRecords.clear()
         backupDays.forget(space)
         if (space.owner == RecordOwner.Person) {
             times.edit(commit = true) { remove(space.id) }
@@ -84,6 +90,12 @@ open class StiklingApplication : Application() {
         sync
         val started = System.currentTimeMillis()
         reminderScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
+    }
+
+    // Reading everything again takes a moment the next time, but it keeps the app from being stopped.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) readRecords.clear()
     }
 
     // The widget is laid out for one text size. No broadcast tells a stopped app about a new one.

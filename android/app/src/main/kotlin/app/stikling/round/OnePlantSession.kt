@@ -6,6 +6,7 @@ import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Plant
 import app.stikling.core.photos.covers
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -98,13 +99,14 @@ internal class OnePlantSession(
     private val saved: () -> Unit = {},
     /** The visit Android stopped, to go on with. */
     private val earlier: OnePlantVisit? = null,
+    private val kept: ReadRecords = ReadRecords(),
 ) {
     @Volatile
     var snapshot = OnePlantSnapshot()
         private set
 
     private val space = active.space
-    private val loader = TodayLoader(store, active.person)
+    private val loader = TodayLoader(store, active.person, kept)
     private var data = TodayData()
 
     // The plants shown in this visit. They are only kept for the visit, never as a record.
