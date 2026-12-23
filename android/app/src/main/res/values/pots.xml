@@ -124,4 +124,6 @@
     <string name="pots_what_kind">What kind</string>
     <string name="pots_what_kind_of_pot">What kind of pot</string>
     <string name="pots_which_to_show">Which pots to show</string>
+    <string name="pots_gone">That pot isn\'t there any more.</string>
+    <string name="pots_changed_elsewhere">This pot was changed on another device, so it can\'t be saved like this. %1$s</string>
 </resources>

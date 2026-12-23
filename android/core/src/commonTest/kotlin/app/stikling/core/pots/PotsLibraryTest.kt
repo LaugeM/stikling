@@ -44,6 +44,11 @@ class PotsLibraryTest {
         assertEquals(LibraryWatering.Wick, outer.selfWatering(true).watering)
         val measured = chosen.copy(topCm = "15",bottomCm = "11",heightCm = "8")
         assertEquals(chosen, measured.anotherSize())
+        // What was typed for the pot just saved doesn't count as unsaved in the form for the next size
+        val next = PotFormDraft.new("first", chosen).number("owned", "5", false).number("topCm", "13", false).anotherSize("second")
+        assertEquals(next.opened, next.values)
+        assertEquals(emptyMap<String, String>(), next.typed)
+        assertEquals(5, next.owned)
     }
 
     @Test fun measurementsAreCheckedBeforeRoundingForDisplay() {

@@ -169,10 +169,10 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
         return words.replaceFirstChar { it.uppercaseChar() }
     }
 
-    /** The family name, with the size that tells two pots in one family apart. */
-    fun displayName(row: LibraryRow, familySizes: Int): String {
+    /** The family name with the size, as the web's DisplayName. */
+    fun displayName(row: LibraryRow): String {
         val top = row.pot.topCm
-        return if (familySizes > 1 && top != null) "${row.family}, ${cm(top)}" else row.family
+        return if (top != null) "${row.family}, ${cm(top)}" else row.family
     }
 
     /** The question before deleting a pot, with what it does to the plants in it and its photos. */

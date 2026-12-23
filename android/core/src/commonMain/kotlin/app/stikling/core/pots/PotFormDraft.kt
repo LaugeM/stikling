@@ -95,10 +95,13 @@ data class PotFormDraft(
     fun selfWatering(enabled: Boolean) = copy(values = values.selfWatering(enabled))
     fun insideWidthCm() = values.insideWidthCm()
 
-    /** The next size is a new form and a new id, with the measurements cleared as on the web. */
+    /**
+     * The next size is a new form and a new id, with the measurements cleared as on the web. All
+     * that was typed has been saved by now, so none of it counts as unsaved.
+     */
     fun anotherSize(newId: String): PotFormDraft {
         val next = values.anotherSize()
-        return PotFormDraft(newId, true, next, next, typed - setOf("topCm", "bottomCm", "heightCm"))
+        return PotFormDraft(newId, true, next, next)
     }
 
     companion object {

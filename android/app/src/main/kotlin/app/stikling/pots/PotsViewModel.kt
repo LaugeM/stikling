@@ -15,9 +15,11 @@ import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.pots.LibraryPot
+import app.stikling.core.pots.PotMergeException
 import app.stikling.core.pots.PotsLibrary
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
+    var openStore: suspend () -> RecordStore = { app.records.open() }
 
     private var read by mutableStateOf<Pair<RecordSpace, PotsLibrary>?>(null)
     var failed by mutableStateOf(false)
@@ -52,16 +55,14 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     /** The pot whose deletion finished. The screen acts once. */
     var removedId by mutableStateOf<String?>(null)
         private set
-    /** The pot that went on the shopping list. The screen acts once. */
-    var shoppingId by mutableStateOf<String?>(null)
-        private set
+    private var goneSpaces by mutableStateOf<Set<RecordSpace>>(emptySet())
+    private var mergeProblems by mutableStateOf<Map<RecordSpace, List<String>>>(emptyMap())
     /** The record read for a form, with the pot's id. The screen acts once. */
     var potRead by mutableStateOf<Pair<String, RawRecord?>?>(null)
         private set
 
     fun clearSavedForm() { savedForm = null }
     fun clearRemovedId() { removedId = null }
-    fun clearShoppingId() { shoppingId = null }
     fun clearPotRead() { potRead = null }
 
     private var session: PotsSession? = null
@@ -86,14 +87,24 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     /** Whether reading a pot's record for its form failed in this collection. */
     fun readError(space: RecordSpace): Boolean = space in readFailedSpaces
 
+    /** Whether a pot that was going on the shopping list turned out to be gone. */
+    fun goneError(space: RecordSpace): Boolean = space in goneSpaces
+
+    /** What would be wrong with the pot if the form and another device's change were both kept. */
+    fun mergeProblem(space: RecordSpace): List<String>? = mergeProblems[space]
+
     fun clearError() {
         failedSpaces = emptySet()
         readFailedSpaces = emptySet()
+        goneSpaces = emptySet()
+        mergeProblems = emptyMap()
     }
 
     private fun clearError(space: RecordSpace) {
         failedSpaces = failedSpaces - space
         readFailedSpaces = readFailedSpaces - space
+        goneSpaces = goneSpaces - space
+        mergeProblems = mergeProblems - space
     }
 
     private fun fail(space: RecordSpace) {
@@ -138,7 +149,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
             try {
                 val current = if (owner != active) {
                     PotsSession(
-                        app.records.open(), active, clock, TimeZone.currentSystemDefault(),
+                        openStore(), active, clock, TimeZone.currentSystemDefault(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                     ).also {
@@ -183,6 +194,8 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (error: PotMergeException) {
+                mergeProblems = mergeProblems + (view.space to error.keys)
             } catch (error: Exception) {
                 log(error)
                 fail(view.space)
@@ -241,12 +254,11 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.addToShopping(id, generatedFamilyName) }
-                shoppingId = id
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: PotGoneException) {
-                shoppingId = id
+                goneSpaces = goneSpaces + view.space
                 load(view, language, generatedName)
             } catch (error: Exception) {
                 log(error)

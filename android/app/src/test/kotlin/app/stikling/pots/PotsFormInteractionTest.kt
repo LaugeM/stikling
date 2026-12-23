@@ -21,13 +21,12 @@ import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -115,21 +114,40 @@ class PotsFormInteractionTest {
 
     private fun goBack() = app.runOnIdle { app.activity.onBackPressedDispatcher.onBackPressed() }
 
-    /** Keeps a save from getting through until [block] is done. */
-    private fun whileSavesWait(block: () -> Unit) {
-        val gate = CompletableDeferred<Unit>()
-        val held = CompletableDeferred<Unit>()
-        val records = application.records
-        val holding = CoroutineScope(Dispatchers.IO).launch {
-            records.open().withPullLock {
-                held.complete(Unit)
-                gate.await()
-            }
+    /** Counts the saves, each of which takes the pull lock once, and can hold or fail them. */
+    private class TestStore(private val inner: RecordStore) : RecordStore by inner {
+        val saves = AtomicInteger()
+        var gate: CompletableDeferred<Unit>? = null
+        var fails = false
+
+        override suspend fun <T> withPullLock(block: suspend () -> T): T {
+            saves.incrementAndGet()
+            gate?.await()
+            return inner.withPullLock(block)
         }
-        app.waitUntil(10_000) { held.isCompleted }
-        try { block() } finally { gate.complete(Unit) }
-        app.waitUntil(10_000) { holding.isCompleted }
+
+        override suspend fun saveLocal(records: List<RawRecord>) {
+            if (fails) error("The database failed")
+            inner.saveLocal(records)
+        }
     }
+
+    /** Has the screen's model work through a [TestStore]. Before the screen is shown. */
+    private fun testStore(): TestStore {
+        val store = runBlocking { TestStore(application.records.open()) }
+        app.activityRule.scenario.onActivity { activity ->
+            ViewModelProvider(activity, PotsViewModel.Factory)[PotsViewModel::class.java].openStore = { store }
+        }
+        return store
+    }
+
+    private fun openRow() {
+        waitFor("13 cm")
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        waitFor("Delete")
+    }
+
+    private fun clear13() = pot(1, """"name":"Clear pot","group":"Inner","topCm":"13"""")
 
     @Test
     fun backAndCancelAskAndBackWithoutChangesReturnsToTheList() {
@@ -170,16 +188,121 @@ class PotsFormInteractionTest {
 
     @Test
     fun aDoubleTapSavesOnce() {
+        val store = testStore()
         openNew()
         app.onAllNodes(hasSetTextAction())[0].performTextInput("Clear pot")
-        whileSavesWait {
-            val save = app.onNodeWithText("Add pot")
-            save.performScrollTo().performClick()
-            save.performClick()
-        }
+        val gate = CompletableDeferred<Unit>()
+        store.gate = gate
+        app.onNodeWithText("Add pot").performScrollTo().performTouchInput { down(center); up(); down(center); up() }
+        app.waitForIdle()
+        gate.complete(Unit)
 
         waitForGone("Add a pot")
-        assertEquals(1, pots().size)
+        app.waitForIdle()
+        assertEquals(1, store.saves.get())
+    }
+
+    @Test
+    fun theFormCannotBeChangedWhileItSaves() {
+        val store = testStore()
+        openNew()
+        type("Name (optional)", "Clear pot")
+        val gate = CompletableDeferred<Unit>()
+        store.gate = gate
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+
+        app.onNodeWithText("Name (optional)").assertIsNotEnabled()
+        app.onNodeWithText("Ceramic").assertIsNotEnabled()
+        gate.complete(Unit)
+        waitForGone("Add a pot")
+    }
+
+    @Test
+    fun aFailedSaveIsToldInTheFormAndNotOnTheNextSheet() {
+        val store = testStore()
+        show(clear13())
+        waitFor("13 cm")
+        app.onNodeWithText("+ Add a nursery pot").performClick()
+        waitFor("Add a pot")
+        type("Name (optional)", "Green pot")
+        store.fails = true
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+
+        waitFor("Couldn't save that. Try again.")
+        box("Name (optional)").assertTextContains("Green pot")
+        app.onNodeWithText("Cancel").performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
+        openRow()
+        app.onNodeWithText("Couldn't save that. Try again.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSaveThatAnotherDevicesChangeRulesOutSaysWhatIsWrong() {
+        show(clear13())
+        openRow()
+        app.onNodeWithText("Edit").performClick()
+        waitFor("Edit pot")
+        app.onNodeWithText("More measurements").performScrollTo().performClick()
+        type("Across the bottom, outside (cm)", "12")
+        runBlocking {
+            application.records.open().saveLocal(listOf(pot(1, """"name":"Clear pot","group":"Inner","topCm":"10"""")))
+        }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+
+        waitFor("This pot was changed on another device, so it can't be saved like this. The bottom can't be wider than the top.")
+        box("Across the bottom, outside (cm)").assertTextContains("12")
+    }
+
+    @Test
+    fun afterAnotherSizeNothingIsUnsavedAndTheMaterialStays() {
+        openNew()
+        type("How many", "5")
+        app.onNodeWithText("Save and add another size").performScrollTo().performClick()
+        app.waitUntil(10_000) { pots().size == 1 }
+        app.waitForIdle()
+
+        app.onNodeWithText("Outer pot").performScrollTo().performClick()
+        app.onNode(hasText("Plastic") and isSelected()).assertExists()
+        app.onNodeWithText("Nursery pot").performScrollTo().performClick()
+        app.onNodeWithText("Cancel").performScrollTo().performClick()
+
+        waitForGone("Add a pot")
+        app.onNodeWithText("Leave without saving?").assertDoesNotExist()
+    }
+
+    @Test
+    fun addingToTheShoppingListKeepsTheSheetOpen() {
+        show(clear13())
+        openRow()
+        app.onNodeWithText("Add to shopping list").performClick()
+
+        waitFor("On the shopping list")
+        app.onNodeWithText("Delete").assertExists()
+    }
+
+    @Test
+    fun aPotGoneBeforeItGoesOnTheListIsSaidToBeGone() {
+        show(clear13())
+        openRow()
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                pot(1, """"name":"Clear pot","group":"Inner","topCm":"13","deletedAt":"2024-01-20T00:00:00Z""""),
+            ))
+        }
+        app.onNodeWithText("Add to shopping list").performClick()
+
+        waitFor("That pot isn't there any more.")
+        assertEquals(0, runBlocking { application.records.open().list(space, "shoppingItems") }.size)
+    }
+
+    @Test
+    fun theDeleteQuestionNamesTheSizeOfAPotWithOnlyOne() {
+        show(clear13())
+        openRow()
+        app.onNodeWithText("Delete").performClick()
+
+        waitFor("Delete Clear pot, 13 cm?")
     }
 
     @Test

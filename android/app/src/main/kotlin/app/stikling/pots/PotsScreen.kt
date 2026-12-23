@@ -201,6 +201,7 @@ internal fun PotsScreen(
     generatedName: (LibraryPot) -> String,
     onBack: () -> Unit,
 ) {
+    val resources = LocalResources.current
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
     val mayEdit = role == CollectionRole.Editor
     val data = model.data(collection.space)
@@ -239,6 +240,7 @@ internal fun PotsScreen(
     }
 
     fun startNew() {
+        model.clearError()
         originalJson = null
         formErrors = emptyList()
         detailsOpen = false
@@ -253,6 +255,7 @@ internal fun PotsScreen(
     }
 
     fun closeForm() {
+        model.clearError()
         draft = null
         originalJson = null
         formErrors = emptyList()
@@ -301,6 +304,8 @@ internal fun PotsScreen(
                 originalJson = null
                 formErrors = emptyList()
                 removedPhotos = emptySet()
+                // The material carries over, so picking another kind leaves it, as on the web
+                materialPicked = true
                 draft = d.anotherSize(java.util.UUID.randomUUID().toString())
             } else {
                 closeForm()
@@ -310,14 +315,6 @@ internal fun PotsScreen(
     LaunchedEffect(model.removedId) {
         val id = model.removedId ?: return@LaunchedEffect
         model.clearRemovedId()
-        if (sheetId == id) {
-            sheetId = null
-            confirmingDelete = false
-        }
-    }
-    LaunchedEffect(model.shoppingId) {
-        val id = model.shoppingId ?: return@LaunchedEffect
-        model.clearShoppingId()
         if (sheetId == id) {
             sheetId = null
             confirmingDelete = false
@@ -354,10 +351,15 @@ internal fun PotsScreen(
     }
 
     val readFailed = model.readError(collection.space)
+    val gone = model.goneError(collection.space)
     val saveMessage = remember { BringIntoViewRequester() }
-    LaunchedEffect(saveFailed, readFailed) {
-        if ((saveFailed || readFailed) && sheetRow == null) saveMessage.bringIntoView()
+    LaunchedEffect(saveFailed, readFailed, gone, sheetRow == null) {
+        if ((saveFailed || readFailed || gone) && sheetRow == null) saveMessage.bringIntoView()
     }
+    // What the form says when its save didn't get through
+    val formFailure = model.mergeProblem(collection.space)?.let { keys ->
+        resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
+    } ?: if (saveFailed) stringResource(R.string.act_save_failed) else null
 
     Column(Modifier.fillMaxSize().imePadding()) {
         if (draft != null) {
@@ -375,6 +377,7 @@ internal fun PotsScreen(
                 names = formNames,
                 text = text,
                 busy = model.busy,
+                failure = formFailure,
                 onDraft = { draft = it },
                 onDetailsOpen = { detailsOpen = it },
                 onMaterialPicked = { materialPicked = it },
@@ -434,10 +437,14 @@ internal fun PotsScreen(
                         }
                     }
                 }
-                if ((saveFailed || readFailed) && sheetRow == null) {
+                if ((saveFailed || readFailed || gone) && sheetRow == null) {
                     item {
                         Message(
-                            stringResource(if (readFailed) R.string.pots_open_failed else R.string.act_save_failed),
+                            stringResource(when {
+                                readFailed -> R.string.pots_open_failed
+                                gone -> R.string.pots_gone
+                                else -> R.string.act_save_failed
+                            }),
                             error = true,
                             modifier = Modifier.bringIntoViewRequester(saveMessage),
                         )
@@ -471,6 +478,7 @@ internal fun PotsScreen(
                             }
                             items(family.rows, key = { it.potId }) { row ->
                                 PotRow(app, collection, row, text) {
+                                    model.clearError()
                                     sheetId = row.potId
                                     confirmingDelete = false
                                 }
@@ -487,7 +495,6 @@ internal fun PotsScreen(
         PotActionSheet(
             row = sheetRow,
             text = text,
-            familySizes = sheetFamily?.rows?.size ?: 1,
             mayEdit = mayEdit,
             busy = model.busy,
             failed = saveFailed,
@@ -499,13 +506,14 @@ internal fun PotsScreen(
                     { raw -> text.generatedName(LibraryPot.from(raw.data)) }, generatedName)
             },
             onEdit = {
+                model.clearError()
                 sheetId = null
                 startEdit(sheetRow)
             },
             onDelete = {
                 model.remove(collection, language, sheetRow.potId, generatedName)
             },
-            onClose = { sheetId = null; confirmingDelete = false },
+            onClose = { model.clearError(); sheetId = null; confirmingDelete = false },
         )
     }
 
@@ -553,7 +561,6 @@ private fun PotRow(
 private fun PotActionSheet(
     row: LibraryRow,
     text: PotsText,
-    familySizes: Int,
     mayEdit: Boolean,
     busy: Boolean,
     failed: Boolean,
@@ -581,7 +588,7 @@ private fun PotActionSheet(
             }
             if (confirming) {
                 val prompt = row.deletePrompt()
-                Text(text.deletePrompt(prompt, text.displayName(row, familySizes)), Modifier.padding(vertical = 8.dp))
+                Text(text.deletePrompt(prompt, text.displayName(row)), Modifier.padding(vertical = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onDelete, enabled = !busy,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
@@ -627,6 +634,7 @@ private fun PotForm(
     names: List<String>,
     text: PotsText,
     busy: Boolean,
+    failure: String?,
     onDraft: (PotFormDraft) -> Unit,
     onDetailsOpen: (Boolean) -> Unit,
     onMaterialPicked: (Boolean) -> Unit,
@@ -664,7 +672,7 @@ private fun PotForm(
                 for (kind in offeredKinds) {
                     PickChip(text.kindLabel(kind), draft.kind == kind, onClick = {
                         onDraft(draft.pickKind(kind, editing, materialPicked))
-                    })
+                    }, enabled = !busy)
                 }
             }
         }
@@ -676,7 +684,7 @@ private fun PotForm(
                 for (name in names) {
                     PickChip(name, PotsLibraryForm.sameName(name, draft.name), onClick = {
                         onDraft(draft.update { it.copy(name = name) })
-                    })
+                    }, enabled = !busy)
                 }
             }
         }
@@ -692,6 +700,7 @@ private fun PotForm(
             }),
             help = stringResource(if (isContainer) R.string.pots_container_name_hint else R.string.pots_pot_name_hint),
             error = errorFor("name", "PotNeedsNameContainer"),
+            enabled = !busy,
         )
 
         ChipLabel(stringResource(R.string.pots_made_of))
@@ -701,7 +710,7 @@ private fun PotForm(
                     PickChip(text.materialLabel(material), draft.material == material, onClick = {
                         onMaterialPicked(true)
                         onDraft(draft.pickMaterial(material))
-                    })
+                    }, enabled = !busy)
                 }
             }
         }
@@ -712,7 +721,7 @@ private fun PotForm(
                 for (colour in LibraryColour.entries) {
                     PickChip(text.colourLabel(colour), draft.colour == colour, onClick = {
                         onDraft(draft.toggleColour(colour))
-                    })
+                    }, enabled = !busy)
                 }
             }
         }
@@ -725,6 +734,7 @@ private fun PotForm(
                     stringResource(R.string.pots_across_top, text.lengthUnit),
                     keyboard = KeyboardType.Decimal,
                     error = errorFor("topCm", "PotMeasurement", "PotBottomWider", "PotRimTooWide"),
+                    enabled = !busy,
                 )
             }
             Column(Modifier.weight(1f)) {
@@ -734,6 +744,7 @@ private fun PotForm(
                     stringResource(R.string.pots_how_many),
                     keyboard = KeyboardType.Number,
                     error = errorFor("owned", "PotNeedsOne"),
+                    enabled = !busy,
                 )
             }
         }
@@ -753,6 +764,7 @@ private fun PotForm(
                             stringResource(R.string.pots_across_bottom, text.lengthUnit),
                             keyboard = KeyboardType.Decimal,
                             error = errorFor("bottomCm", "PotMeasurement", "PotBottomWider"),
+                            enabled = !busy,
                         )
                     }
                     Column(Modifier.weight(1f)) {
@@ -762,6 +774,7 @@ private fun PotForm(
                             stringResource(R.string.pots_height, text.lengthUnit),
                             keyboard = KeyboardType.Decimal,
                             error = errorFor("heightCm", "PotMeasurement"),
+                            enabled = !busy,
                         )
                     }
                 }
@@ -775,13 +788,14 @@ private fun PotForm(
                         keyboard = KeyboardType.Decimal,
                         error = errorFor("rimMm", "PotMeasurement", "PotRimTooWide"),
                         help = stringResource(R.string.pots_rim_hint),
+                        enabled = !busy,
                     )
                     val inside = draft.insideWidthCm()
                     if (inside != null) {
                         Hint(stringResource(R.string.pots_inside_result, text.cm(inside)))
                     }
 
-                    Tick(stringResource(R.string.pots_waters_itself), watering != null) { on ->
+                    Tick(stringResource(R.string.pots_waters_itself), watering != null, enabled = !busy) { on ->
                         onDraft(draft.selfWatering(on))
                     }
                     if (watering != null) {
@@ -790,7 +804,7 @@ private fun PotForm(
                             for (option in LibraryWatering.entries) {
                                 PickChip(text.wateringLabel(option), watering == option, onClick = {
                                     onDraft(draft.pickWatering(option))
-                                })
+                                }, enabled = !busy)
                             }
                         }
                         Hint(stringResource(R.string.pots_watering_hint))
@@ -802,8 +816,16 @@ private fun PotForm(
                     { typed -> onDraft(draft.update { it.copy(notes = typed.ifEmpty { null }) }) },
                     stringResource(R.string.plant_page_notes),
                     lines = 2,
+                    enabled = !busy,
                 )
             }
+        }
+
+        // By the buttons, where the save was asked for, and scrolled to
+        if (failure != null) {
+            val shown = remember { BringIntoViewRequester() }
+            LaunchedEffect(failure) { shown.bringIntoView() }
+            Message(failure, error = true, modifier = Modifier.bringIntoViewRequester(shown))
         }
 
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -16,6 +16,7 @@ import app.stikling.core.today.WriteContext
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 
 /** A pot the screen was going to change is not stored any more. */
 internal class PotGoneException : Exception()
@@ -72,11 +73,15 @@ internal class PotsSession(
     /** Puts a pot on the shopping list, unless an open line for it is there already. */
     suspend fun addToShopping(id: String, generatedFamilyName: (RawRecord) -> String) {
         write {
-            val pot = store.find(RecordKey(space, RecordKinds.pots.name, id)) ?: throw PotGoneException()
+            val pot = store.find(RecordKey(space, RecordKinds.pots.name, id))?.takeUnless { it.isDeleted() }
+                ?: throw PotGoneException()
             val shopping = store.list(space, RecordKinds.shoppingItems.name)
             PotsLibraryForm.addToShopping(pot, shopping, generatedFamilyName, context(), role) to Unit
         }
     }
+
+    private fun RawRecord.isDeleted() =
+        data.entries.lastOrNull { it.key.equals("deletedAt", ignoreCase = true) }?.value.let { it != null && it != JsonNull }
 
     /**
      * Builds the writes from what is stored now and saves them in one transaction, so a failure

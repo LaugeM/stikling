@@ -124,4 +124,6 @@
     <string name="pots_what_kind">Hvilken slags</string>
     <string name="pots_what_kind_of_pot">Hvilken slags potte</string>
     <string name="pots_which_to_show">Hvilke potter der vises</string>
+    <string name="pots_gone">Potten findes ikke længere.</string>
+    <string name="pots_changed_elsewhere">Potten er ændret på en anden enhed, så den kan ikke gemmes sådan her. %1$s</string>
 </resources>
