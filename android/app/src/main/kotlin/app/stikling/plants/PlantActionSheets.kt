@@ -3,6 +3,8 @@ package app.stikling.plants
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,10 +53,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
         LaunchedEffect(which) { doing.leave() }
         return
     }
-    // After a change that came in the meantime, saving again is about what is there now
-    LaunchedEffect(doing.state.problem) {
-        if (doing.state.problem == SaveProblem.Changed) doing.catchUp()
-    }
+    doing.CatchUp()
     when (which) {
         "act:move" -> MoveSheet(doing)
         "act:tags" -> WordsSheet(doing, R.string.plant_form_tags, "tags", { it.choices.tags + listOf("Variegated", "Rare") }, null)
@@ -100,14 +99,23 @@ private fun ColumnScope.WithOffers(doing: PlantDoing, fields: @Composable Column
     }
 }
 
-/** What another device wrote while the sheet was open, so it isn't replaced unseen. */
+/** What another device wrote while the sheet was open, so it isn't replaced unseen. [differs] is whether the sheet has something else to save. */
 @Composable
-internal fun Replaces(draft: ActionDraft, stored: String?) {
+internal fun Replaces(draft: ActionDraft, stored: String?, differs: Boolean = true) {
     if (!draft.replaces || stored == null && !draft.removed) return
+    FromElsewhere(stored, when {
+        stored == null -> stringResource(R.string.plant_actions_removed_elsewhere)
+        differs -> stringResource(R.string.plant_actions_replaces, stored)
+        else -> stringResource(R.string.plant_actions_now_says, stored)
+    })
+}
+
+/** Something to know after a refused save. It is scrolled to when it is new, which [stored] tells. */
+@Composable
+internal fun FromElsewhere(stored: Any?, said: String) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(stored) { requester.bringIntoView() }
-    Text(if (stored == null) stringResource(R.string.plant_actions_removed_elsewhere) else stringResource(R.string.plant_actions_replaces, stored),
-        Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite })
+    Text(said, Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 /** A day that has been, today to begin with. */
@@ -128,7 +136,7 @@ internal fun number(typed: String, most: Int, least: Int = 1) = typed.trim().toI
 @Composable
 internal fun <A> RestSheet(doing: PageDoing<A>, note: Int, action: (LocalDate, LocalDate?) -> A) =
     ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, doing.day != doing.draft.wasResting, { action(doing.day, doing.draft.wasResting) }) {
-        Replaces(doing.draft, doing.restingSince?.let { stringResource(R.string.plants_dormant) + " · " + dormantLine(it, doing.today, doing.text) })
+        Replaces(doing.draft, doing.restingSince?.let { stringResource(R.string.plants_dormant) + " · " + dormantLine(it, doing.today, doing.text) }, doing.day != doing.draft.wasResting)
         PastDay(doing, R.string.plant_actions_dormant_since)
         Hint(stringResource(note))
     }
@@ -176,15 +184,18 @@ private fun PlantDoing.formUi(form: PlantFormDraft, offers: PlantOffers): FormUi
 
 @Composable
 private fun QuarantineSheet(doing: PlantDoing, standing: PlantStanding) {
-    val typed = doing.draft.number ?: (standing.quarantineDays ?: doing.offers?.choices?.settings?.quarantineDays)?.toString()
-    // Another device put it in quarantine. The day can be replaced, and the length it chose is kept.
+    // Another device put it in quarantine. A new day keeps the length it chose, and with the same day the length can be changed.
     val was = doing.draft.wasQuarantined
-    val days = if (was != null) standing.quarantineDays ?: USUAL_DAYS else typed?.let { number(it, MOST_DAYS) }
-    ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, days != null && doing.day != was, { PlantAction.Quarantine(doing.day, checkNotNull(days), was) }) {
-        Replaces(doing.draft, quarantineLine(standing, doing.today, doing.text)?.let { stringResource(R.string.plants_quarantine) + " · " + it })
+    val chosen = standing.quarantineDays ?: USUAL_DAYS
+    val keeps = was != null && doing.day != was
+    val typed = doing.draft.number ?: (if (was != null) chosen else standing.quarantineDays ?: doing.offers?.choices?.settings?.quarantineDays)?.toString()
+    val days = if (keeps) chosen else typed?.let { number(it, MOST_DAYS) }
+    val differs = days != null && (was == null || keeps || days != chosen)
+    ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, differs, { PlantAction.Quarantine(doing.day, checkNotNull(days), was, doing.draft.wasDays) }) {
+        Replaces(doing.draft, quarantineLine(standing, doing.today, doing.text)?.let { stringResource(R.string.plants_quarantine) + " · " + it }, differs)
         WithOffers(doing) {
             PastDay(doing, R.string.plant_actions_quarantine_since_label)
-            if (was == null) NumberBox(doing, stringResource(R.string.plant_actions_quarantine_days), typed.orEmpty(), MOST_DAYS, stringResource(R.string.plant_actions_quarantine_note))
+            if (!keeps) NumberBox(doing, stringResource(R.string.plant_actions_quarantine_days), typed.orEmpty(), MOST_DAYS, stringResource(R.string.plant_actions_quarantine_note))
         }
     }
 }
@@ -220,7 +231,7 @@ private fun StepSheet(doing: PlantDoing, standing: PlantStanding) {
     val step = draft.step ?: return
     val move = draft.move ?: return
     ActionSheet(doing, step.label, R.string.plant_form_save, doing.day != draft.was, { PlantAction.SetStep(move, step, draft.was, doing.day) }) {
-        Replaces(draft, standing.move?.steps?.get(step)?.let { doing.text.date(it, doing.today) })
+        Replaces(draft, standing.move?.steps?.get(step)?.let { doing.text.date(it, doing.today) }, doing.day != draft.was)
         // It can't have happened before the move began
         PastDay(doing, R.string.plant_actions_flag_day_label, standing.move?.since)
         OutlineButton(stringResource(R.string.plant_actions_untick), { doing.send(PlantAction.SetStep(move, step, draft.was, null)) }, enabled = !doing.busy)
@@ -396,7 +407,8 @@ internal fun <A> DeleteQuestion(doing: PageDoing<A>, action: A, title: Int, ask:
     }, dismissButton = { TextButton(doing.close, enabled = !doing.busy) { Text(stringResource(R.string.plant_actions_cancel)) } },
         title = { Text(stringResource(title), style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // With large text on a low screen there is only room for some of it
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(ask)
                 if (more != null) Text(more)
                 doing.problem?.let { ProblemLine(stringResource(it.inMenu)) }

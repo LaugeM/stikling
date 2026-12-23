@@ -525,7 +525,7 @@ internal class Photos(
         }
         // One that can't be read at the next start, like most shared photos, gets a short try now
         val hurried = photo.uri.authority in silent
-        if (hurried && rounds.canWait(round, photo)) {
+        if (hurried && rounds.isTriedAgain(round, photo)) {
             later += photo.id
             return null
         }

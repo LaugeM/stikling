@@ -16,7 +16,9 @@ import kotlinx.datetime.LocalDate
 
 /** What a plant's page and a propagation's page share for the menu behind the three dots: the sheet that is open and how it is saved. */
 internal abstract class PageDoing<A>(
-    val today: LocalDate, val busy: Boolean, val problem: SaveProblem?, val text: DiaryText, val canEdit: Boolean, saved: MutableState<ActionDraft>,
+    val today: LocalDate, val busy: Boolean, val problem: SaveProblem?,
+    /** Which refused save the [problem] is about, when something was changed in the meantime. Each has its own. */
+    private val refusal: String?, val text: DiaryText, val canEdit: Boolean, saved: MutableState<ActionDraft>,
     /** What was sent and isn't saved yet, one for each sheet and step. It is shown again if that fails after the sheet was closed. */
     unsaved: MutableState<List<ActionDraft>>,
     /** Saves something without closing what is open. */
@@ -61,8 +63,14 @@ internal abstract class PageDoing<A>(
 
     fun openVerdict() = open("act:verdict", ActionDraft(wasVerdict = verdict, verdict = verdict))
 
-    /** After a change that came in the meantime, saving again is about what is there now. */
-    fun catchUp() = change { it.after(marks, today) }
+    /**
+     * After a change that came in the meantime, saving again is about what is there now. The same refusal twice in a row
+     * looks like no change at all, and a phone that is turned shows the last one again, so it goes by which one it is.
+     */
+    @Composable
+    fun CatchUp() = LaunchedEffect(refusal) {
+        if (refusal != null && refusal != draft.caughtUp) change { it.after(marks, today).copy(caughtUp = refusal) }
+    }
 }
 
 /** How the last save went, with something to do about it. That it is saved goes away by itself, and what went wrong stays. */

@@ -105,6 +105,16 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun theLengthOfAQuarantineThatWasShownCanBeReplacedOnTheSameDay() {
+        val quarantined = records(fern(""","quarantinedSince":"$today","quarantineDays":30"""))
+        assertOnlyChanged(quarantined, after(PlantAction.Quarantine(today, 45, today, 30), quarantined), "quarantineDays")
+        assertEquals("45", after(PlantAction.Quarantine(today, 45, today, 30), quarantined).text("quarantineDays"))
+        // Yet another device gave it another length since
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(today, 45, today, 21), quarantined))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Quarantine(today, 30, today, 21), quarantined))
+    }
+
+    @Test
     fun aStepIsOnlySetOnTheMoveAndTheDayThatWereShown() {
         val since = LocalDate(2026, 12, 1)
         val moving = records(fern(""","transitionSince":"$since","transitionTo":"Leca","rootsWashedOn":"2026-12-02""""))

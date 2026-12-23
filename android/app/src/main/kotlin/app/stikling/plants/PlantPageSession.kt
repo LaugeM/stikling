@@ -90,6 +90,8 @@ internal data class PlantPageState(
     val busy: Boolean = false,
     val saved: JustSaved? = null,
     val problem: SaveProblem? = null,
+    /** Another one for each save that was refused because the plant was changed, and null when that isn't the [problem]. */
+    val refusal: String? = null,
     /** Writes that went through, so an open form knows when to close. */
     val writes: Int = 0,
 )
@@ -171,7 +173,7 @@ internal class PlantPageSession(
         if (state.saved == JustSaved.Action(PlantAction.Delete)) update { it.copy(phase = PlantPagePhase.Loading, saved = null) }
     }
 
-    fun messageSeen() = update { it.copy(saved = null, problem = null) }
+    fun messageSeen() = update { it.copy(saved = null, problem = null, refusal = null) }
 
     suspend fun addNote(text: String, day: LocalDate) = write { context ->
         val log = PlantLogWrites(context, role)
@@ -284,7 +286,7 @@ internal class PlantPageSession(
     private suspend fun write(plan: suspend (WriteContext) -> Pair<List<RecordWrite>, JustSaved?>): Boolean {
         synchronized(this) {
             if (state.busy) return false
-            state = state.copy(busy = true, saved = null, problem = null)
+            state = state.copy(busy = true, saved = null, problem = null, refusal = null)
         }
         changed()
         var done: JustSaved? = null
@@ -309,7 +311,8 @@ internal class PlantPageSession(
             }
         }
         load()
-        update { it.copy(busy = false, saved = done, problem = problem, writes = it.writes + if (problem == null) 1 else 0) }
+        val refusal = if (problem == SaveProblem.Changed) Uuid.random().toString() else null
+        update { it.copy(busy = false, saved = done, problem = problem, refusal = refusal, writes = it.writes + if (problem == null) 1 else 0) }
         return problem == null
     }
 

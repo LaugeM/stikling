@@ -116,17 +116,13 @@ internal class PhotoRounds(
     fun mayRead(round: PhotoRound, photo: RoundPhoto) =
         stopsInARow(log(round.id)) < STOPS && mayTry(round, "$READ ${photo.id}")
 
-    /** Whether [photo] can be left for the next start: it is noted, and Stikling may still read it then. */
+    /** Whether [photo] can be left for the next start: it has a try left, it is noted, and Stikling may still read it then. */
     @Synchronized
-    fun canWait(round: PhotoRound, photo: RoundPhoto) = isNoted(round.id) && try {
+    fun isTriedAgain(round: PhotoRound, photo: RoundPhoto) = (tries(round)[photo.id] ?: 0) < TRIES && isNoted(round.id) && try {
         resolver.persistedUriPermissions.any { it.uri == photo.uri && it.isReadPermission }
     } catch (_: RuntimeException) {
         false
     }
-
-    /** Whether [photo] is tried again at the next start when it hung this time. */
-    @Synchronized
-    fun isTriedAgain(round: PhotoRound, photo: RoundPhoto) = (tries(round)[photo.id] ?: 0) < TRIES && canWait(round, photo)
 
     /** How many times each photo has been tried, by its id. */
     @Synchronized

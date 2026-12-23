@@ -1,5 +1,6 @@
 package app.stikling.propagations
 
+import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.plants.OpenPages
+import app.stikling.plants.SaveProblem
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -37,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -62,7 +65,8 @@ class BatchMenuTest {
             memory.saveLocal(records)
         }
     }
-    private var active = ActiveRecords()
+    private var active by mutableStateOf(ActiveRecords())
+    private lateinit var model: BatchMenuViewModel
     private var left = 0
     private var revision by mutableLongStateOf(0)
 
@@ -79,7 +83,7 @@ class BatchMenuTest {
         // Nothing can be saved before the app knows whose collection it is
         awaitState { app.sync.state.value.active != null }
         put(more)
-        val model = BatchMenuViewModel(app, id(1), active, object : Clock { override fun now() = TodayRecords.now }) { store }
+        model = BatchMenuViewModel(app, id(1), active, object : Clock { override fun now() = TodayRecords.now }) { store }
         ui.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
@@ -192,6 +196,35 @@ class BatchMenuTest {
         assertEquals("New roots", batch()["attention"]!!.jsonObject.text("reason"))
     }
 
+    /** The save is refused before the screen has drawn that it was under way. */
+    private fun saveRefusedAtOnce() {
+        ui.mainClock.autoAdvance = false
+        tappable("Save").performSemanticsAction(SemanticsActions.OnClick)
+        ui.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            !model.state.value.busy
+        }
+        assertEquals(SaveProblem.BatchChanged, model.state.value.problem)
+        ui.mainClock.autoAdvance = true
+        ui.waitForIdle()
+    }
+
+    @Test
+    fun twoChangesFromElsewhereInARowAreShownAndCanBeReplaced() {
+        fun flag(reason: String) = ""","attention":{"reason":"$reason","since":"${day(-3)}"}"""
+        show(flag("Look closer"))
+        tap("Change")
+        ui.onNode(hasSetTextAction()).performTextReplacement("New roots")
+        for (reason in listOf("Spots on a leaf", "Dry moss")) {
+            put(flag(reason))
+            saveRefusedAtOnce()
+            says("It now says: $reason. If you save, yours replaces it.")
+        }
+        save()
+        says("It's saved.")
+        assertEquals("New roots", batch()["attention"]!!.jsonObject.text("reason"))
+    }
+
     @Test
     fun aNumberFromElsewhereIsShownBeforeItIsReplaced() {
         show()
@@ -206,6 +239,22 @@ class BatchMenuTest {
         save()
         says("It's saved.")
         assertEquals("2", batch().text("spareCount"))
+    }
+
+    @Test
+    fun fewerThanWereTypedForSwapSaysHowManyAreLeft() {
+        show()
+        menu("For swap")
+        ui.onNode(hasSetTextAction()).performTextReplacement("2")
+        put(""","failedCount":2""")
+        save()
+        says("There is 1 left now.")
+        ui.onNodeWithText("It now says", substring = true).assertDoesNotExist()
+        tappable("Save").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextReplacement("1")
+        save()
+        says("It's saved.")
+        assertEquals("1", batch().text("spareCount"))
     }
 
     @Test
@@ -379,6 +428,39 @@ class BatchMenuTest {
     }
 
     @Test
+    fun theMenuClosesForSomeoneWhoBecomesAHelperOrAViewer() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            active = ActiveRecords(Login(id(900)), id(900), id(901), CollectionRole.Editor)
+            show()
+            ui.onNodeWithContentDescription("More for this propagation").performClick()
+            await(hasText("Delete propagation"))
+            ui.runOnUiThread { active = ActiveRecords(Login(id(900)), id(900), id(901), role) }
+            gone("Delete propagation")
+        }
+    }
+
+    /** On a phone on its side with large text, the question scrolls to its [end] and both buttons stay. */
+    private fun assertTheQuestionIsReadToTheEnd(end: String) {
+        val scrolls = ui.onNode(hasScrollAction() and hasAnyDescendant(hasText(end, substring = true)))
+        scrolls.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        ui.waitForIdle()
+        val box = scrolls.fetchSemanticsNode().boundsInRoot
+        val text = ui.onNodeWithText(end, substring = true).fetchSemanticsNode()
+        assertTrue(box.height > 0 && text.positionInRoot.y + text.size.height <= box.bottom + 1)
+        ui.onNodeWithText("Delete").assertIsDisplayed()
+        ui.onNodeWithText("Cancel").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land", fontScale = 2.0f)
+    fun theQuestionBeforeADeleteCanBeReadToTheEnd() {
+        show()
+        menu("Delete propagation")
+        await(hasText("Delete the propagation?"))
+        assertTheQuestionIsReadToTheEnd("You can't put a deleted propagation back.")
+    }
+
+    @Test
     fun oneFromANewerVersionIsNotChanged() {
         show(""","type":"SomethingNew"""")
         ui.onNodeWithContentDescription("More for this propagation").performClick()
@@ -415,10 +497,10 @@ class BatchMenuTest {
     }
 
     /** The app with its own database, on a phone without an account. */
-    private fun openPage() {
+    private fun openPage(more: String = "") {
         ui.onNodeWithText("Propagate").performClick()
         runBlocking {
-            app.records.open().saveLocal(listOf(record(), RawRecord.read(MainSpaces.collection, "propagations",
+            app.records.open().saveLocal(listOf(record(more), RawRecord.read(MainSpaces.collection, "propagations",
                 """{"id":"${id(2)}","nickname":"Mint","type":"Cutting","medium":"Water","initialCount":1,"startedOn":"2026-03-01","stage":"Started"}""")))
         }
         app.collectionView.value = CollectionView(revision = 1)
@@ -437,6 +519,20 @@ class BatchMenuTest {
         await(hasText("Needs attention"))
         val stored = runBlocking { app.records.open().list(MainSpaces.collection, "propagations") }.first { it.key.id == id(1) }.data
         assertEquals("Needs a stake", stored["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun whatAnotherDeviceRemovedIsStillSaidWhenThePhoneIsTurned() {
+        openPage(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("New roots")
+        runBlocking { app.records.open().saveLocal(listOf(record())) }
+        save()
+        says("Another device has removed it in the meantime.")
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("New roots"))
+        ui.waitForIdle()
+        ui.onNodeWithText("Another device has removed it in the meantime.", substring = true).assertExists()
     }
 
     @Test

@@ -161,7 +161,7 @@ private fun Ready(
         }
         writes = state.writes
     }
-    LaunchedEffect(state.problem) { if (state.problem != null) sent = null }
+    LaunchedEffect(state.problem, state.refusal) { if (state.problem != null) sent = null }
     fun open(name: String) {
         actions.messageSeen()
         sheet = name

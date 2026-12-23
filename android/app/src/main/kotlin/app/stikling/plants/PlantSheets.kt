@@ -355,7 +355,7 @@ internal fun DeleteDialog(entry: DiaryEntry, busy: Boolean, problem: SaveProblem
     }, dismissButton = { TextButton(close, enabled = !busy) { Text(stringResource(R.string.plant_page_keep)) } },
         title = { Text(stringResource(R.string.plant_page_delete), style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(when {
                     entry is DiaryCare -> R.string.plant_page_delete_confirm_care
                     entry is DiaryNote && entry.photos.isNotEmpty() -> R.string.plant_page_delete_confirm_photos

@@ -1,6 +1,8 @@
 package app.stikling.propagations
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,6 +34,7 @@ import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -47,7 +52,7 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
             val choices = rememberChoicesScroll(atChoices)
             val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(if (atChoices) choices else form)
+                Modifier.fillMaxWidth().then(choices.touches).verticalScroll(if (atChoices) choices.state else form)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -87,20 +92,43 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
 /**
  * Where the choices are scrolled to, which is kept while they aren't [shown] and a form is in their place. A sheet with
  * a short form ends below the status bar and only makes room for it again as it grows. Until then the choices can't
- * scroll as far, so they are moved back to their place while the sheet settles.
+ * scroll as far, so they are moved back to their place while the sheet settles. That ends for good once they are there,
+ * or when the person touches or scrolls them.
  */
 @Composable
-internal fun rememberChoicesScroll(shown: Boolean): ScrollState {
+internal fun rememberChoicesScroll(shown: Boolean): ChoicesScroll {
     val scroll = rememberScrollState()
+    val choices = remember(scroll) { ChoicesScroll(scroll) }
     var left by remember { mutableIntStateOf(0) }
     LaunchedEffect(shown) {
-        if (!shown) left = scroll.value
-        else withTimeoutOrNull(2.seconds) {
-            // A finger on the choices ends this, since it goes before any other scrolling
-            snapshotFlow { scroll.maxValue }.collect { if (scroll.value < left) scroll.scrollTo(left) }
+        if (!shown) {
+            left = scroll.value
+            return@LaunchedEffect
+        }
+        choices.touched = false
+        var place = left
+        withTimeoutOrNull(2.seconds) {
+            snapshotFlow { Triple(scroll.value, scroll.maxValue, choices.touched) }.first { (value, most, touched) ->
+                // By themselves they only move when there is no room for their place
+                if (touched || value != minOf(place, most)) return@first true
+                if (value < left && value < most) scroll.scrollTo(left)
+                place = scroll.value
+                value < left && place == left
+            }
         }
     }
-    return scroll
+    return choices
+}
+
+/** The [state] of the scrolling, and [touches] for what scrolls, which notices a finger before anything in it does. */
+internal class ChoicesScroll(val state: ScrollState) {
+    var touched by mutableStateOf(false)
+    val touches = Modifier.pointerInput(this) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            touched = true
+        }
+    }
 }
 
 @Composable

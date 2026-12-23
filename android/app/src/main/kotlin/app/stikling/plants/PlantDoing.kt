@@ -35,6 +35,8 @@ internal data class ActionDraft(
     val wasFlag: PlantFlag? = null,
     /** Another device changed it while the sheet was open, so saving replaces what is said on the sheet. */
     val replaces: Boolean = false,
+    /** The refused save this has followed already, so it follows each of them once. */
+    val caughtUp: String? = null,
     /** Another device took away what the sheet showed, so saving puts it back. */
     val removed: Boolean = false,
     /** The day the flag was raised, which tells it from one another device raised since. */
@@ -51,8 +53,12 @@ internal data class ActionDraft(
     val wasResting: LocalDate? = null,
     /** The day another device put it in quarantine, once that was shown. */
     val wasQuarantined: LocalDate? = null,
+    /** The length that quarantine had. */
+    val wasDays: Int? = null,
     /** How many the plant stood for. */
     val wasCount: Int? = null,
+    /** Another device changed that number, and not only how many are left. */
+    val countChanged: Boolean = false,
     /** The plant's form, for the sheets that change it the same way. Null until it is read. */
     val form: PlantFormDraft? = null,
     /** What the sheet opened with. */
@@ -94,7 +100,8 @@ internal data class ActionDraft(
         }
         return follow(this).copy(opened = opened?.let(::follow)?.copy(verdict = stored.verdict), removed = gone,
             wasVerdict = stored.verdict, wasFlag = stored.flag, flagSince = stored.flagSince,
-            wasResting = stored.restingSince, wasQuarantined = stored.quarantinedSince, move = stored.move?.since, was = steppedOn, wasCount = stored.count, replaces = true)
+            wasResting = stored.restingSince, wasQuarantined = stored.quarantinedSince, wasDays = stored.quarantineDays,
+            move = stored.move?.since, was = steppedOn, wasCount = stored.count, countChanged = stored.count != wasCount, replaces = true)
     }
 }
 
@@ -103,10 +110,11 @@ internal class StoredMarks(
     /** Its day is null once it has come. */
     val flag: PlantFlag? = null, val flagSince: LocalDate? = null, val verdict: PlantVerdict = PlantVerdict(), val restingSince: LocalDate? = null,
     val count: Int? = null, val quarantinedSince: LocalDate? = null, val move: MoveOver? = null,
+    val quarantineDays: Int? = null,
 )
 
 internal fun PlantStanding.marks(today: LocalDate) =
-    StoredMarks(flag?.let { PlantFlag(it.reason, waitsFor(today)) }, flagSince, verdict, dormantSince, count, quarantinedSince, move)
+    StoredMarks(flag?.let { PlantFlag(it.reason, waitsFor(today)) }, flagSince, verdict, dormantSince, count, quarantinedSince, move, quarantineDays)
 
 @Composable
 internal fun rememberUnsaved(): MutableState<List<ActionDraft>> = rememberSaveable(stateSaver = Saver(
@@ -121,7 +129,7 @@ internal class PlantDoing(
     val page: PlantPage, val state: PlantPageState, text: DiaryText, val names: SubjectNames, val danish: Boolean,
     val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>, unsaved: MutableState<List<ActionDraft>>,
     show: (String) -> Unit, sending: (() -> Unit) -> Unit, close: () -> Unit, leave: () -> Unit,
-) : PageDoing<PlantAction>(state.today, state.busy, state.problem, text, links.edit != null, saved, unsaved, actions::act, show, sending, close, leave) {
+) : PageDoing<PlantAction>(state.today, state.busy, state.problem, state.refusal, text, links.edit != null, saved, unsaved, actions::act, show, sending, close, leave) {
     val standing = state.standing
     val name = names.plant(page.row.plant).text
     val offers: PlantOffers? = (state.offers as? OffersState.Ready)?.offers

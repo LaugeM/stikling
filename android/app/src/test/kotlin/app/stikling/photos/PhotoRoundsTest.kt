@@ -442,6 +442,24 @@ class PhotoRoundsTest {
     }
 
     @Test
+    fun twoPhotosFromOneAppThatBothHangAreBothToldAsMissing() = runBlocking {
+        plant()
+        val gate = CountDownLatch(1)
+        try {
+            impatient().add(listOf(hanging("a", gate, times = 2), hanging("b", gate, times = 2)), target)!!.join()
+            // One of them is tried at each start
+            repeat(2) { impatient().load().join() }
+            val photos = impatient().also { it.load().join() }
+            assertEquals(mapOf("a" to 2, "b" to 2), opened)
+            val missing = photos.state.value.missing.single()
+            assertEquals(2 to false, missing.count to missing.again)
+            nothingLeft()
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
     fun afterOnePhotoHangsTheRestFromThatAppWaitForTheNextStartWithoutATry() = runBlocking {
         plant()
         val gate = CountDownLatch(1)

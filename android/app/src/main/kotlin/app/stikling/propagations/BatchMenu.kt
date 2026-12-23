@@ -37,7 +37,7 @@ internal class BatchDoing(
     val sheet: String?,
     saved: MutableState<ActionDraft>, unsaved: MutableState<List<ActionDraft>>, act: (BatchAction) -> Unit, val retry: () -> Unit, val seen: () -> Unit,
     show: (String) -> Unit, sending: (() -> Unit) -> Unit, close: () -> Unit, leave: () -> Unit,
-) : PageDoing<BatchAction>(state.today, state.busy, state.problem, text, canEdit, saved, unsaved, act, show, sending, close, leave) {
+) : PageDoing<BatchAction>(state.today, state.busy, state.problem, state.refusal, text, canEdit, saved, unsaved, act, show, sending, close, leave) {
     val standing = state.standing
     override val marks: StoredMarks = standing?.let { stored ->
         StoredMarks(stored.flag?.let { PlantFlag(it.reason, stored.waitsFor(today)) }, stored.flagSince, stored.verdict,
@@ -89,7 +89,7 @@ internal fun rememberBatchDoing(model: BatchMenuViewModel, active: ActiveRecords
         }
         writes = state.writes
     }
-    LaunchedEffect(state.problem) { if (state.problem != null) sent = null }
+    LaunchedEffect(state.problem, state.refusal) { if (state.problem != null) sent = null }
     val isDeleted = state.saved == BatchAction.Delete
     val leavePage by rememberUpdatedState(deleted)
     LaunchedEffect(isDeleted) { if (isDeleted) leavePage() }
@@ -128,6 +128,11 @@ internal fun BatchMissing(doing: BatchDoing?) {
 @Composable
 internal fun BatchMenuSheets(doing: BatchDoing) {
     val which = doing.sheet ?: return
+    // Someone who became a helper or a viewer has nothing to do here any more
+    if (!doing.canEdit) {
+        LaunchedEffect(which) { doing.leave() }
+        return
+    }
     // After the app was stopped the propagation is read again before its sheet can be shown
     if (which != "menu" && doing.state.reading == BatchReading.Loading) return
     if (which == "menu") MenuSheet(which, R.string.batch_end_propagations_det_more_label, doing) { Rows(doing) }
@@ -186,15 +191,12 @@ private fun offered(count: Int) = pluralStringResource(R.plurals.batch_end_propa
 private fun ActionSheets(which: String, doing: BatchDoing) {
     val standing = doing.standing
     // It finished or left so that the sheet has nothing to do any more
-    val fits = doing.canEdit && standing != null && (standing.isActive || which == "act:verdict" || which == "act:delete")
+    val fits = standing != null && (standing.isActive || which == "act:verdict" || which == "act:delete")
     if (standing == null || !fits) {
         LaunchedEffect(which) { doing.leave() }
         return
     }
-    // After a change that came in the meantime, saving again is about what is there now
-    LaunchedEffect(doing.problem) {
-        if (doing.problem == SaveProblem.BatchChanged) doing.catchUp()
-    }
+    doing.CatchUp()
     when (which) {
         "act:flag" -> FlagSheet(doing, listOf(R.string.today_change_water, R.string.plant_actions_flag_look, R.string.batch_end_propagations_attention_reason_pot_up),
             stringResource(R.string.batch_end_propagations_attention_placeholder, stringResource(R.string.today_change_water).lowercase()),
@@ -214,7 +216,9 @@ private fun SpareSheet(doing: BatchDoing, standing: BatchStanding) {
     val typed = doing.draft.number ?: doing.offered.toString()
     val count = number(typed, most, least = 0)
     ActionSheet(doing, R.string.plant_form_swap, R.string.plant_form_save, count != null, { BatchAction.Spares(doing.draft.wasCount ?: doing.offered, checkNotNull(count)) }) {
-        Replaces(doing.draft, offered(doing.offered))
+        // It is also refused when fewer are left than were typed, and then nobody touched the number for swap
+        if (doing.draft.countChanged) Replaces(doing.draft, offered(doing.offered), count != null && count != doing.offered)
+        else if (doing.draft.replaces) FromElsewhere(most, pluralStringResource(R.plurals.batch_end_left_now, most, most))
         NumberBox(doing, stringResource(R.string.batch_end_propagations_edit_spare), typed, most,
             pluralStringResource(R.plurals.batch_end_propagations_det_swap_hint, most, most), least = 0)
     }

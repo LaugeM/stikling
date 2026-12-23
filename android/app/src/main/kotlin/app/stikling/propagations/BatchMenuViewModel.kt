@@ -12,6 +12,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.plants.SaveProblem
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,8 @@ internal data class BatchMenuState(
     /** What went through last, until it has been said. */
     val saved: BatchAction? = null,
     val problem: SaveProblem? = null,
+    /** Another one for each save that was refused because the propagation was changed, and null when that isn't the [problem]. */
+    val refusal: String? = null,
     /** How many saves went through, so a screen that comes back knows about one it missed. */
     val writes: Int = 0,
 )
@@ -70,7 +73,7 @@ internal class BatchMenuViewModel(
         // After it was deleted the page is only waiting to be left
         if (state.value.busy || state.value.saved == BatchAction.Delete) return
         loading?.cancel()
-        mutableState.update { it.copy(busy = true, saved = null, problem = null) }
+        mutableState.update { it.copy(busy = true, saved = null, problem = null, refusal = null) }
         viewModelScope.launch {
             var problem: SaveProblem? = null
             try {
@@ -88,8 +91,9 @@ internal class BatchMenuViewModel(
             }
             // The sheet goes on from what is stored now, so that is known before it hears that something changed
             val found = if (problem == null && action == BatchAction.Delete) null else read()
+            val refusal = if (problem == SaveProblem.BatchChanged) Uuid.random().toString() else null
             mutableState.update {
-                if (problem != null) it.with(found).copy(busy = false, problem = problem)
+                if (problem != null) it.with(found).copy(busy = false, problem = problem, refusal = refusal)
                 else it.with(found).copy(busy = false, saved = action, writes = it.writes + 1)
             }
             if (isStale && state.value.saved != BatchAction.Delete) refresh()
@@ -97,7 +101,7 @@ internal class BatchMenuViewModel(
     }
 
     /** That it was deleted is not forgotten, since the page is left because of it. */
-    fun messageSeen() = mutableState.update { it.copy(saved = it.saved.takeIf { saved -> saved == BatchAction.Delete }, problem = null) }
+    fun messageSeen() = mutableState.update { it.copy(saved = it.saved.takeIf { saved -> saved == BatchAction.Delete }, problem = null, refusal = null) }
 
     /** The page was left. When it was deleted here, that is forgotten, or the page would close again if it came back. */
     fun left() {

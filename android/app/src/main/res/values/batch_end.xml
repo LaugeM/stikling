@@ -79,6 +79,10 @@
         <item quantity="one">Up to %1$d, what is left. It shows on the Available for swap page on stikling.app, and giving some away takes them off first.</item>
         <item quantity="other">Up to %1$d, what is left. It shows on the Available for swap page on stikling.app, and giving some away takes them off first.</item>
     </plurals>
+    <plurals name="batch_end_left_now">
+        <item quantity="one">There is %1$d left now.</item>
+        <item quantity="other">There are %1$d left now.</item>
+    </plurals>
     <string name="batch_end_propagations_det_who_got">Who got it?</string>
     <string name="batch_end_propagations_det_why">Why?</string>
     <string name="batch_end_propagations_edit_spare">Cuttings available for swap</string>

@@ -79,6 +79,10 @@
         <item quantity="one">Op til %1$d, så mange som der er tilbage. De vises på siden \"Tilgængelig til bytte\" på stikling.app, og når du giver nogle væk, bliver de trukket fra her først.</item>
         <item quantity="other">Op til %1$d, så mange som der er tilbage. De vises på siden \"Tilgængelig til bytte\" på stikling.app, og når du giver nogle væk, bliver de trukket fra her først.</item>
     </plurals>
+    <plurals name="batch_end_left_now">
+        <item quantity="one">Der er %1$d tilbage nu.</item>
+        <item quantity="other">Der er %1$d tilbage nu.</item>
+    </plurals>
     <string name="batch_end_propagations_det_who_got">Hvem fik den?</string>
     <string name="batch_end_propagations_det_why">Hvorfor?</string>
     <string name="batch_end_propagations_edit_spare">Stiklinger til bytte</string>

@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -123,12 +124,15 @@ class PlantActionsScreenTest {
     }
 
     /** Android ends the process and starts it again: only what the screen saved is left. */
-    private fun restart() {
+    private fun restart() = turn { start() }
+
+    /** The phone is turned: the screen starts over from what it saved, and the session goes on. */
+    private fun turn(meanwhile: () -> Unit = {}) {
         val saved = ui.runOnUiThread { registry.performSave() }
         ui.runOnUiThread { alive = false }
         ui.waitForIdle()
         ui.runOnUiThread {
-            start()
+            meanwhile()
             registry = SaveableStateRegistry(saved) { true }
             alive = true
         }
@@ -698,6 +702,72 @@ class PlantActionsScreenTest {
         save("Put in quarantine")
         assertEquals(listOf("${day(0)}", "30"), listOf("quarantinedSince", "quarantineDays").map { plant().text(it) })
         shown("It's saved.")
+    }
+
+    @Test
+    fun aQuarantineFromElsewhereOnTheSameDayCanGetAnotherLength() {
+        show()
+        menu("Health", "Quarantine")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","quarantinedSince":"${day(0)}","quarantineDays":30}""")
+        save("Put in quarantine")
+        says("It now says: Quarantine · ")
+        // The sheet has the same, so there is nothing to save yet
+        ui.onNode(hasSetTextAction()).assertTextContains("30")
+        tappable("Put in quarantine").assertIsNotEnabled()
+        ui.onNodeWithText("If you save", substring = true).assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("45")
+        ui.onNodeWithText("If you save, yours replaces it.", substring = true).assertExists()
+        save("Put in quarantine")
+        assertEquals(listOf("${day(0)}", "45"), listOf("quarantinedSince", "quarantineDays").map { plant().text(it) })
+        shown("It's saved.")
+    }
+
+    @Test
+    fun twoChangesFromElsewhereInARowAreShownAndCanBeReplaced() {
+        fun fern(reason: String) = """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"$reason","since":"${day(-3)}"}}"""
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        for (reason in listOf("Spots on a leaf", "Dry moss")) {
+            put("plants", fern(reason))
+            save()
+            says("It now says: $reason. If you save, yours replaces it.")
+        }
+        save()
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun whatAnotherDeviceRemovedIsStillSaidWhenThePhoneIsTurned() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        save()
+        says("Another device has removed it in the meantime.")
+        turn()
+        says("Another device has removed it in the meantime.")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+    }
+
+    /** On a phone on its side with large text, the question scrolls to its [end] and both buttons stay. */
+    private fun assertTheQuestionIsReadToTheEnd(end: String) {
+        val scrolls = ui.onNode(hasScrollAction() and hasAnyDescendant(hasText(end, substring = true)))
+        scrolls.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        ui.waitForIdle()
+        val box = scrolls.fetchSemanticsNode().boundsInRoot
+        val text = ui.onNodeWithText(end, substring = true).fetchSemanticsNode()
+        assertTrue(box.height > 0 && text.positionInRoot.y + text.size.height <= box.bottom + 1)
+        ui.onNodeWithText("Delete").assertIsDisplayed()
+        ui.onNodeWithText("Cancel").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land", fontScale = 2.0f)
+    fun theQuestionBeforeADeleteCanBeReadToTheEnd() {
+        show()
+        menu("It's not here any more", "Delete plant")
+        assertTheQuestionIsReadToTheEnd("You can't put a deleted plant back.")
     }
 
     @Test

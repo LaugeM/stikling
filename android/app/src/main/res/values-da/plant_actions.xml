@@ -6,6 +6,7 @@
     <string name="plant_actions_saved">Det er gemt.</string>
     <string name="plant_actions_changed">Det blev ikke gemt fordi planten eller noget den skal bruge er ændret i mellemtiden. Se på det og prøv igen.</string>
     <string name="plant_actions_replaces">Der står nu: %1$s. Gemmer du, bliver det erstattet af dit.</string>
+    <string name="plant_actions_now_says">Der står nu: %1$s.</string>
     <string name="plant_actions_removed_elsewhere">En anden enhed har fjernet det i mellemtiden. Hvis du gemmer, kommer det tilbage, som det står her.</string>
     <string name="plant_actions_not_read">Det der er at vælge imellem, kunne ikke læses.</string>
     <string name="plant_actions_unreadable">Denne version af appen kan ikke ændre planten.</string>
