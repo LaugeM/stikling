@@ -11,9 +11,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -100,6 +102,12 @@ class CareIntervalsScreenTest {
 
     private fun waitFor(text: String) {
         app.waitUntil(5_000) { app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Presses a button once it can be pressed: a tick or an Undo is stored a moment before the card shows it. */
+    private fun press(text: String) {
+        app.waitUntil(5_000) { app.onAllNodes(hasText(text) and isEnabled() and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(text).assertIsDisplayed().performClick()
     }
 
     @Test
@@ -528,10 +536,10 @@ class CareIntervalsScreenTest {
         }
 
         // Done for all -> collapses card -> Undo restores both plants.
-        app.onNodeWithText("Done for all").assertIsDisplayed().performClick()
+        press("Done for all")
         waitFor("Done for 2 plants")
         assertEquals(2, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
-        app.onNodeWithText("Undo").performClick()
+        press("Undo")
         waitFor("Done for all")
         assertEquals(0, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
     }
@@ -561,10 +569,10 @@ class CareIntervalsScreenTest {
         readOut("Fertilise: undone for Fern 1")
         focused("Fertilise done for Fern 1")
 
-        app.onNodeWithText("Done for all").performClick()
+        press("Done for all")
         readOut("Fertilise: done for 2 plants")
         cardFocused("Done for 2 plants")
-        app.onNodeWithText("Undo").performClick()
+        press("Undo")
         readOut("Fertilise: undone for 2 plants")
         focused("Fertilise done for Fern 1")
     }
