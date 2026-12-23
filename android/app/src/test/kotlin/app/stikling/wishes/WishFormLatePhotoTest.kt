@@ -1,6 +1,7 @@
 package app.stikling.wishes
 
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
@@ -87,6 +88,13 @@ class WishFormLatePhotoTest {
         ui.waitForIdle()
     }
 
+    /** The photo is told about just before the form stops being busy with it, and until then Save does nothing. */
+    private fun tapSave() {
+        val save = hasText("Save") and hasClickAction() and isEnabled()
+        ui.waitUntil(10_000) { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(save).performClick()
+    }
+
     @Test
     fun savingAStoredWishSendsThePhotoToTheWish() {
         storeWish()
@@ -96,8 +104,12 @@ class WishFormLatePhotoTest {
         }
         awaitThePhoto()
 
-        ui.onNode(hasText("Save") and hasClickAction()).performClick()
-        ui.waitUntil(10_000) { pages.isEmpty() }
+        tapSave()
+        // The save ends on the main thread, which has to be let run
+        ui.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            pages.isEmpty()
+        }
         assertEquals(id(1), PhotoInbox(app).rounds.savedAs(round))
 
         // The next start, when the photo can be read
@@ -125,7 +137,7 @@ class WishFormLatePhotoTest {
         }
         awaitThePhoto()
 
-        ui.onNode(hasText("Save") and hasClickAction()).performClick()
+        tapSave()
         ui.waitUntil(10_000) { ui.onAllNodes(hasText("Save") and isNotEnabled()).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithContentDescription(app.getString(R.string.back)).performClick()
 
