@@ -41,8 +41,12 @@ data class PromiseCard(
         listOf(PromiseState.Asked, PromiseState.Reserved, PromiseState.OwedBack)
         else listOf(PromiseState.Asked, PromiseState.Reserved)
 
-    /** Use a fresh writer for the same collection. The opening copy supplies the conflict stamp. */
-    fun save(writes: PromiseWrites, draft: PromiseCardDraft, today: LocalDate, row: PromiseCardRow? = null): List<app.stikling.core.today.RecordWrite> {
+    /**
+     * Use a fresh writer for the same collection. The opening copy supplies the conflict stamp. [again] is the
+     * id of a new promise that an earlier save of the same form stored already.
+     */
+    fun save(writes: PromiseWrites, draft: PromiseCardDraft, today: LocalDate, row: PromiseCardRow? = null,
+        again: String? = null): List<app.stikling.core.today.RecordWrite> {
         require(mayAdd && (row == null || row in rows && row.canEdit && row.promise.of == of && row.promise.subjectId == subjectId))
         val fields = buildJsonObject {
             row?.opened?.forEach { (k, v) -> put(k, v) }
@@ -52,7 +56,11 @@ data class PromiseCard(
             put("state", draft.state.name); put("note", draft.note)
             put("madeOn", (row?.promise?.madeOn ?: today).toString())
         }
-        return if (row == null) writes.create(fields) else writes.edit(fields)
+        return when {
+            row != null -> writes.edit(fields)
+            again != null -> writes.createAgain(again, fields)
+            else -> writes.create(fields)
+        }
     }
 
     fun handOver(writes: PromiseWrites, row: PromiseCardRow, paid: Boolean) =
@@ -72,9 +80,8 @@ object PromiseCardLoader {
         asksCount: Boolean = true, showWhenEmpty: Boolean = true): PromiseCard {
         val subject = requireNotNull(guid(subjectId))
         val reader = RecordReader(zone)
-        val fields = listOf("id","of","subjectId","to","count","state","madeOn","createdAt","updatedAt","deletedAt","stateSince","price","note")
         val pairs = records.mapNotNull { raw ->
-            val copy = JsonObject(raw.entries.associate { (k,v) -> (fields.firstOrNull { it.equals(k,true) } ?: k) to v })
+            val copy = promiseFieldNames(raw)
             reader.decode<Promise>(copy)?.let { it to copy }
         }
         val original = pairs.associate { it.first.id to it.second }

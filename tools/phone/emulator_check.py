@@ -40,6 +40,8 @@ MORE = [
     ("pots", "pots_title", "pots_intro"),
     ("orders", "orders_list_title", "orders_list_intro"),
     ("care-intervals", "ci_title", "ci_add"),
+    ("care-kinds", "own_kinds_care_title", "own_kinds_care_hint"),
+    ("measure-kinds", "own_kinds_measure_title", "own_kinds_measure_hint"),
     ("away", "away_title", "away_empty"),
     ("settings", "settings", "appearance"),
 ]

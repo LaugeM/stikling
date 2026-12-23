@@ -1,5 +1,6 @@
 package app.stikling.core.settings
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -11,6 +12,7 @@ import app.stikling.core.sync.settingsReady
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 
 /**
  * Gives [use] the settings as they are stored now, with no pull in between. While signed in it fails
@@ -31,17 +33,36 @@ internal suspend fun <T> RecordStore.withSettings(
  */
 suspend fun RecordStore.saveSetting(
     context: WriteContext, recheck: (suspend () -> Unit)?, change: SettingsWrites.() -> RecordWrite,
-): Boolean = withSettings(context.space, context.zone, recheck) { stored ->
-    when (val write = SettingsWrites(context, stored).change()) {
-        is RecordWrite.New -> {
-            saveLocal(listOf(write.record))
-            true
-        }
-        is RecordWrite.Edit -> {
-            val changed = write.edits.any { it.field?.lowercase() !in stamps }
-            if (changed) checkNotNull(edit(write.key, write.edits))
-            changed
-        }
+): Boolean = withSettings(context.space, context.zone, recheck) { stored -> saveChange(context, stored, change) }
+
+/**
+ * Like [saveSetting] for a value the app sets by itself, so a choice the person has made in [field] is left
+ * alone. While signed in [recheck] fetches the newest settings from the server first, and throws when it can't.
+ * Otherwise a choice made on another device would be missed, or an old copy here would get a newer stamp than it.
+ */
+suspend fun RecordStore.saveSettingUnlessChosen(
+    context: WriteContext, recheck: (suspend () -> Unit)?, field: String, change: SettingsWrites.() -> RecordWrite,
+): Boolean {
+    check(settingsReady(context.space))
+    if (context.space != MainSpaces.person) checkNotNull(recheck).invoke()
+    return withPullLock {
+        val stored = latestSettings(context.space, context.zone)
+        val live = stored?.data?.takeIf { (it.webField("deletedAt") ?: JsonNull) == JsonNull }
+        if ((live?.webField(field) ?: JsonNull) != JsonNull) false else saveChange(context, stored, change)
+    }
+}
+
+private suspend fun RecordStore.saveChange(
+    context: WriteContext, stored: RawRecord?, change: SettingsWrites.() -> RecordWrite,
+): Boolean = when (val write = SettingsWrites(context, stored).change()) {
+    is RecordWrite.New -> {
+        saveLocal(listOf(write.record))
+        true
+    }
+    is RecordWrite.Edit -> {
+        val changed = write.edits.any { it.field?.lowercase() !in stamps }
+        if (changed) checkNotNull(edit(write.key, write.edits))
+        changed
     }
 }
 
