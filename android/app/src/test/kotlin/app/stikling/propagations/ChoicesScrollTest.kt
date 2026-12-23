@@ -54,6 +54,6 @@ class ChoicesScrollTest {
         }
         ui.runOnIdle { assertTrue(choices.value < end) }
         ui.runOnIdle { room = 300.dp }
-        ui.waitUntil(5_000) { choices.value == end }
+        ui.waitUntil(5_000) { ui.runOnIdle { choices.value } == end }
     }
 }
