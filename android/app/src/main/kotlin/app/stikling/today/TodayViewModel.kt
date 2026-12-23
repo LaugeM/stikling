@@ -62,8 +62,8 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 careSession.resetIfChanged(owner, today)
                 val store = app.records.open()
                 withContext(Dispatchers.Default) {
-                    careSession.pruneDeleted {
-                        store.list(owner.space, RecordKinds.careLogs.name)
+                    careSession.pruneDeleted { ids ->
+                        store.findMany(owner.space, RecordKinds.careLogs.name, ids)
                             .filter { it.data["deletedAt"].let { v -> v == null || v is JsonNull } }
                             .mapTo(mutableSetOf()) { it.key.id }
                     }
