@@ -77,7 +77,7 @@
     <string name="prop_care_watered_with">Vandet med %1$s</string>
     <string name="prop_care_changed_water_with">Skiftede vandet og tilsatte %1$s</string>
     <string name="prop_medium_changed">Vokser nu i %1$s (var %2$s)</string>
-    <string name="prop_stage_changed">Fase: %1$s (var %2$s)</string>
+    <string name="prop_stage_changed">Trin: %1$s (var %2$s)</string>
     <string name="prop_count_changed">Antal: %1$s (var %2$s)</string>
     <string name="prop_potted_up_changed">Pottet op: %1$s (var %2$s)</string>
     <string name="prop_given_away_changed">Givet væk: %1$s (var %2$s)</string>

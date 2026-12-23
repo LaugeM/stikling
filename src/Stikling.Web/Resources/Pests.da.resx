@@ -333,6 +333,9 @@
   <data name="CasePlanStopped" xml:space="preserve">
     <value>Stoppet {0}. Sagen fortsætter med sit interval.</value>
   </data>
+  <data name="CasePlanStoppedClosed" xml:space="preserve">
+    <value>Stoppet {0}.</value>
+  </data>
   <data name="CaseStopConfirm_One" xml:space="preserve">
     <value>Vil du stoppe planen? Sagen fortsætter med sit interval på {0} dag, og det du har logget, bliver gemt.</value>
   </data>
