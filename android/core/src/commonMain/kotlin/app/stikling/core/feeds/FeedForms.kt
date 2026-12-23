@@ -18,8 +18,11 @@ private val waterUnits = listOf("Litres","Millilitres")
 private val productKinds = listOf("Fertiliser","Stimulant","Silica","CalMag","Ph","Other")
 private val nutrients = listOf("Nitrogen","Phosphorus","Potassium","Calcium","Magnesium","Sulphur","Silicon","Iron","Manganese","Zinc","Boron","Copper","Molybdenum")
 
-/** Convert the ordered nutrient text boxes just before saving, as the product page does. */
-internal fun nutrientRows(fields: List<Pair<String,String>>): JsonArray = JsonArray(fields.mapNotNull { (nutrient, input) ->
+/**
+ * Convert the ordered nutrient text boxes just before saving, as the product page does.
+ * A nutrient that was stored before keeps the fields this version doesn't know.
+ */
+internal fun nutrientRows(fields: List<Pair<String,String>>, stored: JsonObject? = null): JsonArray = JsonArray(fields.mapNotNull { (nutrient, input) ->
     require(nutrient in nutrients)
     val token = DotNetText.trim(input).replace(',', '.')
     if (token.isEmpty()) return@mapNotNull null
@@ -31,7 +34,9 @@ internal fun nutrientRows(fields: List<Pair<String,String>>): JsonArray = JsonAr
         suffix + unsigned
     }
     require(Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)""").matches(decimal))
-    buildJsonObject { put("nutrient",nutrient); put("percent",number(JsonPrimitive(decimal))) }
+    val known = buildJsonObject { put("nutrient",nutrient); put("percent",number(JsonPrimitive(decimal))) }
+    val before = stored?.objects("nutrients",true)?.firstOrNull { it.enumValue("nutrient",nutrients) == JsonPrimitive(nutrient) }
+    JsonObject(known + before?.except(known.keys).orEmpty())
 })
 
 private fun JsonObject.enumValue(key: String, allowed: List<String>): JsonElement {
@@ -132,7 +137,8 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
                 val pct = number(it.webField("percent"),0)
                 val v = requireNotNull(pct.dec())
                 if (save) require(!v.startsWith('-') && compareDecimal(v,"100") <= 0)
-                buildJsonObject { put("nutrient",key); put("percent",pct) }
+                val known = buildJsonObject { put("nutrient",key); put("percent",pct) }
+                JsonObject(known + it.except(known.keys))
             }
             if (save) require(rows.distinctBy { it["nutrient"] }.size == rows.size)
             put("nutrients",JsonArray(rows))
@@ -154,8 +160,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
                 val amount = if (save && u == JsonPrimitive("None")) JsonNull else rawAmount
                 if (save) require(amount.dec()?.startsWith('-') != true)
                 val known = buildJsonObject { put("name",(if (save) nm?.let(DotNetText::trim) else nm).j()); put("amount",amount); put("supplyId",i.idAt("supplyId").j()) }
-                // SoilMix.Tidy creates fresh ingredients; extension members do not transfer in the web model.
-                if (save) known else JsonObject(known + i.except(known.keys))
+                JsonObject(known + i.except(known.keys))
             }
             if (save) require(rows.isNotEmpty())
             put("ingredients",JsonArray(rows)); put("retiredOn",row.text("retiredOn")?.let(::day).j())
