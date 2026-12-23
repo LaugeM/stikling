@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.util.Log
 import app.stikling.account.AccountSession
 import app.stikling.account.Login
 import app.stikling.core.media.MediaStore
@@ -14,6 +15,7 @@ import app.stikling.core.storage.countPending
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.HttpSyncServer
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
@@ -27,6 +29,7 @@ import app.stikling.core.sync.mainCollection
 import app.stikling.core.sync.sendsFiles
 import app.stikling.core.sync.sendsPhotos
 import app.stikling.core.sync.settingsReady
+import app.stikling.core.tidy.RecentlyRemoved
 import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
@@ -143,6 +146,9 @@ internal class AppSync(
     private val forget: (RecordSpace) -> Unit = {},
     /** How often to sync while the app is on screen, as on the web. */
     private val every: Duration = 5.minutes,
+    private val freeFailed: (Exception) -> Unit = {
+        Log.w("AppSync", "Old deleted photos and files weren't freed: ${it.javaClass.name}")
+    },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -162,6 +168,8 @@ internal class AppSync(
     // A restore takes over the writes to its collection's media, so no photo is fetched during one.
     private val fetches = Mutex()
     private var refusals = RefusedUploads()
+    /** The collections [freeDeleted] has run for since the app started. */
+    private val swept = mutableSetOf<RecordSpace>()
     private var job: RunningJob? = null
 
     init {
@@ -179,6 +187,7 @@ internal class AppSync(
         if (timer?.isActive == true) return
         started = true
         refresh()
+        freeDeleted()
         timer = scope.launch {
             while (true) {
                 delay(every)
@@ -448,6 +457,27 @@ internal class AppSync(
             }
             bump(next.active)
             if (next.active != null) scope.launch { reschedule() }
+            freeDeleted()
+        }
+    }
+
+    // As on the web, once a start: the images of photos deleted too long ago to be put back and the
+    // bytes of deleted files are freed, here for each collection that is opened. Nothing is asked of
+    // the server, and the lock keeps sync, backup, restore and removal away meanwhile.
+    private fun freeDeleted() {
+        val space = status.value.active?.space ?: return
+        if (!started || !swept.add(space)) return
+        scope.launch {
+            operations.withLock {
+                try {
+                    DeletedMedia(open(), media(), TimeZone.currentSystemDefault())
+                        .freeDeleted(space, Clock.System.now() - RecentlyRemoved.window)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    freeFailed(e)
+                }
+            }
         }
     }
 
