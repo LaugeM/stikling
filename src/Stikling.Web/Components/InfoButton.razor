@@ -2,7 +2,7 @@
    under the row, and tapping again hides it. Nothing floats. Put the label in Label and the
    explanation in ChildContent. Don't put it inside a button or label: the row goes in Label
    and the "i" sits beside it, outside. *@
-<div class="info-row">
+<div class="info-row @(AboveField ? "above-field" : null)">
     @Label
     <button type="button" class="info-button" aria-expanded="@(open ? "true" : "false")" aria-controls="@textId"
             aria-label="@F(Strings.Shared.InfoButtonLabel, Topic)" title="@F(Strings.Shared.InfoButtonLabel, Topic)" @onclick="() => open = !open">
@@ -20,6 +20,10 @@
     /// <summary>What sits before the "i", like a field label.</summary>
     [Parameter]
     public RenderFragment? Label { get; set; }
+
+    /// <summary>The label belongs to the field right under it, so the row keeps the same distance to it as other labels.</summary>
+    [Parameter]
+    public bool AboveField { get; set; }
 
     /// <summary>The explanation, two or three short lines.</summary>
     [Parameter]

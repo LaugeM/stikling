@@ -98,5 +98,6 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `propagation-care-writes.json` | Run `log` or `delete` for the Care sheet on a propagation, with the role and person given. Compare the care entry written, with its doses, or that it was `refused`. |
 | `propagation-date-writes.json` | Save or clear one of the Stage sheet's dates without a history line. Compare the batch afterwards, or that it was `refused`. |
 | `pot-up-sheet.json` | Check what the Pot up sheet starts with for a batch, which soil batches it offers for a mix and which one it fills in, and which kinds of care the medium offers. |
+| `care-interval-writes.json` | Run `input.action` (`create`, `edit`, `delete`, `log`, `undo` or `firstDue`) on care intervals and due groups, with the role, person, clock, stored records and new ids given. Compare refusals, returned entry ids, first-due ranges and every written record in write order, keeping field order on new records and unknown fields on edits. |
 
 The Today files use a single settings record and arrays of records for each populated store. Treat unlisted stores as empty. Each day is calculated from the same collection, with no actions taken between days.

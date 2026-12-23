@@ -315,6 +315,7 @@ A few rules are checked by `GuardrailTests` in `tests/Stikling.Core.Tests`, so b
 - **Label:** Bricolage at weight 600.
 - **Primary:** Potting Green fill with white text, deepening to Deep Moss on hover and active. In dark mode the label flips to a near-black ink (`#0f1a13`) because the lighter green cannot carry white text.
 - **Outline:** Deep Moss text on a Potting Green hairline, filling with Potting Green on hover.
+- **One primary at a time:** a page, a sheet or a panel has at most one primary button, for the thing most people came to do. The other buttons are outline, also when each row of a list has its own.
 - **Focus:** the focus ring above, on every control, always.
 
 ### Cards and Containers
@@ -508,7 +509,7 @@ Leave out and Share sit side by side under the count, and "Share all 6" under th
 
 Plants that died that year are never on a card. They are listed under the deck as "Lost this year", a Label heading with a muted line saying so, in one bordered block divided by hairlines: the name as a link, the day, and the cause in the person's own words.
 
-On Today, from 1 December to 15 January, the title card in 9:16 sits in a small 5.5rem tile with a 1px Border and 0.5rem radius, with its numbers written out beside it, a primary button to the page and a small link to hide it for the season. The rest of the year there is only a muted, centred "Your year so far" link at the bottom.
+On Today, from 1 December to 15 January, the title card in 9:16 sits in a small 5.5rem tile with a 1px Border and 0.5rem radius, with its numbers written out beside it, an outline button to the page and a small link to hide it for the season. The rest of the year there is only a muted, centred "Your year so far" link at the bottom.
 
 ### Plant Dictionary
 The built-in names, browsed by the groups people know. The front page is a search box, then the nine groups (aroids, prayer plants, begonias, carnivorous plants, cacti, succulents, orchids, bromeliads and other houseplants) as Settings rows closed up in one bordered block, each with its own simple stroked icon on a Leaf Tint tile and a line of counts with "you have 7" at the end when the person has some. Under them the families are plain rows in a bordered block, with the name in Bricolage 600 and the counts in Muted Ink. On a wide screen the group rows and the family rows each flow into columns at least 20rem wide, divided by hairlines. Typing replaces both with the groups, families and names that match.

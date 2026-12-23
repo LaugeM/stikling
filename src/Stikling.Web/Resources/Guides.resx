@@ -2892,4 +2892,88 @@
     <value>Prayer plants and calatheas: water, humid air and brown edges</value>
     <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
   </data>
+  <data name="StaticDescriptionCutting" xml:space="preserve">
+    <value>How to cut, root and pot up a houseplant cutting, in water, a potting mix or sphagnum moss, and what to watch for with each.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionSemiHydro" xml:space="preserve">
+    <value>How to move a houseplant from soil to LECA or PON: which plants suit it, washing the roots, the water level, and what to expect while it settles.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionWick" xml:space="preserve">
+    <value>How a wick pot waters a houseplant from a reservoir below, how to set one up in soil or semi-hydro, and how to look after it.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionMix" xml:space="preserve">
+    <value>What goes into a potting mix and what each part does, with mixes to start from for foliage plants, aroids, cacti and orchids.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionCheck" xml:space="preserve">
+    <value>How to check houseplants for pests, tell thrips, spider mites, mealybugs and scale apart, and what to do when you find something.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionThrips" xml:space="preserve">
+    <value>Silvery leaves dotted with tiny black droppings are a sign of thrips. How to find them, what they are mistaken for, and the ways to treat them.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionMites" xml:space="preserve">
+    <value>Pale speckles on the leaves and fine webbing are signs of spider mites. How to find them, why they come back, and the ways to treat them.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionGnats" xml:space="preserve">
+    <value>Small dark flies around your pots are often fungus gnats. Whether they harm the plant, why they come back, and what helps against them.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionMealy" xml:space="preserve">
+    <value>White cottony fluff where the leaves meet the stem is a sign of mealybugs. How to find them, why one treatment isn't enough, and what you can do.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionScale" xml:space="preserve">
+    <value>Small brown bumps on stems and leaves that don't move can be scale insects. How to tell live ones from dead, and the ways to treat them.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionAphids" xml:space="preserve">
+    <value>Soft, pear-shaped insects in clusters on new shoots are aphids. What they are mistaken for, why they come back, and the ways to treat them.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionWhitefly" xml:space="preserve">
+    <value>Tiny white insects that rise when you touch the plant are whitefly. How to find their young, why they come back, and the ways to treat them.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionAroids" xml:space="preserve">
+    <value>How to look after monstera, philodendron, alocasia and other aroids: what to look at, mix and pot, something to climb, and making new plants.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionBegonias" xml:space="preserve">
+    <value>How to look after cane, rex and other begonias indoors: what to look at, keeping the leaves dry, mix and pot, and taking leaf cuttings.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionBrom" xml:space="preserve">
+    <value>How to look after bromeliads and air plants (Tillandsia): water in the cup, soaking or misting, mix and pot, and what to do with the pups.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionSucc" xml:space="preserve">
+    <value>How to look after cacti and succulents indoors: light, a mix that drains fast, winter rest, stretched plants, and making new ones.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionCarniv" xml:space="preserve">
+    <value>How to look after a Venus flytrap, sundew or pitcher plant indoors: which water to use, mix and pot, food, light and winter.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionFerns" xml:space="preserve">
+    <value>How to look after ferns indoors: humid air, which water to use, the mix for ferns from the ground and from trees, and why fronds turn brown.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionHoyas" xml:space="preserve">
+    <value>How to look after hoyas, or wax plants: what to look at, mix and pot, flowers, winter rest, and rooting a cutting.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionOrchids" xml:space="preserve">
+    <value>How to look after a moth orchid (Phalaenopsis): what the roots tell you, how to water it, repotting, and getting it to flower again.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
+  <data name="StaticDescriptionPrayer" xml:space="preserve">
+    <value>How to look after prayer plants and calatheas: which water to use, humid air, mix and pot, and why the leaf edges turn brown.</value>
+    <comment>Description of the guide's plain HTML page on the live site, shown under the title in search results and when the page is shared. At most 160 characters, since longer ones are cut off.</comment>
+  </data>
 </root>

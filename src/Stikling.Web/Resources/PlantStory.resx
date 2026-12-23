@@ -31,7 +31,7 @@
     <value>A few words from you</value>
   </data>
   <data name="YourWordsHint" xml:space="preserve">
-    <value>Optional. Goes at the top of the page.</value>
+    <value>Goes at the top of the page.</value>
   </data>
   <data name="WhatGoesOn" xml:space="preserve">
     <value>On the page</value>

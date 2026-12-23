@@ -1,4 +1,7 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
 
@@ -16,7 +19,7 @@ public class QuickAddPageTests : FormPageTestSupport
 
         // One room for the whole list, and Cancel beside it, from the first screen
         Assert.Single(page.FindAll(".room-picker"));
-        Assert.Contains("Optional. Sets the room for every plant you add here.", page.Markup);
+        Assert.Contains("Sets the room for every plant you add here.", page.Markup);
         Assert.Equal("Cancel", page.Find(".form-actions a").TextContent.Trim());
     }
 
@@ -44,6 +47,20 @@ public class QuickAddPageTests : FormPageTestSupport
 
         Assert.Equal(2, PlantStore.Plants.Count);
         Assert.All(PlantStore.Plants.Values, plant => Assert.Equal(kitchen.Id, plant.PlaceId));
+    }
+
+    [Fact]
+    public async Task The_list_that_opens_afterwards_has_no_filter_hiding_the_new_plants()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("plants");
+        var memory = Services.GetRequiredService<ListFilterMemory>();
+        memory.Keep("plants", "hoya");
+        var page = QuickAddForm();
+
+        page.Find("#names").Input("Basil");
+        await page.Find(".form-actions .btn-primary").ClickAsync();
+
+        Assert.False(memory.Has("plants"));
     }
 
     [Fact]

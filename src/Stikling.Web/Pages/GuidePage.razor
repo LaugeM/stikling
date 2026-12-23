@@ -240,7 +240,7 @@ else
                     @{ var pests = pestLinks.GuideIds.Select(GuideBook.Find).OfType<Guide>().ToList(); }
                     @for (var i = 0; i < pests.Count; i++)
                     {
-                        <a href="@GuideLinks.Href(pests[i].Id, From)">@GuideLinks.Text(pests[i].TitleKey)</a>@(i < pests.Count - 1 ? "," : null)
+                        @* Razor drops the space between the label and the links *@@(" ")<a href="@GuideLinks.Href(pests[i].Id, From)">@GuideLinks.Text(pests[i].TitleKey)</a>@(i < pests.Count - 1 ? "," : null)
                     }
                 </p>
                 break;

@@ -16,7 +16,10 @@
     <value>Vand</value>
   </data>
   <data name="WaterHelp" xml:space="preserve">
-    <value>Hvilket vand planten får. Regnvand eller demineraliseret vand passer til planter der ikke tåler postevand, som kødædende planter.</value>
+    <value>Regnvand eller demineraliseret vand passer til planter der ikke tåler postevand, som kødædende planter.</value>
+  </data>
+  <data name="WaterTopic" xml:space="preserve">
+    <value>det rigtige vand</value>
   </data>
   <data name="WeightDry" xml:space="preserve">
     <value>Vægt når jorden er tør ({0})</value>

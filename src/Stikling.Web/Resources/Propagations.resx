@@ -812,7 +812,7 @@
     <value>e.g. 117a</value>
   </data>
   <data name="EditNumberHint" xml:space="preserve">
-    <value>The number on its label, like 117a for a cutting from plant 117. Optional.</value>
+    <value>The number on its label, like 117a for a cutting from plant 117.</value>
   </data>
   <data name="EditNameLegend" xml:space="preserve">
     <value>Name</value>
@@ -890,9 +890,6 @@
   <data name="EditGallery" xml:space="preserve">
     <value>Gallery</value>
   </data>
-  <data name="EditPhotoHint" xml:space="preserve">
-    <value>The newest photo becomes the cover. You can add more later on its page.</value>
-  </data>
   <data name="EditMoreDetails" xml:space="preserve">
     <value>More details</value>
   </data>
@@ -916,7 +913,7 @@
     <value>Rooting aids</value>
   </data>
   <data name="EditAidsHint" xml:space="preserve">
-    <value>Optional. Pick what you used and the results page compares batches with and without it.</value>
+    <value>Pick what you used and the results page compares batches with and without it.</value>
   </data>
   <data name="EditDryFirst" xml:space="preserve">
     <value>Let the cut end dry first</value>
@@ -978,9 +975,6 @@
   <data name="EditHowFar" xml:space="preserve">
     <value>How far along</value>
   </data>
-  <data name="EditStageHint" xml:space="preserve">
-    <value>Already rooting when you write it down? Pick how far along it is.</value>
-  </data>
   <data name="EditStageDone" xml:space="preserve">
     <value>It's finished, since none are left.</value>
   </data>
@@ -1012,16 +1006,13 @@
     <value>First on</value>
   </data>
   <data name="EditSeedsHint" xml:space="preserve">
-    <value>How many seeds have come up so far, out of the number sown. Leave empty until the first one does.</value>
+    <value>How many seeds have come up so far, out of the number sown.</value>
   </data>
   <data name="EditFirstRoot" xml:space="preserve">
     <value>First root</value>
   </data>
   <data name="EditFirstLeaf" xml:space="preserve">
     <value>First leaf</value>
-  </data>
-  <data name="EditSignsHint" xml:space="preserve">
-    <value>The day you first saw a root or a new leaf. Leave them empty until it happens.</value>
   </data>
   <data name="EditDried" xml:space="preserve">
     <value>dried {0}</value>
