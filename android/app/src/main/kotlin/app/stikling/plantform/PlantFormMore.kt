@@ -241,7 +241,7 @@ private fun Watering(ui: FormUi) {
     // A value stays when the plant gets its water another way, so it is back if that changes again
     if (ui.reservoir) NumberBox(ui, "reservoirFillCm", stringResource(R.string.plant_form_fill, ui.text.lengthUnit))
     if (ui.topWatered) {
-        WithInfo(R.string.plant_form_water_at_topic, R.string.plant_form_water_at_help, ui.error("waterAt")) {
+        WithInfo(R.string.plant_form_water_at_topic, R.string.plant_form_water_at_help, ui.error("waterAt"), onEdge = true) {
             NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", whole = true, showsError = false)
         }
         ChipLabel(stringResource(R.string.plant_form_water_by))

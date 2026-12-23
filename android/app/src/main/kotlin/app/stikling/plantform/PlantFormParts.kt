@@ -274,19 +274,21 @@ internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (S
 
 /**
  * A field with a small "i" beside it, which shows and hides what the field means. The [error] is shown here and not by the
- * field, so the "i" stays level with the field.
+ * field, so the "i" stays level with the field. A field with its label [onEdge] has half the label over its top edge, which
+ * the "i" isn't to count as part of the field.
  */
 @Composable
-internal fun WithInfo(topic: Int, help: Int, error: String? = null, field: @Composable () -> Unit) {
+internal fun WithInfo(topic: Int, help: Int, error: String? = null, onEdge: Boolean = false, field: @Composable () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val name = stringResource(R.string.plant_form_info, stringResource(topic))
     val color = MaterialTheme.colorScheme.secondary
     // Grows with the letter in it
     val circle = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() } + 6.dp
+    val over = if (onEdge) with(LocalDensity.current) { (MaterialTheme.typography.bodySmall.lineHeight / 2).toDp() } else 0.dp
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { field() }
-            IconButton({ open = !open }, Modifier.size(48.dp).semantics {
+            IconButton({ open = !open }, Modifier.padding(top = over).size(48.dp).semantics {
                 contentDescription = name
                 if (open) collapse { open = false; true } else expand { open = true; true }
             }) {
