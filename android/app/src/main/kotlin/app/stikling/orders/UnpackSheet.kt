@@ -101,7 +101,7 @@ internal fun UnpackSheet(
         {
             change { it.copy(saveStarted = true) }
             model.unpack(input.id, order.id, input.choices, day, input.room.place)
-        }, input.changed,
+        }, input.changed, holds = true,
     ) {
         if (job?.state == OrderWorkState.Gone) ProblemLine(stringResource(R.string.orders_gone))
         DayField(stringResource(R.string.orders_unpack_arrived_on), words.days.picked(day, model.today), day, model.today, model.today) { picked ->

@@ -150,6 +150,28 @@ class OrderPageTest {
     }
 
     @Test
+    fun thousandsInAnOrderFormAreReadInThePersonsLanguage() {
+        val rows = OrderRows(listOf(order()),listOf(item(2,"A")))
+        for ((language, typed) in listOf("da" to "1.250", "en" to "1,250")) {
+            val form = OrderPageRules.form(OrderPageLoader.read(records(rows),c,CollectionRole.Editor,language),today,id(1),{ id(90) })!!
+            val priced = form.copy(draft=form.draft.copy(shipping=typed).line(id(2)) { it.copy(price=typed) })
+            assertEquals(listOf("1250","1250"),save(priced,rows).flatMap { w ->
+                fields(w).filterKeys { it == "shipping" || it == "price" }.values.map { it.toString() } },language)
+        }
+    }
+
+    @Test
+    fun anItemWhosePlantHasNoPriceKeepsItsOwnInTheForm() {
+        val plant = raw("plants",17,"status" to JsonPrimitive("Active"),"createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"),"nickname" to JsonPrimitive("P"))
+        val rows = OrderRows(listOf(order()),listOf(item(2,"P","price" to JsonPrimitive(10),"plantId" to JsonPrimitive(id(17)))),listOf(plant))
+        val form = edit(rows)
+        assertEquals("10",form.draft.lines.single().price)
+        assertFalse(form.changed)
+        val noted = save(form.copy(draft=form.draft.copy(notes="x")),rows)
+        assertEquals(listOf("orders"),noted.map { (it as RecordWrite.Edit).key.kind })
+    }
+
+    @Test
     fun theFormSurvivesBeingKeptAsText() {
         val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"))))
         assertEquals(form,wireJson.decodeFromString<OpenOrder>(wireJson.encodeToString(OpenOrder.serializer(),form)))
@@ -184,16 +206,6 @@ class OrderPageTest {
     }
 
     @Test
-    fun theWholeNameIsFoundOnOneLine() {
-        val names = listOf(NameInUse("Monstera","deliciosa","Albo"),NameInUse("Hoya","kerrii",null))
-        val suggest = NameSuggester(PlantDictionary.read("""{"genera":[]}"""),names)
-        assertEquals("Monstera",suggest.whole("monst").first().genus)
-        assertEquals("deliciosa",suggest.whole("monstera deli").first().species)
-        assertEquals("Hoya",suggest.whole("kerr").first().genus)
-        assertTrue(suggest.whole("m").isEmpty())
-    }
-
-    @Test
     fun plantsThatDiedAreNotOffered() {
         val plants = listOf(raw("plants",17,"status" to JsonPrimitive(0)),raw("plants",18,"status" to JsonPrimitive(78)))
         val data = read(OrderRows(plants=plants))
@@ -203,9 +215,14 @@ class OrderPageTest {
 
     @Test
     fun pricesAreReadWithACommaAndRoundedOnlyWhenShown() {
-        assertEquals("12.5",OrderPageRules.parsePrice(" 12,500 ")!!.jsonPrimitive.content)
-        assertEquals(JsonNull,OrderPageRules.parsePrice(" "))
-        for (bad in listOf("1e3","1,2.5","abc","9".repeat(40))) assertNull(OrderPageRules.parsePrice(bad),bad)
+        fun price(text: String, language: String) = OrderPageRules.parsePrice(text,language)?.jsonPrimitive?.content
+        assertEquals("12.5",price(" 12,500 ","da"))
+        for (language in listOf("da","en")) {
+            assertEquals(JsonNull,OrderPageRules.parsePrice(" ",language))
+            for (bad in listOf("1e3","abc","9".repeat(40))) assertNull(price(bad,language),bad)
+        }
+        assertEquals("1250",price("1.250","da")); assertEquals("1.25",price("1,25","da")); assertEquals("1250.5",price("1.250,50","da").orEmpty().trimEnd('0'))
+        assertEquals("1250",price("1,250","en")); assertEquals("1.25",price("1.250","en")); assertEquals("1250.5",price("1,250.50","en").orEmpty().trimEnd('0'))
         assertEquals("1,24",OrderPageRules.priceText("1.235","da"))
         assertEquals("79228162514264337593543950335",OrderPageAmounts.add("79228162514264337593543950334","1"))
         assertEquals("-1.34",OrderPageAmounts.add("-4.25","2.91"))

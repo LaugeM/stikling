@@ -63,6 +63,7 @@
     <string name="orders_unpack_tidy">Ret navnet</string>
     <string name="orders_unpack_title">Pak bestilling fra %1$s ud</string>
     <string name="orders_delete_failed">Bestillingen kunne ikke slettes. Prøv igen.</string>
+    <string name="orders_unpack_failed">Kassen kunne ikke pakkes ud. Du kan prøve igen.</string>
     <string name="orders_gone">Bestillingen er slettet på en anden enhed, så den kan ikke gemmes.</string>
     <plurals name="orders_unpack_skipped">
         <item quantity="one">%1$d ting var allerede ændret på en anden enhed, så den blev sprunget over.</item>

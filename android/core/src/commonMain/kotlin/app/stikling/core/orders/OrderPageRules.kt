@@ -5,6 +5,7 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.names.NameSuggestion
 import app.stikling.core.names.PlantNames
 import app.stikling.core.plantform.PlaceFormWrites
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.stock.roundedSize
@@ -55,7 +56,11 @@ data class OrderDraft(
 
 /** The form as it opened, what is typed since, and the records it was opened from. It is kept as text when the phone is turned. */
 @Serializable
-data class OpenOrder(val opened: OrderDraft, val draft: OrderDraft, private val order: String? = null, private val items: List<String> = emptyList()) {
+data class OpenOrder(
+    val opened: OrderDraft, val draft: OrderDraft, private val order: String? = null, private val items: List<String> = emptyList(),
+    /** Whose marks the numbers are typed in. */
+    val language: String = "en",
+) {
     val changed get() = draft != opened
     internal fun rows(c: WriteContext) = OrderRows(
         orders = listOfNotNull(order).map { RawRecord.read(c.space, "orders", it) },
@@ -94,7 +99,8 @@ object OrderPageRules {
             val parcel = data.parcel(id) ?: return null
             val draft = OrderDraft(parcel.id, false, parcel.sellerName.orEmpty(), parcel.orderedOn.toString(), parcel.expectedOn?.toString(),
                 priceText(parcel.shipping, data.language), parcel.form.text("notes").orEmpty(), parcel.lines.map { line ->
-                    val price = priceText(line.price, data.language)
+                    // As on the web, a plant without a price leaves the item's own in the box
+                    val price = priceText(line.price ?: storedDecimal(line.form.webField("price")), data.language)
                     OrderLineDraft(line.id, line.form.text("name").orEmpty(), line.form.text("genus"), line.form.text("species"),
                         line.form.text("cultivar"), price, price, line.form.idAt("wishId"), line.plantId, when (line.state) {
                             ParcelState.OwnPlant, ParcelState.NowPlant -> OrderLineIs.Plant
@@ -105,13 +111,13 @@ object OrderPageRules {
                             ParcelState.Waiting, ParcelState.WishOnWay -> OrderLineIs.Waiting
                         })
                 })
-            return OpenOrder(draft, draft, parcel.records.orders.single().json, parcel.records.items.map { it.json })
+            return OpenOrder(draft, draft, parcel.records.orders.single().json, parcel.records.items.map { it.json }, data.language)
         }
         val lines = listOfNotNull(wish?.let { data.openWishes[guid(it)] }?.data?.let {
             OrderLineDraft(newId(), it.text("name").orEmpty(), it.text("genus"), it.text("species"), it.text("cultivar"), wishId = it.idAt("id"))
         })
         val draft = OrderDraft(newId(), true, seller?.let(data.sellerDisplay).orEmpty(), today.toString(), lines = lines)
-        return OpenOrder(draft, draft)
+        return OpenOrder(draft, draft, language = data.language)
     }
 
     /** An item for a plant that is in the app already. */
@@ -122,13 +128,15 @@ object OrderPageRules {
     }
 
     fun priceText(price: String?, language: String) = price?.let(::roundedSize).orEmpty().let {
-        if (language.substringBefore('-').equals("da", true)) it.replace('.', ',') else it
+        if (isDanish(language)) it.replace('.', ',') else it
     }
 
-    /** Null for a text that isn't a number, and JSON's null for an empty one. */
-    fun parsePrice(text: String): JsonElement? {
-        val raw = orderWords(text)?.replace(',', '.') ?: return JsonNull
-        if (!Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)""").matches(raw)) return null
+    private fun isDanish(language: String) = language.substringBefore('-').equals("da", true)
+
+    /** Null for a text that isn't a number, and JSON's null for an empty one. Thousands are read as the app's other prices are. */
+    fun parsePrice(text: String, language: String): JsonElement? {
+        val typed = orderWords(text) ?: return JsonNull
+        val raw = PlantFormUnits(danish = isDanish(language)).inOwnMarks(typed) ?: return null
         return runCatching { storedDecimal(JsonPrimitive(raw))?.let(wireJson::parseToJsonElement) }.getOrNull()
     }
 
@@ -141,13 +149,13 @@ object OrderPageRules {
     fun errors(form: OpenOrder): List<OrderError> = buildList {
         val draft = form.draft
         if (tidySeller(draft.seller) == null) add(OrderError(OrderProblem.NeedsSeller, "seller"))
-        val shipping = parsePrice(draft.shipping)
+        val shipping = parsePrice(draft.shipping, form.language)
         if (shipping == null) add(OrderError(OrderProblem.NotANumber, "shipping"))
         if (isNegative(shipping)) add(OrderError(OrderProblem.ShippingNegative, "shipping"))
         if (draft.expectedOn?.let { LocalDate.parse(it) < LocalDate.parse(draft.orderedOn) } == true)
             add(OrderError(OrderProblem.ExpectedBeforeOrdered, "expectedOn"))
         for (line in kept(form)) {
-            val price = parsePrice(line.price)
+            val price = parsePrice(line.price, form.language)
             if (line.state == OrderLineIs.Waiting && !line.hasName) add(OrderError(OrderProblem.NameNeeded, line.id))
             if (price == null) add(OrderError(OrderProblem.NotANumber, line.id))
             if (isNegative(price)) add(OrderError(OrderProblem.PriceNegative, line.id))
@@ -182,7 +190,7 @@ object OrderPageRules {
             val clash = ordered != expected && ends != null && ends < (if (ordered) draft.orderedOn else stored?.data?.text("orderedOn").orEmpty())
             if (ordered || clash) put("orderedOn", draft.orderedOn)
             if (expected || clash) put("expectedOn", draft.expectedOn)
-            if (draft.isNew || draft.shipping != opened.shipping) put("shipping", requireNotNull(parsePrice(draft.shipping)))
+            if (draft.isNew || draft.shipping != opened.shipping) put("shipping", requireNotNull(parsePrice(draft.shipping, form.language)))
             if (draft.isNew || draft.notes != opened.notes) put("notes", orderWords(draft.notes))
             if (draft.isNew || tidySeller(draft.seller) != tidySeller(opened.seller)) {
                 val choice = sellers(rows, c, role).choose(draft.seller, SellerKind.OnlineShop, stored?.data?.idAt("sellerId"))
@@ -204,13 +212,15 @@ object OrderPageRules {
                     put("name", line.name.ifEmpty { null }); put("genus", line.genus); put("species", line.species); put("cultivar", line.cultivar)
                 }
                 if (line.price != line.priceWas) {
-                    put("price", requireNotNull(parsePrice(line.price)))
+                    put("price", requireNotNull(parsePrice(line.price, form.language)))
                     repriced += line.id
                 } else if (was == null || away && (deleted || line != was)) {
                     // The plant's price can have changed since it was picked, and the one stored on the item can be older still
                     val plant = rows.plants.firstOrNull { it.key.id == line.plantId && it.live(c) }
-                    if (plant != null) put("price", plant.data.webField("pricePaid") ?: JsonNull)
-                    else if (was == null) put("price", requireNotNull(parsePrice(line.price)))
+                    val paid = plant?.data?.webField("pricePaid")?.takeIf { it != JsonNull }
+                    // A plant without a price doesn't take the item's own with it
+                    if (plant != null && (paid != null || was == null)) put("price", paid ?: JsonNull)
+                    else if (was == null) put("price", requireNotNull(parsePrice(line.price, form.language)))
                 }
             }
             // An order that comes back brings all of its items. Otherwise one that wasn't touched stays as another device left it.

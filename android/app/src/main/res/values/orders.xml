@@ -63,6 +63,7 @@
     <string name="orders_unpack_tidy">Tidy the name</string>
     <string name="orders_unpack_title">Unpack order from %1$s</string>
     <string name="orders_delete_failed">Couldn\'t delete the order. Try again.</string>
+    <string name="orders_unpack_failed">The box couldn\'t be unpacked. You can try again.</string>
     <string name="orders_gone">The order was deleted on another device, so it can\'t be saved.</string>
     <plurals name="orders_unpack_skipped">
         <item quantity="one">%1$d item had already been changed on another device, so it was left as it is.</item>

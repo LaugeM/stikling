@@ -45,11 +45,13 @@ internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
     /** Something was changed that is lost when the sheet closes, so it asks first. */
     changed: Boolean = false,
+    /** What was picked is gone once it closes, so it stays open while it is saved. */
+    holds: Boolean = false,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val low = lowScreen()
-    // One that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
-    FormSheet(close, changed && !busy,
+    // Another one that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
+    FormSheet(close, changed && !busy, saving = holds && busy,
         dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)

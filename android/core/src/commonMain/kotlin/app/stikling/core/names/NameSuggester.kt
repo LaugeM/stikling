@@ -129,24 +129,6 @@ class NameSuggester(
             .take(max).toList()
     }
 
-    /**
-     * What a whole name typed on one line can be: "monst", "deliciosa" or "monstera deli". The web searches every name as one
-     * text, with the everyday names, which the app doesn't have.
-     */
-    fun whole(typed: String?, max: Int = 6): List<NameSuggestion> {
-        val words = DotNetText.trim(typed.orEmpty()).split(' ').filter { it.isNotEmpty() }
-        if (words.joinToString(" ").length < MIN_LETTERS_WITHOUT_GENUS) return emptyList()
-        val all = words.joinToString(" ")
-        val genus = words.first()
-        val rest = words.drop(1).joinToString(" ")
-        val found = if (rest.isEmpty()) suggest(NameField.Genus, all, null, null, max) + suggest(NameField.Species, null, all, null, max) +
-            suggest(NameField.Cultivar, null, null, all, max)
-        else suggest(NameField.Species, genus, rest, null, max) +
-            (if (words.size > 2) suggest(NameField.Cultivar, genus, words[1], words.drop(2).joinToString(" "), max) else emptyList()) +
-            suggest(NameField.Cultivar, genus, null, rest, max) + suggest(NameField.Cultivar, null, null, all, max)
-        return found.distinctBy { Triple(nameKey(it.genus), nameKey(it.species), nameKey(it.cultivar)) }.take(max)
-    }
-
     /** What the search box finds for everyday and botanical names, with the collection's own names first. */
     fun search(text: String?, max: Int = 8): List<NameSuggestion> {
         val typed = nameKey(text)

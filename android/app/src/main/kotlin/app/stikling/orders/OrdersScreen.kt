@@ -21,6 +21,8 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.orders.Parcel
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardFormPlace
 import app.stikling.plants.DiaryText
 import app.stikling.plants.OpenPages
 import app.stikling.plants.Retry
@@ -81,6 +83,7 @@ internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onB
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val scroll = rememberLazyGridState()
+    GuardFormPlace(FormPlace.More)
     if (pages.isEmpty()) {
         val model = ordersModel(app, active, collection.revision)
         val text = orderText()

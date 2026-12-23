@@ -1,6 +1,12 @@
 package app.stikling.orders
 
+import android.os.Looper
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -10,12 +16,24 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
+import app.stikling.core.orders.OrderPageRules
+import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForm
+import app.stikling.plantform.UnsavedForms
+import app.stikling.pressBackInSheet
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -266,6 +284,133 @@ class OrdersScreenTest {
         press("Unpack 2 items")
         await(hasText("The order was deleted on another device, so it can't be saved."))
         ui.onNode(hasText("Unpack order from Leaf shop")).assertExists()
+    }
+
+    private fun show(content: @Composable () -> Unit) = ui.activityRule.scenario.onActivity { it.setContent { StiklingTheme { content() } } }
+
+    private fun deleteOrder() = put(
+        "orders" to """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z","deletedAt":"2026-12-03T00:00:00Z"}""",
+    )
+
+    @Test
+    fun theBoxStaysOpenWhileItIsSaved() {
+        parcel()
+        val hold = AtomicBoolean()
+        val released = CountDownLatch(1)
+        // The save asks for the time off the main thread, and waits there until it is let go
+        val clock = object : Clock {
+            override fun now(): Instant {
+                if (hold.get() && Looper.myLooper() != Looper.getMainLooper()) released.await(30, TimeUnit.SECONDS)
+                return Clock.System.now()
+            }
+        }
+        val model = OrdersViewModel(app, checkNotNull(app.sync.state.value.active), "en", clock)
+        ui.runOnUiThread { model.refresh() }
+        show { OrderPage(model, id(1), false, R.string.orders_list_title, {}, {}, {}) }
+        press("Unpack")
+        await(button("Unpack 2 items"))
+        hold.set(true)
+        ui.onNode(button("Unpack 2 items")).performClick()
+
+        ui.pressBackInSheet()
+
+        ui.onNode(hasText("Unpack order from Leaf shop")).assertExists()
+        released.countDown()
+        await(hasText("Now a plant"))
+    }
+
+    @Test
+    fun aSaveThatFailedWithoutTheBoxIsSaidOnTheOrder() {
+        // Another collection than the one that is open, which a save refuses
+        val active = ActiveRecords(Login("synthetic"), id(98), id(97), CollectionRole.Editor)
+        parcel(space = active.space)
+        val model = OrdersViewModel(app, active, "en")
+        ui.runOnUiThread { model.refresh() }
+        ui.waitUntil(15_000) { model.data != null }
+        ui.runOnUiThread {
+            val choices = OrderPageRules.startingChoices(checkNotNull(model.data?.parcel(id(1))))
+            model.unpack("a box that is gone", id(1), choices, model.today, null)
+        }
+        ui.waitUntil(15_000) { model.job?.state == OrderWorkState.Failed }
+
+        show { OrderPage(model, id(1), false, R.string.orders_list_title, {}, {}, {}) }
+
+        val failed = hasText("The box couldn't be unpacked. You can try again.")
+        await(failed)
+        press("Unpack")
+        await(button("Unpack 2 items"))
+        ui.pressBackInSheet()
+        ui.onNode(failed).assertDoesNotExist()
+    }
+
+    @Test
+    fun aBoxForAnOrderThatIsGoneIsNotAskedAboutAfterARestart() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Unpack")
+        await(button("Unpack 2 items"))
+        ui.onAllNodes(button("Cutting")).onFirst().performScrollTo().performClick()
+        deleteOrder()
+
+        // As after Android ended the app: the screen comes back without its view models
+        ui.runOnUiThread { ui.activity.viewModelStore.clear() }
+        ui.activityRule.scenario.recreate()
+        await(hasText("That order isn't here any more."))
+        ui.onNodeWithText("Plants").performClick()
+        ui.waitForIdle()
+
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+    }
+
+    @Test
+    fun theOrdersForgetTheirFormsWhenTheyAreGone() {
+        val guard = UnsavedForms({})
+        guard.draw(UnsavedForm("box", FormPlace.More, "space", null, false), true) {}
+        var shown by mutableStateOf(true)
+        show {
+            CompositionLocalProvider(LocalUnsavedForms provides guard) {
+                if (shown) OrdersScreen(CollectionView(), checkNotNull(app.sync.state.value.active), {})
+            }
+        }
+        ui.waitForIdle()
+        assertTrue(guard.knows("box"))
+
+        ui.runOnIdle { shown = false }
+        ui.waitForIdle()
+
+        assertTrue(!guard.knows("box"))
+    }
+
+    @Test
+    fun aBoxThatComesBackAfterItsOwnSaveClosesThoughAnItemStillWaits() {
+        parcel()
+        put(
+            "plants" to """{"id":"${id(9)}","nickname":"Fern"}""",
+            "orderItems" to """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","plantId":"${id(9)}","arrivedOn":"2026-12-03","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""",
+        )
+        val input = UnpackInput("saved before the restart",
+            listOf(ParcelChoice(id(2), "Fern", false), ParcelChoice(id(3), "Hoya", true, ticked = false)), saveStarted = true)
+        val model = OrdersViewModel(app, checkNotNull(app.sync.state.value.active), "en")
+        ui.runOnUiThread { model.refresh() }
+        ui.waitUntil(15_000) { model.data != null }
+        var closed = false
+
+        show {
+            val data = checkNotNull(model.data)
+            UnpackSheet(model, data, checkNotNull(data.parcel(id(1))), input, orderText(), {}, { closed = true })
+        }
+
+        ui.waitUntil(15_000) { closed }
+    }
+
+    @Test
+    fun anItemIsFoundByItsEverydayName() {
+        openOrders()
+        tap("New order")
+        tap("Add item")
+        type("Name of the plant or cutting", "swiss cheese vine")
+        await(hasContentDescription("Swiss cheese vine, Monstera adansonii"))
     }
 
     @Test

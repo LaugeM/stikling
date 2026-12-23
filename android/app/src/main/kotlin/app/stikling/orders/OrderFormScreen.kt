@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -36,7 +35,6 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.NameSuggestion
-import app.stikling.core.names.PlantNames
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderDraft
 import app.stikling.core.orders.OrderLineDraft
@@ -47,13 +45,14 @@ import app.stikling.core.orders.OrderProblem
 import app.stikling.lowScreen
 import app.stikling.plantform.FormHeader
 import app.stikling.plantform.GuardForm
+import app.stikling.plantform.NameResults
 import app.stikling.plantform.Group
 import app.stikling.plantform.Notice
 import app.stikling.plantform.PickSheet
 import app.stikling.plantform.SaveButton
 import app.stikling.plantform.SellerBox
-import app.stikling.plantform.SuggestedName
 import app.stikling.plantform.TextBox
+import app.stikling.plantform.findNames
 import app.stikling.plantform.Below
 import app.stikling.plants.DayField
 import app.stikling.plants.ProblemLine
@@ -63,9 +62,7 @@ import app.stikling.problems.QuietButton
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 
@@ -285,23 +282,14 @@ private fun ItemName(line: OrderLineDraft, names: NameSuggester?, focused: Boole
     var typing by remember { mutableStateOf(false) }
     val typed = line.name.takeIf { typing && line.botanical == null }
     val found by produceState(emptyList<NameSuggestion>(), typed, names) {
-        value = if (typed == null || names == null) emptyList() else withContext(Dispatchers.Default) { synchronized(names) { names.whole(typed) } }
+        value = if (typed == null || names == null) emptyList() else findNames(names, typed)
     }
     LaunchedEffect(found.isEmpty()) { if (found.isNotEmpty()) view.bringIntoView() }
     Column(Modifier.bringIntoViewRequester(view)) {
         TextBox(line.shown, { text -> change { it.typed(text) } }, stringResource(R.string.orders_form_item_name),
             Modifier.focusRequester(focus).onFocusChanged { typing = it.hasFocus }, example = stringResource(R.string.orders_form_item_name_placeholder),
             correct = false, capitals = KeyboardCapitalization.Words)
-        if (found.isNotEmpty()) {
-            val label = stringResource(R.string.plant_form_suggested)
-            FlowRow(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (one in found) {
-                    val now = PlantNames.botanical(one.genus, one.species, one.cultivar).orEmpty()
-                    val old = one.formerly
-                    SuggestedName(old ?: now, old?.let { stringResource(R.string.plant_form_now, now) }, italic = true) { change { it.picked(one) } }
-                }
-            }
-        }
+        if (found.isNotEmpty()) NameResults(found) { one -> change { it.picked(one) } }
     }
 }
 

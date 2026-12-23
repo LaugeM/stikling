@@ -28,6 +28,8 @@ import app.stikling.R
 import app.stikling.core.orders.OrderPageLine
 import app.stikling.core.orders.Parcel
 import app.stikling.core.orders.ParcelState
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plants.ProblemLine
 import app.stikling.plants.Retry
 import app.stikling.problems.BackButton
 import app.stikling.problems.Buttons
@@ -56,6 +58,15 @@ internal fun OrderPage(
         asked = false
         if (data.mayUnpack(order)) unpacking = UnpackInput.of(order)
     }
+    val guard = LocalUnsavedForms.current
+    val gone = data != null && order == null
+    // A box can be restored for an order that is gone. It is never drawn, so the guard would go on asking about it.
+    LaunchedEffect(gone) {
+        if (gone) unpacking?.let {
+            guard?.forget(it.id)
+            unpacking = null
+        }
+    }
     if (data == null || order == null) {
         Column(Modifier.padding(16.dp)) {
             BackButton(stringResource(backLabel), back)
@@ -68,6 +79,7 @@ internal fun OrderPage(
         return
     }
     val text = orderText()
+    val failed = model.job?.takeIf { it.box == order.id && it.state == OrderWorkState.Failed }
     Page {
         BackButton(stringResource(backLabel), back)
         Title(stringResource(R.string.orders_detail_title, order.sellerName.orEmpty()))
@@ -75,10 +87,12 @@ internal fun OrderPage(
         if (data.canEdit) Buttons {
             if (data.mayUnpack(order)) PrimaryButton(stringResource(R.string.orders_unpack), true, {
                 skipped = 0
+                failed?.let { model.seen(it.from) }
                 unpacking = UnpackInput.of(order)
             })
             SecondaryButton(stringResource(R.string.problems_app_edit), true, edit)
         }
+        if (failed != null && unpacking == null) ProblemLine(stringResource(R.string.orders_unpack_failed))
         Announced { if (skipped > 0) Text(pluralStringResource(R.plurals.orders_unpack_skipped, skipped, skipped)) }
         for (line in order.lines) key(line.id) { ItemRow(line, text, open) }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
@@ -86,6 +100,7 @@ internal fun OrderPage(
     }
     unpacking?.let { input ->
         UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->
+            model.seen(input.id)
             unpacking = null
             skipped = left
         }

@@ -34,7 +34,11 @@ internal enum class OrderWork { Save, Delete, Unpack }
 internal enum class OrderWorkState { Busy, Done, Failed, Gone }
 
 /** The newest write, and the form or sheet it is [from], which has an id of its own each time it is opened. */
-internal data class OrderJob(val from: String, val work: OrderWork, val state: OrderWorkState, val skipped: Int = 0)
+internal data class OrderJob(
+    val from: String, val work: OrderWork, val state: OrderWorkState, val skipped: Int = 0,
+    /** The order that was unpacked, so its page can say that it failed when the box isn't open any more. */
+    val box: String? = null,
+)
 
 /**
  * Holds the orders of one sign-in and collection while the phone is turned. The work is in [OrderSession]. One write runs at
@@ -80,23 +84,29 @@ internal class OrdersViewModel(
     fun delete(from: String, id: String) = run(from, OrderWork.Delete) { it.delete(id); 0 }
 
     fun unpack(from: String, id: String, choices: List<ParcelChoice>, day: LocalDate, place: String?) =
-        run(from, OrderWork.Unpack) { it.unpack(id, choices, day, place) }
+        run(from, OrderWork.Unpack, id) { it.unpack(id, choices, day, place) }
 
-    private fun run(from: String, work: OrderWork, write: suspend (OrderSession) -> Int) {
+    /** The box that was saved [from] showed that it failed, so the page doesn't say it too. */
+    fun seen(from: String) {
+        if (job?.from == from && job?.state == OrderWorkState.Failed) job = null
+    }
+
+    private fun run(from: String, work: OrderWork, box: String? = null, write: suspend (OrderSession) -> Int) {
         // One that is done stays done, so a tap while its form closes doesn't run it again
         if (job?.state == OrderWorkState.Busy || job?.from == from && job?.state == OrderWorkState.Done) return
-        job = OrderJob(from, work, OrderWorkState.Busy)
+        val started = OrderJob(from, work, OrderWorkState.Busy, box = box)
+        job = started
         viewModelScope.launch {
             val done = try {
                 val skipped = withContext(Dispatchers.Default) { write(session()) }
-                OrderJob(from, work, OrderWorkState.Done, skipped)
+                started.copy(state = OrderWorkState.Done, skipped = skipped)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: OrderGoneException) {
-                OrderJob(from, work, OrderWorkState.Gone)
+                started.copy(state = OrderWorkState.Gone)
             } catch (e: Exception) {
                 log(e)
-                OrderJob(from, work, OrderWorkState.Failed)
+                started.copy(state = OrderWorkState.Failed)
             }
             if (done.state == OrderWorkState.Gone) job = done
             // The page behind the form shows what was saved as soon as the form is gone

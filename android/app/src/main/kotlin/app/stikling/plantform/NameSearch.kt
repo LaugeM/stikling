@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 // taken and let go on the background thread, so it doesn't stay held when the screen that asked is gone.
 private val searching = Mutex()
 
-private suspend fun findNames(names: NameSuggester, text: String) =
+internal suspend fun findNames(names: NameSuggester, text: String) =
     withContext(Dispatchers.Default) { searching.withLock { names.search(text) } }
 
 /** The search box above the name fields. Its query is screen state, not part of the form draft. */
@@ -128,24 +128,7 @@ internal fun NameSearchBox(
             }),
         )
         if (found.isNotEmpty()) {
-            val foundLabel = stringResource(R.string.wishes_name_found)
-            Column(
-                Modifier.fillMaxWidth().padding(top = 4.dp)
-                    .semantics { contentDescription = foundLabel },
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
-                    Column {
-                        for ((index, name) in found.withIndex()) {
-                            if (index > 0) HorizontalDivider()
-                            NameSearchResult(name, { pickFound(name) })
-                        }
-                    }
-                }
-            }
+            NameResults(found, ::pickFound)
         } else if (suggester != null && searched == query &&
             query.count { it.isLetter() } >= NameSuggester.MIN_LETTERS_WITHOUT_GENUS
         ) {
@@ -155,6 +138,26 @@ internal fun NameSearchBox(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** What a search found, as a list to tap in. */
+@Composable
+internal fun NameResults(found: List<NameSuggestion>, pick: (NameSuggestion) -> Unit) {
+    val foundLabel = stringResource(R.string.wishes_name_found)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = foundLabel }) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column {
+                for ((index, name) in found.withIndex()) {
+                    if (index > 0) HorizontalDivider()
+                    NameSearchResult(name, { pick(name) })
+                }
+            }
         }
     }
 }
