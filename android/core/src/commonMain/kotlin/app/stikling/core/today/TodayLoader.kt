@@ -15,7 +15,12 @@ import kotlinx.datetime.*
  * e.g. one a newer version wrote, is left out and counted. What a saved value is worked out from is
  * read strictly, with [checkWatering] and [checkWait].
  */
-class TodayLoader(private val store: RecordStore, private val person: RecordSpace) {
+class TodayLoader(
+    private val store: RecordStore,
+    private val person: RecordSpace,
+    /** Shared by screens that show the same collection, so each only decodes what has changed. */
+    private val kept: ReadRecords = ReadRecords(),
+) {
     init {
         require(person.owner == RecordOwner.Person)
     }
@@ -23,7 +28,7 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
     suspend fun load(space: RecordSpace, today: LocalDate, zone: TimeZone, days: Int = 1): TodayData {
         require(space.owner == RecordOwner.Collection)
         val kinds = RecordKinds
-        val reader = Reading(store, zone)
+        val reader = Reading(store, zone, kept)
         val settings = reader.settings(person)
         val timeline = reader.read<TimelineEntry>(space, kinds.timeline)
         val latest = timeline.sortedWith(newestFirst).distinctBy { it.subjectId }.associateBy { it.subjectId }
@@ -100,11 +105,11 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
 
     /** The live care logs, read as [load] reads them, for a screen that wrote some since. */
     suspend fun careLogs(space: RecordSpace, zone: TimeZone): List<CareLog> =
-        Reading(store, zone).read(space, RecordKinds.careLogs)
+        Reading(store, zone, kept).read(space, RecordKinds.careLogs)
 
     /** The live history entries, read as [load] reads them, for a screen that wrote some since. */
     suspend fun timeline(space: RecordSpace, zone: TimeZone): List<TimelineEntry> =
-        Reading(store, zone).read(space, RecordKinds.timeline)
+        Reading(store, zone, kept).read(space, RecordKinds.timeline)
 
     /**
      * Throws when the care log of a watering, or the feed with it, would be worked out from a record
@@ -115,15 +120,15 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
         val feed = plant.wateringFeedId ?: return
         reader.mustRead<Feed>(space, RecordKinds.feeds) { it.key.id == feed }
-        reader.mustRead<CareLog>(space, RecordKinds.careLogs) { guid(it.data["plantId"].string) == plant.id }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.data["plantId"].string) == plant.id }
     }
 
     /** The same for the wait after Looked over, which is worked out from the plant's history. */
     suspend fun checkWait(space: RecordSpace, plant: Plant, zone: TimeZone) {
         val reader = RecordReader(zone)
         reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
-        reader.mustRead<CareLog>(space, RecordKinds.careLogs) { guid(it.data["plantId"].string) == plant.id }
-        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline) { guid(it.data["subjectId"].string) == plant.id }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.data["plantId"].string) == plant.id }
+        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline, plant.id) { guid(it.data["subjectId"].string) == plant.id }
         reader.mustRead<AwayStretch>(space, RecordKinds.awayStretches)
         reader.mustRead<Place>(space, RecordKinds.places, keepMerges = true)
         reader.mustRead<GrowLight>(space, RecordKinds.growLights)
@@ -132,13 +137,14 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
     companion object {
         /** The person's settings, or the defaults when none are saved, they are deleted or can't be read. */
         suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =
-            Reading(store, zone).settings(person)
+            Reading(store, zone, ReadRecords()).settings(person)
     }
 
     private suspend inline fun <reified T> RecordReader.mustRead(
-        space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false, needed: (RawRecord) -> Boolean = { true },
+        space: RecordSpace, kind: RecordKind, mentioning: String? = null, keepMerges: Boolean = false, needed: (RawRecord) -> Boolean = { true },
     ) {
-        for (raw in store.list(space, kind.name)) {
+        val stored = if (mentioning == null) store.list(space, kind.name) else store.mentioning(space, kind.name, mentioning)
+        for (raw in stored) {
             if (needed(raw)) {
                 val _ = decode<T>(raw.data, keepMerges)
             }
@@ -147,19 +153,22 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
 }
 
 /** One read for showing. It counts what it leaves out, and only a decoding error leaves a record out. */
-private class Reading(val store: RecordStore, val zone: TimeZone) {
+private class Reading(val store: RecordStore, val zone: TimeZone, val kept: ReadRecords) {
     val records = RecordReader(zone)
     var unreadable = 0
 
-    inline fun <reified T> decode(raw: RawRecord, keepMerges: Boolean = false): T? = try {
-        records.decode<T>(raw.data, keepMerges)
+    inline fun <reified T> decode(raw: RawRecord): T? = try {
+        records.decode<T>(raw.data)
     } catch (_: IllegalArgumentException) {
         unreadable++
         null
     }
 
-    suspend inline fun <reified T> read(space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false): List<T> =
-        store.list(space, kind.name).mapNotNull { decode<T>(it, keepMerges) }
+    suspend inline fun <reified T : Any> read(space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false): List<T> {
+        val read = kept.read(store, space, zone, kind.name) { records.decode<T>(it.data, keepMerges) }
+        unreadable += read.unreadable
+        return read.values
+    }
 
     suspend fun settings(person: RecordSpace): UserSettings =
         store.latestSettings(person, zone)?.let { decode<UserSettings>(it) } ?: UserSettings()
