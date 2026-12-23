@@ -135,7 +135,9 @@ class PlaceMeterWrites(private val context: WriteContext, private val role: Coll
         authorize(c,role,"placeReadings")
         val id = id(key)
         val old = readings.scoped(c,"placeReadings").find { it.key.id == id }
-        val before = old?.let { it.live(c); reading(it.data,c,false) }
+        // Writing onto a reading that was deleted elsewhere would look saved and stay deleted.
+        require(old == null || old.live(c))
+        val before = old?.let { reading(it.data,c,false) }
         val after = reading(draft(old,fields,meterFields),c,true)
         return listOf(storeForm("placeReadings",id,old,before,after,c))
     }

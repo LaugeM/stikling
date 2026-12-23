@@ -98,6 +98,8 @@ class GrowLampWrites(private val c: WriteContext, private val role: CollectionRo
         authorize(c,role,"growLights")
         val id = id(key)
         val old = lights.scoped(c,"growLights").find { it.key.id == id }
+        // Writing onto a light that was deleted elsewhere would look saved and stay deleted.
+        require(old == null || old.live(c))
         return saveForm(id,fields,old,collection)
     }
 

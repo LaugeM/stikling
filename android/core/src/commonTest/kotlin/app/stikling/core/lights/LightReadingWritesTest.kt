@@ -95,6 +95,19 @@ class LightReadingWritesTest {
     }
 
     @Test
+    fun aLightOrReadingDeletedElsewhereIsRefusedInsteadOfSavedOntoTheDeletedRow() {
+        val gone = "\"deletedAt\":\"2026-03-14T12:00:00+00:00\""
+        val lamp = RawRecord.read(space,"growLights","""{"id":"$id","name":"lamp","placeId":"$room",$gone}""")
+        val reading = RawRecord.read(space,"placeReadings","""{"id":"$id","placeId":"$room","day":"2026-03-14","lux":100,$gone}""")
+        assertFailsWith<IllegalArgumentException> {
+            GrowLampWrites(ctx,CollectionRole.Editor).save(id,buildJsonObject { put("name","new") },listOf(lamp),LitCollection())
+        }
+        assertFailsWith<IllegalArgumentException> {
+            PlaceMeterWrites(ctx,CollectionRole.Editor).save(id,buildJsonObject { put("lux",200) },listOf(reading))
+        }
+    }
+
+    @Test
     fun invalidSavedDecimalsAndWrongCollectionCannotProduceDeletes() {
         val bad = RawRecord.read(space,"placeReadings","""{"id":"$id","placeId":"$room","temperatureC":"err"}""")
         assertFailsWith<IllegalArgumentException> { PlaceMeterWrites(ctx,CollectionRole.Editor).delete(id,listOf(bad)) }
