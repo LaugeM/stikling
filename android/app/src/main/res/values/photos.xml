@@ -47,8 +47,8 @@
     <string name="photos_not_saved">Couldn’t add the photos.</string>
     <string name="photos_still_waiting">They are still waiting.</string>
     <string name="photos_waiting_in_more">They are waiting on the Add photos page under More.</string>
-    <string name="photos_for_form">Chosen for a plant you haven\'t saved yet</string>
-    <string name="photos_for_form_note">They are saved with the plant. Tick them only if you want to use them for something else.</string>
+    <string name="photos_for_form">Chosen for a plant or propagation you haven\'t saved yet</string>
+    <string name="photos_for_form_note">They are saved with it. Tick them only if you want to use them for something else.</string>
     <plurals name="photos_waiting">
         <item quantity="one">%1$d photo waiting</item>
         <item quantity="other">%1$d photos waiting</item>

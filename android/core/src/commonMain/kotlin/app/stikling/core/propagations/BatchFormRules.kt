@@ -7,7 +7,6 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
 /** The web's strict enum reader accepts numbers and case-insensitive names. Never confuse a present number with a missing field. */
@@ -44,7 +43,7 @@ internal fun JsonObject.batchList(name: String): List<String> = batchChoice(name
 data class BatchFormSections(
     val numberOnTop: Boolean, val sellerOpen: Boolean, val arrivalOpen: Boolean, val locationOpen: Boolean,
     val setupOpen: Boolean, val progressOpen: Boolean, val sitterOpen: Boolean, val swapOpen: Boolean,
-    val traitsOpen: Boolean, val focus: String?,
+    val traitsOpen: Boolean,
 )
 
 data class BatchFormVisibility(
@@ -62,24 +61,20 @@ object BatchFormRules {
     val manualStages = listOf("Started", "Rooting", "Rooted")
     fun canEdit(role: CollectionRole) = role == CollectionRole.Editor
 
-    fun initialSections(form: JsonObject, new: Boolean, anyNumber: Boolean, sellerText: String?, location: String?, field: String?): BatchFormSections {
+    /** The parts that start open because there is something in them. */
+    fun initialSections(form: JsonObject, new: Boolean, anyNumber: Boolean, sellerText: String?, location: String?): BatchFormSections {
         fun words(key: String) = !form.batchText(key).isNullOrBlank()
-        val focus = when {
-            field == "water-change-days" -> field
-            !new && field in listOf("first-root","first-leaf") -> field
-            else -> null
-        }
         return BatchFormSections(
             anyNumber || words("collectionNumber"),
             !sellerText.isNullOrBlank() || (!new && (form.batchPresent("sellerId") || words("source"))),
             !new && (form.batchPresent("arrivedIn") || form.batchList("arrivalProblems").isNotEmpty() || words("arrivalNote")),
             !new && !location.isNullOrBlank(),
-            focus == "water-change-days" || !new && (words("container") || form.batchList("rootingAids").isNotEmpty() ||
+            !new && (words("container") || form.batchList("rootingAids").isNotEmpty() ||
                 listOf("driedForHours", "waterChangeDays", "cormSizeMm").any(form::batchPresent) || words("experiment")),
-            focus in listOf("first-root","first-leaf") || !new && (form.batchText("stage")?.let { it != "Started" } == true ||
+            !new && (form.batchText("stage")?.let { it != "Started" } == true ||
                 listOf("rootedOn","firstRootOn","firstLeafOn","seedsGerminated","firstGerminatedOn").any(form::batchPresent)),
             !new && words("sitterNote"), !new && (form.batchCount("spareCount") ?: 0) > 0,
-            !new && form.batchList("traits").isNotEmpty(), focus,
+            !new && form.batchList("traits").isNotEmpty(),
         )
     }
 
@@ -100,12 +95,6 @@ object BatchFormRules {
 
     fun minCount(form: JsonObject) = maxOf(1, listOf("pottedUpCount","failedCount","givenAwayCount","splitOffCount").sumOf { form.batchCount(it) ?: 0 })
 
-    /** Only an automatic date continues following the oldest photograph. */
-    fun photoDate(today: LocalDate, current: LocalDate, previousGuess: LocalDate?, keepToday: Boolean, photoDays: List<LocalDate>): LocalDate {
-        if (keepToday || current != today && current != previousGuess) return current
-        return minOf(today, photoDays.minOrNull() ?: today)
-    }
-
     fun drying(hours: Int) = if (hours >= 24 && hours % 24 == 0) hours / 24 to true else hours to false
     fun dryingHours(amount: Int?, days: Boolean): Int? = amount?.takeIf { it in 1..999 }?.let { if (days) it * 24 else it }
 
@@ -121,25 +110,5 @@ object BatchFormRules {
             while (n > 0) { n--; part = ('a' + n % 26) + part; n /= 26 }
             if (prefix + part !in taken) return prefix + part
         }
-    }
-
-    fun cleanup(fields: JsonObject, dryFirst: Boolean, dryAmount: Int?, dryInDays: Boolean, plantsFromIt: Int, editing: Boolean): JsonObject {
-        require(!dryFirst || dryAmount != null && dryAmount in 1..999) { "DryMessage" }
-        require(!editing || (fields.batchCount("pottedUpCount") ?: 0) >= plantsFromIt) { "PottedUpBelowPlants" }
-        return JsonObject(fields + buildMap {
-            put("collectionNumber", JsonPrimitive(PlantRecordRules.collectionNumber(fields.batchText("collectionNumber"))))
-            put("driedForHours", JsonPrimitive(if (dryFirst) dryingHours(dryAmount,dryInDays) else null))
-            if (fields.batchText("type") != "Seed") { put("seedsGerminated", JsonNull); put("firstGerminatedOn", JsonNull) }
-            if (fields.batchText("type") != "Corm") put("cormSizeMm", JsonNull)
-            if (fields.batchText("medium") != "Soil") { put("soilMixId", JsonNull); put("soilBatchId", JsonNull) }
-            if (fields.batchPresent("parentPlantId")) { put("sellerId", JsonNull); put("source", JsonNull) }
-        })
-    }
-
-    fun back(editId: String?, lotId: String?, parentId: String?): String = when {
-        editId != null -> "propagations/$editId"
-        lotId != null -> "seedlots/$lotId"
-        parentId != null -> "plants/$parentId"
-        else -> "propagations"
     }
 }

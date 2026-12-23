@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,6 +83,7 @@ import app.stikling.photos.AddPhotosRow
 import app.stikling.photos.MissingPhotosCard
 import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.ShareActivity
+import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
 import app.stikling.plantform.LocalUnsavedForm
@@ -344,6 +347,7 @@ internal fun StiklingApp(
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
     var addPlant by rememberSaveable { mutableStateOf(false) }
+    var startPropagation by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
@@ -494,13 +498,19 @@ internal fun StiklingApp(
                                         selectTab(Tab.Plants)
                                     }
                                 }) else null
+                                val startNew: (() -> Unit)? = if (sync.active?.canEdit == true) ({
+                                    unsaved.leave {
+                                        startPropagation = true
+                                        selectTab(Tab.Propagate)
+                                    }
+                                }) else null
                                 if (sync.signedIn) {
                                     PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                         if (sync.active == null) CollectionUnavailable(sync)
-                                        else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
+                                        else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                             canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld, missingPhotos = photosLine)
                                     }
-                                } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
+                                } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
                                     current = Tab.More
                                     settingsOpen = true
@@ -510,7 +520,9 @@ internal fun StiklingApp(
                             }
                             sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
-                            current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
+                            current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
+                                EmptyPage(Tab.Propagate, add)
+                            }
                             current != Tab.More -> EmptyPage(current)
                             roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
                             careIntervalsOpen -> key(sync.active?.space) {
@@ -607,7 +619,7 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
 }
 
 @Composable
-private fun EmptyPage(tab: Tab) {
+private fun EmptyPage(tab: Tab, start: (() -> Unit)? = null) {
     val title = requireNotNull(tab.emptyTitle)
     val text = requireNotNull(tab.emptyText)
     Column(
@@ -626,6 +638,8 @@ private fun EmptyPage(tab: Tab) {
                 Tab.Propagate -> CuttingDrawing()
                 Tab.More -> Unit
             }
-        })
+        }, actions = if (start == null) null else ({
+            Button(start, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = ControlShape) { Text(stringResource(R.string.batch_form_start)) }
+        }))
     }
 }

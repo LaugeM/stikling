@@ -193,7 +193,7 @@ internal class PhotoRounds(
     fun settled(round: PhotoRound): Set<String> =
         log(round.id).filter { it.startsWith("$SETTLED ") }.mapTo(HashSet()) { it.substringAfter(' ') }
 
-    /** The form of the new plant [draft] was left, so none of its photos are kept. */
+    /** The form of the new plant or propagation [draft] was left, so none of its photos are kept. */
     @Synchronized
     fun leave(draft: String) {
         for (round in all().toList()) if (round.target?.draftId == draft) try {

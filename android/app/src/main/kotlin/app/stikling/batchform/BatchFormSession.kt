@@ -1,0 +1,54 @@
+package app.stikling.batchform
+
+import app.stikling.ActiveRecords
+import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
+import app.stikling.core.names.PlantDictionary
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.plantform.PlantFormRecords
+import app.stikling.core.propagations.BatchFormDraft
+import app.stikling.core.propagations.BatchFormRequest
+import app.stikling.core.propagations.BatchFormSave
+import app.stikling.core.propagations.PotChoice
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.WriteContext
+import app.stikling.plantform.FormSession
+import app.stikling.plantform.FormTools
+import app.stikling.plantform.FormViewModel
+import app.stikling.plantform.FormWrite
+import app.stikling.plantform.PlantFormSubject
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+import kotlinx.datetime.TimeZone
+
+/** The form for one propagation. A new one can be taken from the subject's parent. */
+internal class BatchFormSession(
+    store: RecordStore, clock: Clock, zone: TimeZone, language: String, subject: PlantFormSubject, active: ActiveRecords,
+    isCurrent: () -> Boolean, saved: () -> Unit,
+    /** A pot's name as the history has it, in centimetres. */
+    private val potName: (PotChoice) -> String,
+    dictionary: suspend () -> PlantDictionary = { PlantDictionary.Empty },
+    write: FormWrite? = null, changed: () -> Unit = {}, failed: (Exception) -> Unit = {},
+    newId: () -> String = { Uuid.random().toString() },
+) : FormSession<BatchFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId,
+    shows = BatchFormSave.kinds, saves = BatchFormSave.kindsToSave) {
+    override fun isStored(records: PlantFormRecords) = records.isBatchStored(subject.id)
+
+    override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant): Opened<BatchFormDraft> {
+        val request = if (stored) BatchFormRequest(id = subject.id) else BatchFormRequest(parentId = subject.parentId)
+        val data = records.batch(request, now, language) ?: return Opened(null)
+        return Opened(if (stored) records.editBatch(data) else records.newBatch(subject.id, data, request, now), data)
+    }
+
+    override fun plan(draft: BatchFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext) =
+        BatchFormSave.plan(draft, records, photos, CollectionRole.Editor, context, potName, state.dictionary::current)
+}
+
+internal class BatchFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, private val active: ActiveRecords, private val language: String) :
+    FormViewModel<BatchFormDraft>(app, subject, active, SubjectType.Propagation) {
+    override fun session(tools: FormTools) = with(tools) {
+        BatchFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed)
+    }
+}

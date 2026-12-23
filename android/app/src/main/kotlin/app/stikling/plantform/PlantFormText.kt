@@ -4,6 +4,7 @@ import android.content.res.Resources
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.FormField
+import app.stikling.core.plantform.FormProblem
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormError
 import app.stikling.core.plantform.PlantFormProblem
@@ -20,10 +21,10 @@ import java.time.Month
 import java.time.format.TextStyle
 
 /** The words on the plant form for what a record has as a name. */
-internal class PlantFormText(private val resources: Resources, val danish: Boolean, val units: PlantFormUnits) {
+internal open class PlantFormText(protected val resources: Resources, val danish: Boolean, val units: PlantFormUnits) {
     private val locale = resources.configuration.locales[0]
     private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
-    private val propagations = PropagationText(resources)
+    protected val propagations = PropagationText(resources)
     fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
 
     val lengthUnit = if (units.inches) text(R.string.plant_form_unit_inch) else "cm"
@@ -87,7 +88,8 @@ internal class PlantFormText(private val resources: Resources, val danish: Boole
         return if (line.length <= 50) line else line.take(50).trimEnd() + "…"
     }
 
-    fun problem(problem: PlantFormProblem): String = when (problem) {
+    /** [number] is the one the text names, when it names one. */
+    open fun problem(problem: FormProblem, number: Int? = null): String = when (problem as PlantFormProblem) {
         PlantFormProblem.NameNeeded -> text(R.string.plant_form_err_name)
         PlantFormProblem.QualifierNeedsSpecies -> text(R.string.plant_form_err_needs_species)
         PlantFormProblem.QualifierNeedsGenus -> text(R.string.plant_form_err_needs_genus)
@@ -125,10 +127,10 @@ internal class PlantFormText(private val resources: Resources, val danish: Boole
     fun problem(error: PlantFormError, fields: List<FormField>): String {
         val vague = error.problem in setOf(PlantFormProblem.NotANumber, PlantFormProblem.NotADate, PlantFormProblem.TextTooLong)
         val box = if (vague) fields.firstOrNull { it.id == error.field }?.name ?: numberName(error.field) else null
-        return listOfNotNull(box?.let { "$it:" }, problem(error.problem)).joinToString(" ")
+        return listOfNotNull(box?.let { "$it:" }, problem(error.problem, error.number)).joinToString(" ")
     }
 
-    private fun numberName(key: String?): String? = when (key) {
+    protected open fun numberName(key: String?): String? = when (key) {
         "pricePaid" -> text(R.string.plant_form_price)
         "lowestTemperature" -> text(R.string.plant_form_lowest)
         "count" -> text(R.string.plant_form_count)
@@ -246,9 +248,11 @@ internal class PlantFormText(private val resources: Resources, val danish: Boole
             else form.choices.fields.filter { draft.ownField(it.id).isNotBlank() }.joinToString(", ") { it.name }
                 .ifEmpty { text(R.string.plant_form_fields_none) }
         Fold.Number -> draft.text("collectionNumber").trim()
-        Fold.Arrival -> (listOfNotNull(draft.choice("arrivedIn")?.let { choice("arrivedIn", it) }) +
-            draft.names("arrivalProblems").map { choice("arrivalProblems", it) }).joinToString(" · ")
+        Fold.Arrival -> arrival(draft)
     }
+
+    fun arrival(draft: PlantFormDraft) = (listOfNotNull(draft.choice("arrivedIn")?.let { choice("arrivedIn", it) }) +
+        draft.names("arrivalProblems").map { choice("arrivalProblems", it) }).joinToString(" · ")
 }
 
 /** The parts that are folded away under More details, in their order. */

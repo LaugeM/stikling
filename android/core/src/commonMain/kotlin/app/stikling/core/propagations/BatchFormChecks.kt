@@ -1,6 +1,8 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.measurements.webField
+import app.stikling.core.plantform.FormProblem
+import app.stikling.core.plantform.PlantFormError
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.stock.compareDecimal
 import app.stikling.core.stock.storedDecimal
@@ -11,49 +13,55 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.daysUntil
 import kotlinx.serialization.json.*
 
-data class BatchFormIssue(val resource: String, val number: Int? = null)
+/** What is wrong with a propagation. A number that can't be read and a place that is gone are the same as for a plant. */
+enum class BatchFormProblem : FormProblem {
+    NameNeeded, QualifierNeedsSpecies, QualifierNeedsGenus, NumberNotValid, CountsNegative, StartWithOne, CountBelowUsed,
+    RootedBeforeStart, SignBeforeStart, SignFuture, CameUpNegative, CameUpMoreThanSown, SeedBeforeSown, SeedFuture, CormSize,
+    DormantFuture, SwapNegative, WaterChangeDays, DryTime, PottedUpBelowPlants,
+}
+
 data class BatchReadyBy(val compared: Int, val usual: Int?, val slowest: Int?, val startBy: LocalDate?, val safeStartBy: LocalDate?)
 
-/** The ordered messages on submit. The underlying writers remain the authority for record writes. */
+/** What the form says is wrong, in the order the web says it. The writers check again what is written. */
 object BatchFormChecks {
-    fun problems(fields: JsonObject, today: LocalDate, inches: Boolean, dryInvalid: Boolean, editing: Boolean, plantsFromIt: Int): List<BatchFormIssue> = buildList {
-        fun problem(key: String, number: Int? = null) { add(BatchFormIssue(key,number)) }
+    fun problems(fields: JsonObject, today: LocalDate, dryInvalid: Boolean, editing: Boolean, plantsFromIt: Int): List<PlantFormError> = buildList {
+        fun problem(what: BatchFormProblem, field: String? = null, number: Int? = null) { add(PlantFormError(what,field,number)) }
         val type = fields.batchText("type") ?: "Cutting"
         val stageFields = listOf("pottedUpCount","failedCount","givenAwayCount","splitOffCount").map { fields.batchCount(it) ?: 0 }
         val initial = fields.batchCount("initialCount") ?: 1
         val qualifier = fields.batchText("nameQualifier")
         val genus = fields.batchText("genus")
-        if (fields.batchText("nickname").isNullOrBlank() && genus.isNullOrBlank() && qualifier != "Unknown") problem("batch_form_propagations_err_need_name")
-        if (qualifier in listOf("Cf","Aff") && fields.batchText("species").isNullOrBlank()) problem("batch_form_plants_err_qualifier_needs_species")
-        if (qualifier == "Sp" && genus.isNullOrBlank()) problem("batch_form_plants_err_qualifier_needs_genus")
+        if (fields.batchText("nickname").isNullOrBlank() && genus.isNullOrBlank() && qualifier != "Unknown") problem(BatchFormProblem.NameNeeded, "genus")
+        if (qualifier in listOf("Cf","Aff") && fields.batchText("species").isNullOrBlank()) problem(BatchFormProblem.QualifierNeedsSpecies, "nameQualifier")
+        if (qualifier == "Sp" && genus.isNullOrBlank()) problem(BatchFormProblem.QualifierNeedsGenus, "nameQualifier")
         val code = PlantRecordRules.collectionNumber(fields.batchText("collectionNumber"))
-        if (code != null && (code.length > 24 || !shape.matches(code))) problem("batch_form_plants_number_not_valid")
-        if (stageFields.any { it < 0 }) problem("batch_form_propagations_err_counts_negative")
-        if (initial < 1) problem("batch_form_propagations_err_start_with_one")
-        else if (initial < stageFields.sum()) problem("batch_form_propagations_err_count_lower_than_used",stageFields.sum())
+        if (code != null && (code.length > 24 || !shape.matches(code))) problem(BatchFormProblem.NumberNotValid, "collectionNumber")
+        if (stageFields.any { it < 0 }) problem(BatchFormProblem.CountsNegative, "pottedUpCount")
+        if (initial < 1) problem(BatchFormProblem.StartWithOne, "initialCount")
+        else if (initial < stageFields.sum()) problem(BatchFormProblem.CountBelowUsed, "initialCount",stageFields.sum())
         fun date(key: String) = fields.batchText(key)?.let(LocalDate::parse)
         val start = date("startedOn") ?: LocalDate(1,1,1)
-        if (date("rootedOn")?.let { it < start } == true) problem("batch_form_propagations_err_rooted_before_start")
+        if (date("rootedOn")?.let { it < start } == true) problem(BatchFormProblem.RootedBeforeStart, "rootedOn")
         val signs = listOfNotNull(date("firstRootOn"),date("firstLeafOn"))
-        if (signs.any { it < start }) problem("batch_form_propagations_err_sign_before_start")
-        if (signs.any { it > today }) problem("batch_form_propagations_err_sign_future")
+        if (signs.any { it < start }) problem(BatchFormProblem.SignBeforeStart, "firstRootOn")
+        if (signs.any { it > today }) problem(BatchFormProblem.SignFuture, "firstRootOn")
         if (type == "Seed") {
             val up = fields.batchCount("seedsGerminated")
-            if (up != null && up < 0) problem("batch_form_propagations_err_came_up_negative")
-            else if (up != null && up > initial) problem("batch_form_propagations_err_came_up_more_than_sown")
+            if (up != null && up < 0) problem(BatchFormProblem.CameUpNegative, "seedsGerminated")
+            else if (up != null && up > initial) problem(BatchFormProblem.CameUpMoreThanSown, "seedsGerminated")
             val day = date("firstGerminatedOn")
-            if (day != null && day < start) problem("batch_form_propagations_err_seed_before_sown")
-            if (day != null && day > today) problem("batch_form_propagations_err_seed_future")
+            if (day != null && day < start) problem(BatchFormProblem.SeedBeforeSown, "firstGerminatedOn")
+            if (day != null && day > today) problem(BatchFormProblem.SeedFuture, "firstGerminatedOn")
         }
         if (type == "Corm") storedDecimal(fields.webField("cormSizeMm"))?.let { size ->
-            if (compareDecimal(size,"0") <= 0 || compareDecimal(size,"200") > 0) problem(if (inches) "batch_form_propagations_err_corm_size_inches" else "batch_form_propagations_err_corm_size")
+            if (compareDecimal(size,"0") <= 0 || compareDecimal(size,"200") > 0) problem(BatchFormProblem.CormSize, "cormSizeMm")
         }
-        if (date("dormantSince")?.let { it > today } == true) problem("batch_form_propagations_err_dormant_future")
-        if ((fields.batchCount("spareCount") ?: 0) < 0) problem("batch_form_propagations_err_swap_negative")
+        if (date("dormantSince")?.let { it > today } == true) problem(BatchFormProblem.DormantFuture)
+        if ((fields.batchCount("spareCount") ?: 0) < 0) problem(BatchFormProblem.SwapNegative, "spareCount")
         val days = fields.batchCount("waterChangeDays")
-        if (days != null && days !in 1..60 && (fields.batchText("medium") ?: "Water") in listOf("Water","CormRiser")) problem("batch_form_propagations_err_water_change_days",60)
-        if (dryInvalid) problem("batch_form_propagations_dry_message")
-        if (editing && stageFields.first() < plantsFromIt) problem("batch_form_propagations_potted_up_below_plants",plantsFromIt)
+        if (days != null && days !in 1..60 && (fields.batchText("medium") ?: "Water") in listOf("Water","CormRiser")) problem(BatchFormProblem.WaterChangeDays, "waterChangeDays",60)
+        if (dryInvalid) problem(BatchFormProblem.DryTime, "driedForHours")
+        if (editing && stageFields.first() < plantsFromIt) problem(BatchFormProblem.PottedUpBelowPlants, "pottedUpCount",plantsFromIt)
     }
 
     private val shape = Regex("[0-9]{1,6}(?:[a-z]+[0-9]*)?(?:-[a-z]+[0-9]*)*")

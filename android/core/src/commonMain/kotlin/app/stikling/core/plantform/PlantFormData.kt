@@ -5,6 +5,10 @@ import app.stikling.core.fields.FieldNames
 import app.stikling.core.fields.FieldValues
 import app.stikling.core.model.*
 import app.stikling.core.names.NameInUse
+import app.stikling.core.propagations.BatchFormData
+import app.stikling.core.propagations.BatchFormDraft
+import app.stikling.core.propagations.BatchFormLoader
+import app.stikling.core.propagations.BatchFormRequest
 import app.stikling.core.propagations.MixChoice
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.propagations.FeedChoice
@@ -74,6 +78,8 @@ class PlantFormRecords internal constructor(
 ) {
     private val reader = RecordReader(zone)
     internal fun raw(kind: RecordKind) = all.getValue(kind.name)
+    /** The same by name, and nothing for a kind that wasn't read. */
+    internal fun rows(kind: String) = all[kind].orEmpty()
     private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.hasValue("deletedAt") }?.let { row.key.id to it } }
     private inline fun <reified T : Any> read(rows: List<RawRecord>, keepMerges: Boolean = false): List<T> = rows.mapNotNull {
         try { reader.decode<T>(it.data, keepMerges) } catch (_: IllegalArgumentException) { null }
@@ -183,6 +189,16 @@ class PlantFormRecords internal constructor(
         return PlantFormDraft.of(id, data, seller ?: row.text("source"))
     }
 
+    /** What the form for a propagation offers. Null when it is one that is gone. */
+    fun batch(request: BatchFormRequest, now: Instant, language: String): BatchFormData? =
+        BatchFormLoader(::rows, zone).load(request, CollectionRole.Editor, today(now), language)
+
+    /** True when the propagation has a record, also one that says it was deleted. */
+    fun isBatchStored(id: String) = raw(RecordKinds.propagations).any { it.key.id == id }
+
+    fun newBatch(id: String, data: BatchFormData, request: BatchFormRequest, now: Instant) = BatchFormDraft.new(id, data, request, places, today(now))
+    fun editBatch(data: BatchFormData) = BatchFormDraft.of(data)
+
     private fun today(now: Instant): LocalDate = now.toLocalDateTime(zone).date
 
     companion object {
@@ -190,8 +206,9 @@ class PlantFormRecords internal constructor(
             listOf(plants, propagations, places, pots, soilMixes, soilBatches, batchMixings, feeds, sellers, ownFields, growLights)
         }
 
-        suspend fun read(store: RecordStore, space: RecordSpace, person: RecordSpace, zone: TimeZone) = PlantFormRecords(space, zone,
-            kinds.associate { it.name to store.list(space, it.name) }, store.latestSettings(person, zone))
+        /** [more] are kinds only another form than the plant's works with. */
+        suspend fun read(store: RecordStore, space: RecordSpace, person: RecordSpace, zone: TimeZone, more: List<RecordKind> = emptyList()) =
+            PlantFormRecords(space, zone, (kinds + more).associate { it.name to store.list(space, it.name) }, store.latestSettings(person, zone))
     }
 }
 

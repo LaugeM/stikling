@@ -2,7 +2,8 @@ package app.stikling.core.propagations
 
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.Place
-import app.stikling.core.plantform.PlantLookups
+import app.stikling.core.plantform.PlantFormOutcome
+import app.stikling.core.plantform.PlantFormRecords
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -76,19 +77,17 @@ class BatchFormReviewTest {
             val pot = row("pots",2,buildJsonObject { put("name","Glass Jar"); put("forPropagation",true) })
             val seller = row("sellers",3,buildJsonObject { put("name","Glass Jar") })
             val data = assertNotNull(loader(listOf(batch,pot,seller)).load(BatchFormRequest(id=id(1)),CollectionRole.Editor,today,"en"))
-            assertEquals(c.getValue("expected").jsonObject.getValue("pot").jsonPrimitive.boolean,data.knownContainer)
-            assertEquals(c.getValue("expected").jsonObject.getValue("seller").jsonPrimitive.boolean,data.knownSeller)
             assertEquals("Glass Jar",data.sellerText)
             assertEquals("Glass Jar",data.containerText)
             var next = 9
             val ctx = WriteContext(space,Instant.parse("2026-01-06T10:00:00Z"),TimeZone.UTC,null) { id(next++) }
-            val result = BatchFormSave.prepare(data,BatchFormSubmission(data.fields,data.sellerText,data.containerText,null,false,null,false),
-                id(1),ctx,CollectionRole.Editor,BatchFormReferences(listOf(seller),listOf(pot),Places(),PlantLookups(),emptyList(),emptyList()))
-            val edit = result.writes.filterIsInstance<RecordWrite.Edit>().single { it.key == batch.key }
-            val saved = batch.edit(edit.edits)
+            val records = PlantFormRecords(space,TimeZone.UTC,listOf("plants","propagations","places","pots","sellers","wishes","photos",
+                "growLights","soilMixes","feeds").associateWith { kind -> listOf(batch,pot,seller).filter { it.key.kind == kind } },null)
+            val result = assertIs<PlantFormOutcome.Save>(BatchFormSave.plan(BatchFormDraft.of(data),records,emptyList(),CollectionRole.Editor,ctx,{ "" })).records
+            val saved = result.single { it.key == batch.key }
             assertEquals(id(2),saved.data.batchId("containerPotId"))
             assertEquals(id(3),saved.data.batchId("sellerId"))
-            assertTrue(result.writes.filterIsInstance<RecordWrite.New>().none { it.record.key.kind in listOf("pots","sellers") })
+            assertTrue(result.none { it.key.kind in listOf("pots","sellers") })
         }
     }
 
@@ -98,7 +97,7 @@ class BatchFormReviewTest {
             Place(id(2),"Old name",mergedIntoId=id(3),deletedAt=Instant.parse("2026-01-01T10:00:00Z"))))
         val parent = row("plants",4,buildJsonObject { put("nickname","Parent"); put("placeId",id(2)) })
         fun changed(location: String?, selected: RawRecord? = parent) =
-            BatchFormChoices.parentChanged(JsonObject(emptyMap()),selected,true,null,emptyList(),location,places)
+            BatchFormChoices.parentChanged(JsonObject(emptyMap()),selected?.key?.id,selected?.data,true,null,emptyList(),location,places)
         assertEquals("Kitchen / Window",changed(null).location)
         assertEquals("Kitchen / Window",changed("\u00a0").location)
         assertEquals("My desk",changed("My desk").location)

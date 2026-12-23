@@ -49,22 +49,28 @@ internal fun foldsInUse(draft: PlantFormDraft, form: FormUi): Set<Fold> = if (dr
 /** Everything under More details, each part folded away on its own. */
 @Composable
 internal fun MoreDetails(ui: FormUi, numberOnTop: Boolean, open: Set<Fold>, toggle: (Fold) -> Unit) {
+    val shown = Fold.entries.filter {
+        when (it) {
+            Fold.About, Fold.Quarantine -> ui.draft.isNew
+            Fold.Number -> !numberOnTop
+            Fold.Arrival -> ui.draft.asksArrival || ui.draft.hasArrival
+            else -> true
+        }
+    }
+    MoreDetails(shown, { it.title }, { ui.text.summary(it, ui.draft, ui) }, open, toggle) { Inside(it, ui) }
+}
+
+/** The [shown] parts in one card, each folded away until it is tapped. */
+@Composable
+internal fun <F : Enum<F>> MoreDetails(
+    shown: List<F>, title: (F) -> Int, summary: (F) -> String, open: Set<F>, toggle: (F) -> Unit, inside: @Composable ColumnScope.(F) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.plant_form_more), Modifier.padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         FoldCard {
-            val shown = Fold.entries.filter {
-                when (it) {
-                    Fold.About, Fold.Quarantine -> ui.draft.isNew
-                    Fold.Number -> !numberOnTop
-                    Fold.Arrival -> ui.draft.asksArrival || ui.draft.hasArrival
-                    else -> true
-                }
-            }
             shown.forEachIndexed { i, fold ->
                 if (i > 0) HorizontalDivider()
-                key(fold) {
-                    FoldRow(stringResource(fold.title), ui.text.summary(fold, ui.draft, ui), fold in open, { toggle(fold) }) { Inside(fold, ui) }
-                }
+                key(fold) { FoldRow(stringResource(title(fold)), summary(fold), fold in open, { toggle(fold) }) { inside(fold) } }
             }
         }
     }
@@ -79,7 +85,7 @@ private fun ColumnScope.Inside(fold: Fold, ui: FormUi) {
         Fold.Pot -> PotAndSoil(ui)
         Fold.Watering -> Watering(ui)
         Fold.About -> AboutBox(ui)
-        Fold.Sitter -> PlainBox(ui, "sitterNote", R.string.plant_form_sitter_note, help = R.string.plant_form_sitter_help, lines = 3)
+        Fold.Sitter -> SitterBox(ui)
         Fold.Swap -> ChoiceBox(ui, "spare", R.string.plant_form_swap_offered, PlantFormDraft.spares, R.string.plant_form_swap_none, R.string.plant_form_swap_help)
         // The two the web suggests to begin with are the same in both languages
         Fold.Tags -> Words(ui, "tags", ui.choices.tags + listOf("Variegated", "Rare"), null)
@@ -92,29 +98,38 @@ private fun ColumnScope.Inside(fold: Fold, ui: FormUi) {
             Hint(stringResource(R.string.plant_form_fields_help))
         }
         Fold.Number -> NumberOnPot(ui)
-        Fold.Arrival -> {
-            ChipLabel(stringResource(R.string.plant_form_arrival_how))
-            Chips {
-                for (name in PlantFormDraft.arrivals) {
-                    val picked = draft.choice("arrivedIn") == name
-                    PickChip(ui.text.choice("arrivedIn", name), picked, { ui.update { it.pick("arrivedIn", name.takeUnless { picked }) } })
-                }
-            }
-            ChipLabel(stringResource(R.string.plant_form_arrival_wrong))
-            Chips {
-                for (name in PlantFormDraft.arrivalProblems) PickChip(ui.text.choice("arrivalProblems", name), name in draft.names("arrivalProblems"),
-                    { ui.update { it.toggle("arrivalProblems", name) } })
-            }
-            PlainBox(ui, "arrivalNote", R.string.plant_form_arrival_note, R.string.plant_form_arrival_note_example, R.string.plant_form_arrival_note_hint)
-        }
+        Fold.Arrival -> Arrival(ui)
     }
 }
 
+/** How it was when it arrived: `ArrivalFields`. */
 @Composable
-internal fun AboutBox(ui: FormUi) = PlainBox(ui, "notes", R.string.plant_form_about, help = R.string.plant_form_about_help, lines = 3)
+internal fun Arrival(ui: FormUi) {
+    val draft = ui.draft
+    ChipLabel(stringResource(R.string.plant_form_arrival_how))
+    Chips {
+        for (name in PlantFormDraft.arrivals) {
+            val picked = draft.choice("arrivedIn") == name
+            PickChip(ui.text.choice("arrivedIn", name), picked, { ui.update { it.pick("arrivedIn", name.takeUnless { picked }) } })
+        }
+    }
+    ChipLabel(stringResource(R.string.plant_form_arrival_wrong))
+    Chips {
+        for (name in PlantFormDraft.arrivalProblems) PickChip(ui.text.choice("arrivalProblems", name), name in draft.names("arrivalProblems"),
+            { ui.update { it.toggle("arrivalProblems", name) } })
+    }
+    PlainBox(ui, "arrivalNote", R.string.plant_form_arrival_note, R.string.plant_form_arrival_note_example, R.string.plant_form_arrival_note_hint)
+}
 
 @Composable
-private fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?) {
+internal fun SitterBox(ui: FormUi) = PlainBox(ui, "sitterNote", R.string.plant_form_sitter_note, help = R.string.plant_form_sitter_help, lines = 3)
+
+@Composable
+internal fun AboutBox(ui: FormUi, label: Int = R.string.plant_form_about, help: Int = R.string.plant_form_about_help) =
+    PlainBox(ui, "notes", label, help = help, lines = 3)
+
+@Composable
+internal fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?) {
     WordPicker(ui.draft.names(key), suggestions, PlantFormDraft::sameWord) { words -> ui.update { it.list(key, words) } }
     if (hint != null) Hint(stringResource(hint))
 }
@@ -180,8 +195,9 @@ private fun PotAndSoil(ui: FormUi) {
     NumberBox(ui, "count", stringResource(R.string.plant_form_count), example = "1", help = stringResource(R.string.plant_form_count_hint), whole = true)
 }
 
+/** The soil mix and the batch of it. */
 @Composable
-private fun Mix(ui: FormUi) {
+internal fun Mix(ui: FormUi) {
     val draft = ui.draft
     val choices = ui.choices
     val picked = draft.choice("soilMixId")
@@ -296,7 +312,7 @@ private fun Quarantine(ui: FormUi) {
 private fun OwnFieldBox(ui: FormUi, field: FormField) {
     val danish = ui.text.danish
     val value = ui.draft.ownField(field.id)
-    val error = field.problem(value, danish)?.let(ui.text::problem)
+    val error = field.problem(value, danish)?.let { ui.text.problem(it) }
     fun set(text: String) = ui.update { it.ownField(field.id, text) }
     when {
         field.several && field.kind == FieldKind.Choice -> {

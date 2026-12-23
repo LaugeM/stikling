@@ -239,7 +239,10 @@ internal object PlantRecordRules {
 }
 
 /** Why a plant can't be saved. The first ones are `Plant.Validate`, and the last ones are what was typed in a field. */
-enum class PlantFormProblem {
+/** What is wrong with a form. Each form has its own, and they share the ones that are about any box. */
+interface FormProblem
+
+enum class PlantFormProblem : FormProblem {
     NameNeeded, QualifierNeedsSpecies, QualifierNeedsGenus, OwnParent, NumberNotValid, ReservoirFill, PriceNegative,
     SoldPriceNegative, AcquiredFuture, SamePot, QuarantineFuture, QuarantineDays, DormantFuture, TransitionFuture, StepFuture,
     StepBeforeStart, CheckWeeks, WaterAt, Count, PottedSelf, WeightRange, DryBelowWatered, PotsTaken, LowestTemperature,

@@ -4,7 +4,6 @@ import app.stikling.core.measurements.webField
 import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
 import kotlinx.datetime.TimeZone
@@ -25,23 +24,16 @@ object BatchFormChoices {
             fields.batchText(key).orEmpty().trim() == fromParent(parent,key).jsonPrimitive.contentOrNull.orEmpty().trim()
         }
 
-    fun parentChanged(fields: JsonObject, parent: RawRecord?, new: Boolean, previousSuggestion: String?, used: List<String?>,
+    fun parentChanged(fields: JsonObject, parentId: String?, parent: JsonObject?, new: Boolean, previousSuggestion: String?, used: List<String?>,
                       location: String?, places: Places): BatchParentChange {
-        val nextPlace = if (parent != null && PlantRecordRules.blank(location)) places.nameOf(parent.data.batchId("placeId")) else location
+        val nextPlace = if (parent != null && PlantRecordRules.blank(location)) places.nameOf(parent.batchId("placeId")) else location
         return BatchParentChange(JsonObject(fields + buildMap {
-            put("parentPlantId",JsonPrimitive(parent?.key?.id))
+            put("parentPlantId",JsonPrimitive(parentId))
             if (new && (fields.batchText("collectionNumber").isNullOrBlank() || fields.batchText("collectionNumber") == previousSuggestion))
-                put("collectionNumber",JsonPrimitive(BatchFormRules.nextNumber(parent?.data?.batchText("collectionNumber"),used)))
+                put("collectionNumber",JsonPrimitive(BatchFormRules.nextNumber(parent?.batchText("collectionNumber"),used)))
             if (parent != null && fields.batchText("genus").isNullOrBlank() && fields.batchText("nickname").isNullOrBlank())
-                for (key in names) put(key,fromParent(parent.data,key))
+                for (key in names) put(key,fromParent(parent,key))
         }),nextPlace)
-    }
-
-    fun clashes(code: String?, self: String?, plants: List<RawRecord>, batches: List<RawRecord>): List<RawRecord> {
-        val wanted = PlantRecordRules.collectionNumber(code) ?: return emptyList()
-        return (plants.filterNot { self != null && it.data.batchId("fromPropagationId") == guid(self) } + batches).filter {
-            it.key.id != guid(self) && !it.data.batchPresent("deletedAt") && PlantRecordRules.collectionNumber(it.data.batchText("collectionNumber")) == wanted
-        }
     }
 
     /** The newest from this parent wins over a newer batch of the same genus. */

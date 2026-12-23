@@ -56,6 +56,16 @@ class PlantDictionary internal constructor(data: NameData) {
             of.cultivars.asSequence().map { NameEntry(NameSuggestion(of.name, it.species, it.name), it.name, of.name, it.species) }
         }
 
+    /** The genus and species a plant goes by now, or the ones given when they aren't an old name. */
+    fun current(genus: String?, species: String?): Pair<String?, String?> {
+        val of = PlantNames.genus(genus)?.let { byName[DotNetText.ignoreCaseKey(it)] }.orEmpty()
+        val moved = PlantNames.species(species)?.let(DotNetText::ignoreCaseKey)?.let { old ->
+            of.firstNotNullOfOrNull { one -> one.synonyms.entries.firstOrNull { DotNetText.ignoreCaseKey(it.key) == old }?.value }
+        }
+        if (moved != null && ' ' in moved) return moved.substringBefore(' ') to moved.substringAfter(' ')
+        return (of.firstNotNullOfOrNull { it.now } ?: genus) to species
+    }
+
     companion object {
         val Empty = PlantDictionary(NameData())
         fun read(json: String) = PlantDictionary(nameJson.decodeFromString<NameData>(json))

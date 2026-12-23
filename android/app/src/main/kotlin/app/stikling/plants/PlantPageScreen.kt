@@ -69,6 +69,8 @@ internal class PlantLinks(
     val back: () -> Unit, val backLabel: Int, val plant: (String) -> Unit, val room: (String) -> Unit, val propagation: (String) -> Unit,
     /** Opens the form for this plant, or for a young plant from it. Null for someone who can't change plants. */
     val edit: (() -> Unit)? = null, val young: (() -> Unit)? = null,
+    /** Starts a propagation from it. */
+    val propagate: (() -> Unit)? = null,
 )
 
 @Composable

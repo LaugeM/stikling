@@ -118,6 +118,7 @@ internal fun TodayScreen(
     tooOld: Boolean = false,
     /** Adds the first plant. Null when there is nothing to add it to. */
     onAddPlant: (() -> Unit)? = null,
+    onStartPropagation: (() -> Unit)? = null,
     /** Signed out: the card offers sign-in under the add button. */
     signIn: SignIn? = null,
     /** When false, the empty collection is stated as plain text, with no card and no buttons. */
@@ -161,6 +162,11 @@ internal fun TodayScreen(
                                             shape = ControlShape,
                                         ) { Text(stringResource(R.string.plant_form_add)) }
                                     }
+                                    if (onStartPropagation != null) OutlineButton(
+                                        onClick = onStartPropagation,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ) { Text(stringResource(R.string.batch_form_start)) }
                                     if (signIn != null) {
                                         OutlineButton(
                                             onClick = signIn.start,

@@ -1,0 +1,231 @@
+package app.stikling.core.propagations
+
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.plantform.*
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.hasValue
+import app.stikling.core.today.WriteContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+class BatchFormSaveTest {
+    private val space = RecordSpace(RecordOwner.Collection, "synthetic")
+    private val now = Instant.parse("2026-01-06T10:00:00Z")
+    private val today = LocalDate(2026, 1, 6)
+    private val units = PlantFormUnits()
+    private var next = 900
+    private val ctx = WriteContext(space, now, TimeZone.UTC, null) { id(next++) }
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+
+    private fun row(kind: String, n: Int, json: String) = RawRecord.read(space, kind,
+        """{"id":"${id(n)}","createdAt":"2026-01-01T00:00:00+00:00","updatedAt":"2026-01-01T00:00:00+00:00","deletedAt":null,$json}""")
+
+    private val kinds = listOf("plants", "propagations", "places", "pots", "soilMixes", "soilBatches", "batchMixings", "feeds", "sellers",
+        "ownFields", "growLights", "wishes", "seedLots", "crosses", "photos")
+    private fun records(vararg rows: RawRecord, inches: Boolean = false) = PlantFormRecords(space, TimeZone.UTC,
+        kinds.associateWith { kind -> rows.filter { it.key.kind == kind } },
+        if (inches) RawRecord.read(space, "settings", """{"id":"${id(999)}","lengths":"Inches"}""") else null)
+    private fun after(before: PlantFormRecords, saved: List<RawRecord>) =
+        records(*(before.all.values.flatten().filter { old -> saved.none { it.key == old.key } } + saved).toTypedArray())
+
+    private fun data(from: PlantFormRecords, request: BatchFormRequest) = assertNotNull(from.batch(request, now, "en"))
+    private fun new(from: PlantFormRecords, request: BatchFormRequest = BatchFormRequest()) = from.newBatch(id(500), data(from, request), request, now)
+    private fun edit(from: PlantFormRecords, n: Int = 1) = from.editBatch(data(from, BatchFormRequest(id(n))))
+    private fun plan(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList()) =
+        BatchFormSave.plan(draft, from, photos, CollectionRole.Editor, ctx, { "" })
+    private fun saved(draft: BatchFormDraft, from: PlantFormRecords, photos: List<StoredPhoto> = emptyList()) =
+        assertIs<PlantFormOutcome.Save>(plan(draft, from, photos)).records
+    private fun problems(draft: BatchFormDraft, from: PlantFormRecords) = assertIs<PlantFormOutcome.Refused>(plan(draft, from)).errors
+    private fun List<RawRecord>.of(kind: String) = filter { it.key.kind == kind }
+    private val List<RawRecord>.batch get() = of("propagations").single().data
+
+    private val cutting = """"nickname":"Cuttings","type":"Cutting","medium":"Water","startedOn":"2026-01-02","initialCount":3,"stage":"Started""""
+
+    @Test
+    fun aSellerAContainerAndARoomTypedAsNewAreSavedWithThePropagation() {
+        val from = records()
+        val draft = new(from).edit { it.write("nickname", " Cuttings ").typeRoom("Kitchen").copy(seller = "Market") }.copy(container = "Jam jar")
+        val all = saved(draft, from)
+        assertEquals(id(500), all.of("propagations").single().key.id)
+        assertEquals("Cuttings", all.batch.batchText("nickname"))
+        assertEquals(all.of("places").single().key.id, all.batch.batchId("placeId"))
+        assertEquals(all.of("sellers").single().key.id, all.batch.batchId("sellerId"))
+        assertEquals("Market", all.batch.batchText("source"))
+        assertEquals(all.of("pots").single().key.id, all.batch.batchId("containerPotId"))
+        assertEquals("Jam jar", all.batch.batchText("container"))
+        assertEquals("Created", all.of("timeline").single().data.batchText("kind"))
+    }
+
+    @Test
+    fun aPropagationFromAPlantTakesItsNameNumberAndPlace() {
+        val from = records(row("plants", 2, """"genus":"Podus","species":"prima","collectionNumber":"42","placeId":"${id(3)}""""),
+            row("places", 3, """"name":"Kitchen""""))
+        val request = BatchFormRequest(parentId = id(2))
+        val draft = new(from, request)
+        assertTrue(draft.nameCollapsed(data(from, request)))
+        assertFalse(draft.changed)
+        assertEquals("42a", draft.form.text("collectionNumber"))
+        val all = saved(draft, from)
+        assertEquals(id(3), all.batch.batchId("placeId"))
+        assertEquals("prima", all.batch.batchText("species"))
+        assertEquals(setOf(id(2), id(500)), all.of("timeline").map { it.data.batchId("subjectId") }.toSet())
+    }
+
+    @Test
+    fun anotherParentReplacesOnlyTheNumberThatWasSuggested() {
+        val from = records(row("plants", 2, """"genus":"Podus","collectionNumber":"42""""), row("plants", 3, """"genus":"Podus","collectionNumber":"7""""))
+        val request = BatchFormRequest(parentId = id(2))
+        val opened = data(from, request)
+        val draft = new(from, request)
+        assertEquals("7a", draft.pickParent(id(3), opened, from.places).form.text("collectionNumber"))
+        val typed = draft.edit { it.write("collectionNumber", "99") }
+        assertEquals("99", typed.pickParent(id(3), opened, from.places).form.text("collectionNumber"))
+    }
+
+    @Test
+    fun aParentThatLivesElsewhereIsSavedWithThePropagation() {
+        val from = records()
+        assertNull(OtherParent.of(id(600), "", "prima", "", " ", "Friend"))
+        val parent = assertNotNull(OtherParent.of(id(600), "Podus", "prima", "", "", "Friend"))
+        val draft = new(from).addParent(parent, data(from, BatchFormRequest()), from.places)
+        val all = saved(draft, from)
+        val plant = all.of("plants").single()
+        assertEquals(id(600), plant.key.id)
+        assertEquals("Friend", plant.data.batchText("livesWith"))
+        assertEquals(JsonPrimitive(true), plant.data["livesElsewhere"])
+        assertEquals(id(600), all.batch.batchId("parentPlantId"))
+        assertEquals("Podus", all.batch.batchText("genus"))
+        // Not saved when another parent was picked after all
+        val without = draft.pickParent(null, data(from, BatchFormRequest()), from.places)
+        assertTrue(saved(without, from).of("plants").isEmpty())
+    }
+
+    @Test
+    fun anEditChangesOnlyWhatThePersonChanged() {
+        val opened = records(row("propagations", 1, "$cutting,\"traits\":[\"Fast\"],\"future\":{\"a\":1}"))
+        val draft = edit(opened).edit { it.write("notes", "Mine").toggle("traits", "Variegated") }
+        val elsewhere = row("propagations", 1, "$cutting,\"traits\":[\"Fast\",\"Tall\"],\"sitterNote\":\"Theirs\",\"future\":{\"a\":2}")
+        val all = saved(draft, records(elsewhere))
+        assertEquals(elsewhere.data.filterKeys { it !in setOf("notes", "traits", "updatedAt") },
+            all.batch.filterKeys { it in elsewhere.data && it !in setOf("notes", "traits", "updatedAt") })
+        assertEquals("Mine", all.batch.batchText("notes"))
+        assertEquals(listOf("Fast", "Tall", "Variegated"), all.batch.batchList("traits"))
+        assertEquals(1, all.of("timeline").size)
+    }
+
+    @Test
+    fun aPropagationDeletedElsewhereComesBackWithTheChanges() {
+        val draft = edit(records(row("propagations", 1, cutting))).edit { it.write("notes", "Mine") }
+        val deleted = RawRecord.read(space, "propagations", """{"id":"${id(1)}","deletedAt":"2026-01-05T00:00:00+00:00","updatedAt":"2026-01-05T00:00:00+00:00"}""")
+        val all = saved(draft, records(deleted))
+        assertFalse(all.batch.hasValue("deletedAt"))
+        assertEquals("Cuttings", all.batch.batchText("nickname"))
+        assertEquals("Mine", all.batch.batchText("notes"))
+        assertEquals(PlantFormOutcome.Gone, plan(draft, records()))
+    }
+
+    @Test
+    fun savingTheSameNewFormTwiceMakesOnePropagation() {
+        val from = records()
+        val draft = new(from).edit { it.write("nickname", "Cuttings") }
+        val stored = after(from, saved(draft, from))
+        assertTrue(stored.isBatchStored(id(500)))
+        assertEquals(PlantFormOutcome.SavedBefore, plan(draft, stored))
+        val more = saved(draft.edit { it.write("notes", "Later") }, stored)
+        assertEquals("Later", more.batch.batchText("notes"))
+        assertEquals(id(500), more.of("propagations").single().key.id)
+    }
+
+    @Test
+    fun theWishItIsForIsGotUnlessThePersonSaysNo() {
+        val wish = row("wishes", 5, """"name":"Podus","genus":"Podus"""")
+        val from = records(wish)
+        val draft = new(from).edit { it.write("genus", "Podus") }
+        assertEquals(wish.data, draft.wish(data(from, BatchFormRequest())) { genus, species -> genus to species })
+        val got = saved(draft, from).of("wishes").single().data
+        assertEquals(id(500), got.batchId("propagationId"))
+        assertEquals("2026-01-06", got.batchText("gotOn"))
+        assertTrue(saved(draft.copy(markWishGot = false), from).of("wishes").isEmpty())
+    }
+
+    @Test
+    fun aNumberThatCantBeReadStopsTheSaveOnlyWhereItIsAskedFor() {
+        val from = records()
+        val draft = new(from).edit { it.write("nickname", "Cuttings").number("waterChangeDays", "abc", units) }
+        assertEquals(listOf(PlantFormError(PlantFormProblem.NotANumber, "waterChangeDays")), problems(draft, from))
+        assertEquals("Soil", saved(draft.edit { it.pick("medium", "Soil") }, from).batch.batchText("medium"))
+        val blank = new(from).edit { it.write("nickname", "Cuttings").number("initialCount", "", units) }
+        assertEquals(listOf(PlantFormError(PlantFormProblem.NotANumber, "initialCount")), problems(blank, from))
+    }
+
+    @Test
+    fun theFormSaysWhichFieldIsWrong() {
+        val from = records(row("propagations", 1, "$cutting,\"pottedUpCount\":2"), row("plants", 2, """"genus":"Podus","fromPropagationId":"${id(1)}""""))
+        assertEquals(listOf(PlantFormError(BatchFormProblem.NameNeeded, "genus")), problems(new(from), from))
+        val few = edit(from).edit { it.number("initialCount", "1", units) }
+        assertEquals(listOf(PlantFormError(BatchFormProblem.CountBelowUsed, "initialCount", 2)), problems(few, from))
+        val none = edit(from).edit { it.number("pottedUpCount", "0", units) }
+        assertEquals(listOf(PlantFormError(BatchFormProblem.PottedUpBelowPlants, "pottedUpCount", 1)), problems(none, from))
+    }
+
+    @Test
+    fun dryingIsTypedInHoursOrDays() {
+        val from = records()
+        val named = new(from).edit { it.write("nickname", "Cuttings") }
+        val draft = named.dry(first = true, amount = "2", inDays = true)
+        assertEquals(48, saved(draft, from).batch.batchCount("driedForHours"))
+        assertNull(saved(draft.dry(first = false), from).batch.batchCount("driedForHours"))
+        assertEquals(listOf(PlantFormError(BatchFormProblem.DryTime, "driedForHours")), problems(draft.dry(amount = "x"), from))
+        val stored = edit(records(row("propagations", 1, "$cutting,\"driedForHours\":48")))
+        assertEquals(Triple(true, "2", true), Triple(stored.dryFirst, stored.dryAmount, stored.dryInDays))
+        assertFalse(stored.changed)
+    }
+
+    @Test
+    fun aCormIsMeasuredInThePersonsUnit() {
+        val from = records(inches = true)
+        val draft = new(from).edit { it.write("nickname", "Corms").pick("type", "Corm").number("cormSizeMm", "0,5", from.settings.units) }
+        assertEquals("12.7", saved(draft, from).batch["cormSizeMm"].toString())
+    }
+
+    @Test
+    fun likeLastTimeFillsInHowItWasStarted() {
+        val from = records(row("propagations", 1, "$cutting,\"genus\":\"Podus\",\"container\":\"Jam jar\",\"driedForHours\":24"))
+        val opened = data(from, BatchFormRequest())
+        val draft = new(from).edit { it.write("genus", "podus") }
+        val last = assertNotNull(draft.lastTime(opened))
+        val same = draft.useLastTime(last, opened)
+        assertEquals("Jam jar", same.container)
+        assertEquals(24, same.driedForHours)
+        assertTrue(same.dryInDays)
+        assertNull(same.lastTime(opened))
+    }
+
+    @Test
+    fun photosFollowThePropagationAndMoveTheDayItWasStarted() {
+        val from = records()
+        val photo = StoredPhoto(id(700), 800, 600, null, null, Instant.parse("2026-01-03T12:00:00Z"))
+        val draft = new(from).edit { it.write("nickname", "Cuttings") }.followPhotos(LocalDate(2026, 1, 3), today)
+        val all = saved(draft, from, listOf(photo))
+        assertEquals("2026-01-03", all.batch.batchText("startedOn"))
+        assertEquals(id(700), all.batch.batchId("coverPhotoId"))
+        val stored = all.of("photos").single().data
+        assertEquals(id(500), stored.batchId("subjectId"))
+        assertEquals("Propagation", stored.batchText("subjectType"))
+        assertEquals("2026-01-06", draft.keepToday(today).followPhotos(LocalDate(2026, 1, 3), today).form.text("startedOn"))
+    }
+
+    @Test
+    fun aRecordThatCantBeReadIsLeftOutAndDoesNotStopTheForm() {
+        val from = records(row("plants", 2, """"genus":"Podus""""), row("propagations", 3, cutting.replace("\"initialCount\":3", "\"initialCount\":\"many\"")))
+        val opened = data(from, BatchFormRequest())
+        assertTrue(opened.propagations.isEmpty())
+        assertEquals("Cuttings", saved(new(from).edit { it.write("nickname", "Cuttings") }, from).batch.batchText("nickname"))
+    }
+}

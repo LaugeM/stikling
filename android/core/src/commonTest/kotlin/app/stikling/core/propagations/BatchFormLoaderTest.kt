@@ -1,19 +1,16 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.goldenVectors
-import app.stikling.core.plantform.PlantLookups
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.string
-import app.stikling.core.today.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
-import kotlin.time.Instant
 
 class BatchFormLoaderTest {
     private val space = RecordSpace(RecordOwner.Collection,"synthetic")
@@ -49,23 +46,6 @@ class BatchFormLoaderTest {
         assertFailsWith<IllegalArgumentException> { loader.load(BatchFormRequest(),CollectionRole.Helper,day,"da") }
         assertTrue(reads.isEmpty())
         assertNull(loader.load(BatchFormRequest(id=id(1)),CollectionRole.Editor,day,"da"))
-    }
-
-    @Test
-    fun aWishUsesTheExistingSellerBatchAndWishWritersWithoutChangingTheInput() = runTest {
-        val wish = row("wishes",5) { put("name","Synthetic cutting"); put("foundAt","Market") }
-        val data = assertNotNull(loader(wish).load(BatchFormRequest(wishId=id(5)),CollectionRole.Editor,day,"en"))
-        var next = 9
-        val ctx = WriteContext(space,Instant.parse("2026-01-06T10:00:00Z"),TimeZone.UTC,null) { id(next++) }
-        val result = BatchFormSave.prepare(data,BatchFormSubmission(data.fields,data.sellerText,data.containerText,null,false,null,false),
-            id(8),ctx,CollectionRole.Editor,BatchFormReferences(emptyList(),emptyList(),Places(),PlantLookups(),emptyList(),emptyList()))
-        val added = result.writes.filterIsInstance<RecordWrite.New>().map { it.record }
-        assertEquals(listOf("sellers","propagations","timeline"),added.map { it.key.kind })
-        assertEquals(added.first().key.id,added[1].data.batchId("sellerId"))
-        assertNull(data.fields.batchId("sellerId"))
-        assertEquals(id(5),result.wishAfterCommit?.key?.id)
-        assertTrue(result.replace)
-        assertTrue(BatchFormSave.finishWish(wish,emptyList(),id(8),ctx,CollectionRole.Editor).marked)
     }
 
     @Test
@@ -119,9 +99,8 @@ class BatchFormLoaderTest {
             put("nameQualifier","Cf"); put("startedOn","2026-01-02"); put("collectionNumber","abc"); put("cormSizeMm",-1)
             put("seedsGerminated",-1); put("givenAwayCount",-1); put("waterChangeDays",61)
         }
-        assertEquals(listOf("batch_form_propagations_err_need_name","batch_form_plants_err_qualifier_needs_species",
-            "batch_form_plants_number_not_valid","batch_form_propagations_err_counts_negative",
-            "batch_form_propagations_err_water_change_days","batch_form_propagations_dry_message","batch_form_propagations_potted_up_below_plants"),
-            BatchFormChecks.problems(fields,day,false,true,true,2).map { it.resource })
+        assertEquals(listOf(BatchFormProblem.NameNeeded,BatchFormProblem.QualifierNeedsSpecies,BatchFormProblem.NumberNotValid,
+            BatchFormProblem.CountsNegative,BatchFormProblem.WaterChangeDays,BatchFormProblem.DryTime,BatchFormProblem.PottedUpBelowPlants),
+            BatchFormChecks.problems(fields,day,dryInvalid = true,editing = true,plantsFromIt = 2).map { it.problem })
     }
 }

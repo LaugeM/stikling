@@ -110,7 +110,7 @@ class AddPhotosScreenTest {
         runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
         openWith(gallery("a", "2026:05:04 10:20:30"))
         waitForHeading("1 photo waiting")
-        waitForHeading("Chosen for a plant you haven't saved yet")
+        waitForHeading("Chosen for a plant or propagation you haven't saved yet")
         val theirs = compose.onNodeWithContentDescription("Photo 2, taken on 3 May 2026")
         theirs.assertIsOff()
         compose.onNodeWithContentDescription("Photo 1, taken on 4 May 2026").assertIsOn()

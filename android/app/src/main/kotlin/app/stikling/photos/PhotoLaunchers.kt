@@ -96,12 +96,13 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
         }
     }
 
-    private fun PhotoTarget.save() = "${if (draft) DRAFT else type.name}|$id|${space.id}"
+    private fun PhotoTarget.save() = "${if (draft) DRAFT else ""}${type.name}|$id|${space.id}"
 
     private fun target(text: String): PhotoTarget {
         val (type, id, space) = text.split('|', limit = 3)
-        val draft = type == DRAFT
-        return PhotoTarget(RecordSpace(RecordOwner.Collection, space), if (draft) SubjectType.Plant else SubjectType.valueOf(type), id, draft)
+        // An older version only knew photos for a new plant, and named no type for them
+        val subject = SubjectType.valueOf(type.removePrefix(DRAFT).ifEmpty { SubjectType.Plant.name })
+        return PhotoTarget(RecordSpace(RecordOwner.Collection, space), subject, id, type.startsWith(DRAFT))
     }
 
     private companion object {

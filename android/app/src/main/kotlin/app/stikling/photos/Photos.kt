@@ -39,13 +39,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 
 /**
- * The plant or propagation some photos are for, in the collection it was picked in. A [draft] is a plant that isn't
- * saved yet. Its photos wait until [Photos.saveWith] saves it with them.
+ * The plant or propagation some photos are for, in the collection it was picked in. A [draft] is one that
+ * isn't saved yet. Its photos wait until [Photos.saveWith] saves it with them.
  */
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
-        require(!draft || type == SubjectType.Plant)
         require(type == SubjectType.Plant || type == SubjectType.Propagation)
     }
 
@@ -273,7 +272,7 @@ internal class Photos(
     }
 
     /**
-     * Saves the new plant [target] with the photos that wait for it, all at once. [plan] gets the photos and gives the
+     * Saves the new plant or propagation [target] with the photos that wait for it, all at once. [plan] gets the photos and gives the
      * records from what is stored now. When it gives none, nothing is saved and the photos keep waiting. So they do
      * when it throws, or when the collection isn't open for [who] any more.
      */
