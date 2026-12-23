@@ -238,7 +238,7 @@ private suspend fun PlantReader.diary(
         add(care.day, care)
     }
     for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
-        val data = record.data
+        val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
         val at = timestamp(data.text("occurredAt"), zone)
         if (at == null) {

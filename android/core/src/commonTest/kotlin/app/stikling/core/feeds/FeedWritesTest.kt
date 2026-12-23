@@ -92,7 +92,7 @@ class FeedWritesTest {
         val old = record("products",wireJson.parseToJsonElement("""{"id":"$id","Name":"Before","per":"+1.000","future":{"huge":9007199254740993},"createdAt":"2026-01-01T00:00:00Z"}"""))
         val write = service.save(FeedCatalogue.Product,buildJsonObject { put("name"," After ") },old) as RecordWrite.Edit
         val next = old.edit(write.edits).data
-        assertEquals(JsonPrimitive("After"),next["Name"]); assertFalse("name" in next)
+        assertEquals(JsonPrimitive("After"),next["Name"]); assertEquals(next["Name"],next["name"])
         assertEquals(old.data["per"],next["per"]); assertEquals(old.data["future"],next["future"])
         assertFalse("defaultDose" in next); assertFalse("nutrients" in next)
     }
@@ -126,7 +126,7 @@ class FeedWritesTest {
         val write = service.undoMixing(id.uppercase(),null,listOf(row)).single() as RecordWrite.Edit
         val result = row.edit(write.edits).data
         assertEquals(JsonPrimitive(123),result["future"])
-        assertEquals(result["UPDATEDAT"],result["DeletedAt"]); assertFalse("updatedAt" in result); assertFalse("deletedAt" in result)
+        assertEquals(result["UPDATEDAT"],result["DeletedAt"]); assertEquals(result["UPDATEDAT"],result["updatedAt"]); assertEquals(result["DeletedAt"],result["deletedAt"])
     }
 
     @Test

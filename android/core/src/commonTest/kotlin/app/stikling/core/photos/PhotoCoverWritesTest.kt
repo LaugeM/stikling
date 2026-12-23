@@ -34,11 +34,11 @@ class PhotoCoverWritesTest {
     }
 
     @Test
-    fun assigningTheFirstCoverUsesTheExistingFieldSpelling() {
+    fun assigningTheFirstCoverWritesEverySpelling() {
         val plant = subject("null")
         val edited = plant.edit(writes(plant).filterIsInstance<RecordWrite.Edit>().single().edits).data
         assertEquals(photoId, edited.getValue("CoverPhotoId").jsonPrimitive.content)
-        assertFalse("coverPhotoId" in edited, "A shadowed spelling must not override the new cover.")
+        assertEquals(photoId, edited.getValue("coverPhotoId").jsonPrimitive.content, "Sync reads the exact name.")
         assertEquals("kept", edited.getValue("futureField").jsonPrimitive.content)
     }
 }

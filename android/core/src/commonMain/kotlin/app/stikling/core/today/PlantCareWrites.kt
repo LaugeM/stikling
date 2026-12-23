@@ -3,6 +3,7 @@ package app.stikling.core.today
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.FeedWithWatering
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.EMPTY_ID
 import app.stikling.core.model.MIN_INSTANT
@@ -51,7 +52,8 @@ class PlantCareWrites(
         require(context.space.owner == RecordOwner.Collection && stored.all { it.key.space == context.space })
     }
 
-    private fun live(kind: String) = records[kind].orEmpty().filterNot { it.dataAsRead().hasValue("deletedAt") }
+    private fun live(kind: String) = records[kind].orEmpty()
+        .filter { record -> record.data.webField("deletedAt").let { it == null || it == JsonNull } }
         .associateBy { it.key.id }
 
     private fun id(value: String) = requireNotNull(guid(value)).also { require(it != EMPTY_ID) }

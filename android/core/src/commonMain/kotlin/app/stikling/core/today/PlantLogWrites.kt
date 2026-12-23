@@ -116,7 +116,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
      * measurements only changes its day. [stored] is a fresh read of the collection's photos and measurements.
      */
     fun correctEntry(plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>): List<RecordWrite> {
-        val data = entry.data
+        val data = entry.dataAsRead()
         checkEntry(plantId, entry)
         val kind = data["kind"].string
         val measured = kind == "Change" && data["event"].string == "Measured"
@@ -137,14 +137,15 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val kept = if (measured) emptyList() else Mentions.keep(clean, before)
         if (clean == old && sameDay && kept == before) return emptyList()
 
-        val edits = mutableListOf(set("updatedAt", nextStamp(entry)))
-        if (!sameDay) edits += set("occurredAt", at)
+        fun change(name: String, value: JsonElement) = entry.data.setEdits(name, value)
+        val edits = change("updatedAt", nextStamp(entry)).toMutableList()
+        if (!sameDay) edits += change("occurredAt", at)
         if (!measured) {
-            edits += set("text", JsonPrimitive(clean))
+            edits += change("text", JsonPrimitive(clean))
             // A helper may only save notes, also when only the photos are left
-            edits += set("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
-            if (kept != before) edits += set("mentions", if (kept.isEmpty()) JsonNull else JsonArray(kept))
-            edits += set("edits", JsonArray((data["edits"] as? JsonArray).orEmpty() + buildJsonObject {
+            edits += change("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
+            if (kept != before) edits += change("mentions", if (kept.isEmpty()) JsonNull else JsonArray(kept))
+            edits += change("edits", JsonArray((data["edits"] as? JsonArray).orEmpty() + buildJsonObject {
                 put("text", JsonPrimitive(old))
                 put("occurredAt", data.getValue("occurredAt"))
                 put("replacedAt", PlantLogMoment(context.now).wire())
@@ -169,13 +170,13 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         if (entry == null) return emptyList()
         checkEntry(plantId, entry)
         if (entry.set("deletedAt")) return emptyList()
-        val photos = photosOf(entry.data, stored)
+        val photos = photosOf(entry.dataAsRead(), stored)
         val plant = stored.firstOrNull { it.key.kind == "plants" && it.key.id == validId(plantId) }
         val cover = guid(plant?.data?.get("coverPhotoId").string)
         return buildList {
             for (row in photos + entry + measurementsOf(entry, stored)) {
                 val stamp = nextStamp(row)
-                add(RecordWrite.Edit(row.key, listOf(set("updatedAt", stamp), set("deletedAt", stamp))))
+                add(RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp)))
             }
             // A plant without the photo shows the newest one, so a helper doesn't need to change it
             if (plant != null && role == CollectionRole.Editor && photos.any { it.key.id == cover }) {
@@ -186,7 +187,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun checkEntry(plantId: String, entry: RawRecord) {
         require(entry.key.space == context.space && entry.key.kind == "timeline")
-        require(guid(entry.data["subjectId"].string) == validId(plantId) && (entry.data["subjectType"].string ?: "Plant") == "Plant")
+        val data = entry.dataAsRead()
+        require(guid(data["subjectId"].string) == validId(plantId) && (data["subjectType"].string ?: "Plant") == "Plant")
         require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
     }
 

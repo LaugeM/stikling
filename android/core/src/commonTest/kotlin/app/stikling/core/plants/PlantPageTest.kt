@@ -68,6 +68,18 @@ class PlantPageTest {
     }
 
     @Test
+    fun historyLinesWithImportedNamesAreReadAsTheWebReadsThem() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        entry(2, "2026-12-10T10:00:00Z", """"kind":"Note","text":"Gone","DeletedAt":"2026-12-11T09:00:00Z"""")
+        put("timeline", 3, """"SubjectType":"Plant","SubjectId":"${id(1)}","OccurredAt":"2026-12-11T10:00:00Z","Kind":"Note","Text":"Here"""")
+
+        val notes = page()!!.diary.flatMap { it.entries }.filterIsInstance<DiaryNote>()
+
+        assertEquals(listOf(id(3)), notes.map { it.id })
+        assertEquals("Here", notes.single().text)
+    }
+
+    @Test
     fun harvestUnitsUseTheWebsCaseSensitiveStringConverter() = runTest {
         val fields = listOf(
             """"harvestUnit":"1"""",

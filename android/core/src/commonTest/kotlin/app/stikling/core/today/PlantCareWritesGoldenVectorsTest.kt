@@ -122,6 +122,34 @@ class PlantCareWritesGoldenVectorsTest {
     }
 
     @Test
+    fun undoingAnImportedWateringTakesTheFeedingWithIt() {
+        val plant = "abcdef00-1234-4567-89ab-000000000002"
+        fun log(n: Int, fields: String) = RawRecord.read(space, "careLogs",
+            """{"id":"abcdef00-1234-4567-89ab-00000000000$n","PlantId":"$plant","OccurredOn":"2026-12-01",
+            "CreatedAt":"2026-12-01T10:00:00+00:00","UpdatedAt":"2026-12-01T10:00:00+00:00",$fields}""")
+        val watering = log(3, """"Kind":"Watered"""")
+        val feeding = log(4, """"Kind":"Fertilised","FeedId":"abcdef00-1234-4567-89ab-000000000005"""")
+        val context = WriteContext(space, Instant.parse("2026-12-01T11:00:00Z"), zone, null) { error("Nothing is new.") }
+        val writer = PlantCareWrites(context, CollectionRole.Editor, listOf(watering, feeding))
+
+        val edits = writer.undoWatering(watering.key.id).filterIsInstance<RecordWrite.Edit>()
+
+        assertEquals(setOf(watering.key, feeding.key), edits.map { it.key }.toSet())
+        for (row in listOf(watering, feeding)) {
+            val after = row.edit(edits.single { it.key == row.key }.edits).data
+            assertNotNull(after["deletedAt"].string)
+        }
+    }
+
+    @Test
+    fun aLogWithNormalNamesIsNotCopiedToBeRead() {
+        val data = RawRecord.read(space, "careLogs", """{"id":"abcdef00-1234-4567-89ab-000000000001","kind":"Watered",
+            "products":[{"name":"Grow","amount":1}],"future":true}""").data
+
+        assertSame(data, careLogFields(data))
+    }
+
+    @Test
     fun aViewerCannotPerformAnyCareAction() {
         val inputs = cases.map { it.jsonObject }.filterNot { it.getValue("expected").jsonObject.getValue("rejected").jsonPrimitive.boolean }
             .map { it.getValue("input").jsonObject }.distinctBy { it.text("action") }

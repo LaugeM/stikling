@@ -88,6 +88,14 @@ class PlaceWritesTest {
     }
 
     @Test
+    fun theDetailsOfAPlaceAreReadInAnyLetterCase() {
+        val details = PlaceDetails.of(place(1, "Office", ""","Notes":"Cold floor","Windows":["South"]""").data)
+
+        assertEquals("Cold floor", details.notes)
+        assertEquals(listOf(WindowDirection.South), details.windows)
+    }
+
+    @Test
     fun aMergeLinkIsWrittenWhereItIsRead() {
         val places = listOf(place(1, "Office"), place(2, "Study", ""","mergedIntoId":null,"MergedIntoId":null"""))
 

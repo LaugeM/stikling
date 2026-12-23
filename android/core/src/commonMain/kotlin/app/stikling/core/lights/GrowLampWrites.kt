@@ -117,8 +117,7 @@ class GrowLampWrites(private val c: WriteContext, private val role: CollectionRo
         // SetLit constructs a fresh entity on a tombstone; it doesn't inherit the old skewed clock.
         if (restoring && primary is RecordWrite.Edit) {
             val row = requireNotNull(old)
-            val actualKey = row.data.keys.lastOrNull { it.equals("updatedAt",true) } ?: "updatedAt"
-            primary = primary.copy(edits=primary.edits + JsonEdit.Set(listOf(JsonStep.Field(actualKey)),JsonPrimitive(formStamp(c.now))))
+            primary = primary.copy(edits=primary.edits + row.data.setEdits("updatedAt",JsonPrimitive(formStamp(c.now))))
         }
         val a = Affected(c,collection)
         if ((a.places.find(before)?.id ?: before) == (a.places.find(after)?.id ?: after)) return listOf(primary)

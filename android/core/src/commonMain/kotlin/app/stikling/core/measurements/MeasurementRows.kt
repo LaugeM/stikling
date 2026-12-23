@@ -61,13 +61,7 @@ internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave
         put("updatedAt", JsonPrimitive(next))
         if (deleting) put("deletedAt", JsonPrimitive(next))
     }
-    return RecordWrite.Edit(row.key, buildList {
-        for ((key, value) in changes) {
-            val names = old.keys.filter { it.equals(key, ignoreCase = true) }
-            for (shadowed in names.dropLast(1)) add(JsonEdit.Remove(listOf(JsonStep.Field(shadowed))))
-            add(JsonEdit.Set(listOf(JsonStep.Field(names.lastOrNull() ?: key)), value))
-        }
-    })
+    return RecordWrite.Edit(row.key, changes.flatMap { (key, value) -> old.setEdits(key, value) })
 }
 
 /**

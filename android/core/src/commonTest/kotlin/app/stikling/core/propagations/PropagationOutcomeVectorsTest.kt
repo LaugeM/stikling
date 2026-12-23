@@ -75,7 +75,7 @@ class PropagationOutcomeVectorsTest {
         val api = PropagationOutcomes(ctx,CollectionRole.Editor)
         assertTrue(api.setSpare(batch,5).isEmpty())
         val changed = batch.edit((api.setSpare(batch,12).single() as RecordWrite.Edit).edits).data
-        assertEquals(JsonPrimitive(6),changed["SPARECOUNT"]); assertFalse("spareCount" in changed)
+        assertEquals(JsonPrimitive(6),changed["SPARECOUNT"]); assertEquals(changed["SPARECOUNT"],changed["spareCount"])
         assertEquals(JsonPrimitive("8"),changed["initialCOUNT"]); assertEquals(JsonPrimitive("2"),changed["pottedUPcount"])
         assertEquals(batch.data["unknown"],changed["unknown"])
     }

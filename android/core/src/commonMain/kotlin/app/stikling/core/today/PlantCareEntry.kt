@@ -5,6 +5,7 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_DAY
 import app.stikling.core.model.inAnyCase
+import app.stikling.core.model.timelineFields
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
@@ -117,13 +118,21 @@ data class PlantCareEntry(
  * wins, so everything that reads a stored log goes through this.
  */
 fun careLogFields(stored: JsonObject): JsonObject {
-    val log = stored.inAnyCase(PlantCareEntry.known - "id")
+    val log = stored.inAnyCase(careLogNames)
     val doses = log["products"] as? JsonArray ?: return log
-    return JsonObject(log + ("products" to JsonArray(doses.map { if (it is JsonObject) it.inAnyCase(doseFields) else it })))
+    val read = doses.map { if (it is JsonObject) it.inAnyCase(doseFields) else it }
+    if (read.indices.all { read[it] === doses[it] }) return log
+    return JsonObject(log + ("products" to JsonArray(read)))
 }
 
-/** A stored record's fields as they are read: a care log takes any letter case, other kinds are as stored. */
-fun RawRecord.dataAsRead(): JsonObject = if (key.kind == RecordKinds.careLogs.name) careLogFields(data) else data
+private val careLogNames = PlantCareEntry.known - "id"
+
+/** A stored record's fields as they are read: care logs and history lines take any letter case. */
+fun RawRecord.dataAsRead(): JsonObject = when (key.kind) {
+    RecordKinds.careLogs.name -> careLogFields(data)
+    RecordKinds.timeline.name -> timelineFields(data)
+    else -> data
+}
 
 internal fun cleanCareText(text: String?) = text?.let(DotNetText::trim)?.takeIf { it.isNotEmpty() }
 

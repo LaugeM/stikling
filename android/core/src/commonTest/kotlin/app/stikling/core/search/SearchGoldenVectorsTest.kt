@@ -86,6 +86,39 @@ class SearchGoldenVectorsTest {
         assertEquals(id(5), row.cover?.id)
     }
 
+    @Test
+    fun logsAndHistoryLinesWithImportedNamesAreSearchedAsTheWebReadsThem() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val json = Json.parseToJsonElement("""
+            {
+              "plants": [{"id":"${id(1)}","nickname":"Fern"}],
+              "careLogs": [
+                {"id":"${id(2)}","PlantId":"${id(1)}","OccurredOn":"2026-03-01","Notes":"aphids"},
+                {"id":"${id(3)}","plantId":"${id(1)}","occurredOn":"2026-03-02","notes":"thrips",
+                 "deletedAt":"2026-03-03T10:00:00Z","DeletedAt":null},
+                {"id":"${id(4)}","plantId":"${id(1)}","occurredOn":"2026-03-03","notes":"gnats",
+                 "DeletedAt":"2026-03-03T10:00:00Z"}
+              ],
+              "timeline": [
+                {"id":"${id(5)}","SubjectId":"${id(1)}","Kind":"Note","Text":"mildew",
+                 "OccurredAt":"2026-03-04T10:00:00Z"},
+                {"id":"${id(6)}","subjectId":"${id(1)}","kind":"Note","text":"scale",
+                 "occurredAt":"2026-03-05T10:00:00Z","DeletedAt":"2026-03-06T10:00:00Z"}
+              ]
+            }
+        """).jsonObject
+        val store = TodayStore(json)
+
+        val index = SearchLoader(store, store.space, TimeZone.UTC).load("en").index
+        fun found(word: String) = index.find(word).notes.map { it.id }
+
+        assertEquals(listOf(id(2)), found("aphids"))
+        assertEquals(listOf(id(3)), found("thrips"))
+        assertEquals(emptyList(), found("gnats"))
+        assertEquals(listOf(id(5)), found("mildew"))
+        assertEquals(emptyList(), found("scale"))
+    }
+
     private fun assertGroup(caseLabel: String, group: String, expected: JsonArray, actual: List<SearchItem>) {
         assertEquals(expected.size, actual.size, "$caseLabel ($group) size mismatch: actual=$actual")
         for (i in expected.indices) {
