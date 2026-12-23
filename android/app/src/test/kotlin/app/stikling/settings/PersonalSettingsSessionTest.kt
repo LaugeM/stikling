@@ -144,6 +144,19 @@ class PersonalSettingsSessionTest {
     }
 
     @Test
+    fun aMessageIsStillThereInAnotherCollection() = runBlocking {
+        val active = signedIn(CollectionRole.Editor)
+        pulled(active, null)
+        recheck = { throw SettingsUnavailableException(IOException("Offline")) }
+        val session = session(active)
+        session.choose(PersonalSetting.Latitude, typed = "55") { setLatitude(55.0) }
+
+        session.load(active.copy(collectionId = id(902), role = CollectionRole.Viewer))
+
+        assertEquals(mapOf(PersonalSetting.Latitude to SettingTrouble(needsSync = true, "55")), session.state.value.troubles)
+    }
+
+    @Test
     fun theFirstSettingsAskTheServerFirst() = runBlocking {
         val active = signedIn(CollectionRole.Editor)
         pulled(active, null)

@@ -1384,6 +1384,18 @@ class AppSyncTest {
     }
 
     @Test
+    fun settingsAreStillSavedWhenAnotherCollectionWasOpenedMeanwhile() = exercise {
+        shown()
+        val owner = checkNotNull(finished().active)
+        choose(owner, shared)
+        assertTrue(isSignedIn(owner))
+        // Doesn't cancel, as it would for another sign-in
+        recheckSettings(owner)
+        session.signOut()
+        assertFalse(isSignedIn(owner))
+    }
+
+    @Test
     fun aJobWithNothingLeftToSendDoesNotSyncAgain() = exercise {
         shown()
         finished()

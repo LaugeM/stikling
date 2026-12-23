@@ -259,8 +259,16 @@ private fun NumberSetting(
     var typed by rememberSaveable(unit) { mutableStateOf(notSaved?.let(::shown)) }
     var sent by rememberSaveable(unit) { mutableStateOf(typed) }
     var savesBefore by rememberSaveable(unit) { mutableIntStateOf(saves) }
+    var storedThen by rememberSaveable(unit) { mutableStateOf(stored) }
+    // The system can stop the app before a save shows here, and then the count starts over. Another stored value than
+    // when it was sent means that it was saved, or that another device has changed it since
+    LaunchedEffect(stored) {
+        if (sent != null && stored != storedThen) {
+            if (typed == sent) typed = null
+            sent = null
+        }
+    }
     LaunchedEffect(saves) {
-        // The count starts over when the system has stopped the app, and what was typed is still not saved then
         if (saves > savesBefore && sent != null) {
             if (typed == sent) typed = null
             sent = null
@@ -279,6 +287,7 @@ private fun NumberSetting(
                 settings.forget(setting)
             } else {
                 sent = text
+                storedThen = stored
                 savesBefore = saves
                 settings.choose(setting, value) { save(value) }
             }

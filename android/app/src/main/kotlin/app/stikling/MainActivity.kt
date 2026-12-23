@@ -158,7 +158,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val personal = active?.takeIf { sync.settingsReady }?.let {
-                viewModel<PersonalSettingsViewModel>(key = "settings-$scope-${it.hashCode()}") { PersonalSettingsViewModel(app, it) }
+                viewModel<PersonalSettingsViewModel>(key = "settings-${System.identityHashCode(it.login)}-${it.personId}") {
+                    PersonalSettingsViewModel(app, it)
+                }
             }
             val personalSettings = personal?.let { model ->
                 val ui by key(model) { model.state.collectAsStateWithLifecycle() }
@@ -168,7 +170,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(view, active) {
                 if (active != null) today.refresh(active)
                 notifications?.refresh()
-                personal?.refresh()
+                if (active != null) personal?.refresh(active)
             }
             var allowed by remember { mutableStateOf(notificationsAllowed(applicationContext)) }
             // Read the records again each time the app comes to the front, so Today is never a day old.

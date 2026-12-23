@@ -47,7 +47,7 @@ internal data class PersonalSettingsUi(
  * helper change their own too.
  */
 internal class PersonalSettingsSession(
-    private val active: ActiveRecords,
+    private var active: ActiveRecords,
     private val openStore: suspend () -> RecordStore,
     private val recheck: suspend () -> Unit,
     private val isCurrent: () -> Boolean,
@@ -62,7 +62,9 @@ internal class PersonalSettingsSession(
     // One at a time in the order they were made, so a slow save can't undo a later one
     private val changes = Mutex()
 
-    suspend fun load() = changes.withLock {
+    /** Reads the settings, as the page is in the collection of [next]. It belongs to the same sign-in. */
+    suspend fun load(next: ActiveRecords = active) = changes.withLock {
+        active = next
         val page = read()
         mutableState.update { it.copy(page = page, unreadable = page == null) }
     }

@@ -387,7 +387,8 @@ internal class AppSync(
         } catch (e: Exception) {
             throw SettingsUnavailableException(e)
         }
-        if (active != state.value.active) throw CancellationException()
+        // Another collection doesn't matter, since the settings are the person's in all of them.
+        if (!isSignedIn(active)) throw CancellationException()
     }
 
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())
@@ -417,6 +418,10 @@ internal class AppSync(
         state.first { it.localLoaded }
         synchronized(this) { if (login != null) queueJob() }
     }
+
+    /** Whether the sign-in [active] was opened in is still the one, whichever collection is open now. */
+    @Synchronized
+    fun isSignedIn(active: ActiveRecords): Boolean = active.login === login
 
     @Synchronized
     fun ifCurrent(active: ActiveRecords, action: () -> Unit) {

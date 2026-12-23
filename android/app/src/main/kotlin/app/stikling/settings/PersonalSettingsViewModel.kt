@@ -16,14 +16,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 
-/** Made for one person in one collection, once their settings have been read from the server. */
+/**
+ * Made for one person, once their settings have been read from the server. It stays when another collection is opened,
+ * so what is being saved is neither dropped nor left without its message.
+ */
 internal class PersonalSettingsViewModel(application: Application, active: ActiveRecords) : AndroidViewModel(application) {
     private val app = application as StiklingApplication
     private val session = PersonalSettingsSession(
         active, app.records::open, recheck = { app.sync.recheckSettings(active) },
-        isCurrent = { app.sync.state.value.active == active },
+        isCurrent = { app.sync.isSignedIn(active) },
         saved = { setting ->
-            app.sync.localWrite(active)
+            // The open collection is the one that has to show it
+            app.sync.localWrite(app.sync.state.value.active?.takeIf { it.login === active.login } ?: active)
             // The notification can be set to come on the round days
             if (setting == PersonalSetting.RoundDays && ReminderPreferences(app).on) DailyReminderScheduler.rescheduleOrRetry(app)
         },
@@ -33,12 +37,12 @@ internal class PersonalSettingsViewModel(application: Application, active: Activ
     val state: StateFlow<PersonalSettingsUi> = session.state
 
     init {
-        refresh()
+        refresh(active)
     }
 
     /** Reads the settings again, e.g. after a sync. */
-    fun refresh() {
-        viewModelScope.launch { session.load() }
+    fun refresh(active: ActiveRecords) {
+        viewModelScope.launch { session.load(active) }
     }
 
     // What was picked right before the app is closed is still saved
