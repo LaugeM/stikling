@@ -428,7 +428,7 @@
     <comment>Label of the optional text field when choosing what an invite lets someone do, in the People section.</comment>
   </data>
   <data name="InviteForHint" xml:space="preserve">
-    <value>Optional. Only people who manage the collection see it.</value>
+    <value>Only people who manage the collection see it.</value>
     <comment>Under the Who is it for? field. Says the note is private to the people who manage the collection.</comment>
   </data>
   <data name="InviteForTooLong" xml:space="preserve">

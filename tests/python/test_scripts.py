@@ -263,7 +263,9 @@ class PreparePages(unittest.TestCase):
                     "title": f"{code} title {guide_id}",
                     "headline": f"{code} headline {guide_id}",
                     "description": f"{code} description {guide_id}",
-                    "image": "img/guides/thrips-adult.webp" if guide_id == "thrips" else None,
+                    "image": {
+                        "file": "img/guides/thrips-adult.webp", "width": 800, "height": 703, "alt": f"{code} photo",
+                    } if guide_id == "thrips" else None,
                 }
                 for guide_id in GUIDE_IDS
             ], ensure_ascii=False), encoding="utf-8")
@@ -445,6 +447,7 @@ class PreparePages(unittest.TestCase):
                 self.assertEqual(code, data["inLanguage"])
                 self.assertEqual({"@type": "WebPage", "@id": self.page_url(code, name)}, data["mainEntityOfPage"])
                 self.assertEqual("Stikling", data["publisher"]["name"])
+                self.assertEqual("Stikling", data["author"]["name"])
                 self.assertEqual("https://stikling.app/icon-192.png", data["publisher"]["logo"]["url"])
                 expected_image = (
                     "https://stikling.app/img/guides/thrips-adult.webp"
@@ -454,6 +457,20 @@ class PreparePages(unittest.TestCase):
                 self.assertEqual(expected_image, data["image"])
                 for gone in ("HowTo", "FAQPage", "WebApplication", "WebSite"):
                     self.assertNotIn(gone, html)
+
+    def test_link_previews_show_a_guides_own_photo_and_the_app_elsewhere(self):
+        app = ["https://stikling.app/img/preview.png", "1200", "630"]
+        photo = ["https://stikling.app/img/guides/thrips-adult.webp", "800", "703"]
+        for code, name in self.all_pages():
+            with self.subTest(page=f"{code}/{name}"):
+                html = self.page_file(code, name).read_text(encoding="utf-8")
+                shown = [
+                    re.findall(rf'<meta property="{key}" content="([^"]*)" />', html)
+                    for key in ("og:image", "og:image:width", "og:image:height", "og:image:alt")
+                ]
+                own = name == pages.GUIDES + "thrips"
+                alt = f"{code} photo" if own else PAGE_TEXTS[code]["ogImageAlt"]
+                self.assertEqual([[value] for value in [*(photo if own else app), alt]], shown)
 
     def test_the_guides_index_has_no_structured_data(self):
         for code in ("en", "da"):

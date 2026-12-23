@@ -5,6 +5,7 @@
 @inject IPropagationRepository PropagationRepository
 @inject RoomService RoomService
 @inject TimeProvider Time
+@inject ListFilterMemory FilterMemory
 
 <PageTitle>@F(Strings.PlantDetail.PageTitle, Strings.Plants.CollectionTitle)</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
@@ -35,7 +36,7 @@ else
     <div class="collection">
         <div class="collection-top">
             <section class="numbers" aria-label="@Strings.Plants.CollectionTotals">
-                <a class="number plants" href="plants">
+                <a class="number plants" href="plants" @onclick="FilterMemory.Forget">
                     <span class="figure">@summary.Plants</span>
                     <span class="word">@Plural.Of(summary.Plants, Strings.Plants.CollectionPlant_One, Strings.Plants.CollectionPlant_Other)</span>
                 </a>
@@ -126,11 +127,11 @@ else
                         <section aria-labelledby="propagations-title">
                             <h2 class="section-label" id="propagations-title">@Strings.Plants.CollectionPropagations</h2>
                             <div class="numbers boxed">
-                                <a class="number" href="propagations">
+                                <a class="number" href="propagations" @onclick="FilterMemory.Forget">
                                     <span class="figure">@summary.RootingNow</span>
                                     <span class="word">@Strings.Plants.CollectionRootingNow</span>
                                 </a>
-                                <a class="number" href="propagations">
+                                <a class="number" href="propagations" @onclick="FilterMemory.Forget">
                                     <span class="figure">@summary.RootedThisYear</span>
                                     <span class="word">@Strings.Plants.CollectionRootedThisYear</span>
                                 </a>

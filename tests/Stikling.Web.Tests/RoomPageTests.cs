@@ -7,6 +7,7 @@ using Stikling.Core.People;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
+using Stikling.Web.Services;
 using RoomPage = Stikling.Web.Pages.RoomPage;
 
 namespace Stikling.Web.Tests;
@@ -73,6 +74,24 @@ public class RoomPageTests : PlantPageTestSupport
     /// <summary>One group of the page: its heading, when it has one, and what stands under it.</summary>
     private static (string? Heading, string Text) Group(AngleSharp.Dom.IElement section) =>
         (section.QuerySelector("h2")?.TextContent.Trim(), section.TextContent);
+
+    [Theory]
+    [InlineData(false, "plants?room=")] // opened straight from an address, so the list has nothing to go back to
+    [InlineData(true, "plants")] // the list has its own filters, which a room in the address would replace
+    public async Task Back_to_plants_goes_to_the_list_as_it_was_left(bool listWasOpen, string expected)
+    {
+        var room = await AddRoomAsync("Kitchen");
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("plants");
+        if (listWasOpen)
+            Services.GetRequiredService<ListFilterMemory>().Keep("plants", "hoya");
+        navigation.NavigateTo($"rooms/{room.Id}?from=plants");
+
+        var page = Page(room.Id);
+
+        var link = page.WaitForElement("a.back-link").GetAttribute("href");
+        Assert.Equal(listWasOpen ? expected : expected + room.Id, link);
+    }
 
     [Fact]
     public async Task The_room_page_groups_its_plants_under_the_spot_they_stand_in()

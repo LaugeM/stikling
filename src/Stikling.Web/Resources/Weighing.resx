@@ -17,8 +17,12 @@
     <comment>Label of the list where a plant's kind of water is picked, on the plant form.</comment>
   </data>
   <data name="WaterHelp" xml:space="preserve">
-    <value>What the plant is watered with. Rain water or demineralised water suits plants that don't like tap water, like carnivorous ones.</value>
-    <comment>Help under the water list on the plant form.</comment>
+    <value>Rain water or demineralised water suits plants that don't like tap water, like carnivorous ones.</value>
+    <comment>Shown when the small i beside Water on the plant form is tapped.</comment>
+  </data>
+  <data name="WaterTopic" xml:space="preserve">
+    <value>the right water</value>
+    <comment>What the small i beside Water explains. Read out by a screen reader as "What is {0}?", so it fits after "What is".</comment>
   </data>
   <data name="WeightDry" xml:space="preserve">
     <value>Weight when dry ({0})</value>

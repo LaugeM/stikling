@@ -26,9 +26,27 @@ private val records = Json {
     decodeEnumsCaseInsensitive = true
 }
 
+private val intervalNumbers = setOf("every", "fromMonth", "toMonth")
+private val intervalNames = intervalNumbers + listOf(
+    "id", "kind", "ownKindId", "feedId", "unit", "scope", "onlySemiHydro", "placeId", "tag", "plantIds",
+    "startsOn", "notes", "createdAt", "updatedAt", "deletedAt",
+)
+
+/** Core reads a care interval's field names in any letter case and its numbers written as text. */
+internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
+    buildMap {
+        for ((key, value) in stored) {
+            val name = intervalNames.firstOrNull { it.equals(key, ignoreCase = true) } ?: key
+            val text = if (name in intervalNumbers) value.string?.toIntOrNull() else null
+            put(name, text?.let(::JsonPrimitive) ?: value)
+        }
+    },
+)
+
 /** Decode only live records, except for the links left by a merge. */
 internal class RecordReader(private val zone: TimeZone) {
-    inline fun <reified T> decode(fields: JsonObject, keepMerges: Boolean = false): T? {
+    inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
+        val fields = if (T::class == CareInterval::class) careIntervalFields(stored) else stored
         if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
         return records.decodeFromJsonElement<T>(normalize(fields))
     }

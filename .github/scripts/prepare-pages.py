@@ -194,8 +194,9 @@ def article(code, url, guide):
         "headline": guide["headline"],
         "description": guide["description"],
         "inLanguage": code,
-        "image": SITE + (guide["image"] or "img/preview.png"),
+        "image": SITE + (guide["image"]["file"] if guide["image"] else "img/preview.png"),
         "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+        "author": {"@type": "Organization", "name": "Stikling", "url": SITE},
         "publisher": {
             "@type": "Organization",
             "name": "Stikling",
@@ -207,8 +208,9 @@ def article(code, url, guide):
 
 # One page of the site: the template with a language's head tags, shell text and hreflang links. name is "" for
 # the front page. The 404 shell uses the English front page's head with no rendered body. data is the structured
-# data of a page other than the front page, which gets its own.
-def make_page(code, name, title, description, body, data=""):
+# data of a page other than the front page, which gets its own. image is the picture link previews show, as
+# tools/static-pages/render.cs lists it in guides.json, or None for the picture of the app.
+def make_page(code, name, title, description, body, data="", image=None):
     text = texts[code]
     url = full_url(code, name)
     page = template.replace('<html lang="en">', f'<html lang="{code}">', 1)
@@ -224,7 +226,11 @@ def make_page(code, name, title, description, body, data=""):
     page = fill(r'(<meta property="og:title" content=")[^"]*(" />)', attribute(title), page)
     page = fill(r'(<meta name="description" content=")[^"]*(" />)', attribute(description), page)
     page = fill(r'(<meta property="og:description" content=")[^"]*(" />)', attribute(description), page)
-    page = fill(r'(<meta property="og:image:alt" content=")[^"]*(" />)', attribute(text["ogImageAlt"]), page)
+    if image:
+        page = fill(r'(<meta property="og:image" content=")[^"]*(" />)', attribute(SITE + image["file"]), page)
+        page = fill(r'(<meta property="og:image:width" content=")[^"]*(" />)', str(image["width"]), page)
+        page = fill(r'(<meta property="og:image:height" content=")[^"]*(" />)', str(image["height"]), page)
+    page = fill(r'(<meta property="og:image:alt" content=")[^"]*(" />)', attribute(image["alt"] if image else text["ogImageAlt"]), page)
 
     # The text around the app: the icon while it starts, and the bar when something fails
     page = fill(r'(<div class="intro-quiet"><img [^>]*?alt=")[^"]*(")', attribute(text["shellStarting"]), page)
@@ -510,7 +516,7 @@ def main(argv):
             name = GUIDES + guide["id"]
             body = (rendered / code / "guides" / f'{guide["id"]}.html').read_text(encoding="utf-8")
             data = article(code, full_url(code, name), guide)
-            write_page(code, name, make_page(code, name, f'{guide["title"]} · Stikling', guide["description"], body, data))
+            write_page(code, name, make_page(code, name, f'{guide["title"]} · Stikling', guide["description"], body, data, guide["image"]))
 
     # Every page of the site, in every language
     sitemap = (

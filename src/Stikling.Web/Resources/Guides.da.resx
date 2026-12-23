@@ -748,7 +748,7 @@
     <value>Klynger på nye skud og knopper, og hvide afkastede hudskaller.</value>
   </data>
   <data name="Check_WhichWhitefly" xml:space="preserve">
-    <value>Små hvide fluer der letter fra bladene, når planten rører ved.</value>
+    <value>Små hvide fluer der letter fra bladene, når du rører ved planten.</value>
   </data>
   <data name="Check_FoundTitle" xml:space="preserve">
     <value>Har du fundet noget</value>
@@ -1234,7 +1234,7 @@
     <value>En sag om bladlus starter med 5 dage mellem behandlingerne, som du kan ændre.</value>
   </data>
   <data name="Whitefly_Lead" xml:space="preserve">
-    <value>Hvide fluer er små hvide, bevingede insekter på omkring 1,5 mm som letter i en sky, når planten rører ved. Ungerne er flade og sidder stille under bladene.</value>
+    <value>Hvide fluer er små hvide, bevingede insekter på omkring 1,5 mm som letter i en sky, når du rører ved planten. Ungerne er flade og sidder stille under bladene.</value>
   </data>
   <data name="Whitefly_See1" xml:space="preserve">
     <value>Små hvide fluer der letter fra bladene.</value>
@@ -2171,5 +2171,68 @@
   </data>
   <data name="StaticTitlePrayer" xml:space="preserve">
     <value>Bedeplanter og calathea: vand, fugtig luft og brune bladkanter</value>
+  </data>
+  <data name="StaticDescriptionCutting" xml:space="preserve">
+    <value>Sådan klipper du en stikling, får den til at slå rødder i vand, jord eller sphagnum og potter den op, og det skal du holde øje med undervejs.</value>
+  </data>
+  <data name="StaticDescriptionSemiHydro" xml:space="preserve">
+    <value>Sådan flytter du en stueplante fra jord til LECA eller PON: hvilke planter der egner sig, rensning af rødder, vandstand, og hvad der sker mens den falder til.</value>
+  </data>
+  <data name="StaticDescriptionWick" xml:space="preserve">
+    <value>Sådan vander en vægepotte din plante fra en beholder under potten, sådan sætter du den op i jord eller semi-hydro, og sådan passer du den.</value>
+  </data>
+  <data name="StaticDescriptionMix" xml:space="preserve">
+    <value>Hvad en jordblanding består af, og hvad hver del gør, med blandinger at starte med til bladplanter, aroider, kaktusser og orkidéer.</value>
+  </data>
+  <data name="StaticDescriptionCheck" xml:space="preserve">
+    <value>Sådan tjekker du stueplanter for skadedyr, kender forskel på trips, spindemider, uldlus og skjoldlus, og det gør du når du finder noget.</value>
+  </data>
+  <data name="StaticDescriptionThrips" xml:space="preserve">
+    <value>Sølvskinnende blade med små sorte prikker er tegn på trips. Sådan finder du dem, det kan de forveksles med, og sådan kan du behandle planten.</value>
+  </data>
+  <data name="StaticDescriptionMites" xml:space="preserve">
+    <value>Lyse prikker på bladene og fine spind er tegn på spindemider. Sådan finder du dem, derfor kommer de igen, og sådan kan du behandle planten.</value>
+  </data>
+  <data name="StaticDescriptionGnats" xml:space="preserve">
+    <value>Små mørke fluer omkring potterne er ofte sørgemyg. Læs om de skader planten, hvorfor de kommer igen, og hvad der hjælper mod dem.</value>
+  </data>
+  <data name="StaticDescriptionMealy" xml:space="preserve">
+    <value>Hvidt, vatagtigt fnug hvor bladene sidder på stænglen er tegn på uldlus. Sådan finder du dem, og derfor er én behandling ikke nok.</value>
+  </data>
+  <data name="StaticDescriptionScale" xml:space="preserve">
+    <value>Små brune buler på stængler og blade kan være skjoldlus. Sådan kender du levende fra døde, derfor kommer de igen, og sådan kan du behandle planten.</value>
+  </data>
+  <data name="StaticDescriptionAphids" xml:space="preserve">
+    <value>Bløde, pæreformede insekter i klynger på nye skud er bladlus. Det kan de forveksles med, derfor kommer de igen, og sådan kan du behandle planten.</value>
+  </data>
+  <data name="StaticDescriptionWhitefly" xml:space="preserve">
+    <value>Små hvide insekter der letter når du rører ved planten, er hvide fluer. Sådan finder du ungerne, og sådan kan du behandle planten.</value>
+  </data>
+  <data name="StaticDescriptionAroids" xml:space="preserve">
+    <value>Sådan passer du monstera, philodendron, alocasia og andre aroider: hvad du skal kigge efter, jord og potte, noget at klatre på og nye planter.</value>
+  </data>
+  <data name="StaticDescriptionBegonias" xml:space="preserve">
+    <value>Sådan passer du stokbegonier, rex-begonier og andre begonier indendørs: tørre blade, jord og potte, og hvordan du tager bladstiklinger.</value>
+  </data>
+  <data name="StaticDescriptionBrom" xml:space="preserve">
+    <value>Sådan passer du bromelier og luftplanter (Tillandsia): vand i tragten, iblødsætning eller forstøvning, jord og potte, og hvad du gør med aflæggerne.</value>
+  </data>
+  <data name="StaticDescriptionSucc" xml:space="preserve">
+    <value>Sådan passer du kaktusser og sukkulenter indendørs: lys, jord der dræner hurtigt, vinterhvile, planter der er blevet for lange, og nye planter.</value>
+  </data>
+  <data name="StaticDescriptionCarniv" xml:space="preserve">
+    <value>Sådan passer du venusfluefanger, soldug og kandeplanter indendørs: hvilket vand du skal bruge, jord og potte, føde, lys og vinter.</value>
+  </data>
+  <data name="StaticDescriptionFerns" xml:space="preserve">
+    <value>Sådan passer du bregner indendørs: fugtig luft, hvilket vand du skal bruge, jord til de forskellige slags, og hvorfor bladene bliver brune.</value>
+  </data>
+  <data name="StaticDescriptionHoyas" xml:space="preserve">
+    <value>Sådan passer du hoyaer, eller voksplanter: hvad du skal kigge efter, jord og potte, blomster, vinterhvile og stiklinger.</value>
+  </data>
+  <data name="StaticDescriptionOrchids" xml:space="preserve">
+    <value>Sådan passer du en sommerfugleorkidé (Phalaenopsis): hvad rødderne fortæller, hvordan du vander, ompotning, og hvordan den blomstrer igen.</value>
+  </data>
+  <data name="StaticDescriptionPrayer" xml:space="preserve">
+    <value>Sådan passer du bedeplanter og calatheaer: hvilket vand du skal bruge, fugtig luft, jord og potte, og hvorfor bladkanterne bliver brune.</value>
   </data>
 </root>

@@ -12,6 +12,7 @@
 @inject PlantNameService Names
 @inject NavigationManager Navigation
 @inject CameraService Camera
+@inject ListFilterMemory FilterMemory
 @inject IPhotoRepository PhotoRepository
 @inject ExperimentCardService Cards
 @inject ShareCardService ShareCard
@@ -455,8 +456,16 @@ else
     protected override async Task OnInitializedAsync()
     {
         scanAvailable = await Camera.IsAvailableAsync();
+        if (FilterMemory.Recall<LastShown>("propagations") is { } last)
+            (search, progress) = last;
+        started = true;
         await LoadAsync();
     }
+
+    // The search and the status as the list was left, for coming back to it from a cutting
+    private sealed record LastShown(string? Search, ProgressFilter Progress);
+
+    private bool started; // not before the list has its filters, or an empty set would be kept over the last one
 
     private EverydayNameBook? everyday;
 
@@ -545,6 +554,8 @@ else
 
         var grouped = experiments.SelectMany(e => e.Entries).Select(e => e.Propagation.Id).ToHashSet();
         ungrouped = visible.Where(p => !grouped.Contains(p.Id)).ToList();
+        if (started)
+            FilterMemory.Keep("propagations", new LastShown(search, progress));
     }
 
     private Dictionary<Guid, string> experimentLabels = [];
