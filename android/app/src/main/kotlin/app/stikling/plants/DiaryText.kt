@@ -24,9 +24,11 @@ import kotlinx.serialization.json.*
 /** The words on the plant page: dates, care, and the lines the app wrote in the history. */
 internal class DiaryText(private val resources: Resources, private val language: String, private val inches: Boolean = false) {
     private val locale = resources.configuration.locales[0]
-    private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale))
+    // Numbers follow the app's language, not the system's, so a Danish app shows 1,5 even on an English phone
+    private val numberLocale = if (language == "da") java.util.Locale.forLanguageTag("da") else java.util.Locale.forLanguageTag("en")
+    private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(numberLocale))
         .apply { roundingMode = RoundingMode.HALF_UP }
-    private val tenths = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale))
+    private val tenths = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(numberLocale))
         .apply { roundingMode = RoundingMode.HALF_UP }
     private val formats = mutableMapOf<Int, DateTimeFormatter>()
 
