@@ -1,8 +1,10 @@
 package app.stikling.promises
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -17,8 +19,9 @@ import app.stikling.plants.MenuRow
 @Composable
 internal fun PromiseMenuRow(of: PromiseOf, subjectId: String, closeMenu: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    val view = app.collectionView.value
-    val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val view by app.collectionView.collectAsStateWithLifecycle()
+    val active = sync.active?.takeIf { it.space == view.space } ?: return
     val model: PromisesViewModel = viewModel(
         key = "promises|$of|$subjectId|${active.space.id}",
         factory = PromisesViewModel.factory(app),
