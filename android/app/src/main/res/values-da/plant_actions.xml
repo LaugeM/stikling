@@ -37,6 +37,7 @@
     <string name="plant_actions_semihydro">semi-hydro</string>
     <string name="plant_actions_move_going">Skifter til %1$s</string>
     <string name="plant_actions_move_settled">Faldet til i %1$s</string>
+    <string name="plant_actions_move_elsewhere">En anden enhed har startet skiftet i mellemtiden: til %1$s, siden %2$s. Der blev ikke gemt noget herfra. Du kan se skiftet og dets trin på plantens side.</string>
     <string name="plant_actions_move_week">Siden %1$s · uge %2$s</string>
     <plurals name="plant_actions_move_after">
         <item quantity="one">Efter %1$s uge</item>

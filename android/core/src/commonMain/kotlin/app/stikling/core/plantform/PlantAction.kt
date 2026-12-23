@@ -19,7 +19,8 @@ import kotlinx.serialization.json.JsonPrimitive
 sealed interface PlantAction {
     /** A move, its tags or what it needs a hand with. They are changed as the plant's form changes them. */
     data class Form(val draft: PlantFormDraft) : PlantAction
-    data class Quarantine(val since: LocalDate, val days: Int) : PlantAction
+    /** [was] is the day the sheet showed it in quarantine since. Then only the day is replaced, and the length it has is kept. */
+    data class Quarantine(val since: LocalDate, val days: Int, val was: LocalDate? = null) : PlantAction
     data object EndQuarantine : PlantAction
     data class StartMove(val since: LocalDate, val to: String, val checkWeeks: Int) : PlantAction
     /** Ticks a step of the move that started on [move], gives it another day, or unticks it with a null [on]. */
@@ -85,10 +86,15 @@ object PlantActionPlan {
 
         return when (action) {
             is PlantAction.Form -> error("Handled above.")
-            is PlantAction.Quarantine -> if (row.day("quarantinedSince") != null) changed else {
-                // The rule keeps a length that is stored already, and here the length was just chosen
-                val days = RecordWrite.Edit(plant.key, listOf(JsonEdit.Set(listOf(JsonStep.Field("quarantineDays")), JsonPrimitive(action.days))))
-                save(listOf(days) + PlantActionWrites.setQuarantine(plant.edit(days.edits), action.since, action.days, lookups, role, ctx))
+            is PlantAction.Quarantine -> {
+                val stored = row.day("quarantinedSince")
+                if (stored != action.was && (stored != action.since || row.whole("quarantineDays") != action.days)) changed
+                else if (stored != null) save(PlantActionWrites.setQuarantine(plant, action.since, action.days, lookups, role, ctx))
+                else {
+                    // The rule keeps a length that is stored already, and here the length was just chosen
+                    val days = RecordWrite.Edit(plant.key, listOf(JsonEdit.Set(listOf(JsonStep.Field("quarantineDays")), JsonPrimitive(action.days))))
+                    save(listOf(days) + PlantActionWrites.setQuarantine(plant.edit(days.edits), action.since, action.days, lookups, role, ctx))
+                }
             }
             PlantAction.EndQuarantine -> save(PlantActionWrites.setQuarantine(plant, null, null, lookups, role, ctx))
             is PlantAction.StartMove -> if (move != null && !row.transitionSettled) changed

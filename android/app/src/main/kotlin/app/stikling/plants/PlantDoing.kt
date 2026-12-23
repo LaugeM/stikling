@@ -45,6 +45,8 @@ internal data class ActionDraft(
     val was: LocalDate? = null,
     /** The day it was dormant since when the sheet opened. */
     val wasResting: LocalDate? = null,
+    /** The day another device put it in quarantine, once that was shown. */
+    val wasQuarantined: LocalDate? = null,
     /** How many the plant stood for. */
     val wasCount: Int? = null,
     /** The plant's form, for the sheets that change it the same way. Null until it is read. */

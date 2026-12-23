@@ -660,6 +660,52 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aQuarantineFromElsewhereIsShownAndItsDayCanBeReplaced() {
+        show()
+        menu("Health", "Quarantine")
+        ui.onNode(hasSetTextAction()).performTextReplacement("21")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","quarantinedSince":"${day(-4)}","quarantineDays":30}""")
+        save("Put in quarantine")
+        says("It now says: Quarantine · Since")
+        says("day 4 of 30")
+        // The length from the other device is kept, so there is none to write
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        assertEquals("${day(-4)}", plant().text("quarantinedSince"))
+        save("Put in quarantine")
+        assertEquals(listOf("${day(0)}", "30"), listOf("quarantinedSince", "quarantineDays").map { plant().text(it) })
+        shown("It's saved.")
+    }
+
+    @Test
+    fun aMoveStartedElsewhereIsSaidAndKeepsItsSteps() {
+        show()
+        menu("Pot", "Moving to semi-hydro")
+        tap("PON")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-4)}","transitionTo":"Leca","rootsWashedOn":"${day(-3)}"}""")
+        val before = plant()
+        save("Start tracking")
+        says("Another device has started the move in the meantime: to LECA, since")
+        ui.onNode(hasText("Start tracking") and hasClickAction()).assertDoesNotExist()
+        save("Close")
+        assertEquals(before, plant())
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Another device has started", substring = true).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Stop tracking"))
+        ui.onNode(hasText("Roots washed") and isToggleable()).assertIsOn()
+    }
+
+    @Test
+    fun aMoveThatWasStartedAndSettledElsewhereCanBeFollowedByAnother() {
+        show()
+        menu("Pot", "Moving to semi-hydro")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-90)}","transitionTo":"Leca","rootsWashedOn":"${day(-90)}",
+            "firstWaterRootOn":"${day(-60)}","firstNewLeafOn":"${day(-50)}"}""")
+        save("Start tracking")
+        assertEquals("${day(0)}", plant().text("transitionSince"))
+        assertEquals(listOf(null, null, null), listOf("rootsWashedOn", "firstWaterRootOn", "firstNewLeafOn").map { plant().text(it) })
+    }
+
+    @Test
     fun doneOnAFlagThatWasRewordedElsewhereLeavesIt() {
         show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
         put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Spots on a leaf","since":"${day(-3)}"}}""")

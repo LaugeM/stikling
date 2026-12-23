@@ -30,6 +30,7 @@ import kotlinx.datetime.toJavaLocalDate
 internal val semiHydro = listOf(GrowingMedium.Leca.name, GrowingMedium.Pon.name)
 
 private const val MOST_DAYS = 365
+private const val USUAL_DAYS = 14
 private const val MOST_WEEKS = 52
 private const val MOST_LETTERS = 200
 private const val MONTHS_OFFERED = 11
@@ -53,7 +54,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     // After a change that came in the meantime, saving again is about what is there now
     LaunchedEffect(doing.state.problem) {
         if (doing.state.problem == SaveProblem.Changed) doing.change {
-            doing.after(it).copy(move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count)
+            doing.after(it).copy(move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count, wasQuarantined = standing.quarantinedSince)
         }
     }
     when (which) {
@@ -62,7 +63,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
         "act:hands" -> WordsSheet(doing, R.string.plant_form_hand, "needsAHand", { it.choices.hands + listOf(R.string.plant_form_hand_high,
             R.string.plant_form_hand_hanging, R.string.plant_form_hand_heavy).map { word -> stringResource(word) } }, R.string.plant_form_hand_hint)
         "act:quarantine" -> QuarantineSheet(doing, standing)
-        "act:semihydro" -> SemiHydroSheet(doing)
+        "act:semihydro" -> SemiHydroSheet(doing, standing)
         "act:step" -> StepSheet(doing, standing)
         "act:dormant" -> RestSheet(doing, R.string.plant_actions_dormant_note) { since, was -> PlantAction.Rest(since, was) }
         "act:verdict" -> VerdictSheet(doing, R.string.plant_actions_verdict_leads) { was, now -> PlantAction.Verdict(was, now) }
@@ -178,17 +179,31 @@ private fun PlantDoing.formUi(form: PlantFormDraft, offers: PlantOffers): FormUi
 @Composable
 private fun QuarantineSheet(doing: PlantDoing, standing: PlantStanding) {
     val typed = doing.draft.number ?: (standing.quarantineDays ?: doing.offers?.choices?.settings?.quarantineDays)?.toString()
-    val days = typed?.let { number(it, MOST_DAYS) }
-    ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, days != null, { PlantAction.Quarantine(doing.day, checkNotNull(days)) }) {
+    // Another device put it in quarantine. The day can be replaced, and the length it chose is kept.
+    val was = doing.draft.wasQuarantined
+    val days = if (was != null) standing.quarantineDays ?: USUAL_DAYS else typed?.let { number(it, MOST_DAYS) }
+    ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, days != null, { PlantAction.Quarantine(doing.day, checkNotNull(days), was) }) {
+        Replaces(doing.draft, quarantineLine(standing, doing.today, doing.text)?.let { stringResource(R.string.plants_quarantine) + " · " + it })
         WithOffers(doing) {
             PastDay(doing, R.string.plant_actions_quarantine_since_label)
-            NumberBox(doing, stringResource(R.string.plant_actions_quarantine_days), typed.orEmpty(), MOST_DAYS, stringResource(R.string.plant_actions_quarantine_note))
+            if (was == null) NumberBox(doing, stringResource(R.string.plant_actions_quarantine_days), typed.orEmpty(), MOST_DAYS, stringResource(R.string.plant_actions_quarantine_note))
         }
     }
 }
 
 @Composable
-private fun SemiHydroSheet(doing: PlantDoing) {
+private fun SemiHydroSheet(doing: PlantDoing, standing: PlantStanding) {
+    val move = standing.move
+    // Its own save shows the move too, just before the sheet closes
+    val isOwn = doing.busy || (doing.state.saved as? JustSaved.Action)?.action is PlantAction.StartMove
+    if (move != null && standing.isMoving && !isOwn) {
+        // Starting over would clear the steps that were ticked, so there is only the way to the page that shows them
+        Sheet(stringResource(R.string.plant_actions_start_move), stringResource(R.string.act_close), true, false, null, doing.close, doing.close) {
+            Text(stringResource(R.string.plant_actions_move_elsewhere, move.to?.let(doing.text::medium) ?: stringResource(R.string.plant_actions_semihydro),
+                doing.text.date(move.since, doing.today)), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        return
+    }
     val typed = doing.draft.number ?: "6"
     val weeks = number(typed, MOST_WEEKS)
     val to = doing.draft.pick ?: semiHydro.first()

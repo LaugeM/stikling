@@ -42,6 +42,7 @@
     <string name="plant_actions_semihydro">semi-hydro</string>
     <string name="plant_actions_move_going">Moving to %1$s</string>
     <string name="plant_actions_move_settled">Settled in to %1$s</string>
+    <string name="plant_actions_move_elsewhere">Another device has started the move in the meantime: to %1$s, since %2$s. Nothing was saved from here. The move and its steps are on the plant\'s page.</string>
     <string name="plant_actions_move_week">Since %1$s · week %2$s</string>
     <plurals name="plant_actions_move_after">
         <item quantity="one">After %1$s week</item>

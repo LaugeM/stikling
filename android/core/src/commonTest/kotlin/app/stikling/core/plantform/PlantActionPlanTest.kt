@@ -82,6 +82,12 @@ class PlantActionPlanTest {
     fun whatIsAlreadyUnderWayIsNotStartedOver() {
         val quarantined = records(fern(""","quarantinedSince":"2026-12-01","quarantineDays":14"""))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(today, 21), quarantined))
+        // Once the day from elsewhere was shown it can be replaced, and the length from there is kept
+        val replaced = after(PlantAction.Quarantine(today, 21, LocalDate(2026, 12, 1)), quarantined)
+        assertEquals(listOf("$today", "14"), listOf("quarantinedSince", "quarantineDays").map { replaced.text(it) })
+        // The same day with another length isn't saved without a word
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(LocalDate(2026, 12, 1), 21), quarantined))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Quarantine(LocalDate(2026, 12, 1), 14), quarantined))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Rest(today), records(fern(""","dormantSince":"2026-12-01""""))))
         // Once the day from elsewhere was shown it can be replaced, and the same day needs nothing
         val resting = records(fern(""","dormantSince":"2026-12-01""""))
