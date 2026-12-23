@@ -1,5 +1,6 @@
 package app.stikling.propagations
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,8 @@ import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
 import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
@@ -40,10 +43,11 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     key(open) {
         FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
             // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
-            val choices = rememberScrollState()
+            val atChoices = open.end == null && open.potUp == null
+            val choices = rememberChoicesScroll(atChoices)
             val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(if (open.end == null && open.potUp == null) choices else form)
+                Modifier.fillMaxWidth().verticalScroll(if (atChoices) choices else form)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -78,6 +82,25 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
             }
         }
     }
+}
+
+/**
+ * Where the choices are scrolled to, which is kept while they aren't [shown] and a form is in their place. A sheet with
+ * a short form ends below the status bar and only makes room for it again as it grows. Until then the choices can't
+ * scroll as far, so they are moved back to their place while the sheet settles.
+ */
+@Composable
+internal fun rememberChoicesScroll(shown: Boolean): ScrollState {
+    val scroll = rememberScrollState()
+    var left by remember { mutableIntStateOf(0) }
+    LaunchedEffect(shown) {
+        if (!shown) left = scroll.value
+        else withTimeoutOrNull(2.seconds) {
+            // A finger on the choices ends this, since it goes before any other scrolling
+            snapshotFlow { scroll.maxValue }.collect { if (scroll.value < left) scroll.scrollTo(left) }
+        }
+    }
+    return scroll
 }
 
 @Composable
