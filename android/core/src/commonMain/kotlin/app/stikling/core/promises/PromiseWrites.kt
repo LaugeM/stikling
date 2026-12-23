@@ -23,6 +23,25 @@ data class PromiseRecords(
 )
 
 /**
+ * A write the rules refuse, with the reason the C# service gives it, so a caller can say it in words.
+ * Every one is an [IllegalArgumentException], as the golden vectors expect.
+ */
+sealed class PromiseRefused(message: String) : IllegalArgumentException(message) {
+    /** The promise was changed somewhere else since the caller read it. */
+    class Stale : PromiseRefused("The promise was changed somewhere else.")
+    /** The promise is already handed over, sold or dropped. */
+    class Settled : PromiseRefused("The promise is already settled.")
+    /** Only an open promise can be handed over. */
+    class NotOpen : PromiseRefused("The promise is not open.")
+    /** What the promise is of is not stored any more. */
+    class SubjectGone : PromiseRefused("What was promised is gone.")
+    /** What the promise is of is used up or has left the collection. */
+    class UsedUp : PromiseRefused("There is nothing left of it.")
+    /** A reservation or handover asks for more than is left. [left] is what is left for others. */
+    class TooMany(val left: Int) : PromiseRefused("Only $left is left.")
+}
+
+/**
  * The caller supplies its original copy as well as a fresh snapshot. Apply a successful result in order
  * in one transaction. A refused operation makes no writes. A partially successful handover explicitly
  * returns writes already made by Core so a caller cannot accidentally hand over the same promise twice.
@@ -55,8 +74,9 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
     private fun current(record: RawRecord, copy: JsonObject, matchState: Boolean): Promise {
         val existing = read(record.data)
         val seen = read(copy)
-        require(existing.state !in settled && existing.updatedAt == seen.updatedAt) { "Settled or stale promise." }
-        if (matchState) require(existing.state == seen.state) { "The promise state has changed." }
+        if (existing.state in settled) throw PromiseRefused.Settled()
+        if (existing.updatedAt != seen.updatedAt) throw PromiseRefused.Stale()
+        if (matchState && existing.state != seen.state) throw PromiseRefused.Stale()
         return existing
     }
 
@@ -135,9 +155,10 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 
     fun handOver(copy: JsonObject, sold: Boolean): HandOver {
         permit()
-        val record = requireNotNull(live(requireNotNull(copy.text("id"))))
+        val record = live(requireNotNull(copy.text("id"))) ?: throw PromiseRefused.SubjectGone()
         val entry = current(record, copy, true)
-        require(entry.isOpen && entry.of != null)
+        if (!entry.isOpen) throw PromiseRefused.NotOpen()
+        require(entry.of != null)
         val subject = requireNotNull(checkSubject(entry, true, record.key.id))
         val writes = mutableListOf<RecordWrite>(stateWrite(record, entry.copy(state = if (sold) PromiseState.Sold else PromiseState.HandedOver)))
         // Before determining any partial result, refuse unreadable links which might affect it.
@@ -216,24 +237,25 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
     private fun checkSubject(form: Promise, handover: Boolean, excluded: String?): RawRecord? {
         val of = form.of ?: return null
         if (form.state == null || form.state == PromiseState.Dropped) return null
-        val raw = requireNotNull(subjects[kinds.getValue(of) to form.subjectId]?.takeUnless { deleted(it.data) })
+        val raw = subjects[kinds.getValue(of) to form.subjectId]?.takeUnless { deleted(it.data) }
+            ?: throw PromiseRefused.SubjectGone()
         val mustBeLeft = handover || form.state != PromiseState.OwedBack
         val row = raw.data
         val capacity: Int? = when (of) {
             PromiseOf.Plant -> {
                 val plant = requireNotNull(reader.decode<Plant>(row))
-                require(!mustBeLeft || plant.status == PlantStatus.Active)
+                if (mustBeLeft && plant.status != PlantStatus.Active) throw PromiseRefused.UsedUp()
                 1
             }
             PromiseOf.Propagation -> {
                 PromiseHandover.requireReadableBatch(row)
                 val batch = requireNotNull(reader.decode<Propagation>(row))
-                require(!mustBeLeft || (batch.isActive && batch.remainingCount > 0))
+                if (mustBeLeft && (!batch.isActive || batch.remainingCount < 1)) throw PromiseRefused.UsedUp()
                 maxOf(0, batch.remainingCount)
             }
             PromiseOf.Pollen, PromiseOf.SeedLot -> {
                 val used = row.text("usedUpOn")?.let(LocalDate::parse)
-                require(!mustBeLeft || used == null)
+                if (mustBeLeft && used != null) throw PromiseRefused.UsedUp()
                 if (of == PromiseOf.Pollen) null else seedCount(row)
             }
         }
@@ -241,7 +263,8 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             val taken = promises.values.asSequence().filter { it.key.id != excluded && !deleted(it.data) }
                 .map { read(it.data) }.filter { it.isReserved && it.of == of && it.subjectId == form.subjectId }
                 .sumOf { (it.count ?: 1).toLong() }
-            require((form.count ?: 1) <= maxOf(0L, capacity.toLong() - taken))
+            val left = maxOf(0L, capacity.toLong() - taken)
+            if ((form.count ?: 1) > left) throw PromiseRefused.TooMany(left.toInt())
         }
         return raw
     }

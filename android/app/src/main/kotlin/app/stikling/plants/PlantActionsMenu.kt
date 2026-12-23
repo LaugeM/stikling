@@ -136,6 +136,11 @@ private fun Swap(doing: PlantDoing, standing: PlantStanding) {
         }
         Hint(stringResource(R.string.plant_actions_swap_note))
     }
+    // The way to promise the plant to someone, as on the web's swap sheet
+    app.stikling.promises.PromiseMenuRow(
+        app.stikling.core.model.PromiseOf.Plant, doing.page.row.plant.id,
+        closeMenu = { doing.close() },
+    )
 }
 
 @Composable

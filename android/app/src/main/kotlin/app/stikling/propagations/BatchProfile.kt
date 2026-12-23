@@ -82,6 +82,12 @@ internal fun BatchProfile(
                 Text(value)
             }
         }
+        item(key = "promises") {
+            app.stikling.promises.PromisesRoute(
+                app.stikling.core.model.PromiseOf.Propagation, batch.id,
+                asksCount = true, showWhenEmpty = true,
+            )
+        }
     }
     actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)

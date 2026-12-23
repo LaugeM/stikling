@@ -49,10 +49,12 @@ import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.model.PromiseOf
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
+import app.stikling.promises.PromisesRoute
 import app.stikling.core.today.WateringForms
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
@@ -203,6 +205,11 @@ private fun Ready(
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
                 profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto) { viewer = it }
+                item(key = "promises") {
+                    PromisesRoute(PromiseOf.Plant, page.row.plant.id, asksCount = false,
+                        showWhenEmpty = doing.standing?.spare != null && page.row.active,
+                        modifier = Modifier.padding(top = 16.dp))
+                }
             }
             LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
@@ -217,6 +224,11 @@ private fun Ready(
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto) { viewer = it }
+                item(key = "promises") {
+                    PromisesRoute(PromiseOf.Plant, page.row.plant.id, asksCount = false,
+                        showWhenEmpty = doing.standing?.spare != null && page.row.active,
+                        modifier = Modifier.padding(top = 16.dp))
+                }
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
