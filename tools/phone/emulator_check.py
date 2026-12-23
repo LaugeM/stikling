@@ -321,9 +321,6 @@ RUNS = {
 
 
 def prepare(phone, apk):
-    # adb also calls a phone emulator-5554 when it is reached through a forwarded port
-    if phone.shell("getprop ro.hardware") not in ("ranchu", "goldfish"):
-        raise SystemExit(f"{phone.serial} is not an emulator. This check removes the app and its records.")
     phone.shell("wm size 1080x2376")
     phone.shell("wm density 420")
     # The emulator's own apps can be slow to answer on a busy machine, and their dialog covers the app
@@ -382,6 +379,9 @@ def main():
     parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("emulator-shots"))
     args = parser.parse_args()
     phone = Emulator(args.serial, args.out)
+    # adb also calls a phone emulator-5554 when it is reached through a forwarded port
+    if phone.shell("getprop ro.hardware") not in ("ranchu", "goldfish"):
+        raise SystemExit(f"{phone.serial} is not an emulator. This check removes the app and its records.")
     try:
         problems = run(phone, args)
     finally:

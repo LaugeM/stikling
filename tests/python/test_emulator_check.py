@@ -70,11 +70,11 @@ class EmulatorCheckTests(unittest.TestCase):
                 check.Emulator(serial, pathlib.Path("shots"))
 
     def test_it_refuses_a_real_phone_that_adb_calls_an_emulator(self):
-        phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
         asked = []
-        phone.adb = lambda *args, **more: asked.append(args) or "qcom"
-        with self.assertRaises(SystemExit):
-            check.prepare(phone, "app.apk")
+        with unittest.mock.patch.object(check.Emulator, "adb", lambda phone, *args, **more: asked.append(args) or "qcom"), \
+                unittest.mock.patch("sys.argv", ["emulator_check.py", "app.apk"]), self.assertRaises(SystemExit):
+            check.main()
+        # Nothing on it is changed, not even to tidy up
         self.assertEqual([("shell", "getprop ro.hardware")], asked)
 
     def test_a_page_that_loads_slowly_is_waited_for(self):
