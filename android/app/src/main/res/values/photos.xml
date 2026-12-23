@@ -86,6 +86,15 @@
         <item quantity="other">%1$d photos couldn’t be fetched and were skipped. They may have been removed from the gallery.</item>
     </plurals>
     <string name="photos_missing_unknown">Some photos may not have come along. Choose them again if they’re missing.</string>
+    <string name="photos_missing_again">Some photos couldn’t be added yet. Stikling tries again the next time it starts.</string>
+    <plurals name="photos_coming">
+        <item quantity="one">%1$d photo is on its way to %2$s.</item>
+        <item quantity="other">%1$d photos are on their way to %2$s.</item>
+    </plurals>
+    <plurals name="photos_coming_somewhere">
+        <item quantity="one">%1$d photo is on its way to a plant or propagation.</item>
+        <item quantity="other">%1$d photos are on their way to a plant or propagation.</item>
+    </plurals>
     <plurals name="photos_missing">
         <item quantity="one">%1$d photo didn’t come along. Choose it again.</item>
         <item quantity="other">%1$d photos didn’t come along. Choose them again.</item>

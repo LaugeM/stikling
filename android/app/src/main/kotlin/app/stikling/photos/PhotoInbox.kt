@@ -68,8 +68,16 @@ internal class PhotoInbox(
 
     fun has(id: String) = File(waiting, id).exists()
 
-    /** Copies the photo behind [uri] first, since the right to read it can end at any moment. */
-    fun add(id: String, uri: Uri, draft: String? = null) {
+    /** A copy of a photo from another app, before it is an image Stikling can keep. */
+    class Fetched(val copy: File, val name: String?, val date: Instant)
+
+    fun add(id: String, uri: Uri, draft: String? = null) = add(id, fetch(id, uri), draft)
+
+    /**
+     * Copies the photo behind [uri] first, since the right to read it can end at any moment. This can take as long as the
+     * other app likes, so unlike the rest it can run while something else uses the inbox, once [tidy] has.
+     */
+    fun fetch(id: String, uri: Uri): Fetched {
         // Only what another app hands over. A file path or our own provider would let it point at Stikling's files.
         // Android also reads an authority with a user in front, like "0@app.stikling.photos".
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority?.substringAfterLast('@') == authority(context)) {
@@ -86,10 +94,25 @@ internal class PhotoInbox(
                 throw PhotoException(PhotoProblem.Gone, e)
             } ?: throw PhotoException(PhotoProblem.Gone)
             stream.use { copy(it, copy) }
-            add(id, copy, about.first, about.second, taken = false, draft)
-        } finally {
+        } catch (e: Exception) {
             copy.delete()
+            throw e
         }
+        return Fetched(copy, about.first, about.second)
+    }
+
+    fun add(id: String, fetched: Fetched, draft: String? = null) = try {
+        add(id, fetched.copy, fetched.name, fetched.date, taken = false, draft)
+    } finally {
+        fetched.copy.delete()
+    }
+
+    /** Clears away what was half done when the app was last stopped. Only the first call does anything. */
+    fun tidy() {
+        if (started) return
+        started = true
+        // A note can be on its way through this folder
+        synchronized(rounds) { tmp.deleteRecursively() }
     }
 
     /** Takes in a photo from Stikling's own camera button. The camera's file stays until the photo is safe here. */
@@ -135,11 +158,7 @@ internal class PhotoInbox(
 
     /** The collection and photos that were being given to a plant when the app was last stopped. */
     fun placing(): Pair<String, List<String>>? {
-        if (!started) {
-            started = true
-            // A note can be on its way through this folder
-            synchronized(rounds) { tmp.deleteRecursively() }
-        }
+        tidy()
         if (!placing.exists()) return null
         val note = JSONObject(placing.readText())
         val ids = note.getJSONArray("photos")

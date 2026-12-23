@@ -62,6 +62,20 @@ internal class StageInput {
     var help by mutableStateOf(false)
     var editing by mutableStateOf<PropagationDate?>(null)
     var draft by mutableStateOf<LocalDate?>(null)
+        private set
+    private var begun: LocalDate? = null
+
+    val isChanged get() = editing != null && draft != begun
+
+    fun edit(date: PropagationDate, day: LocalDate) {
+        begun = day
+        draft = day
+        editing = date
+    }
+
+    fun pick(day: LocalDate) {
+        draft = day
+    }
 }
 
 internal class CareInput {
@@ -90,10 +104,12 @@ internal class PotUpInput(start: PotUpStart, today: LocalDate) {
     var typingSpot by mutableStateOf(false)
     var draft by mutableStateOf("")
     var intoPlantId by mutableStateOf<String?>(null)
-    private val name = start.nickname.orEmpty()
+    private val opened = filled()
 
-    /** True when there is text that closing the sheet would lose. */
-    val isTyped get() = nickname != name || count != "1" || draft.isNotBlank()
+    /** True when something was typed or picked that closing the sheet would lose. */
+    val isChanged get() = filled() != opened || draft.isNotBlank()
+
+    private fun filled() = listOf(mode, count, nickname, medium, soilMixId, soilBatchId, potId, date, place, intoPlantId)
 
     fun pickMedium(value: GrowingMedium) {
         medium = value
@@ -127,8 +143,12 @@ internal class EndInput(
     var stage by mutableStateOf(data.defaultSplitStage)
     var day by mutableStateOf(today)
 
-    /** True when there is text that closing the sheet would lose. */
-    val isTyped get() = count != "1" || listOf(note, recipient, price).any { it.isNotBlank() }
+    private val opened = filled()
+
+    /** True when something was typed or picked that closing the sheet would lose. */
+    val isChanged get() = filled() != opened
+
+    private fun filled() = listOf(count, reason, note, recipient, sold, price, stage, day)
 
     fun countOrNull() = count.trim().toIntOrNull()
 
@@ -156,8 +176,9 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
     /** Set when the ending choices could not be read, while the rest of the sheet was. */
     var endFailed by mutableStateOf(false)
 
-    /** True when there is text that closing the sheet would lose. */
-    val isTyped get() = note.text.isNotBlank() || (end?.isTyped ?: potUp?.isTyped ?: false)
+    /** True when something was typed or picked that closing the sheet would lose. */
+    val isChanged get() = note.text.isNotBlank() || note.day != null || care.feedId != null || care.day != null ||
+        stage.isChanged || end?.isChanged == true || potUp?.isChanged == true
 }
 
 /**

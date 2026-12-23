@@ -155,7 +155,7 @@ internal fun AddPhotosRow(app: StiklingApplication, active: ActiveRecords?, onOp
             {
                 Column {
                     if (count > 0) Text(pluralStringResource(R.plurals.photos_waiting, count, count))
-                    if (state.missing.isNotEmpty()) Text(missingPhotosText(state.missing), color = MaterialTheme.colorScheme.error)
+                    if (state.missing.isNotEmpty()) Text(missingPhotosText(state.missing, waitingHere = false), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
@@ -319,10 +319,18 @@ internal fun AddPhotosScreen(
     val addButton: @Composable (Modifier) -> Unit = {
         AddButton(ticked.size, busy, enabled = !busy && ticked.isNotEmpty() && selected != null, add, it)
     }
-    val lines: (@Composable () -> Unit)? = if (result == null && state.missing.isEmpty() && !state.readFailed) null else {
+    val lines: (@Composable () -> Unit)? = if (result == null && state.missing.isEmpty() && state.coming.isEmpty() && !state.readFailed) null else {
         {
             if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true)
-            MissingPhotosLine(state.missing, onMissingSeen)
+            for ((target, count) in state.coming) {
+                val name = all?.all?.firstOrNull { it.id == target.id }?.let(names::of)
+                Text(
+                    if (name == null) pluralStringResource(R.plurals.photos_coming_somewhere, count, count)
+                    else pluralStringResource(R.plurals.photos_coming, count, count, name),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            MissingPhotosLine(state.missing, waitingHere = true, onMissingSeen)
             if (state.readFailed) ErrorLine(stringResource(R.string.photos_read_failed), onRetry)
         }
     }

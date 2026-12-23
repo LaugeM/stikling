@@ -8,6 +8,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -195,7 +196,7 @@ class PhotoRoundsTest {
     fun aPhotoWhoseRecordMovedWhenSomeoneSignedInIsNotAddedAgain() = runBlocking {
         plant()
         val who = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
-        inbox().rounds.start(PhotoRound("round", target, 1, listOf(RoundPhoto(id(5), photo("a")))))
+        inbox().rounds.start(PhotoRound("round", target, now.toEpochMilliseconds(), listOf(RoundPhoto(id(5), photo("a")))))
         records.saveLocal(listOf(RawRecord.read(who.space, "photos", """{"id":"${id(5)}"}""")))
         active = who
 
@@ -273,8 +274,7 @@ class PhotoRoundsTest {
 
         assertEquals(2, tries)
         assertEquals(1, photos.state.value.waiting!!.size)
-        assertEquals(PhotoFailure.NotSaved, photos.state.value.button!!.failure)
-        assertTrue(photos.state.value.missing.isEmpty())
+        assertEquals(PhotoFailure.NotSaved, photos.state.value.missing.single().failure)
         nothingLeft()
     }
 
@@ -282,8 +282,229 @@ class PhotoRoundsTest {
     fun aPlantThatIsGoneByThenLeavesThePhotosWaiting() = runBlocking {
         start().add(listOf(stoppedAt("a")), target)!!.join()
         val photos = restarted()
-        assertEquals(PhotoFailure.SubjectGone, photos.state.value.button!!.failure)
+        val told = MissingPhotos(photos.state.value.missing.single().round, target, 0, PhotoFailure.SubjectGone)
+        assertEquals(listOf(told), photos.state.value.missing)
         assertEquals(1, photos.state.value.waiting!!.size)
+        assertEquals(null, listOf(told).pageIn(records, MainSpaces.collection))
+        nothingLeft()
+        // It is said until the photos have been given to something else
+        val again = restarted()
+        assertEquals(listOf(told), again.state.value.missing)
+        plant(2)
+        again.place(again.state.value.waiting!!.map { it.id }, target.copy(id = id(2)), null, null)!!.join()
+        assertEquals(1, all("photos").size)
+        assertTrue(again.state.value.missing.isEmpty())
+        assertTrue(inbox().rounds.missing().isEmpty())
+    }
+
+    @Test
+    fun severalRoundsThatCannotBeAddedAreAllSaid() = runBlocking {
+        val photos = start()
+        photos.add(listOf(stoppedAt("a")), target)!!.join()
+        photos.add(listOf(stoppedAt("b")), target.copy(id = id(2)))!!.join()
+        plant(2)
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "plants", """{"id":"${id(2)}","deletedAt":"2026-12-01T00:00:00Z"}""")))
+        val missing = restarted().state.value.missing
+        assertEquals(setOf(id(1), id(2)), missing.map { it.target!!.id }.toSet())
+        assertEquals(setOf(PhotoFailure.SubjectGone), missing.map { it.failure }.toSet())
+    }
+
+    @Test
+    fun photosOnTheirWayToAPlantAreNotWaitingUntilTheyCannotBeAdded() = runBlocking {
+        start().add(listOf(photo("a"), stoppedAt("b"), photo("c")), target)!!.join()
+        val reached = CountDownLatch(1)
+        val gate = CountDownLatch(1)
+        photo("b") {
+            reached.countDown()
+            gate.await()
+        }
+        val photos = start()
+        val going = photos.load()
+        try {
+            // One is in, one is being fetched, and neither can be ticked for something else
+            reached.await()
+            assertEquals(2, inbox().list().size)
+            assertTrue(photos.state.value.waiting!!.isEmpty())
+            assertEquals(mapOf(target to 3), photos.state.value.coming)
+            assertTrue(target in photos.state.value.busy)
+        } finally {
+            gate.countDown()
+        }
+        going.join()
+        // The plant isn't there, so now they wait and can be discarded
+        assertEquals(3, photos.state.value.waiting!!.size)
+        assertTrue(photos.state.value.coming.isEmpty() && photos.state.value.busy.isEmpty())
+        photos.discard(photos.state.value.waiting!!.map { it.id })!!.join()
+        assertTrue(photos.state.value.waiting!!.isEmpty() && photos.state.value.missing.isEmpty())
+        assertTrue(restarted().state.value.waiting!!.isEmpty())
+    }
+
+    @Test
+    fun aPhotoThatHangsHoldsUpNothingElse() = runBlocking {
+        plant()
+        start().add(listOf(photo("a") { if (it == 1) stop() }), target)!!.join()
+        val reached = CountDownLatch(1)
+        val gate = CountDownLatch(1)
+        photo("a") {
+            reached.countDown()
+            gate.await()
+        }
+        val photos = start()
+        val going = photos.load()
+        try {
+            reached.await()
+            val file = photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }
+            photos.taken(file, null).join()
+            assertEquals(1, photos.state.value.waiting!!.size)
+            photos.saveWith(draft, ActiveRecords()) { _, _ ->
+                listOf(RawRecord.read(MainSpaces.collection, "plants", """{"id":"${id(9)}","nickname":"New"}"""))
+            }
+            assertEquals(2, all("plants").size)
+            photos.discard(photos.state.value.waiting!!.map { it.id })!!.join()
+            assertTrue(photos.state.value.waiting!!.isEmpty())
+        } finally {
+            gate.countDown()
+        }
+        going.join()
+        assertEquals(1, all("photos").size)
+        nothingLeft()
+    }
+
+    @Test
+    fun aNewPlantIsSavedWithItsOwnPhotosThatWereCutOff() = runBlocking {
+        start().add(listOf(photo("a"), stoppedAt("b")), draft)!!.join()
+        val photos = start()
+        var taken = 0
+        photos.saveWith(draft, ActiveRecords()) { _, mine ->
+            taken = mine.size
+            emptyList()
+        }
+        assertEquals(2, taken)
+    }
+
+    @Test
+    fun twoStopsInARowWithNothingTakenInGiveUpTheRound() = runBlocking {
+        plant()
+        val bad = (1..10).map { photo("bad$it") { stop() } }
+        start().add(bad, target)!!.join()
+        restarted()
+        val photos = restarted()
+        assertEquals(2, opened.values.sum())
+        assertEquals(10, photos.state.value.missing.single().count)
+        nothingLeft()
+    }
+
+    @Test
+    fun aPhotoTakenInBetweenTwoStopsKeepsTheRoundGoing() = runBlocking {
+        plant()
+        start().add(listOf(photo("bad1") { stop() }, photo("a"), photo("bad2") { stop() }, photo("b")), target)!!.join()
+        repeat(3) { restarted() }
+        // Every photo that can be read is in, and the two that can't be are counted
+        val photos = restarted()
+        assertEquals(2, all("photos").size)
+        assertEquals(2, photos.state.value.missing.single().count)
+        assertTrue(opened.values.all { it <= 2 })
+        nothingLeft()
+    }
+
+    @Test
+    fun aShareThatWasDiscardedDoesNotComeBackWhenAndroidStartsItOver() = runBlocking {
+        val addresses = listOf(photo("a"), photo("b"))
+        val first = start()
+        first.share("token", addresses).join()
+        first.discard(first.state.value.waiting!!.map { it.id })!!.join()
+
+        val photos = start()
+        photos.share("token", addresses).join()
+        assertTrue(photos.state.value.waiting!!.isEmpty())
+        assertEquals(mapOf("a" to 1, "b" to 1), opened)
+        photos.share("another", addresses).join()
+        assertEquals(2, photos.state.value.waiting!!.size)
+        nothingLeft()
+    }
+
+    @Test
+    fun onlyTheLatestSharesAreRemembered() {
+        val rounds = inbox().rounds
+        for (n in 1..60) rounds.end(PhotoRound("share$n", null, 1, emptyList()))
+        rounds.end(PhotoRound("picked", target, 1, emptyList()))
+        assertEquals((11..60).map { "share$it" }, (1..60).map { "share$it" }.filter(inbox().rounds::isFinished))
+        assertFalse(inbox().rounds.isFinished("picked"))
+    }
+
+    @Test
+    fun aRoundThatCannotGoOnIsSaidAndTriedAgainWithItsRights() = runBlocking {
+        plant()
+        start().add(listOf(photo("a"), stoppedAt("b")), target)!!.join()
+        val held = rights()
+        val closed = object : RecordStore by records {
+            override suspend fun find(key: RecordKey): RawRecord? = throw IllegalStateException("Made up")
+        }
+        val photos = start(closed)
+        photos.load().join()
+        val missing = photos.state.value.missing.single()
+        assertTrue(missing.again)
+        assertEquals(1, photos.state.value.waiting!!.size)
+        assertTrue(photos.state.value.busy.isEmpty())
+        assertEquals(held, rights())
+        photos.missingSeen(listOf(missing))
+        assertTrue(photos.state.value.missing.isEmpty())
+
+        assertTrue(restarted().state.value.missing.isEmpty())
+        assertEquals(2, all("photos").size)
+        nothingLeft()
+    }
+
+    @Test
+    fun theRightToAPhotoIsKeptUntilItIsCountedAsMissing() = runBlocking {
+        plant()
+        start().add(listOf(photo("gone") { if (it == 1) stop() else throw FileNotFoundException() }), target)!!.join()
+        // A file where the folder should be makes the count impossible to write, as a full phone does
+        val folder = File(root, "missing").apply { writeText("") }
+        val photos = restarted()
+        assertTrue(photos.state.value.missing.single().again)
+        assertEquals(1, rights().size)
+        assertTrue(notes().isNotEmpty())
+
+        folder.delete()
+        assertEquals(1, restarted().state.value.missing.single().count)
+        nothingLeft()
+    }
+
+    @Test
+    fun aNoteThatCannotBeReadNowIsTriedAgainAtTheNextStart() = runBlocking {
+        plant()
+        start().add(listOf(stoppedAt("a")), target)!!.join()
+        val note = File(root, "rounds").listFiles()!!.single { it.extension == "json" }
+        val text = note.readText()
+        // Reading a folder fails the way a disk that doesn't answer does
+        note.delete()
+        note.mkdir()
+        val photos = restarted()
+        assertTrue(note.exists())
+        assertTrue(photos.state.value.missing.isEmpty())
+        assertEquals(1, rights().size)
+
+        note.delete()
+        note.writeText(text)
+        restarted()
+        assertEquals(1, all("photos").size)
+        nothingLeft()
+    }
+
+    @Test
+    fun aRoundOlderThanThirtyDaysCountsAsMissing() = runBlocking {
+        plant()
+        val day = 24L * 60 * 60 * 1000
+        fun left(id: String, days: Int, photo: String) = inbox().rounds.start(
+            PhotoRound(id, target, now.toEpochMilliseconds() - days * day, listOf(RoundPhoto(photo, photo(photo)))),
+        )
+        left("old", 31, id(5))
+        left("newer", 29, id(6))
+        val photos = restarted()
+        assertEquals(mapOf(id(6) to 1), opened)
+        assertEquals(listOf(id(6)), all("photos").map { it.key.id })
+        assertEquals(listOf(MissingPhotos("old", target, 1)), photos.state.value.missing)
         nothingLeft()
     }
 

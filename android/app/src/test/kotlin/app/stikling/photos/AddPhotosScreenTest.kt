@@ -41,6 +41,7 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -269,6 +270,32 @@ class AddPhotosScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("2 photos didn’t come along. Choose them again.").assertDoesNotExist()
         assertEquals(listOf(1), PhotoInbox(app).rounds.missing().map { it.count })
+    }
+
+    @Test
+    fun photosOnTheirWayToAPlantAreSaidAndCannotBeTicked() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val gate = CountDownLatch(1)
+        val slow = Uri.parse("content://gallery.test/slow")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(slow) {
+            gate.await()
+            ByteArrayInputStream(TestPhotos.jpeg())
+        }
+        try {
+            openWith()
+            val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+            val work = app.photos.add(listOf(gallery("a"), slow), target)!!
+            waitFor("2 photos are on their way to Fern.")
+            compose.onNodeWithText("Discard").assertDoesNotExist()
+            gate.countDown()
+            runBlocking { work.join() }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("2 photos are on their way to Fern.").fetchSemanticsNodes().isEmpty()
+            }
+            assertEquals(2, all("photos").size)
+        } finally {
+            gate.countDown()
+        }
     }
 
     @Test

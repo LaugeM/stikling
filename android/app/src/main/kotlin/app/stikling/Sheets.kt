@@ -28,13 +28,13 @@ import androidx.compose.ui.res.stringResource
 
 /**
  * A sheet from the bottom for things that are typed or picked. Back closes the keyboard before the sheet. When
- * something is [changed], Back and a tap beside the sheet ask first, as the forms do, and [leave] drops it. A swipe
- * does nothing then. It stays while [saving], so a failure is seen.
+ * something is [changed], Back and a tap beside the sheet ask before they [close] it, as the forms do. A swipe does
+ * nothing then. It stays while [saving], so a failure is seen.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun FormSheet(
-    close: () -> Unit, changed: Boolean = false, saving: Boolean = false, leave: () -> Unit = close,
+    close: () -> Unit, changed: Boolean = false, saving: Boolean = false,
     dragHandle: @Composable () -> Unit = { BottomSheetDefaults.DragHandle() },
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -65,7 +65,7 @@ internal fun FormSheet(
     }
     if (asking && changed) LeaveDialog(stay = { asking = false }) {
         asking = false
-        leave()
+        close()
     }
 }
 

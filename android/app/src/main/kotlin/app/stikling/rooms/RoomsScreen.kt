@@ -387,7 +387,7 @@ internal fun RoomsScreen(
 
     // A room added from the list needs no page
     if (access != null && sheet == Sheet.AddRoom) {
-        PlaceSheet(stringResource(R.string.rooms_add_room), onDismiss = { show(null) }) {
+        PlaceSheet(stringResource(R.string.rooms_add_room), onDismiss = { show(null) }, changed = draft.isNotBlank(), saving = busy) {
             NameForm(
                 stringResource(R.string.rooms_new_room), draft,
                 onDraft = {
@@ -440,7 +440,7 @@ internal fun RoomsScreen(
                 )
             }
         }
-        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = draft != here.place.name, saving = busy) {
             NameForm(
                 stringResource(R.string.rooms_new_name, here.place.name), draft,
                 onDraft = {
@@ -456,7 +456,7 @@ internal fun RoomsScreen(
                 onCancel = { show(Sheet.Menu) },
             )
         }
-        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = draft != here.place.name, saving = busy) {
             Question(
                 stringResource(R.string.rooms_merge_ask, twinName, here.name), null,
                 stringResource(R.string.rooms_merge),
@@ -470,7 +470,7 @@ internal fun RoomsScreen(
                 onCancel = { show(Sheet.Menu) },
             )
         }
-        Sheet.AddSpot -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+        Sheet.AddSpot -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = draft.isNotBlank(), saving = busy) {
             NameForm(
                 stringResource(R.string.rooms_new_spot_in, here.name), draft,
                 onDraft = {
@@ -497,7 +497,11 @@ internal fun RoomsScreen(
                 onCancel = { show(Sheet.Menu) },
             )
         }
-        Sheet.Light -> PlaceSheet(stringResource(R.string.rooms_light_check), onDismiss = { show(null) }) {
+        Sheet.Light -> PlaceSheet(
+            stringResource(R.string.rooms_light_check), onDismiss = { show(null) },
+            changed = LightAnswers(sun, distance, shade) != here.details.run { LightAnswers(sunHours, fromWindow, inTheWay) },
+            saving = busy,
+        ) {
             LightForm(
                 here.name, LightAnswers(sun, distance, shade),
                 onAnswers = {

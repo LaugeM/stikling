@@ -20,10 +20,17 @@ internal data class PhotoRound(val id: String, val target: PhotoTarget?, val at:
 internal data class RoundPhoto(val id: String, val uri: Uri)
 
 /**
- * How many photos of one round didn't come along when the app was stopped. Kept until the person has closed it. The
- * [count] is null when the note about the round couldn't be read, so nobody knows how many there were or what they were for.
+ * What went wrong with one round that was cut off when the app was stopped. Kept until the person has closed it. The
+ * [count] is how many photos didn't come along. It is null when the note about the round couldn't be read, so nobody
+ * knows how many there were or what they were for.
  */
-internal data class MissingPhotos(val round: String, val target: PhotoTarget?, val count: Int?)
+internal data class MissingPhotos(
+    val round: String, val target: PhotoTarget?, val count: Int?,
+    /** Why the photos that did come along couldn't be added. They wait under Add photos. */
+    val failure: PhotoFailure? = null,
+    /** The round couldn't go on now, and the next start tries again. */
+    val again: Boolean = false,
+)
 
 /**
  * A note on the phone for each round of photos that isn't finished, so a round goes on after the app was stopped.
@@ -41,11 +48,20 @@ internal class PhotoRounds(
     private val notes = File(root, "rounds")
     private val aside = File(notes, "unreadable")
     private val lost = File(root, "missing")
+    private val finished = File(root, "finished.$NOTE")
     /** Rounds this process was given. All others are from before it started. */
     private val mine = mutableSetOf<String>()
+    /** The notes on the phone, read the first time they are needed. */
+    private var known: MutableMap<String, PhotoRound>? = null
+    /** A note couldn't be read now, so nobody knows which photos it needs. */
+    private var unread = false
 
     @Synchronized
     fun isNoted(id: String) = note(id).exists()
+
+    /** Whether the photos with no target that were noted as [id] were taken in not long ago. */
+    @Synchronized
+    fun isFinished(id: String) = id in finishedIds()
 
     /** Notes [round] and asks to keep the right to read its photos after a new start, which not every app gives. */
     @Synchronized
@@ -60,6 +76,7 @@ internal class PhotoRounds(
             // With no room for the note the photos are still tried, as long as the app runs. A right would only be left behind.
             return
         }
+        known?.put(round.id, round)
         for (uri in round.photos.map { it.uri }.distinct()) {
             if (uri.scheme != ContentResolver.SCHEME_CONTENT) continue
             try {
@@ -81,18 +98,46 @@ internal class PhotoRounds(
     /** Lets go of every right to read a photo that no round needs. */
     @Synchronized
     fun releaseUnused() {
+        val needed = all().flatMapTo(HashSet()) { round -> round.photos.map { it.uri } }
+        if (unread) return
         val held = try {
             resolver.persistedUriPermissions.map { it.uri }
         } catch (_: RuntimeException) {
             return
         }
-        val needed = all().flatMapTo(HashSet()) { round -> round.photos.map { it.uri } }
         held.filter { it !in needed }.forEach(::release)
     }
 
-    /** Whether [photo] may be read once more. It is noted first, in case reading it is what stops the app. */
+    /**
+     * Whether [photo] may be read once more. It is noted first, in case reading it is what stops the app. When the app
+     * was stopped twice in a row with no photo of the round taken in, none of the others are tried either.
+     */
     @Synchronized
-    fun mayRead(round: PhotoRound, photo: RoundPhoto) = mayTry(round, "$READ ${photo.id}")
+    fun mayRead(round: PhotoRound, photo: RoundPhoto) =
+        stopsInARow(log(round.id)) < STOPS && mayTry(round, "$READ ${photo.id}")
+
+    /** How many times each photo has been tried, by its id. */
+    @Synchronized
+    fun tries(round: PhotoRound): Map<String, Int> =
+        log(round.id).filter { it.startsWith("$READ ") }.groupingBy { it.substringAfter(' ') }.eachCount()
+
+    // A photo whose reading has no end in the log is one the app was stopped at.
+    private fun stopsInARow(log: List<String>): Int {
+        var stops = 0
+        var reading = false
+        for (line in log) when (line.substringBefore(' ')) {
+            READ -> {
+                if (reading) stops++
+                reading = true
+            }
+            FAILED -> reading = false
+            IN -> {
+                reading = false
+                stops = 0
+            }
+        }
+        return if (reading) stops + 1 else stops
+    }
 
     /** The same for adding the photos of [round] to their plant. */
     @Synchronized
@@ -108,12 +153,31 @@ internal class PhotoRounds(
         return true
     }
 
-    /** The photo is in the inbox or given up, so it isn't read again. */
+    /** The photo is in the inbox or was taken off again, so it isn't read any more. */
     @Synchronized
     fun readDone(round: PhotoRound, photo: RoundPhoto) {
-        val others = all().filter { it.id != round.id }.flatMap { it.photos }
-        val later = round.photos.drop(round.photos.indexOf(photo) + 1)
-        if ((others + later).none { it.uri == photo.uri }) release(photo.uri)
+        val line = "$IN ${photo.id}"
+        if (line !in log(round.id)) tell(round, line)
+        if (round.photos.count { it.uri == photo.uri } == 1) letGo(listOf(photo), round)
+    }
+
+    /** The photo couldn't be read. The right to it is kept until [end], when that has been counted. */
+    @Synchronized
+    fun readFailed(round: PhotoRound, photo: RoundPhoto) = tell(round, "$FAILED ${photo.id}")
+
+    private fun tell(round: PhotoRound, line: String) {
+        if (isNoted(round.id)) try {
+            write(round.id, line)
+        } catch (_: IOException) {
+            // It only means that the photo looks like one the app was stopped at.
+        }
+    }
+
+    /** Lets go of [photos] of [round], apart from those another round still needs. */
+    private fun letGo(photos: List<RoundPhoto>, round: PhotoRound) {
+        val needed = all().filter { it.id != round.id }.flatMapTo(HashSet()) { other -> other.photos.map { it.uri } }
+        // The next start lets go of what is left over
+        if (!unread) photos.map { it.uri }.distinct().filter { it !in needed }.forEach(::release)
     }
 
     /** These photos were added, taken off or discarded, so they must not come back from a note. */
@@ -132,10 +196,10 @@ internal class PhotoRounds(
     /** The form of the new plant [draft] was left, so none of its photos are kept. */
     @Synchronized
     fun leave(draft: String) {
-        for (round in all()) if (round.target?.draftId == draft) try {
+        for (round in all().toList()) if (round.target?.draftId == draft) try {
             write(round.id, LEFT)
         } catch (_: IOException) {
-            note(round.id).delete()
+            forget(round.id)
         }
         for (missing in missing()) if (missing.target?.draftId == draft) lost(missing.round).delete()
     }
@@ -143,19 +207,38 @@ internal class PhotoRounds(
     @Synchronized
     fun isLeft(round: PhotoRound) = LEFT in log(round.id)
 
-    /** Forgets [round]. The photos that are [missing] are kept count of first, so a stop in between only counts them again. */
+    /**
+     * Forgets [round]. The photos that are [missing], and why those that are [waiting] weren't added, are written down
+     * first, so a stop in between only counts them again. If that can't be written, the round is kept as it is.
+     */
     @Synchronized
-    fun end(round: PhotoRound, missing: Int = 0) {
-        if (missing > 0) save(JSONObject().put("target", round.target?.toJson()).put("count", missing), lost(round.id))
-        round.photos.forEach { readDone(round, it) }
-        note(round.id).delete()
-        logFile(round.id).delete()
+    fun end(round: PhotoRound, missing: Int = 0, failure: PhotoFailure? = null, waiting: List<String> = emptyList()) {
+        if (missing > 0 || failure != null) save(
+            JSONObject().put("target", round.target?.toJson()).put("count", missing)
+                .put("failure", failure?.name).put("waiting", JSONArray(waiting)),
+            lost(round.id),
+        )
+        if (round.target == null) try {
+            save(JSONObject().put("rounds", JSONArray((finishedIds() - round.id + round.id).takeLast(REMEMBERED))), finished)
+        } catch (_: IOException) {
+        }
+        letGo(round.photos, round)
+        forget(round.id)
     }
 
+    /**
+     * What the person hasn't closed yet. With the ids of the photos that are [waiting], it isn't said any more that some
+     * couldn't be added when they have all been given to a plant or discarded since.
+     */
     @Synchronized
-    fun missing(): List<MissingPhotos> {
+    fun missing(waiting: Set<String>? = null): List<MissingPhotos> {
         val counted = lost.notes().mapNotNull { file ->
-            readOrPutAside(file) { MissingPhotos(file.nameWithoutExtension, it.target(), it.getInt("count")) }
+            readOrPutAside(file) { about ->
+                val ids = about.optJSONArray("waiting")?.strings().orEmpty()
+                val failure = if (about.isNull("failure")) null else PhotoFailure.valueOf(about.getString("failure"))
+                MissingPhotos(file.nameWithoutExtension, about.target(), about.getInt("count"),
+                    failure.takeIf { waiting == null || ids.any { it in waiting } })
+            }?.takeIf { one -> (one.count != 0 || one.failure != null).also { if (!it) file.delete() } }
         }
         return counted + aside.notes().map { MissingPhotos(it.nameWithoutExtension, null, null) }
     }
@@ -163,6 +246,7 @@ internal class PhotoRounds(
     @Synchronized
     fun seen(missing: List<MissingPhotos>) {
         for (one in missing) {
+            if (one.again) continue
             if (one.count != null) lost(one.round).delete()
             // What couldn't be read is kept under another name
             else File(aside, "${one.round}.$NOTE").let { it.renameTo(File(aside, "${it.name}.$SEEN")) }
@@ -171,8 +255,25 @@ internal class PhotoRounds(
 
     private fun File.notes() = listFiles { file -> file.extension == NOTE }.orEmpty().sortedBy { it.name }
 
-    private fun all(): List<PhotoRound> = notes.notes().mapNotNull { file ->
-        readOrPutAside(file) { about ->
+    private fun all(): Collection<PhotoRound> =
+        (known ?: readNotes().associateByTo(LinkedHashMap<String, PhotoRound>()) { it.id }.also { known = it }).values
+
+    private fun forget(id: String) {
+        known?.remove(id)
+        note(id).delete()
+        logFile(id).delete()
+    }
+
+    private fun finishedIds(): List<String> = try {
+        JSONObject(finished.readText()).getJSONArray("rounds").strings()
+    } catch (_: IOException) {
+        emptyList()
+    } catch (_: JSONException) {
+        emptyList()
+    }
+
+    private fun readNotes(): List<PhotoRound> = notes.notes().mapNotNull { file ->
+        readOrPutAside(file, notNow = { unread = true }) { about ->
             val photos = about.getJSONArray("photos")
             PhotoRound(file.nameWithoutExtension, about.target(), about.getLong("at"), List(photos.length()) {
                 val photo = photos.getJSONObject(it)
@@ -181,22 +282,22 @@ internal class PhotoRounds(
         }
     }
 
-    private fun <T : Any> readOrPutAside(file: File, read: (JSONObject) -> T): T? =
-        reading(file, read).also { if (it == null && file.exists()) putAside(file) }
-
-    private fun <T : Any> reading(file: File, read: (JSONObject) -> T): T? = try {
+    /** A file that can't be read at all may be fine the next time, so only one that makes no sense is put aside. */
+    private fun <T : Any> readOrPutAside(file: File, notNow: () -> Unit = {}, read: (JSONObject) -> T): T? = try {
         read(JSONObject(file.readText()))
-    } catch (_: JSONException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
     } catch (_: IOException) {
+        notNow()
         null
+    } catch (_: JSONException) {
+        putAside(file)
+    } catch (_: IllegalArgumentException) {
+        putAside(file)
     }
 
-    private fun putAside(file: File) {
+    private fun putAside(file: File): Nothing? {
         aside.mkdirs()
         if (file.renameTo(File(aside, file.name))) Log.w("Photos", "A note about photos on their way in couldn't be read and was put aside.")
+        return null
     }
 
     private fun release(uri: Uri) {
@@ -219,6 +320,8 @@ internal class PhotoRounds(
     private fun logFile(id: String) = File(notes, "$id.$LOG")
     private fun lost(id: String) = File(lost, "$id.$NOTE")
 
+    private fun JSONArray.strings() = List(length(), this::getString)
+
     private fun PhotoTarget.toJson() =
         JSONObject().put("type", type.name).put("id", id).put("collection", space.id).put("draft", draft)
 
@@ -231,11 +334,16 @@ internal class PhotoRounds(
         const val NOTE = "json"
         const val LOG = "log"
         const val READ = "read"
+        const val IN = "in"
+        const val FAILED = "failed"
         const val PLACE = "place"
         const val SETTLED = "settled"
         const val LEFT = "left"
         const val SEEN = "seen"
         /** Once, and once more after a new start. */
         const val TRIES = 2
+        const val STOPS = 2
+        /** How many finished rounds are remembered, so a share that Android starts over isn't taken in twice. */
+        const val REMEMBERED = 50
     }
 }

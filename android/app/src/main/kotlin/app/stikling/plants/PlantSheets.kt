@@ -43,13 +43,13 @@ internal val ControlShape = RoundedCornerShape(10.dp)
 @Composable
 internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
-    /** Something was changed that is lost when the sheet closes, so it asks first. [leave] then drops it. */
-    changed: Boolean = false, leave: () -> Unit = close,
+    /** Something was changed that is lost when the sheet closes, so it asks first. */
+    changed: Boolean = false,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val low = lowScreen()
     // One that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
-    FormSheet(close, changed && !busy, leave = leave,
+    FormSheet(close, changed && !busy,
         dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
@@ -101,10 +101,10 @@ internal fun NoteSheet(
 @Composable
 internal fun CorrectNoteSheet(
     entry: DiaryNote, text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (String, LocalDate) -> Unit, changed: Boolean, leave: () -> Unit, close: () -> Unit, submit: () -> Unit,
+    change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit, submit: () -> Unit,
 ) {
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
-        entry.isMeasured || text.isNotBlank() || entry.photos.isNotEmpty(), busy, problem, close, submit, changed, leave) {
+        entry.isMeasured || text.isNotBlank() || entry.photos.isNotEmpty(), busy, problem, close, submit, changed) {
         // Measurements are put together by the app, so only their day can be corrected here
         if (entry.isMeasured) words.body(entry)?.let { Text(it) }
         else WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null, focused = true)
@@ -148,10 +148,10 @@ internal fun CareSheet(
 @Composable
 internal fun CorrectCareSheet(
     entry: DiaryCare, form: CareForm, page: PlantPage, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (CareForm) -> Unit, leave: () -> Unit, close: () -> Unit, submit: () -> Unit,
+    change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
 ) {
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save), form.ready, busy, problem, close, submit,
-        form != CareForm.of(entry), leave) {
+        form != CareForm.of(entry)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(listOfNotNull(words.title(entry, page.form), entry.feed).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
             if (entry.doses.isNotEmpty()) Meta(entry.doses.joinToString("\n", transform = words::dose))

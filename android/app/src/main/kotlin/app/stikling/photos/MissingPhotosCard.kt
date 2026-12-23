@@ -37,8 +37,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 
 /**
- * Says on Today that photos didn't come along when the app was stopped. A tap opens the plant or propagation they were
- * for, as [onOpen] gets it for the shared pages, or Add photos when there isn't one to open.
+ * Says on Today that photos didn't come along when the app was stopped, or that they couldn't be added. A tap opens the
+ * plant or propagation they were for, as [onOpen] gets it for the shared pages, or Add photos when they wait there or
+ * there isn't one to open.
  */
 @Composable
 internal fun MissingPhotosCard(app: StiklingApplication, active: ActiveRecords?, onOpen: (String) -> Unit, onAddPhotos: () -> Unit) {
@@ -67,7 +68,7 @@ internal fun MissingPhotosCard(app: StiklingApplication, active: ActiveRecords?,
                 }
             }.padding(12.dp),
         ) {
-            Text(missingPhotosText(missing), color = colors.onPrimaryContainer)
+            Text(missingPhotosText(missing, waitingHere = false), color = colors.onPrimaryContainer)
             Text(stringResource(R.string.photos_title), style = MaterialTheme.typography.titleMedium)
         }
         TextButton({ app.photos.missingSeen(missing) }, Modifier.heightIn(min = 48.dp),
@@ -76,10 +77,11 @@ internal fun MissingPhotosCard(app: StiklingApplication, active: ActiveRecords?,
 }
 
 /**
- * The page of the one plant or propagation all of these were for, when it is in [space]. It keeps its id when a form
- * saves it and when signing in moves it.
+ * The page of the one plant or propagation all of these were for, when it is in [space] and none of them wait under Add
+ * photos. It keeps its id when a form saves it and when signing in moves it.
  */
 internal suspend fun List<MissingPhotos>.pageIn(store: RecordStore, space: RecordSpace): String? = withContext(Dispatchers.Default) {
+    if (any { it.failure != null || it.again }) return@withContext null
     val (kind, id) = map { one -> one.target?.key?.let { it.kind to it.id } }.distinct().singleOrNull() ?: return@withContext null
     val record = store.find(RecordKey(space, kind, id)) ?: return@withContext null
     if ((record.data["deletedAt"] ?: JsonNull) != JsonNull) null

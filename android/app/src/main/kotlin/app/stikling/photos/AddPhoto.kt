@@ -72,17 +72,18 @@ internal fun AddPhotoButton(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
-        MissingPhotosLine(missing, onMissingSeen)
+        MissingPhotosLine(missing, waitingHere = false, onMissingSeen)
     }
 }
 
-/** Photos that were lost when the app was stopped. The line stays, also after a new start, until it is closed. */
+/** What went wrong with photos when the app was stopped. The line stays, also after a new start, until it is closed. */
 @Composable
-internal fun MissingPhotosLine(missing: List<MissingPhotos>, onSeen: (List<MissingPhotos>) -> Unit) {
+internal fun MissingPhotosLine(missing: List<MissingPhotos>, waitingHere: Boolean, onSeen: (List<MissingPhotos>) -> Unit) {
     if (missing.isEmpty()) return
+    val text = missingPhotosText(missing, waitingHere)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            missingPhotosText(missing),
+            text,
             Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
         )
@@ -90,14 +91,20 @@ internal fun MissingPhotosLine(missing: List<MissingPhotos>, onSeen: (List<Missi
     }
 }
 
-/** How many didn't come along, and that there may be more when a note about some couldn't be read. */
+/**
+ * How many didn't come along, that there may be more when a note about some couldn't be read, and why others wait under
+ * Add photos.
+ */
 @Composable
-internal fun missingPhotosText(missing: List<MissingPhotos>): String {
+internal fun missingPhotosText(missing: List<MissingPhotos>, waitingHere: Boolean): String {
+    val resources = LocalResources.current
     val count = missing.sumOf { it.count ?: 0 }
-    return listOfNotNull(
+    val failures = missing.mapNotNull { it.failure }.distinct().map { resources.photoFailure(it, collection = null, waitingHere) }
+    return (listOfNotNull(
         if (count > 0) pluralStringResource(R.plurals.photos_missing, count, count) else null,
         if (missing.any { it.count == null }) stringResource(R.string.photos_missing_unknown) else null,
-    ).joinToString("\n")
+        if (missing.any { it.again }) stringResource(R.string.photos_missing_again) else null,
+    ) + failures).joinToString("\n")
 }
 
 /** A button that asks where the photo comes from. [button] sizes the button inside [modifier]. */
@@ -171,18 +178,19 @@ internal fun Resources.photoTrouble(result: PhotoResult, collection: String?, wa
             count, count,
         ))
     }
-    val failure = when (result.failure) {
-        null -> null
+    result.failure?.let { add(photoFailure(it, collection, waitingHere)) }
+    if (result.notDiscarded) add(getString(R.string.photos_discard_failed))
+    if (result.noApp) add(getString(R.string.photos_no_app))
+    if (result.noRoom) add(getString(R.string.photos_no_room))
+}
+
+private fun Resources.photoFailure(failure: PhotoFailure, collection: String?, waitingHere: Boolean): String {
+    val why = when (failure) {
         PhotoFailure.NotAllowed -> getString(R.string.photos_not_allowed, collection ?: getString(R.string.photos_this_collection))
         PhotoFailure.OtherCollection -> getString(R.string.photos_other_collection)
         PhotoFailure.SubjectGone -> getString(R.string.photos_subject_gone)
         PhotoFailure.NoSpace -> getString(R.string.photos_no_space)
         PhotoFailure.NotSaved -> getString(R.string.photos_not_saved)
     }
-    if (failure != null) {
-        add("$failure ${getString(if (waitingHere) R.string.photos_still_waiting else R.string.photos_waiting_in_more)}")
-    }
-    if (result.notDiscarded) add(getString(R.string.photos_discard_failed))
-    if (result.noApp) add(getString(R.string.photos_no_app))
-    if (result.noRoom) add(getString(R.string.photos_no_room))
+    return "$why ${getString(if (waitingHere) R.string.photos_still_waiting else R.string.photos_waiting_in_more)}"
 }

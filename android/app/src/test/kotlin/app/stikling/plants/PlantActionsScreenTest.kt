@@ -51,6 +51,8 @@ class PlantActionsScreenTest {
     private val app get() = ui.activity.application as StiklingApplication
     private val memory = MemoryRecordStore()
     private var broken = false
+    /** Holds back how a save went, as when it takes time. */
+    private var slow = false
     private val store = object : RecordStore by memory {
         override suspend fun saveLocal(records: List<RawRecord>) {
             if (broken) throw IOException("The disk is full.")
@@ -111,7 +113,7 @@ class PlantActionsScreenTest {
 
     private fun start() {
         session = PlantPageSession(store, object : Clock { override fun now() = TodayRecords.now }, TimeZone.UTC, "en", id(1), active,
-            isCurrent = { true }, saved = {}, changed = { state = session.state }, newId = { id(9000 + ++made) })
+            isCurrent = { true }, saved = {}, changed = { state = if (slow) state.copy(busy = true) else session.state }, newId = { id(9000 + ++made) })
         runBlocking { session.load() }
         state = session.state
     }
@@ -547,6 +549,55 @@ class PlantActionsScreenTest {
         ui.onNode(hasSetTextAction()).assertTextContains("3")
         save()
         assertEquals("2", plant().text("count"))
+    }
+
+    /** Taps [button] while the save has no answer yet, presses Back at once, and then lets the save fail. */
+    private fun saveAndLeaveBeforeItFails(button: String) {
+        broken = true
+        slow = true
+        save(button)
+        assertTrue(state.busy)
+        val failed = session.state
+        ui.pressBackInSheet()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.runOnUiThread {
+            slow = false
+            state = failed
+        }
+        ui.waitForIdle()
+        broken = false
+    }
+
+    @Test
+    fun aFlagThatFailsAfterBackIsStillThereWhenItsSheetOpensAgain() {
+        show()
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        saveAndLeaveBeforeItFails("Flag it")
+
+        // Another sheet in between starts with its own fields
+        menu("Health", "Keep or pass")
+        ui.onNodeWithText("Needs a stake").assertDoesNotExist()
+        ui.pressBackInSheet()
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun aFlagThatFailedAndWasDroppedStartsOver() {
+        show()
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        saveAndLeaveBeforeItFails("Flag it")
+        menu("Health", "Flag it")
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        menu("Health", "Flag it")
+        ui.onNodeWithText("Needs a stake").assertDoesNotExist()
     }
 
     @Test

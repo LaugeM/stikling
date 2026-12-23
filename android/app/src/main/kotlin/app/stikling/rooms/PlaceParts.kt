@@ -34,8 +34,10 @@ private val ButtonShape = RoundedCornerShape(10.dp)
 
 /** A sheet from the bottom with a heading. What is in it scrolls when the text is large. */
 @Composable
-internal fun PlaceSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    FormSheet(onDismiss) { SheetBody(title, content) }
+internal fun PlaceSheet(
+    title: String, onDismiss: () -> Unit, changed: Boolean = false, saving: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+) {
+    FormSheet(onDismiss, changed, saving) { SheetBody(title, content) }
 }
 
 @Composable

@@ -12,7 +12,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -174,10 +173,7 @@ private fun SaveBack(model: PropagationActionsViewModel, input: EndInput, data: 
                 data.unitSaveEnabled(input.action, count, model.busy, input.sold, input.priceOrNull()),
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(label) }
-        TextButton(
-            onClick = model::backFromEnd, enabled = !model.busy,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.back)) }
+        FormBack(input.isChanged, enabled = !model.busy, model::backFromEnd)
     }
 }
 

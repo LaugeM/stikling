@@ -113,9 +113,7 @@ internal fun PotUpSheet(
             else -> stringResource(R.string.act_potup_word_n, count.toString())
         })
     }
-    TextButton(onClick = model::backFromPotUp, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.back))
-    }
+    FormBack(input.isChanged, enabled = !model.busy, model::backFromPotUp)
 }
 
 /** A word in the middle of a sentence is lower case, unless it is an abbreviation like LECA. */

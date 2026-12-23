@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.FormSheet
+import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.PropagationCareKind
@@ -37,7 +38,7 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
-        FormSheet(model::close, changed = open.isTyped, saving = model.busy) {
+        FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
             // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
             val choices = rememberScrollState()
             val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
@@ -226,14 +227,13 @@ private fun DateRow(
     Column {
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         fun begin() {
-            input.draft = day ?: today
-            input.editing = field
+            input.edit(field, day ?: today)
         }
         when {
             input.editing == field -> {
                 val draft = input.draft ?: today
                 val from = data.batch.startedOn
-                DateField(stringResource(R.string.act_date), draft, from, today, text) { input.draft = it }
+                DateField(stringResource(R.string.act_date), draft, from, today, text) { input.pick(it) }
                 Actions {
                     Button(
                         shape = ControlShape,
@@ -371,6 +371,19 @@ internal fun LinkButton(label: String, enabled: Boolean = true, onClick: () -> U
 @Composable
 internal fun Actions(content: @Composable FlowRowScope.() -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), content = content)
+}
+
+/** A form's own way back to the choices. It asks before something [changed] is dropped, as Android's Back does. */
+@Composable
+internal fun FormBack(changed: Boolean, enabled: Boolean, back: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    TextButton({ if (changed) asking = true else back() }, Modifier.heightIn(min = 48.dp), enabled) {
+        Text(stringResource(R.string.back))
+    }
+    if (asking) LeaveDialog(stay = { asking = false }) {
+        asking = false
+        back()
+    }
 }
 
 /** A day within what the record allows, picked from a calendar. */

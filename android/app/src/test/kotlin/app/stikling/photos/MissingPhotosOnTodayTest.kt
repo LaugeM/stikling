@@ -1,5 +1,6 @@
 package app.stikling.photos
 
+import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,6 +15,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
+import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -81,6 +83,20 @@ class MissingPhotosOnTodayTest {
         waitFor("Just one plant")
         compose.onNodeWithText(two).assertDoesNotExist()
         assertTrue(PhotoInbox(app).rounds.missing().isEmpty())
+    }
+
+    @Test
+    fun photosThatCouldNotBeAddedLeadToAddPhotosWhereTheyWait() {
+        plant()
+        val photo = Uri.parse("content://gallery.test/a")
+        shadowOf(app.contentResolver).registerInputStream(photo, ByteArrayInputStream(TestPhotos.jpeg()))
+        PhotoInbox(app).add(id(5), photo)
+        PhotoInbox(app).rounds.end(PhotoRound("round", target, 1, emptyList()), missing = 0, PhotoFailure.NotAllowed, listOf(id(5)))
+        runBlocking { app.photos.load().join() }
+        val why = "You can’t change this in this collection. The owner can give you more rights."
+        waitFor("$why They are waiting on the Add photos page under More.")
+        compose.onNodeWithText("$why They are waiting on the Add photos page under More.").performClick()
+        waitFor("$why They are still waiting.")
     }
 
     @Test

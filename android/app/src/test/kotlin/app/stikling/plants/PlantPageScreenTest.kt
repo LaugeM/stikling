@@ -14,6 +14,7 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
 import app.stikling.core.storage.MainSpaces
@@ -68,15 +69,18 @@ class PlantPageScreenTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "") {
+    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf"): PlantPage {
         val store = MemoryRecordStore()
-        val page = runBlocking {
+        return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
-            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf","occurredAt":"${day(-1)}T10:00:00Z"}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(-1)}T10:00:00Z"}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"Rain"}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
-        state = PlantPageState(PlantPagePhase.Ready, page, TodayRecords.today)
+    }
+
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "") {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
@@ -316,5 +320,10 @@ class PlantPageScreenTest {
         ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
         ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
         assertTrue(asked.isEmpty())
+
+        // Another device changed the note since, and the next correction starts from that
+        state = state.copy(page = page(note = "Three leaves"))
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).assertTextContains("Three leaves")
     }
 }

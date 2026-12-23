@@ -10,7 +10,9 @@ import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.BatchHistory
+import app.stikling.core.propagations.PotUpStart
 import app.stikling.core.propagations.Progress
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.*
@@ -445,6 +447,56 @@ class PropagationActionsTest {
             .performScrollTo().performClick()
         waitFor("How far along")
         ui.onNodeWithText("Mark failed").assertIsDisplayed()
+    }
+
+    @Test
+    fun backAsksBeforeWhatWasPickedOnAFormIsDropped() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        press("Rotted")
+        val formsBack = hasText("Back") and hasClickAction() and
+            hasAnyAncestor(hasAnyDescendant(hasText("It stays in the history", substring = true)))
+        // The form's own button and Android's Back both ask
+        ui.onNode(formsBack).performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.pressBackInSheet()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+
+        ui.onNode(formsBack).performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Leave").performClick()
+        waitFor("How far along")
+        // What was dropped isn't asked about again
+        ui.pressBackInSheet()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("How far along").fetchSemanticsNodes().isEmpty() }
+        assertNull(text(list("propagations").single()["outcome"]))
+    }
+
+    @Test
+    fun whateverIsPickedInASheetCounts() {
+        val today = LocalDate(2026, 12, 17)
+        fun potUp(change: PotUpInput.() -> Unit) = PotUpInput(PotUpStart(null, GrowingMedium.Soil, null, null, null, mediumChosen = false), today).also {
+            assertFalse(it.isChanged)
+            it.change()
+        }.isChanged
+        assertTrue(potUp { pickMedium(GrowingMedium.Leca) })
+        assertTrue(potUp { place = "Kitchen" })
+        assertTrue(potUp { intoPlantId = id })
+        assertTrue(potUp { date = LocalDate(2026, 12, 16) })
+        assertTrue(potUp { mode = PotMode.Into })
+        assertFalse(potUp { changeMedium = true })
+
+        val stage = StageInput()
+        stage.edit(PropagationDate.FirstRoot, today)
+        assertFalse(stage.isChanged)
+        stage.pick(LocalDate(2026, 12, 16))
+        assertTrue(stage.isChanged)
     }
 
     @Test
