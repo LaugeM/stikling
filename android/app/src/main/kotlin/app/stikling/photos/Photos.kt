@@ -39,18 +39,26 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 
 /**
- * The plant or propagation some photos are for, in the collection it was picked in. A [draft] is a plant that isn't
- * saved yet. Its photos wait until [Photos.saveWith] saves it with them.
+ * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is a plant or a
+ * wish that isn't saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish is always a draft
+ * here, also when it is already stored, since its new photos wait until the form's Save. Its [id] is then the opening of
+ * the form's and not the wish's.
  */
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
-        require(!draft || type == SubjectType.Plant)
-        require(type == SubjectType.Plant || type == SubjectType.Propagation)
+        require(!draft || type == SubjectType.Plant || type == SubjectType.Wish)
+        require(type == SubjectType.Plant || type == SubjectType.Propagation || type == SubjectType.Wish)
+        require(type != SubjectType.Wish || draft) { "A wish's photos wait for the form's Save." }
     }
 
     val draftId = id.takeIf { draft }
-    val key = RecordKey(space, if (type == SubjectType.Plant) RecordKinds.plants.name else RecordKinds.propagations.name, id)
+    val key = RecordKey(space, when (type) {
+        SubjectType.Plant -> RecordKinds.plants.name
+        SubjectType.Propagation -> RecordKinds.propagations.name
+        SubjectType.Wish -> RecordKinds.wishes.name
+        else -> throw IllegalArgumentException("Photos are for a plant, a propagation or a wish.")
+    }, id)
 }
 
 /** Why photos that are safe on the phone couldn't be added. They stay waiting. */
@@ -131,7 +139,7 @@ internal class Photos(
     private val stuck = ConcurrentHashMap<String, MissingPhotos>()
     /** Those of them the person has closed the line about. */
     private val closed = ConcurrentHashMap.newKeySet<String>()
-    /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
+    /** New plants, and forms for a wish, that were left without saving. A photo that was still on its way to one goes too. */
     private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
     /** Whether this process has gone on with what the last one left. Only used with the [turn]. */
@@ -231,7 +239,7 @@ internal class Photos(
 
     fun taken(file: File, target: PhotoTarget?): Job = work(target) {
         val id = file.nameWithoutExtension
-        val problem = takeIn(file, id, target?.draftId)
+        val problem = takeIn(file, id, target?.draftId, target?.type)
         finish(target, if (problem == null) listOf(id) else emptyList(), listOfNotNull(problem),
             keptByCamera = problem == PhotoProblem.Full)
     }
@@ -542,7 +550,7 @@ internal class Photos(
                 throw e
             }
             inTurn {
-                inbox.add(photo.id, fetched, round.target?.draftId)
+                inbox.add(photo.id, fetched, round.target?.draftId, round.target?.type)
                 if (round.target == null) show()
             }
         }
@@ -562,6 +570,8 @@ internal class Photos(
             return PhotoResult(target)
         }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
+        // A wish's photos are of a plant someone else has, so their day doesn't matter
+        if (target?.type == SubjectType.Wish) return result
         if (target?.draft == true) {
             val now = clock.now()
             return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })
@@ -570,8 +580,8 @@ internal class Photos(
     }
 
     // The camera's file is only kept when there was no room, since then it can still become a photo.
-    private fun takeIn(file: File, id: String, draft: String? = null): PhotoProblem? =
-        attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft) }
+    private fun takeIn(file: File, id: String, draft: String? = null, draftType: SubjectType? = null): PhotoProblem? =
+        attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft, draftType) }
         .also { if (it != PhotoProblem.Full || isLeft(draft)) file.delete() }
 
     private fun isLeft(draft: String?) = draft != null && draft in left

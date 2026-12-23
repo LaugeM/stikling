@@ -53,6 +53,21 @@ class BatchEndSheetTest {
     }
 
     @Test
+    fun aPriceIsReadInThePersonsLanguage() {
+        for ((typed, danish, expected) in listOf(
+            Triple("1.500", true, "1500"), Triple("1,500", false, "1500"), Triple("1.500,50", true, "1500.50"),
+            Triple("1,5", true, "1.5"), Triple("1.5", false, "1.5"), Triple(" 149,50 ", true, "149.50"),
+        )) {
+            val price = BatchEndRules.typedPrice(typed, danish)
+            assertEquals(expected, price, typed)
+            assertTrue(BatchEndRules.priceIsValid(true, price), typed)
+        }
+        assertNull(BatchEndRules.typedPrice("  ", danish = true))
+        for (typed in listOf("ten", "12,5,3", "-1", "1.50.0"))
+            assertFalse(BatchEndRules.priceIsValid(true, BatchEndRules.typedPrice(typed, danish = true)), typed)
+    }
+
+    @Test
     fun unknownNumericWeekdaysNeverHideRealRoundDays() = runTest {
         suspend fun load(days: JsonArray): LocalDate? {
             val settings = """{"id":"00000000-0000-0000-0000-000000000001","updatedAt":"2026-12-17T12:00:00Z","roundDays":$days}"""
