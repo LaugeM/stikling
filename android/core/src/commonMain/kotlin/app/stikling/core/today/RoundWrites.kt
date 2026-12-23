@@ -85,10 +85,9 @@ object RoundWrites {
     fun reading(plantId: String, value: Int, replacing: RawRecord?, day: LocalDate, context: WriteContext): RecordWrite {
         require(value in 0..10) { "A meter reading is 0 to 10." }
         if (replacing != null && isEarlierReading(replacing, plantId)) {
-            return RecordWrite.Edit(replacing.key, listOf(
-                JsonEdit.Set(field("moisture"), JsonPrimitive(value)),
-                JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(replacing, context.now, context.zone))),
-            ))
+            val stamp = JsonPrimitive(nextUpdatedAt(replacing, context.now, context.zone))
+            return RecordWrite.Edit(replacing.key,
+                replacing.data.setEdits("moisture", JsonPrimitive(value)) + replacing.data.setEdits("updatedAt", stamp))
         }
         return RecordWrite.New(careLog(context, plantId, day, CareKind.MoistureReading, moisture = value,
             products = emptyList(), feedId = null, feedName = null))
@@ -138,12 +137,10 @@ object RoundWrites {
      * `TimelineService.RemoveAsync` only the entry is deleted.
      */
     fun delete(record: RawRecord, context: WriteContext): List<RecordWrite> {
-        if (record.data["deletedAt"].let { it != null && it !is JsonNull }) return emptyList()
+        if (record.dataAsRead()["deletedAt"].let { it != null && it !is JsonNull }) return emptyList()
         val stamp = JsonPrimitive(nextUpdatedAt(record, context.now, context.zone))
-        return listOf(RecordWrite.Edit(record.key, listOf(
-            JsonEdit.Set(field("updatedAt"), stamp),
-            JsonEdit.Set(field("deletedAt"), stamp),
-        )))
+        return listOf(RecordWrite.Edit(record.key,
+            record.data.setEdits("updatedAt", stamp) + record.data.setEdits("deletedAt", stamp)))
     }
 
     /** PutOffService.PutOffAsync. existing is the stored put-off with PutOffs.id(key), or null. */
@@ -172,7 +169,7 @@ object RoundWrites {
 
     // WateringAnswers.ReadingAsync: only a live reading of the same plant is changed
     private fun isEarlierReading(record: RawRecord, plantId: String): Boolean {
-        val data = record.data
+        val data = record.dataAsRead()
         fun text(name: String) = (data[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val kind = text("kind")?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
         return data["deletedAt"].let { it == null || it is JsonNull } &&
@@ -182,7 +179,7 @@ object RoundWrites {
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
     private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
-        val previous = (stored.data["updatedAt"] as? JsonPrimitive)?.takeIf { it.isString }
+        val previous = (stored.dataAsRead()["updatedAt"] as? JsonPrimitive)?.takeIf { it.isString }
             ?.let { timestamp(it.content, zone) } ?: Instant.parse("0001-01-01T00:00:00Z")
         return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
     }

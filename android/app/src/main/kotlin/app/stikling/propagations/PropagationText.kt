@@ -192,7 +192,7 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
         val values = args.map { item ->
             val arg = item as? JsonObject ?: return null
             fun field(key: String) = (arg[key] as? JsonPrimitive)?.contentOrNull
-            field("text") ?: field("number") ?: field("enum")?.let { token ->
+            field("text") ?: field("number")?.let(diary::number) ?: field("enum")?.let { token ->
                 val name = token.substringAfter('.')
                 when (token.substringBefore('.')) {
                     "PropagationStage" -> stage(PropagationStage.entries.find { it.name == name } ?: return null)

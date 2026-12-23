@@ -9,6 +9,7 @@ import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formText
+import app.stikling.core.plantform.formUpdated
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.sync.*
@@ -50,7 +51,9 @@ object OrderUnpackWrites {
                 val old = previous.data
                 val edits = write.record.data.filterKeys { it != "id" }.mapNotNull { (k, v) ->
                     val spelling = old.keys.lastOrNull { it.equals(k, ignoreCase = true) } ?: k
-                    if (old[spelling] == v) null else JsonEdit.Set(listOf(JsonStep.Field(spelling)), v)
+                    val value = if (k.equals("updatedAt", ignoreCase = true))
+                        JsonPrimitive(formUpdated((old[spelling] as? JsonPrimitive)?.contentOrNull, ctx)) else v
+                    if (old[spelling] == value) null else JsonEdit.Set(listOf(JsonStep.Field(spelling)), value)
                 }
                 state[previous.key] = previous.edit(edits)
                 writes.add(RecordWrite.Edit(previous.key, edits))

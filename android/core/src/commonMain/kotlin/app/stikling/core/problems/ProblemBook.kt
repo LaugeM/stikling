@@ -1,5 +1,6 @@
 package app.stikling.core.problems
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.Plant
@@ -91,7 +92,10 @@ class ProblemReader(
     private val person: RecordSpace,
     private val zone: TimeZone,
 ) {
-    suspend fun load(today: LocalDate, language: String): ProblemBook {
+    suspend fun load(today: LocalDate, language: String): ProblemBook =
+        ProblemReader(ProblemBookRows(store), space, person, zone).read(today, language)
+
+    private suspend fun read(today: LocalDate, language: String): ProblemBook {
         val data: TodayData = TodayLoader(store, person).load(space, today, zone)
 
         val rawCases = raw(RecordKinds.pestCases.name)
@@ -184,17 +188,25 @@ class ProblemReader(
     )
 
     private fun ingredient(fields: JsonObject) = IngredientRead(
-        fields.string("name").orEmpty(), (fields["amount"] as? JsonPrimitive)?.takeIf { it.content != "null" }?.content,
-        fields.string("unit") ?: "Millilitres", (fields["per"] as? JsonPrimitive)?.content ?: "1",
+        fields.string("name").orEmpty(), (fields.webField("amount") as? JsonPrimitive)?.takeIf { it.content != "null" }?.content,
+        fields.string("unit") ?: "Millilitres", (fields.webField("per") as? JsonPrimitive)?.content ?: "1",
         fields.string("perUnit") ?: "Litres",
     )
 }
 
-internal fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
-internal fun JsonObject.number(key: String) = (get(key) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-internal fun JsonObject.flag(key: String) = (get(key) as? JsonPrimitive)?.booleanOrNull == true
+/** The summary and its details use the same rows. The next load reads the store afresh. */
+private class ProblemBookRows(private val store: RecordStore) : RecordStore by store {
+    private val rows = mutableMapOf<Pair<RecordSpace, String>, List<RawRecord>>()
+
+    override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
+        rows[space to kind] ?: store.list(space, kind).also { rows[space to kind] = it }
+}
+
+internal fun JsonObject.string(key: String) = (webField(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal fun JsonObject.number(key: String) = (webField(key) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+internal fun JsonObject.flag(key: String) = (webField(key) as? JsonPrimitive)?.booleanOrNull == true
 internal fun JsonObject.day(key: String) = string(key)?.let(LocalDate::parse)
-internal fun JsonObject.items(key: String): List<JsonElement> = (get(key) as? JsonArray).orEmpty()
+internal fun JsonObject.items(key: String): List<JsonElement> = (webField(key) as? JsonArray).orEmpty()
 internal fun JsonObject.objects(key: String) = items(key).filterIsInstance<JsonObject>()
 internal fun JsonObject.strings(key: String) =
     items(key).filterIsInstance<JsonPrimitive>().filter { it.isString }.map { it.content }

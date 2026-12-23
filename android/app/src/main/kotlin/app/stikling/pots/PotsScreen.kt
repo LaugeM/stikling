@@ -285,7 +285,8 @@ internal fun PotsScreen(
     draft?.let { d ->
         // A form whose save has ended is not unsaved, though it closes only a moment later
         val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
-        GuardForm(d.id, collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm)
+        GuardForm(d.id, collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
+            saving = model.busy)
     }
     BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
     LaunchedEffect(active) {

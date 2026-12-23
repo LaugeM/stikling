@@ -805,6 +805,26 @@ abstract class RecordStoreContract {
     }
 
     @Test
+    fun retryingRemovalKeepsTheUploadReceiptUntilCleanupFinishes() = runTest {
+        val store = newStore()
+        val upload = WaitingItem(record(home, "photos").key, "first-queue-mark")
+        assertTrue(store.removePerson("sam", setOf(home), uploads = setOf(upload)))
+        assertEquals(setOf(upload), store.removedUploads(home))
+
+        // The app stopped after the image was freed, before its queue entry was cleared.
+        // On the next removal the bytes are gone, so the media store no longer lists this space.
+        assertTrue(store.removePerson("sam", emptySet()))
+        assertTrue(home in store.removals())
+        assertEquals(setOf(upload), store.removedUploads(home))
+        // A later explicit choice for the same upload replaces the first mark.
+        val next = upload.copy(mark = "next-queue-mark")
+        assertTrue(store.removePerson("sam", setOf(home), uploads = setOf(next)))
+        assertEquals(setOf(next), store.removedUploads(home))
+        store.removalDone(home)
+        assertTrue(store.removedUploads(home).isEmpty())
+    }
+
+    @Test
     fun onlyAPersonsOwnSpacesCanBeRemoved() = runTest {
         val store = newStore()
         val others = threeOwners(store)

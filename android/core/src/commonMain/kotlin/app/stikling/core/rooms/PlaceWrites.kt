@@ -1,18 +1,18 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
+import app.stikling.core.model.placeFields
 import app.stikling.core.plantform.PlaceFormWrites
 import app.stikling.core.plantform.formPlace
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formTextKey
-import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
@@ -172,7 +172,8 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
         allReadable()
         val held = (plants + propagations).any { record ->
             val data = record.data
-            !data.hasValue("deletedAt") && places.isIn(guid(data["placeId"].string), place.id)
+            val deleted = data.webField("deletedAt")
+            (deleted == null || deleted === JsonNull) && places.isIn(guid(data.webField("placeId").string), place.id)
         }
         if (held) throw PlaceRefused(PlaceRefusal.NotEmpty, place.roomId != null, place.name)
         if (place.roomId == null) places.spotsIn(place.id).forEach { delete(it.id) }
@@ -236,8 +237,8 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
             changes += "inTheWay" to name(other.inTheWay)
         }
         PlaceMaps.merged(
-            working.getValue(into.id).data["map"] as? JsonObject, into.roomId != null,
-            working.getValue(from.id).data["map"] as? JsonObject, from.roomId != null,
+            placeFields(working.getValue(into.id).data)["map"] as? JsonObject, into.roomId != null,
+            placeFields(working.getValue(from.id).data)["map"] as? JsonObject, from.roomId != null,
         )?.let { changes += "map" to it }
 
         if (changes.isNotEmpty()) save(into.id, *changes.toTypedArray())
@@ -257,9 +258,8 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
     }
 
     private fun edit(id: String, changes: List<Pair<String, JsonElement>>) {
-        working[id] = working.getValue(id).edit(changes.map { (field, value) ->
-            JsonEdit.Set(listOf(JsonStep.Field(field)), value)
-        })
+        val record = working.getValue(id)
+        working[id] = record.edit(changes.flatMap { (field, value) -> record.data.setEdits(field, value) })
         written += id
     }
 
@@ -267,7 +267,7 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
     private fun stampAfter(record: RawRecord): String {
-        val previous = record.data["updatedAt"].string?.let { timestamp(it, ctx.zone) }
+        val previous = placeFields(record.data)["updatedAt"].string?.let { timestamp(it, ctx.zone) }
             ?: Instant.parse("0001-01-01T00:00:00Z")
         return formStamp(SyncRules.nextUpdatedAt(previous, ctx.now))
     }

@@ -16,6 +16,9 @@ import app.stikling.CollectionView
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.orders.OrderForm
+import app.stikling.orders.OrderPage
+import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
 import app.stikling.plantform.GuardOpenForms
 import app.stikling.plantform.KeepPage
@@ -29,6 +32,9 @@ import kotlin.uuid.Uuid
 
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
+
+/** The page for adding an order. */
+internal fun newOrderPage() = "neworder:|${Uuid.random()}"
 
 /** The page for starting a propagation. */
 internal fun newBatchPage() = "newbatch:|${Uuid.random()}"
@@ -89,6 +95,27 @@ internal fun OpenPages(
                 else PlantFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
                     // A new plant is shown where its form was
                     close(if (isNew) "plant:$formId" else null)
+                })
+            }
+            // With "|unpack" the box is opened at once
+            "order" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                val orderId = id.substringBefore('|')
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else OrderPage(ordersModel(app, active, view.revision), orderId, id.endsWith("|unpack"), label, back, open) { form("editorder", orderId) }
+            }
+            "editorder", "neworder" -> {
+                val (about, formId) = id.split('|', limit = 2)
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else OrderForm(ordersModel(app, active, view.revision), about.ifEmpty { null }, formId, label, leave = back, saved = { saved ->
+                    close(if (about.isEmpty()) "order:$saved" else null)
+                }, deleted = {
+                    close()
+                    // The page of the deleted order goes too
+                    if (current.value.lastOrNull()?.startsWith("order:$about") == true) close()
                 })
             }
             // The same for a propagation

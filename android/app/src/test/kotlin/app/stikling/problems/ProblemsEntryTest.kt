@@ -90,6 +90,8 @@ class ProblemsEntryTest {
 
         waitFor("Soap spray")
         tap("Back")
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
         waitFor("Delete case")
         tap("Back")
         waitFor("Pests and problems")

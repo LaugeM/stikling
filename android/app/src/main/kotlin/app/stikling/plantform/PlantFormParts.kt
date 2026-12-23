@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -115,20 +116,21 @@ internal fun TextBox(
  */
 @Composable
 internal fun SellerBox(
-    typed: String, sellers: List<String>, opened: String, example: Int = R.string.plant_form_seller_example, change: (String) -> Unit,
-) = NameBox(typed, change, stringResource(R.string.plant_form_seller), stringResource(example), sellers,
-    stringResource(R.string.plant_form_seller_chips), made = R.string.plant_form_seller_new, opened = opened)
+    typed: String, sellers: List<String>, opened: String, example: Int = R.string.plant_form_seller_example,
+    label: Int = R.string.plant_form_seller, error: String? = null, change: (String) -> Unit,
+) = NameBox(typed, change, stringResource(label), stringResource(example), sellers,
+    stringResource(R.string.plant_form_seller_chips), made = R.string.plant_form_seller_new, opened = opened, error = error)
 
 /** A box for a name, with the [names] there are as chips. [made] says that a name that isn't one of them is made one, unless it is as it [opened]. */
 @Composable
 internal fun NameBox(
     typed: String, set: (String) -> Unit, label: String, example: String, names: List<String>, chips: String, made: Int? = null, opened: String = "",
-    help: String? = null,
+    help: String? = null, error: String? = null,
 ) {
     val clean = typed.trim()
     fun same(name: String) = name.trim().equals(clean, ignoreCase = true)
     val isNew = made != null && clean.isNotEmpty() && names.none(::same) && typed != opened
-    TextBox(typed, set, label, example = example, correct = false, help = if (isNew) stringResource(made, clean) else help)
+    TextBox(typed, set, label, example = example, correct = false, error = error, help = if (isNew) stringResource(made, clean) else help)
     val fitting = names.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
     if (fitting.isNotEmpty()) FlowRow(Modifier.semantics { contentDescription = chips }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (name in fitting) PickChip(name, false, { set(name) })
@@ -214,13 +216,15 @@ private fun PickRow(text: String, picked: Boolean, pick: () -> Unit) {
 }
 
 @Composable
-internal fun Tick(label: String, on: Boolean, note: String? = null, enabled: Boolean = true, change: (Boolean) -> Unit) {
+internal fun Tick(
+    label: String, on: Boolean, note: String? = null, italic: Boolean = false, enabled: Boolean = true, change: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Checkbox, onValueChange = change).heightIn(min = 48.dp).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(on, onCheckedChange = null, enabled = enabled)
-        WithNote(label, note, Modifier.weight(1f))
+        WithNote(label, note, Modifier.weight(1f), italic)
     }
 }
 
@@ -248,9 +252,9 @@ internal fun RadioRow(label: String, picked: Boolean, note: String?, pick: () ->
 }
 
 @Composable
-private fun WithNote(label: String, note: String?, modifier: Modifier) {
+private fun WithNote(label: String, note: String?, modifier: Modifier, italic: Boolean = false) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodyLarge, fontStyle = if (italic) FontStyle.Italic else null)
         if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
