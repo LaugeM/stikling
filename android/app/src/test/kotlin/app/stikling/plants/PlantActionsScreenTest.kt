@@ -919,6 +919,28 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aHarvestUnitFromANewerVersionStaysUntilAnotherIsPicked() {
+        val harvest = { listOf("harvestAmount", "harvestUnit", "notes").map { stored("careLogs").text(it) } }
+        care("Harvested", """"harvestAmount":3,"harvestUnit":"Bunches","notes":"Basil"""")
+        show()
+        correct("Harvested")
+        ui.onNode(hasSetTextAction() and hasText("Basil")).performTextReplacement("Thai basil")
+        save()
+        assertEquals(listOf("3", "Bunches", "Thai basil"), harvest())
+
+        correct("Harvested")
+        ui.onNode(hasSetTextAction() and hasText("Amount")).performTextReplacement("4")
+        save()
+        assertEquals(listOf("4", "Bunches", "Thai basil"), harvest())
+
+        correct("Harvested")
+        tap("pieces")
+        ui.onNode(hasSetTextAction() and hasText("Amount (pieces)")).performTextReplacement("5")
+        save()
+        assertEquals(listOf("5", "Pieces", "Thai basil"), harvest())
+    }
+
+    @Test
     fun aRatingPickedHereIsSavedWithTheReasonOnTheSheet() {
         show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
         menu("Health", "Keep or pass")

@@ -55,6 +55,8 @@ internal class PhotoInbox(
     private val clock: Clock = Clock.System,
     /** How long another app may bring nothing of a photo before it is given up. */
     private val patience: (Uri) -> Duration = { 30.seconds },
+    /** The same for an app that let a photo hang already, when this one can't wait for the next start. */
+    private val shortPatience: Duration = 3.seconds,
     takeRight: (Uri) -> Unit = {
         context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     },
@@ -85,16 +87,17 @@ internal class PhotoInbox(
     /**
      * Copies the photo behind [uri] first, since the right to read it can end at any moment. This can take as long as the
      * other app likes, so unlike the rest it can run while something else uses the inbox, once [tidy] has. When nothing
-     * comes for as long as the [patience], it ends with [PhotoHangs]. A slow photo that still comes is waited for.
+     * comes for as long as the [patience], or the [shortPatience] when it is [hurried], it ends with [PhotoHangs]. A slow
+     * photo that still comes is waited for.
      */
-    fun fetch(id: String, uri: Uri): Fetched {
+    fun fetch(id: String, uri: Uri, hurried: Boolean = false): Fetched {
         // Only what another app hands over. A file path or our own provider would let it point at Stikling's files.
         // Android also reads an authority with a user in front, like "0@app.stikling.photos".
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority?.substringAfterLast('@') == authority(context)) {
             throw PhotoException(PhotoProblem.Gone)
         }
         // The name is its own each time, so one that was given up can't write in the file of the next try
-        return Fetch(uri, File(folder(tmp), "$id-${UUID.randomUUID()}.original")).await()
+        return Fetch(uri, File(folder(tmp), "$id-${UUID.randomUUID()}.original")).await(hurried)
     }
 
     /** Nothing can stop a call to an app that doesn't answer, so it has a thread of its own, which can be left behind. */
@@ -117,8 +120,9 @@ internal class PhotoInbox(
             }
         }
 
-        fun await(): Fetched {
-            val wait = patience(uri).inWholeMilliseconds / WAITS
+        fun await(hurried: Boolean): Fetched {
+            val longest = patience(uri).let { if (hurried) minOf(it, shortPatience) else it }
+            val wait = longest.inWholeMilliseconds / WAITS
             var seen = steps.get()
             var quiet = 0
             // Counted in small waits, so time the phone kept the whole app asleep isn't held against the other one

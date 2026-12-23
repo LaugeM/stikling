@@ -20,7 +20,11 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -32,6 +36,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -372,14 +377,24 @@ class PhotoRoundsTest {
         nothingLeft()
     }
 
-    private val hangs = mutableSetOf<Uri>()
+    /** How long each opening of a photo that hangs may take from then on. */
+    private val hangs = mutableMapOf<Uri, LinkedBlockingQueue<Duration>>()
 
     /** Another app that brings nothing of the photo until [gate] opens, the first [times] it is asked. */
-    private fun hanging(name: String, gate: CountDownLatch, times: Int = 1) =
-        photo(name) { if (it <= times) gate.await() }.also { hangs += it }
+    private fun hanging(name: String, gate: CountDownLatch, times: Int = 1): Uri {
+        val openings = LinkedBlockingQueue<Duration>()
+        return photo(name) {
+            openings += if (it <= times) 300.milliseconds else 30.seconds
+            if (it <= times) gate.await()
+        }.also { hangs[it] = openings }
+    }
 
-    /** Only the photos that hang are given up soon, so a slow machine still has time for the others. */
-    private fun impatient() = start(inbox = PhotoInbox(context, clock, patience = { if (it in hangs) 300.milliseconds else 30.seconds }))
+    /** Gives up a photo soon after it was opened and hangs. A slow machine has time to open it, and for the others. */
+    private fun impatient(media: MediaStore = images, takeRight: ((Uri) -> Unit)? = null): Photos {
+        val patience = { uri: Uri -> hangs[uri]?.poll(30, TimeUnit.SECONDS) ?: 30.seconds }
+        return start(media = media, inbox = if (takeRight == null) PhotoInbox(context, clock, patience, shortPatience = 30.seconds)
+            else PhotoInbox(context, clock, patience, shortPatience = 30.seconds, takeRight = takeRight))
+    }
 
     @Test
     fun aPhotoThatNeverComesLetsTheOthersPastAndIsTriedAgainAtTheNextStart() = runBlocking {
@@ -443,6 +458,69 @@ class PhotoRoundsTest {
         }
         restarted()
         assertEquals(4, all("photos").size)
+        nothingLeft()
+    }
+
+    @Test
+    fun afterOnePhotoHangsTheOnesThatCannotBeReadLaterAreTriedNow() = runBlocking {
+        plant()
+        val gate = CountDownLatch(1)
+        val refused = { _: Uri -> throw SecurityException("Refused") }
+        try {
+            val photos = impatient(takeRight = refused)
+            photos.share("token", listOf(hanging("a", gate), photo("b"), hanging("c", gate), photo("d"))).join()
+            assertEquals(mapOf("a" to 1, "b" to 1, "c" to 1, "d" to 1), opened)
+            assertEquals(2, photos.state.value.waiting!!.size)
+            // Nothing can bring the two that hung later, so they are told now
+            assertEquals(mapOf(PhotoProblem.Gone to 2), photos.state.value.page!!.problems)
+            assertTrue(photos.state.value.missing.isEmpty())
+
+            photos.add(listOf(hanging("e", gate), photo("f")), target)!!.join()
+            assertEquals(1, photos.state.value.button!!.added)
+            assertEquals(mapOf(PhotoProblem.Gone to 1), photos.state.value.button!!.problems)
+            nothingLeft()
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun anAppThatHungGetsOnlyAShortWaitForThePhotosThatCannotWait() {
+        val gate = CountDownLatch(1)
+        val inbox = PhotoInbox(context, clock, patience = { 1.days }, shortPatience = 300.milliseconds)
+        try {
+            assertThrows(PhotoHangs::class.java) { inbox.fetch("a", hanging("a", gate), hurried = true) }
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    @Test
+    fun photosThatStoppedTheAppTwiceAreNotAddedAgainAfterAStartThatLeftThemOut() = runBlocking {
+        plant()
+        val gate = CountDownLatch(1)
+        var adds = 0
+        val stopping = object : MediaStore by images {
+            override suspend fun putPhoto(space: RecordSpace, id: String, full: ByteArray, thumbnail: ByteArray?, queue: Boolean): Nothing {
+                adds++
+                stop()
+            }
+        }
+        try {
+            impatient(stopping).add(listOf(photo("a", "files.test"), hanging("b", gate, times = 2), hanging("c", gate)), target)!!.join()
+            impatient(stopping).load().join()
+            assertEquals(2, adds)
+            // Here "c" still waits for the next start
+            val left = impatient(stopping).also { it.load().join() }
+            assertEquals(2, adds)
+            assertTrue(left.state.value.missing.any { it.again })
+        } finally {
+            gate.countDown()
+        }
+        val photos = start(media = stopping).also { it.load().join() }
+        assertEquals(2, adds)
+        assertEquals(PhotoFailure.NotSaved, photos.state.value.missing.single().failure)
+        assertEquals(2, photos.state.value.waiting!!.size)
         nothingLeft()
     }
 
