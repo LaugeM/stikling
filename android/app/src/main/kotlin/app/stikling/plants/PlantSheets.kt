@@ -153,7 +153,7 @@ internal fun CorrectCareSheet(
     change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
 ) {
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save), form.ready, busy, problem, close, submit,
-        form != CareForm.of(entry)) {
+        form != CareForm.of(entry, form.danish)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(listOfNotNull(words.title(entry, page.form), entry.feed).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
             if (entry.doses.isNotEmpty()) Meta(entry.doses.joinToString("\n", transform = words::dose))
@@ -296,9 +296,7 @@ private fun NumberField(
         most == null -> stringResource(R.string.plant_page_not_a_number)
         else -> stringResource(R.string.plant_page_number_range, most.toString())
     }
-    // An amount from a product or an entry is kept with a point and shown the way the reader writes it
-    val shown = if (stringResource(R.string.today_language) == "da") text.replace('.', ',') else text
-    OutlinedTextField(shown, change, modifier, label = { Text(label) }, placeholder = { Text(stringResource(R.string.plant_page_optional)) },
+    OutlinedTextField(text, change, modifier, label = { Text(label) }, placeholder = { Text(stringResource(R.string.plant_page_optional)) },
         isError = wrong, supportingText = below?.let { { Text(it) } }, singleLine = true, shape = ControlShape,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
