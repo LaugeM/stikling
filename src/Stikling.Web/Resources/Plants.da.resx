@@ -511,7 +511,7 @@
     <value>Én plante pr. linje, eller med komma imellem. Det der står efter et kendt navn, kommer med i noterne.</value>
   </data>
   <data name="QuickAddRoomHint" xml:space="preserve">
-    <value>Valgfrit. Sætter rummet for alle planterne du tilføjer her.</value>
+    <value>Rummet gælder for alle de planter du tilføjer her.</value>
   </data>
   <data name="QuickAddHaveThis" xml:space="preserve">
     <value>Den har du allerede</value>
@@ -640,7 +640,7 @@
     <value>fx Køkkencoleus</value>
   </data>
   <data name="ReceivedNicknameHint" xml:space="preserve">
-    <value>Valgfrit. Lad det stå tomt for at bruge plantens navn.</value>
+    <value>Lad feltet stå tomt for at bruge plantens navn.</value>
   </data>
   <data name="ReceivedGivenBy" xml:space="preserve">
     <value>Hvem gav dig den?</value>

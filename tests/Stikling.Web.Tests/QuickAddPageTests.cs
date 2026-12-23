@@ -19,7 +19,7 @@ public class QuickAddPageTests : FormPageTestSupport
 
         // One room for the whole list, and Cancel beside it, from the first screen
         Assert.Single(page.FindAll(".room-picker"));
-        Assert.Contains("Optional. Sets the room for every plant you add here.", page.Markup);
+        Assert.Contains("Sets the room for every plant you add here.", page.Markup);
         Assert.Equal("Cancel", page.Find(".form-actions a").TextContent.Trim());
     }
 

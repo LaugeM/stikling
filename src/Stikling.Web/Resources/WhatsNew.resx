@@ -605,6 +605,10 @@
     <value>Taking back a watering in a round now also takes back the feed that was logged with it.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026CalmerForms" xml:space="preserve">
+    <value>The forms for plants and cuttings have fewer lines of help. What the humidity levels and the number on the moisture meter mean is behind the small i.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
   <data name="Dec2026FiltersStay" xml:space="preserve">
     <value>The search and the filters on Plants and Propagations now stay on when you open a plant or a cutting and go back.</value>
     <comment>A line in What's new, December 2026. Links to the Plants page.</comment>

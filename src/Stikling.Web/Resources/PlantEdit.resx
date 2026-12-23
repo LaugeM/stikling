@@ -52,7 +52,7 @@
     <value>e.g. 117</value>
   </data>
   <data name="NumberHint" xml:space="preserve">
-    <value>The number you write on the pot. Optional.</value>
+    <value>The number you write on the pot.</value>
   </data>
   <data name="UseNumber" xml:space="preserve">
     <value>Use {0}</value>
@@ -100,9 +100,6 @@
   </data>
   <data name="WhenYouGotIt" xml:space="preserve">
     <value>When you got it</value>
-  </data>
-  <data name="DateHint" xml:space="preserve">
-    <value>If you only remember the month or the year, pick that rather than guessing a day.</value>
   </data>
   <data name="DateFromPhotos" xml:space="preserve">
     <value>Set to the day of the oldest photo, so the photos come after it in the history.</value>
@@ -207,6 +204,10 @@
   <data name="HumidityHelp" xml:space="preserve">
     <value>Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier.</value>
   </data>
+  <data name="HumidityTopic" xml:space="preserve">
+    <value>the difference between low and high humidity</value>
+    <comment>What the small i beside Humidity explains. Read out by a screen reader as "What is {0}?", so it fits after "What is".</comment>
+  </data>
   <data name="GrowingSeason" xml:space="preserve">
     <value>Growing season</value>
   </data>
@@ -283,12 +284,12 @@
   <data name="WaterAtHelp" xml:space="preserve">
     <value>The moisture meter reading you water at, from 1 to 10. 3 is the top of the red dry part on most meters. Set it higher for a plant kept moister, like a peace lily.</value>
   </data>
+  <data name="WaterAtTopic" xml:space="preserve">
+    <value>the reading to water at</value>
+    <comment>What the small i beside Water at explains. Read out by a screen reader as "What is {0}?", so it fits after "What is".</comment>
+  </data>
   <data name="HowYouWater" xml:space="preserve">
     <value>How you water it</value>
-  </data>
-  <data name="WaterByHelp" xml:space="preserve">
-    <value>Goes on the sheet for a plant-sitter. Not said means the way you pick for the sheet.</value>
-    <comment>Not said is the choice ListNotSaid.</comment>
   </data>
   <data name="FeedNone" xml:space="preserve">
     <value>Save a feed on the Feed mixes page first, then it can be given with the water here.</value>
@@ -431,9 +432,6 @@
   <data name="GooglePhotos" xml:space="preserve">
     <value>Google Photos</value>
   </data>
-  <data name="PhotoCoverNote" xml:space="preserve">
-    <value>The newest photo becomes the cover. You can add more later on the plant's page.</value>
-  </data>
   <data name="SavingPhotos" xml:space="preserve">
     <value>Saving photos…</value>
   </data>
@@ -456,9 +454,6 @@
   <data name="ReservoirFill" xml:space="preserve">
     <value>Fill reservoir to ({0})</value>
     <comment>Label of the fill line on a plant that gets water from a reservoir. {0} is the unit, cm or inches.</comment>
-  </data>
-  <data name="ReservoirFillHelp" xml:space="preserve">
-    <value>How high the water should come. Optional.</value>
   </data>
   <data name="EatsIt" xml:space="preserve">
     <value>I eat this</value>
