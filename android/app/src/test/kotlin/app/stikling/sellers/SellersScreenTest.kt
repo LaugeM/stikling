@@ -519,6 +519,8 @@ class SellersScreenTest {
         tap("Garden centre")
         store.gate = CompletableDeferred()
         tap("Merge")
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
         await { store.saves.get() == 1 }
         typeOnThePlant()
         val form = "seller|${space.id}|${id(1)}"
