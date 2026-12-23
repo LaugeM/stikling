@@ -64,6 +64,9 @@ class SqlRecordStore(
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
         rows(space, kind, null).map { it.read(space) }
 
+    override suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> =
+        rows(space, kind, null).mapNotNull { it.readOrNull(space) }
+
     // Reading the rows as JSON can take a while in a large collection, so it is done after the transaction.
     private suspend fun rows(space: RecordSpace, kind: String, mentioning: String?) =
         transactions.read { rows(space, kind, mentioning) }
