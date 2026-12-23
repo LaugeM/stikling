@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
             }
             val personalSettings = personal?.let { model ->
                 val ui by key(model) { model.state.collectAsStateWithLifecycle() }
-                PersonalSettings(ui, model::choose)
+                PersonalSettings(ui, model::choose, model::forget)
             }
             val units by produceState(PlantFormUnits(), view, active) { if (active != null) value = app.unitsOf(active) }
             LaunchedEffect(view, active) {
@@ -507,7 +507,7 @@ internal fun StiklingApp(
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
                                 val canEdit = sync.active?.canEdit != false
                                 val easyDay = personalSettings?.let { settings ->
-                                    EasyDay(settings.ui.trouble?.takeIf { it.setting == PersonalSetting.EasyDay }) { on ->
+                                    EasyDay(settings.ui.troubles[PersonalSetting.EasyDay]) { on ->
                                         settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
                                     }
                                 }

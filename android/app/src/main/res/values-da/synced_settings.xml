@@ -42,4 +42,18 @@
     <string name="synced_settings_today_show_everything">Vis det hele</string>
     <string name="synced_settings_needs_sync">Synkronisér dine indstillinger før du ændrer dem. Prøv igen når du er online.</string>
     <string name="synced_settings_unreadable">Dine indstillinger kunne ikke læses, så de kan ikke ændres her.</string>
+    <string name="synced_settings_section_where">Hvor du bor</string>
+    <string name="synced_settings_daylight_where">Hvor du er, til dagslys</string>
+    <string name="synced_settings_pick_city">Vælg en by</string>
+    <string name="synced_settings_latitude">Breddegrad</string>
+    <string name="synced_settings_latitude_hint">Nord for ækvator er positiv, syd er negativ.</string>
+    <string name="synced_settings_latitude_clear">Ryd</string>
+    <string name="synced_settings_daylight_not_set">Ikke sat</string>
+    <string name="synced_settings_daylight_hint">Bruges i noten om korte dage under I dag. Timerne regnes ud på denne enhed, og der hentes ikke noget.</string>
+    <string name="synced_settings_first_frost">Første frost</string>
+    <string name="synced_settings_last_frost">Sidste frost</string>
+    <string name="synced_settings_frost_month">Måned</string>
+    <string name="synced_settings_frost_day">Dag</string>
+    <string name="synced_settings_frost_not_set">Ikke valgt</string>
+    <string name="synced_settings_frost_hint">Hvornår frosten plejer at komme og gå hvor du bor. \"I dag\" viser så de planter der skal ind, og dem der kan komme ud igen.</string>
 </resources>

@@ -1,10 +1,13 @@
 package app.stikling.settings
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,20 +28,34 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.stikling.Announced
 import app.stikling.R
+import app.stikling.core.settings.Frost
 import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SettingsWrites
 import app.stikling.core.settings.SyncedSettingsPage
 import app.stikling.core.settings.TemperatureUnit
+import app.stikling.core.settings.cities
 import app.stikling.core.settings.cmFromPotInput
+import app.stikling.core.settings.latitudeFromInput
+import app.stikling.core.settings.latitudeText
 import app.stikling.core.settings.potWarningText
+import app.stikling.core.today.FrostDate
+import app.stikling.core.today.FrostDates
 import app.stikling.core.today.RecordWrite
+import app.stikling.largeText
 import app.stikling.plantform.Dropdown
+import app.stikling.plantform.PickField
+import app.stikling.plantform.PickSheet
 import app.stikling.plantform.TextBox
 import app.stikling.rooms.Hint
+import java.text.Collator
+import java.time.Month
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
@@ -46,6 +63,7 @@ import kotlinx.datetime.LocalDate
 internal class PersonalSettings(
     val ui: PersonalSettingsUi,
     private val change: (PersonalSetting, String?, SettingsWrites.(LocalDate) -> RecordWrite) -> Unit,
+    val forget: (PersonalSetting) -> Unit,
 ) {
     fun choose(setting: PersonalSetting, typed: String? = null, pick: SettingsWrites.(LocalDate) -> RecordWrite) =
         change(setting, typed, pick)
@@ -108,7 +126,7 @@ internal fun TodaySettings(settings: PersonalSettings, page: SyncedSettingsPage)
             (SyncedSettingsPage.outerPotChoices + minutes).distinct().sorted().map { it.toString() to wait(it) },
         ) { picked ->
             val wait = picked?.toIntOrNull()
-            if (wait != null && wait != minutes) settings.choose(PersonalSetting.OuterPot) { setEmptyOuterPotMinutes(wait) }
+            if (wait != null) settings.choose(PersonalSetting.OuterPot) { setEmptyOuterPotMinutes(wait) }
         }
     }
     settings.Flag(PersonalSetting.DailyRound, R.string.synced_settings_daily_round,
@@ -132,55 +150,145 @@ private fun wait(minutes: Int): String = when (minutes) {
     else -> "$minutes min"
 }
 
+/** Where the person lives: a city or a latitude for the daylight, and when frost comes and goes. */
+@Composable
+internal fun WhereSettings(settings: PersonalSettings, page: SyncedSettingsPage) {
+    SettingsHeading(R.string.synced_settings_section_where)
+    settings.Control(PersonalSetting.Latitude) {
+        Text(stringResource(R.string.synced_settings_daylight_where), style = MaterialTheme.typography.labelLarge)
+        LatitudeSetting(settings, page)
+        Hint(stringResource(R.string.synced_settings_latitude_hint))
+        Hint(stringResource(R.string.synced_settings_daylight_hint))
+    }
+    settings.Control(PersonalSetting.FirstFrost) {
+        FrostSetting(stringResource(R.string.synced_settings_first_frost), page.firstFrost) { change ->
+            settings.choose(PersonalSetting.FirstFrost) { change(Frost.First) }
+        }
+    }
+    settings.Control(PersonalSetting.LastFrost) {
+        FrostSetting(stringResource(R.string.synced_settings_last_frost), page.lastFrost) { change ->
+            settings.choose(PersonalSetting.LastFrost) { change(Frost.Last) }
+        }
+        Hint(stringResource(R.string.synced_settings_frost_hint))
+    }
+}
+
+@Composable
+private fun LatitudeSetting(settings: PersonalSettings, page: SyncedSettingsPage) {
+    val focus = LocalFocusManager.current
+    // A latitude that is being typed is saved first, so the later choice is the one that counts
+    fun pick(latitude: Double?) {
+        focus.clearFocus()
+        settings.choose(PersonalSetting.Latitude) { setLatitude(latitude) }
+    }
+    val language = stringResource(R.string.today_language)
+    val names = remember(language) {
+        val order = Collator.getInstance(Locale.forLanguageTag(language))
+        cities.map { it.name to it.name }.sortedWith(compareBy<Pair<String, String>, String>(order) { it.second })
+    }
+    val picked = cities.firstOrNull { it.latitude == page.latitude }?.name
+    val label = stringResource(R.string.synced_settings_pick_city)
+    val none = stringResource(R.string.synced_settings_daylight_not_set)
+    var open by rememberSaveable { mutableStateOf(false) }
+    PickField(label, picked ?: none) { open = true }
+    if (open) PickSheet(label, none, names, picked, { open = false }) { name ->
+        pick(cities.firstOrNull { it.name == name }?.latitude)
+        open = false
+    }
+    // A minus sign isn't on every phone's number keyboard, so this one gets the ordinary one
+    NumberSetting(settings, PersonalSetting.Latitude, stringResource(R.string.synced_settings_latitude), page.latitudeText(),
+        show = { it }, read = { text -> text.trim().takeIf { it.isEmpty() || latitudeFromInput(it) != null } },
+        keyboard = KeyboardType.Text) { typed -> setLatitude(latitudeFromInput(typed)) }
+    if (page.latitude != null) TextButton({ pick(null) }) { Text(stringResource(R.string.synced_settings_latitude_clear)) }
+}
+
+/** A month and a day without a year. There is no day to pick before a month is. */
+@Composable
+private fun FrostSetting(label: String, date: FrostDate?, choose: (SettingsWrites.(Frost) -> RecordWrite) -> Unit) {
+    val locale = Locale.forLanguageTag(stringResource(R.string.today_language))
+    val months = listOf<Pair<String?, String>>(null to stringResource(R.string.synced_settings_frost_not_set)) +
+        (1..12).map { it.toString() to Month.of(it).getDisplayName(TextStyle.FULL_STANDALONE, locale) }
+    // Both dates have a month and a day, so each says which date it is for
+    val monthLabel = "$label, ${stringResource(R.string.synced_settings_frost_month).lowercase(locale)}"
+    val dayLabel = "$label, ${stringResource(R.string.synced_settings_frost_day).lowercase(locale)}"
+    val month = @Composable { modifier: Modifier ->
+        Dropdown(monthLabel, date?.month?.toString(), months, modifier) { picked -> choose { setFrostMonth(it, picked?.toInt()) } }
+    }
+    val day = @Composable { modifier: Modifier ->
+        if (date != null) Dropdown(dayLabel, date.day.toString(), (1..FrostDates.daysIn(date.month)).map { it.toString() to it.toString() },
+            modifier) { picked -> if (picked != null) choose { setFrostDay(it, picked.toInt(), date.month) } }
+    }
+    if (largeText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        month(Modifier)
+        day(Modifier)
+    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        month(Modifier.weight(1f))
+        day(Modifier.weight(1f))
+    }
+}
+
 @Composable
 internal fun PlantSettings(settings: PersonalSettings, page: SyncedSettingsPage) {
     SettingsHeading(R.string.plants)
     settings.Control(PersonalSetting.PotWarning) {
         Text(stringResource(R.string.synced_settings_pot_up_warn), style = MaterialTheme.typography.labelLarge)
-        PotWarning(settings, page)
+        val unit = if (page.lengths == LengthUnit.Inches) stringResource(R.string.plant_form_unit_inch) else "cm"
+        NumberSetting(settings, PersonalSetting.PotWarning, stringResource(R.string.synced_settings_pot_up_warn_box, unit),
+            page.potWarningCm, show = { cm -> page.copy(potWarningCm = cm).potWarningText() }, read = page::cmFromPotInput,
+            unit = page.lengths) { cm -> setPotUpWarnCm(cm) }
         Hint(stringResource(R.string.synced_settings_pot_up_warn_hint))
     }
 }
 
 /**
- * Saved when the person is done with the box: with the keyboard's button, by going to something else or by leaving. What was
- * typed stays until it is saved.
+ * A number, saved when the person is done with the box: with the keyboard's button, by going to something else or by
+ * leaving. What was typed stays until it is saved. The box shows a value as [show] writes it, with a full stop, and [read]
+ * gives the value for what was typed, or null for nothing to save.
  */
 @Composable
-private fun PotWarning(settings: PersonalSettings, page: SyncedSettingsPage) {
+private fun NumberSetting(
+    settings: PersonalSettings, setting: PersonalSetting, label: String, stored: String, show: (String) -> String,
+    read: (String) -> String?, unit: LengthUnit? = null, keyboard: KeyboardType = KeyboardType.Decimal,
+    save: SettingsWrites.(String) -> RecordWrite,
+) {
     val danish = stringResource(R.string.today_language) == "da"
-    val stored = page.potWarningText().let { if (danish) it.replace('.', ',') else it }
-    // Null while the box shows what is stored
-    var typed by rememberSaveable(page.lengths) {
-        mutableStateOf(settings.ui.trouble?.takeIf { it.setting == PersonalSetting.PotWarning }?.typed)
-    }
-    var sent by rememberSaveable { mutableStateOf<String?>(null) }
-    var savesBefore by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(settings.ui.potSaves) {
-        if (sent != null && settings.ui.potSaves != savesBefore) {
+    fun shown(value: String) = show(value).let { if (danish) it.replace('.', ',') else it }
+    val notSaved = settings.ui.troubles[setting]?.typed
+    val saves = settings.ui.saves[setting] ?: 0
+    // Null while nothing is typed
+    var typed by rememberSaveable(unit) { mutableStateOf(notSaved?.let(::shown)) }
+    var sent by rememberSaveable(unit) { mutableStateOf(typed) }
+    var savesBefore by rememberSaveable(unit) { mutableIntStateOf(saves) }
+    LaunchedEffect(saves) {
+        // The count starts over when the system has stopped the app, and what was typed is still not saved then
+        if (saves > savesBefore && sent != null) {
             if (typed == sent) typed = null
             sent = null
         }
+        savesBefore = saves
     }
     val activity = LocalActivity.current
-    val save by rememberUpdatedState {
-        val text = typed
+    val done by rememberUpdatedState {
+        val text = typed ?: notSaved?.let(::shown)
         // Turning the phone also takes the box off the screen, in the middle of a number
         if (text != null && activity?.isChangingConfigurations != true) {
-            val cm = page.cmFromPotInput(text.replace(',', '.'))
-            if (cm == null) typed = null
-            else {
+            // The exact value, when the box still shows the one that wasn't saved
+            val value = notSaved?.takeIf { text == shown(it) } ?: read(text.replace(',', '.'))
+            if (value == null) {
+                typed = null
+                settings.forget(setting)
+            } else {
                 sent = text
-                savesBefore = settings.ui.potSaves
-                settings.choose(PersonalSetting.PotWarning, text) { setPotUpWarnCm(cm) }
+                savesBefore = saves
+                settings.choose(setting, value) { save(value) }
             }
         }
     }
-    DisposableEffect(Unit) { onDispose { save() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
+    DisposableEffect(Unit) { onDispose { done() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { done() }
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
-    // A page that opens or is turned gives focus to its first text field, and would jump down to this one
+    // A page that opens or is turned gives focus to its first text field, and would jump down to it
     var typing by rememberSaveable { mutableStateOf(false) }
     var canFocus by remember { mutableStateOf(typing) }
     val window = LocalWindowInfo.current
@@ -189,15 +297,14 @@ private fun PotWarning(settings: PersonalSettings, page: SyncedSettingsPage) {
         repeat(2) { withFrameNanos {} }
         canFocus = true
     }
-    val unit = if (page.lengths == LengthUnit.Inches) stringResource(R.string.plant_form_unit_inch) else "cm"
     TextBox(
-        typed ?: stored, { typed = it }, stringResource(R.string.synced_settings_pot_up_warn_box, unit),
+        typed ?: shown(notSaved ?: stored), { typed = it }, label,
         Modifier.focusProperties { this.canFocus = canFocus }.onFocusChanged {
-            if (focused && !it.hasFocus) save()
+            if (focused && !it.hasFocus) done()
             focused = it.hasFocus
             typing = it.hasFocus
         },
-        keyboard = KeyboardType.Decimal, done = { focus.clearFocus() },
+        correct = false, keyboard = keyboard, done = { focus.clearFocus() },
     )
 }
 
@@ -243,7 +350,7 @@ private fun PersonalSettings.Flag(
 private fun PersonalSettings.Control(setting: PersonalSetting, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         content()
-        SettingNotSaved(ui.trouble?.takeIf { it.setting == setting })
+        SettingNotSaved(ui.troubles[setting])
     }
 }
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stikling.Core.Care;
+using Stikling.Core.Lights;
 using Stikling.Core.Models;
 using Stikling.Core.Pests;
 using Stikling.Core.Pots;
@@ -24,6 +25,19 @@ public partial class GoldenVectors
     [Fact]
     public async Task Pot_warning_is_shown_and_typed_in_the_persons_unit() =>
         Check("settings-pot-warning.json", "Show the pot warning in its box and leave the box with other text in it. Saved is null when nothing is saved.", await SettingsPageExamples.PotWarnings());
+
+    [Fact]
+    public async Task Frost_dates_are_picked_by_month_and_day() =>
+        Check("settings-frost-dates.json", "Pick a month or a day of a frost date on the Settings page and compare the date saved. A month of null is Not set.", await SettingsPageExamples.FrostDatesPicked());
+
+    [Fact]
+    public void Cities_to_pick_a_latitude_from() =>
+        Check("settings-cities.json", "The cities on the Settings page and their latitudes.",
+            Cities.All.Select(c => new Case(c.Name, new { }, c.Latitude)).ToList());
+
+    [Fact]
+    public void Pot_size_change_says_when_a_pot_is_much_wider() =>
+        Check("pot-size-change.json", "Compare the top width of two pots with the limit in the settings, all in cm.", SettingsPageExamples.PotSizes());
 
     private static class SettingsPageExamples
     {
@@ -69,7 +83,10 @@ public partial class GoldenVectors
                         quarantineDays = settings.QuarantineDays ?? Plant.DefaultQuarantineDays,
                         settings.QuarantineNewPlants,
                         // Null when neither button is the picked one
-                        waterCheck = Enum.IsDefined(check) ? check.ToString() : null
+                        waterCheck = Enum.IsDefined(check) ? check.ToString() : null,
+                        firstFrost = Frost(settings.FirstFrost),
+                        lastFrost = Frost(settings.LastFrost),
+                        settings.Latitude
                     };
                 }
                 catch (JsonException)
@@ -87,8 +104,14 @@ public partial class GoldenVectors
             Example("everything set", """
                 "lengths":"Inches","temperatures":"Fahrenheit","photoReminder":true,"goodMonthsLine":true,"stocktakeReminder":true,
                 "promisesOnToday":true,"wateringReminder":true,"emptyOuterPotMinutes":120,"dailyRound":true,"roundDays":["Monday","Friday"],
-                "potUpWarnCm":7.5,"cleanWeeks":6,"quarantineDays":21,"quarantineNewPlants":true,"waterCheck":"Meter"
+                "potUpWarnCm":7.5,"cleanWeeks":6,"quarantineDays":21,"quarantineNewPlants":true,"waterCheck":"Meter","firstFrost":"10-15","lastFrost":"04-30","latitude":55.68
                 """);
+            Example("a frost date on 29 February", "\"lastFrost\":\"02-29\"");
+            Example("frost dates that are no dates", "\"firstFrost\":\"10-32\",\"lastFrost\":\"October\"");
+            Example("a frost date without the zeros", "\"firstFrost\":\"9-5\"");
+            Example("a frost date that isn't text", "\"firstFrost\":1015", refused: true);
+            Example("a latitude as text", "\"latitude\":\"-33.87\"");
+            Example("a latitude that isn't a number", "\"latitude\":\"north\"", refused: true);
             Example("the outer pot reminder off", "\"emptyOuterPotMinutes\":0");
             Example("a negative outer pot wait is off", "\"emptyOuterPotMinutes\":-5");
             Example("numbers as text", "\"cleanWeeks\":\"06\",\"quarantineDays\":\"21\",\"potUpWarnCm\":\"3.175\"");
@@ -118,6 +141,51 @@ public partial class GoldenVectors
             Example("the picked way wins over the readings", "\"waterCheck\":\"Soil\"", logs: ["\"kind\":\"MoistureReading\""]);
             Example("a picked way with no name picks neither button", "\"waterCheck\":42", logs: ["\"kind\":\"MoistureReading\""]);
             Example("a picked way with an unknown name can't be read", "\"waterCheck\":\"Weigh\"", refused: true);
+            return cases;
+        }
+
+        private static object? Frost(string? stored) => FrostDates.Read(stored) is { } date ? new { date.Month, date.Day } : null;
+
+        public static async Task<List<Case>> FrostDatesPicked()
+        {
+            var cases = new List<Case>();
+            async Task Example(string name, string? stored, int? month, int? day = null)
+            {
+                var fake = new FakeSettingsRepository();
+                fake.Settings[UserSettings.SettingsId] = new UserSettings { FirstFrost = stored };
+                // FrostDateInput.MonthAsync and DayAsync
+                var shown = FrostDates.Read(stored);
+                var date = day is { } picked ? FrostDates.Store(shown!.Value.Month, picked)
+                    : month is { } m ? FrostDates.Store(m, shown?.Day ?? 1) : null;
+                await new SettingsService(fake).SetFirstFrostAsync(date);
+                cases.Add(new Case(name, new { stored, month, day }, new { saved = fake.Settings[UserSettings.SettingsId].FirstFrost }));
+            }
+
+            await Example("the first month starts on the first", null, 10);
+            await Example("another month keeps the day", "10-15", 9);
+            await Example("a shorter month takes its last day", "10-31", 9);
+            await Example("February has 29 days", "01-31", 2);
+            await Example("not set", "10-15", null);
+            await Example("a month over a date that can't be read", "October", 11);
+            await Example("a day", "10-15", null, 3);
+            await Example("the last day of February", "02-01", null, 29);
+            return cases;
+        }
+
+        public static List<Case> PotSizes()
+        {
+            var cases = new List<Case>();
+            void Example(string name, decimal from, decimal to, decimal limit) =>
+                cases.Add(new Case(name, new { from, to, limit }, new { PotSizeChange.Between(new Pot { TopCm = from }, new Pot { TopCm = to }, limit)!.Warn }));
+
+            Example("exactly the limit", 5.3m, 10.3m, 5m);
+            Example("exactly a limit with a decimal", 13m, 18.1m, 5.1m);
+            Example("just over", 5.3m, 10.31m, 5m);
+            Example("just under", 5.3m, 10.29m, 5m);
+            Example("ten and nine", 9.9m, 14.95m, 5.04m);
+            Example("smaller", 18m, 9m, 1m);
+            Example("the same", 12m, 12m, 1m);
+            Example("over by the last decimal", 0.1m, 5.2000000000000000001m, 5.1m);
             return cases;
         }
 

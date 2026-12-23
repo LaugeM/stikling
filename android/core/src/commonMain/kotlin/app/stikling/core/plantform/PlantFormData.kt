@@ -11,7 +11,8 @@ import app.stikling.core.propagations.FeedChoice
 import app.stikling.core.propagations.soilMixRecipe
 import app.stikling.core.rooms.Room
 import app.stikling.core.sellers.SellerWrites
-import app.stikling.core.settings.unitsIn
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -59,8 +60,8 @@ class FormField internal constructor(val id: String, val name: String, val kind:
 data class PlantFormSettings(
     val quarantineNew: Boolean = false, val quarantineDays: Int = 14, val wateringReminder: Boolean = false,
     val units: PlantFormUnits = PlantFormUnits(),
-    /** How many centimetres wider a new pot can be before the form says so: `PotSizeChange.WarnLimit`. */
-    val potUpWarnCm: Double = 5.0,
+    /** How many centimetres wider a new pot can be before the form says so, as an exact decimal. */
+    val potUpWarnCm: String = "5",
 )
 
 /**
@@ -104,11 +105,9 @@ class PlantFormRecords internal constructor(
         }
     }
     val settings by lazy {
-        val data = settingsRecord?.data?.takeUnless { it.hasValue("deletedAt") } ?: JsonObject(emptyMap())
-        fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
-        PlantFormSettings(flag("quarantineNewPlants"), (data["quarantineDays"] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 } ?: 14,
-            flag("wateringReminder"), unitsIn(data),
-            (data["potUpWarnCm"] as? JsonPrimitive)?.doubleOrNull ?: 5.0)
+        val stored = SettingsReader(settingsRecord?.data)
+        PlantFormSettings(stored.flag("quarantineNewPlants") ?: false, stored.number("quarantineDays")?.takeIf { it > 0 } ?: 14,
+            stored.flag("wateringReminder") ?: false, stored.units, stored.potWarningCm)
     }
 
     internal fun sellers(ctx: WriteContext) = SellerWrites(raw(RecordKinds.sellers), ctx, CollectionRole.Editor)
@@ -123,6 +122,13 @@ class PlantFormRecords internal constructor(
         mixName = { id -> live(RecordKinds.soilMixes).firstOrNull { it.first == id }?.second?.get("name").string },
         feedName = { id -> live(RecordKinds.feeds).firstOrNull { it.first == id }?.second?.get("name").string },
         selfWatering = ::selfWatering)
+
+    /** Whether one pot is wider across the top than another by more than the person's limit: `PotSizeChange.Warn`. */
+    fun muchWider(potId: String, thanId: String): Boolean {
+        fun top(id: String) = raw(RecordKinds.pots).firstOrNull { it.key.id == id }?.data
+            ?.let { data -> runCatching { storedDecimal(data["topCm"]) }.getOrNull() }
+        return isMuchWider(top(thanId) ?: return false, top(potId) ?: return false, settings.potUpWarnCm)
+    }
 
     fun selfWatering(potId: String) = pots.any { it.second.id == potId && it.second.selfWatering }
 

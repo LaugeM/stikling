@@ -1,6 +1,7 @@
 package app.stikling.settings
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
@@ -21,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import app.stikling.AppearanceSettings
@@ -138,6 +141,67 @@ class PersonalSettingsScreenTest {
     }
 
     @Test
+    fun pickingTheWaitAlreadyShownIsAChoice() {
+        open()
+        app.onNodeWithContentDescription("Remind me after: 1 hour").performScrollTo().performClick()
+        app.onNodeWithText("1 hour").performClick()
+        waitForStored("emptyOuterPotMinutes", "60")
+    }
+
+    @Test
+    fun typingThePotWidthAlreadyShownIsAChoice() {
+        open()
+        val label = "More than this much wider (cm)"
+        box(label).performScrollTo().performTextClearance()
+        box(label).performTextInput("5")
+        box(label).performImeAction()
+        waitForStored("potUpWarnCm", "5")
+    }
+
+    private fun waitForChoice(description: String) = app.waitUntil(10_000) {
+        app.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun theLatitudeIsPickedAsACityOrTypedAndCanBeCleared() {
+        open()
+        app.onNodeWithContentDescription("Pick a city: Not set").performScrollTo().performClick()
+        waitFor("Amsterdam")
+        app.onNodeWithText("Amsterdam").performClick()
+        waitForStored("latitude", "52.37")
+        waitForChoice("Pick a city: Amsterdam")
+        box("Latitude").performScrollTo().assertTextContains("52.37").performTextReplacement("-33.87")
+        box("Latitude").performImeAction()
+        waitForStored("latitude", "-33.87")
+        waitForChoice("Pick a city: Sydney")
+        // A number that is still being typed is not saved over the later choice
+        box("Latitude").performTextReplacement("12")
+        tap("Clear")
+        waitForStored("latitude", "null")
+        waitForChoice("Pick a city: Not set")
+        app.onNodeWithText("Clear").assertDoesNotExist()
+        app.onNodeWithText("12").assertDoesNotExist()
+    }
+
+    @Test
+    fun aFrostDateHasAMonthAndThenADay() {
+        open()
+        app.onNodeWithContentDescription("First frost, day", substring = true).assertDoesNotExist()
+        app.onNodeWithContentDescription("First frost, month: Not set").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        app.onNodeWithText("October").performScrollTo().performClick()
+        waitForStored("firstFrost", "\"10-01\"")
+        waitForChoice("First frost, day: 1")
+        app.onNodeWithContentDescription("First frost, day: 1").performScrollTo().performClick()
+        app.onNodeWithText("15").performScrollTo().performClick()
+        waitForStored("firstFrost", "\"10-15\"")
+        waitForChoice("First frost, day: 15")
+        app.onNodeWithContentDescription("Last frost, month: Not set").assertExists()
+        app.onNodeWithContentDescription("First frost, month: October").performScrollTo().performClick()
+        app.onNodeWithText("Not set").performScrollTo().performClick()
+        waitForStored("firstFrost", "null")
+    }
+
+    @Test
     fun leavingThePageSavesThePotWidth() {
         open()
         box("More than this much wider (cm)").performScrollTo().performTextReplacement("50")
@@ -163,6 +227,8 @@ class PersonalSettingsScreenTest {
         for (text in listOf("Temperatur", "Rundedage", "Vandingspåmindelse", "Karantænens længde", "Karantæne for nye planter")) {
             app.onNodeWithText(text).performScrollTo()
         }
+        app.onNodeWithContentDescription("Første frost, måned: Ikke valgt").assertExists()
+        app.onNodeWithContentDescription("Vælg en by: Ikke sat").assertExists()
         val label = "Mere end så meget bredere (cm)"
         box(label).performScrollTo().performTextReplacement("6,5")
         box(label).performImeAction()
@@ -186,21 +252,29 @@ class PersonalSettingsScreenTest {
         val page = SyncedSettingsPage(
             LengthUnit.Centimetres, TemperatureUnit.Celsius, photoReminder = false, goodMonthsLine = false,
             stocktakeReminder = false, promisesOnToday = null, wateringReminder = false, outerPotMinutes = 0, dailyRound = false,
-            roundDays = emptyList(), potWarningCm = "5", cleanWeeks = 4, quarantineDays = 14, quarantineNewPlants = false,
+            roundDays = emptyList(), latitude = null, firstFrost = null, lastFrost = null, potWarningCm = "5", cleanWeeks = 4, quarantineDays = 14, quarantineNewPlants = false,
         )
         fun show(ui: PersonalSettingsUi) = app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
-                    AppearanceSettings(false, true, {}, {}, personal = PersonalSettings(ui) { _, _, _ -> })
+                    AppearanceSettings(false, true, {}, {}, personal = PersonalSettings(ui, { _, _, _ -> }) {})
                 }
             }
         }
-        show(PersonalSettingsUi(page, trouble = SettingTrouble(PersonalSetting.PotWarning, needsSync = false, typed = "8")))
+        show(PersonalSettingsUi(page, troubles = mapOf(PersonalSetting.PotWarning to SettingTrouble(needsSync = false, typed = "8"))))
         app.onNodeWithText("Couldn't save that. Try again.").performScrollTo()
         box("More than this much wider (cm)").assertTextContains("8")
         app.onNodeWithText("Rooted reserved cuttings on Today").assertDoesNotExist()
 
-        show(PersonalSettingsUi(page.copy(promisesOnToday = false), trouble = SettingTrouble(PersonalSetting.DailyRound, needsSync = true)))
+        // The width that wasn't saved follows the unit it is shown in, and other settings have messages of their own
+        show(PersonalSettingsUi(page.copy(lengths = LengthUnit.Inches), troubles = mapOf(
+            PersonalSetting.PotWarning to SettingTrouble(needsSync = false, typed = "8"),
+            PersonalSetting.CleanWeeks to SettingTrouble(needsSync = false),
+        )))
+        box("More than this much wider (in)").assertTextContains("3.15")
+        app.onAllNodesWithText("Couldn't save that. Try again.").assertCountEquals(2)
+
+        show(PersonalSettingsUi(page.copy(promisesOnToday = false), troubles = mapOf(PersonalSetting.DailyRound to SettingTrouble(needsSync = true))))
         app.onNodeWithText("Sync your settings before changing them.", substring = true).performScrollTo()
         app.onNodeWithText("Rooted reserved cuttings on Today").performScrollTo().assertIsOff()
 

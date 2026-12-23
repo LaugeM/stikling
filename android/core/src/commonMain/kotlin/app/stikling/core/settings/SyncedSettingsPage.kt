@@ -3,15 +3,15 @@ package app.stikling.core.settings
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.enumCode
 import app.stikling.core.measurements.webField
-import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.Weekday
 import app.stikling.core.plantform.PlantFormUnits
-import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.latestSettings
+import app.stikling.core.today.FrostDate
+import app.stikling.core.today.FrostDates
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
@@ -23,6 +23,7 @@ data class SyncedSettingsPage(
     /** Null hides the switch. It waits for the first promise. */
     val promisesOnToday: Boolean?,
     val wateringReminder: Boolean, val outerPotMinutes: Int, val dailyRound: Boolean, val roundDays: List<Weekday>,
+    val latitude: Double?, val firstFrost: FrostDate?, val lastFrost: FrostDate?,
     val potWarningCm: String, val cleanWeeks: Int, val quarantineDays: Int, val quarantineNewPlants: Boolean,
 ) {
     companion object {
@@ -39,19 +40,20 @@ class SyncedSettingsLoader(private val store: RecordStore, private val collectio
     init { require(collection.owner == RecordOwner.Collection) }
 
     suspend fun load(): SyncedSettingsPage {
-        val settings = settings()
+        val settings = SettingsReader(settings())
         val promises = settings.flag("promisesOnToday") ?: false.takeIf {
             store.list(collection, RecordKinds.promises.name).any { it.data.live() }
         }
-        val days = storedDays(settings.present("roundDays"))
+        val days = settings.days("roundDays").orEmpty()
         return SyncedSettingsPage(
-            settings.preference("lengths", LengthUnit.entries) ?: LengthUnit.Centimetres,
-            settings.preference("temperatures", TemperatureUnit.entries) ?: TemperatureUnit.Celsius,
+            settings.choice("lengths", LengthUnit.entries) ?: LengthUnit.Centimetres,
+            settings.choice("temperatures", TemperatureUnit.entries) ?: TemperatureUnit.Celsius,
             settings.flag("photoReminder") ?: false, settings.flag("goodMonthsLine") ?: false,
             settings.flag("stocktakeReminder") ?: false, promises, settings.flag("wateringReminder") ?: false,
             (settings.number("emptyOuterPotMinutes") ?: SyncedSettingsPage.OUTER_POT_MINUTES).coerceAtLeast(0),
-            settings.flag("dailyRound") ?: false, Weekday.entries.filter { it.ordinal in days },
-            storedDecimal(settings.present("potUpWarnCm")) ?: "5", settings.number("cleanWeeks") ?: 4,
+            settings.flag("dailyRound") ?: false, Weekday.entries.filter { it in days }, settings.latitude,
+            FrostDates.read(settings.text("firstFrost")), FrostDates.read(settings.text("lastFrost")),
+            settings.potWarningCm, settings.number("cleanWeeks") ?: 4,
             settings.number("quarantineDays") ?: 14, settings.flag("quarantineNewPlants") ?: false,
         )
     }
@@ -76,21 +78,8 @@ class SyncedSettingsLoader(private val store: RecordStore, private val collectio
     }
 }
 
-/** The units in a live settings record. Anything else than inches and Fahrenheit is centimetres and Celsius. */
-internal fun unitsIn(settings: JsonObject) = PlantFormUnits(
-    settings.preference("lengths", LengthUnit.entries) == LengthUnit.Inches,
-    settings.preference("temperatures", TemperatureUnit.entries) == TemperatureUnit.Fahrenheit,
-)
-
 /** The units this person reads lengths and temperatures in. */
 suspend fun RecordStore.personalUnits(person: RecordSpace, zone: TimeZone): PlantFormUnits =
-    latestSettings(person, zone)?.data?.takeIf { it.live() }?.let(::unitsIn) ?: PlantFormUnits()
+    SettingsReader(latestSettings(person, zone)?.data).units
 
-private fun JsonObject.present(name: String) = webField(name)?.takeUnless { it == JsonNull }
-private fun JsonObject.live() = present("deletedAt") == null
-private fun JsonObject.flag(name: String) = present(name)?.jsonPrimitive?.boolean
-private fun JsonObject.number(name: String) = present(name)?.jsonPrimitive?.content?.toInt()
-private fun <T : Enum<T>> JsonObject.preference(name: String, choices: List<T>): T? {
-    val value = present(name) as? JsonPrimitive ?: return null
-    return if (value.isString) DotNetEnum.parse(value.content, choices) else null
-}
+private fun JsonObject.live() = (webField("deletedAt") ?: JsonNull) == JsonNull

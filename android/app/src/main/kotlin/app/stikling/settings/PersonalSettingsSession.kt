@@ -24,21 +24,22 @@ import kotlinx.datetime.toLocalDateTime
 
 internal enum class PersonalSetting {
     Lengths, Temperatures, PhotoReminder, GoodMonthsLine, StocktakeReminder, PromisesOnToday, WateringReminder, OuterPot,
-    DailyRound, RoundDays, PotWarning, CleanWeeks, QuarantineLength, QuarantineNewPlants, EasyDay,
+    DailyRound, RoundDays, Latitude, FirstFrost, LastFrost, PotWarning, CleanWeeks, QuarantineLength, QuarantineNewPlants, EasyDay,
 }
 
-/** The last choice that wasn't saved. [typed] is what stood in the box, so it can be tried again. */
+/** A choice that wasn't saved. [typed] is the value that stood in a box, as it is stored, so it can be tried again. */
 @Immutable
-internal data class SettingTrouble(val setting: PersonalSetting, val needsSync: Boolean, val typed: String? = null)
+internal data class SettingTrouble(val needsSync: Boolean, val typed: String? = null)
 
 @Immutable
 internal data class PersonalSettingsUi(
     /** What is stored, and never a choice that is still being saved. Null until it is read. */
     val page: SyncedSettingsPage? = null,
     val unreadable: Boolean = false,
-    val trouble: SettingTrouble? = null,
-    /** Goes up each time the pot warning is saved, so the box knows that it can let go of what was typed. */
-    val potSaves: Int = 0,
+    /** Kept until the same setting is saved, whatever else is saved in the meantime. */
+    val troubles: Map<PersonalSetting, SettingTrouble> = emptyMap(),
+    /** Goes up each time a setting is saved, so its box knows that it can let go of what was typed. */
+    val saves: Map<PersonalSetting, Int> = emptyMap(),
 )
 
 /**
@@ -76,23 +77,27 @@ internal class PersonalSettingsSession(
                 if (openStore().saveSetting(context, recheck) { change(today) }) saved(setting)
                 null
             } catch (_: SettingsUnavailableException) {
-                SettingTrouble(setting, needsSync = true, typed)
+                SettingTrouble(needsSync = true, typed)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 failed(e)
-                SettingTrouble(setting, needsSync = false, typed)
+                SettingTrouble(needsSync = false, typed)
             }
             // All at once, so a box never lets go of what was typed while the page still has the old value
             val page = read()
             mutableState.update {
                 it.copy(
-                    page = page, unreadable = page == null, trouble = trouble,
-                    potSaves = if (trouble == null && setting == PersonalSetting.PotWarning) it.potSaves + 1 else it.potSaves,
+                    page = page, unreadable = page == null,
+                    troubles = if (trouble == null) it.troubles - setting else it.troubles + (setting to trouble),
+                    saves = if (trouble == null) it.saves + (setting to (it.saves[setting] ?: 0) + 1) else it.saves,
                 )
             }
         }
     }
+
+    /** The person gave up a choice that wasn't saved, so the page is about what is stored again. */
+    fun forget(setting: PersonalSetting) = mutableState.update { it.copy(troubles = it.troubles - setting) }
 
     private suspend fun read(): SyncedSettingsPage? = try {
         SyncedSettingsLoader(openStore(), active.space, context()).load()

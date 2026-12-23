@@ -28,6 +28,7 @@ import app.stikling.settings.SettingsHeading
 import app.stikling.settings.TodaySettings
 import app.stikling.settings.UnitSettings
 import app.stikling.settings.UnreadableSettings
+import app.stikling.settings.WhereSettings
 
 @Composable
 internal fun MorePage(
@@ -78,6 +79,7 @@ internal fun AppearanceSettings(
         if (personal != null && page != null) {
             UnitSettings(personal, page)
             TodaySettings(personal, page)
+            WhereSettings(personal, page)
             PlantSettings(personal, page)
         } else if (personal?.ui?.unreadable == true) UnreadableSettings()
         notifications()

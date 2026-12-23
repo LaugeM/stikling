@@ -67,7 +67,7 @@ class PersonalSettingsSessionTest {
             assertEquals(JsonPrimitive("Inches"), record["lengths"])
             assertEquals("""{"n":1.0}""", record["later"].toString())
             assertEquals(LengthUnit.Inches, session.state.value.page?.lengths)
-            assertNull(session.state.value.trouble)
+            assertTrue(session.state.value.troubles.isEmpty())
             assertTrue(store.personalUnits(active.person, TimeZone.UTC).inches)
         }
         assertEquals(List(2) { PersonalSetting.Lengths }, saved)
@@ -106,16 +106,41 @@ class PersonalSettingsSessionTest {
 
         session.choose(PersonalSetting.PotWarning, typed = "7") { setPotUpWarnCm("7") }
 
-        assertEquals(SettingTrouble(PersonalSetting.PotWarning, needsSync = false, typed = "7"), session.state.value.trouble)
+        assertEquals(mapOf(PersonalSetting.PotWarning to SettingTrouble(needsSync = false, typed = "7")), session.state.value.troubles)
         assertEquals("4", session.state.value.page?.potWarningCm)
-        assertEquals(0, session.state.value.potSaves)
+        assertTrue(session.state.value.saves.isEmpty())
         assertEquals(1, saved.size)
 
         broken = false
         session.choose(PersonalSetting.PotWarning, typed = "7") { setPotUpWarnCm("7") }
-        assertNull(session.state.value.trouble)
+        assertTrue(session.state.value.troubles.isEmpty())
         assertEquals("7", session.state.value.page?.potWarningCm)
-        assertEquals(1, session.state.value.potSaves)
+        assertEquals(mapOf(PersonalSetting.PotWarning to 1), session.state.value.saves)
+    }
+
+    @Test
+    fun aSaveOfAnotherSettingKeepsTheMessageAndWhatWasTyped() = runBlocking {
+        session().choose(PersonalSetting.PotWarning) { setPotUpWarnCm("4") }
+        var broken = true
+        val full = object : RecordStore by store {
+            override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? =
+                if (broken) throw IOException("No room") else store.edit(key, edits)
+        }
+        val session = session(records = full)
+        val notSaved = SettingTrouble(needsSync = false, typed = "7")
+        session.choose(PersonalSetting.PotWarning, typed = "7") { setPotUpWarnCm("7") }
+        session.choose(PersonalSetting.PhotoReminder) { setPhotoReminder(true) }
+        assertEquals(setOf(PersonalSetting.PotWarning, PersonalSetting.PhotoReminder), session.state.value.troubles.keys)
+
+        broken = false
+        session.choose(PersonalSetting.DailyRound) { setDailyRound(true) }
+        assertEquals(notSaved, session.state.value.troubles[PersonalSetting.PotWarning])
+        assertNull(session.state.value.saves[PersonalSetting.PotWarning])
+
+        session.choose(PersonalSetting.PotWarning, typed = "7") { setPotUpWarnCm("7") }
+        assertEquals(setOf(PersonalSetting.PhotoReminder), session.state.value.troubles.keys)
+        session.forget(PersonalSetting.PhotoReminder)
+        assertTrue(session.state.value.troubles.isEmpty())
     }
 
     @Test
@@ -126,7 +151,7 @@ class PersonalSettingsSessionTest {
         val session = session(active)
 
         session.choose(PersonalSetting.PhotoReminder) { setPhotoReminder(true) }
-        assertEquals(SettingTrouble(PersonalSetting.PhotoReminder, needsSync = true), session.state.value.trouble)
+        assertEquals(mapOf(PersonalSetting.PhotoReminder to SettingTrouble(needsSync = true)), session.state.value.troubles)
         assertEquals(0, settings(active).size)
         assertEquals(false, session.state.value.page?.photoReminder)
 
@@ -162,6 +187,6 @@ class PersonalSettingsSessionTest {
         assertTrue(session.state.value.unreadable)
         session.choose(PersonalSetting.DailyRound) { setDailyRound(true) }
         assertEquals(JsonPrimitive("perhaps"), settings().single()["dailyRound"])
-        assertEquals(PersonalSetting.DailyRound, session.state.value.trouble?.setting)
+        assertEquals(setOf(PersonalSetting.DailyRound), session.state.value.troubles.keys)
     }
 }

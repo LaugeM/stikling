@@ -27,7 +27,7 @@ private val weekdays = Weekday.entries.map { it.name }
 private fun asString(e: JsonElement) = requireNotNull((e as? JsonPrimitive)?.takeIf { it.isString }?.content)
 // The web reader accepts leading signs on quoted numbers, but not whitespace, suffixes or non-ASCII digits.
 private val webInteger = Regex("""[+-]?[0-9]+""")
-private val webFloat = Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?""")
+internal val webFloat = Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?""")
 private fun webInt(text: String): Int? = text.takeIf(webInteger::matches)?.toIntOrNull()
 private fun asInt(e: JsonElement) = requireNotNull((e as? JsonPrimitive)?.content?.let(::webInt))
 private fun asDouble(e: JsonElement): Double {
@@ -72,7 +72,8 @@ private fun asClock(text: String): JsonPrimitive {
         part[4].padEnd(9, '0').toInt()).toString())
 }
 
-private fun canonical(field: String, e: JsonElement): JsonElement {
+/** The stored value in one form, whatever way it was written. Throws when the web can't read it. */
+internal fun canonical(field: String, e: JsonElement): JsonElement {
     if (e == JsonNull) {
         require(field !in flags && field != "theme" && field != "notifyOn")
         return e
@@ -109,6 +110,12 @@ private fun canonical(field: String, e: JsonElement): JsonElement {
 
 /** Weekdays by number. A newer web app can have saved one this version has no name for. */
 internal fun storedDays(value: JsonElement?): List<Int> = (value as? JsonArray).orEmpty().map { enumIndex(it, weekdays) }
+
+/** The days as they are stored: in order and by name, or by number for one that has no name here. Null for none. */
+internal fun dayNumbers(value: List<Int>): JsonElement =
+    if (value.isEmpty()) JsonNull else JsonArray(value.distinct().sorted().map { number ->
+        Weekday.entries.getOrNull(number)?.let { JsonPrimitive(it.name) } ?: JsonPrimitive(number)
+    })
 
 internal fun sameSetting(name: String, old: JsonElement, wanted: JsonElement): Boolean =
     canonical(name, old) == canonical(name, wanted)

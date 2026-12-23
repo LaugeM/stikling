@@ -25,7 +25,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -55,7 +58,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -88,7 +94,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -114,7 +123,10 @@
           "cleanWeeks": 6,
           "quarantineDays": 21,
           "quarantineNewPlants": true,
-          "waterCheck": "Meter"
+          "waterCheck": "Meter",
+          "firstFrost": "10-15",
+          "lastFrost": "04-30",
+          "latitude": 55.68
         },
         "careLogs": [],
         "promises": []
@@ -139,8 +151,187 @@
           "cleanWeeks": 6,
           "quarantineDays": 21,
           "quarantineNewPlants": true,
-          "waterCheck": "Meter"
+          "waterCheck": "Meter",
+          "firstFrost": {
+            "month": 10,
+            "day": 15
+          },
+          "lastFrost": {
+            "month": 4,
+            "day": 30
+          },
+          "latitude": 55.68
         }
+      }
+    },
+    {
+      "name": "a frost date on 29 February",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "lastFrost": "02-29"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": {
+            "month": 2,
+            "day": 29
+          },
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "frost dates that are no dates",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "firstFrost": "10-32",
+          "lastFrost": "October"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a frost date without the zeros",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "firstFrost": "9-5"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
+        }
+      }
+    },
+    {
+      "name": "a frost date that isn't text",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "firstFrost": 1015
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
+      }
+    },
+    {
+      "name": "a latitude as text",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "latitude": "-33.87"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": false,
+        "page": {
+          "lengths": "Centimetres",
+          "temperatures": "Celsius",
+          "photoReminder": false,
+          "goodMonthsLine": false,
+          "stocktakeReminder": false,
+          "promisesOnToday": null,
+          "wateringReminder": false,
+          "outerPotMinutes": 60,
+          "dailyRound": false,
+          "roundDays": [],
+          "potWarningCm": "5",
+          "cleanWeeks": 4,
+          "quarantineDays": 14,
+          "quarantineNewPlants": false,
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": -33.87
+        }
+      }
+    },
+    {
+      "name": "a latitude that isn't a number",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "latitude": "north"
+        },
+        "careLogs": [],
+        "promises": []
+      },
+      "expected": {
+        "refused": true,
+        "page": null
       }
     },
     {
@@ -170,7 +361,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -201,7 +395,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -234,7 +431,10 @@
           "cleanWeeks": 6,
           "quarantineDays": 21,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -271,7 +471,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -302,7 +505,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -338,7 +544,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -374,7 +583,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -422,7 +634,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -453,7 +668,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -484,7 +702,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -515,7 +736,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -546,7 +770,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -591,7 +818,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -626,7 +856,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -661,7 +894,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -692,7 +928,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -731,7 +970,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Meter"
+          "waterCheck": "Meter",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -766,7 +1008,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -802,7 +1047,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -837,7 +1085,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -876,7 +1127,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Meter"
+          "waterCheck": "Meter",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -931,7 +1185,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": "Soil"
+          "waterCheck": "Soil",
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },
@@ -967,7 +1224,10 @@
           "cleanWeeks": 4,
           "quarantineDays": 14,
           "quarantineNewPlants": false,
-          "waterCheck": null
+          "waterCheck": null,
+          "firstFrost": null,
+          "lastFrost": null,
+          "latitude": null
         }
       }
     },

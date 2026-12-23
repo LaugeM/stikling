@@ -1,11 +1,15 @@
 package app.stikling.core.reminders
 
 import app.stikling.core.care.plusDays
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.NotifyDays
-import app.stikling.core.model.RecordReader
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.settings.canonical
+import app.stikling.core.settings.dayNumbers
+import app.stikling.core.settings.storedDays
 import app.stikling.core.settings.withSettings
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
@@ -18,7 +22,6 @@ import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.latestSettings
-import app.stikling.core.sync.string
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodayNotice
 import kotlin.time.Duration.Companion.hours
@@ -30,9 +33,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -200,7 +201,7 @@ class DailyReminders(
 
     /** Recheck before turning on. The fallback is not a time the person picked. */
     suspend fun ensureTime(): LocalTime = change { current ->
-        DailyReminder.parse(current?.data?.get("notifyAt").string) ?: DailyReminder.DEFAULT_TIME
+        DailyReminder.time(SettingsReader(current?.data).today())
     }
 
     suspend fun setTime(time: LocalTime, now: Instant) = change {
@@ -213,12 +214,9 @@ class DailyReminders(
 
     /** As on the web: in weekday order, and null when none is picked. */
     suspend fun setWeekdays(days: Collection<Weekday>, now: Instant) = change {
-        // The days are picked from the ones shown, which are none when the record can't be read.
-        it?.let { record ->
-            val _ = RecordReader(zone).decode<UserSettings>(record.data)
-        }
-        val chosen = days.distinct().sorted()
-        write(it, now, "notifyWeekdays", if (chosen.isEmpty()) JsonNull else JsonArray(chosen.map { JsonPrimitive(it.name) }))
+        // The days are picked from the ones shown. When the stored ones can't be read none are shown, and this throws.
+        val stored = it?.data?.webField("notifyWeekdays")?.let { value -> canonical("notifyWeekdays", value) }
+        write(it, now, "notifyWeekdays", dayNumbers(days.map { day -> day.ordinal } + storedDays(stored).filter { day -> day !in Weekday.entries.indices }))
     }
 
     private suspend fun <T> change(edit: suspend (RawRecord?) -> T): T = store.withSettings(person, zone, recheck, edit)

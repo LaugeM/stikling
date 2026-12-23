@@ -57,13 +57,23 @@ fun SyncedSettingsPage.potWarningText(): String {
     return scaled(if (roundUp) plusOne(quotient) else quotient, 2, negative)
 }
 
-/** Null means no write. Clearing, invalid text, and leaving a rounded inch value unchanged do not mutate a pot width. */
+/**
+ * Null when nothing was typed, or no number. Typing the number that is shown picks the exact width behind it, so a
+ * rounded number of inches never changes the width.
+ */
 fun SyncedSettingsPage.cmFromPotInput(input: String): String? {
     val text = input.trim()
-    if (text.isEmpty() || text == potWarningText()) return null
+    if (text.isEmpty()) return null
+    if (text == potWarningText()) return potWarningCm
     val value = runCatching { storedDecimal(JsonPrimitive(text)) }.getOrNull() ?: return null
     if (lengths == LengthUnit.Centimetres) return value
     val unsigned = value.removePrefix("-")
     val result = scaled(product(unsigned.replace(".", ""), 254), unsigned.substringAfter('.', "").length + 2, value.startsWith('-'))
     return runCatching { storedDecimal(JsonPrimitive(result)) }.getOrNull()
 }
+
+/** The latitude in its box, and empty when there is none. */
+fun SyncedSettingsPage.latitudeText(): String = latitude?.toString()?.removeSuffix(".0").orEmpty()
+
+/** Null when it isn't a number. */
+fun latitudeFromInput(input: String): Double? = input.trim().takeIf(webFloat::matches)?.toDoubleOrNull()

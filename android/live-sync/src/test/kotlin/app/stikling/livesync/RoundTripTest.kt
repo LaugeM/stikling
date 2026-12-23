@@ -1,6 +1,7 @@
 package app.stikling.livesync
 
 import app.stikling.core.model.Weekday
+import app.stikling.core.settings.Frost
 import app.stikling.core.settings.saveSetting
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
@@ -145,10 +146,14 @@ class RoundTripTest : LiveTest() {
         }
 
         assertTrue(first.store.saveSetting(context(space, space.id), { error("There are settings.") }) { setRoundDay(Weekday.Friday, true) })
+        assertTrue(first.store.saveSetting(context(space, space.id), { error("There are settings.") }) { setLatitude(-33.87) })
+        assertTrue(first.store.saveSetting(context(space, space.id), { error("There are settings.") }) { setFrostMonth(Frost.First, 10) })
         first.sync()
         second.sync()
         for (device in listOf(first, second)) {
             assertEquals(listOf(JsonPrimitive("Monday"), JsonPrimitive("Friday"), JsonPrimitive(7)), device.fields(key)["roundDays"]?.jsonArray?.toList())
+            assertEquals(JsonPrimitive(-33.87), device.fields(key)["latitude"])
+            assertEquals(JsonPrimitive("10-01"), device.fields(key)["firstFrost"])
             assertEquals(emptyList(), device.pendingIds(space))
         }
     }

@@ -45,4 +45,6 @@ internal class PersonalSettingsViewModel(application: Application, active: Activ
     fun choose(setting: PersonalSetting, typed: String? = null, change: SettingsWrites.(LocalDate) -> RecordWrite) {
         viewModelScope.launch { withContext(NonCancellable) { session.choose(setting, typed, change) } }
     }
+
+    fun forget(setting: PersonalSetting) = session.forget(setting)
 }

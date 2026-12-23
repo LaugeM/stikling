@@ -3,7 +3,7 @@ package app.stikling.core.propagations
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
 import app.stikling.core.rooms.Room
-import app.stikling.core.settings.unitsIn
+import app.stikling.core.settings.personalUnits
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
@@ -84,8 +84,6 @@ class PropagationSheetLoader(
         val choices = plants.filter { it.inCollection }
             .map { PlantChoice(it.id, it.displayName(language), !genus.isNullOrEmpty() && it.genus?.trim().equals(genus, true)) }
             .sortedWith(compareBy { it.name.sortName(language) })
-        val settings = store.list(person, RecordKinds.settings.name).map { it.data }
-            .filterNot { it.hasValue("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
         val feeds = live(RecordKinds.feeds.name)
             .map { (id, data) -> FeedChoice(id, data.words("name").orEmpty()) }
             .sortedWith(compareBy { it.name.sortName(language) })
@@ -94,7 +92,7 @@ class PropagationSheetLoader(
             fields.words("firstGerminatedOn")?.let(::day), fields.words("rootedOn")?.let(::day),
             PotUpSheetRules.start(batch, fields, places),
             Room.list(places, plants, standing, language), choices, pots(),
-            settings?.let(::unitsIn)?.inches == true,
+            store.personalUnits(person, zone).inches,
             live(RecordKinds.soilMixes.name)
                 .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,

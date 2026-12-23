@@ -15,6 +15,7 @@ import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.sync.wireJson
+import app.stikling.core.today.FrostDates
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
@@ -31,6 +32,7 @@ enum class ClockStyle { TwentyFourHour, TwelveHour }
 enum class TextSize { Normal, Larger, Largest }
 enum class WaterCheck { Meter, Soil }
 enum class EverydayNameLanguage { English, Danish }
+enum class Frost(internal val field: String) { First("firstFrost"), Last("lastFrost") }
 
 /**
  * Each setter returns one personal record write. Pass what `latestSettings` finds in the active
@@ -75,6 +77,17 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
     fun setCalendarFeed(value: Boolean): RecordWrite = write("calendarFeed", JsonPrimitive(value))
     fun setFirstFrost(value: String?): RecordWrite = write("firstFrost", JsonPrimitive(value))
     fun setLastFrost(value: String?): RecordWrite = write("lastFrost", JsonPrimitive(value))
+
+    /** Changes the month and keeps the day stored now, or takes the month's last. Null is no date. */
+    fun setFrostMonth(frost: Frost, month: Int?): RecordWrite =
+        write(frost.field, JsonPrimitive(month?.let { FrostDates.store(it, stored(frost)?.day ?: 1) }))
+
+    /** Changes the day in the month stored now, or in the one that was [shown] when that is gone. */
+    fun setFrostDay(frost: Frost, day: Int, shown: Int): RecordWrite =
+        write(frost.field, JsonPrimitive(FrostDates.store(stored(frost)?.month ?: shown, day)))
+
+    private fun stored(frost: Frost) = FrostDates.read((live?.data?.webField(frost.field) as? JsonPrimitive)?.contentOrNull)
+
     fun setRoundDays(value: Collection<Weekday>): RecordWrite = write("roundDays", days(value))
 
     /** Picks or drops one day against what is stored, so two quick taps both count. A day without a name here stays. */
@@ -134,11 +147,6 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
     }
 
     private fun days(value: Collection<Weekday>): JsonElement = dayNumbers(value.map { it.ordinal })
-
-    private fun dayNumbers(value: List<Int>): JsonElement =
-        if (value.isEmpty()) JsonNull else JsonArray(value.distinct().sorted().map { number ->
-            Weekday.entries.getOrNull(number)?.let { JsonPrimitive(it.name) } ?: JsonPrimitive(number)
-        })
 
     private fun latitude(input: Double?): JsonElement {
         if (input == null || input.isNaN()) return JsonNull

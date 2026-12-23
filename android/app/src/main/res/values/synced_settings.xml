@@ -42,4 +42,18 @@
     <string name="synced_settings_today_show_everything">Show everything</string>
     <string name="synced_settings_needs_sync">Sync your settings before changing them. Try again when you’re online.</string>
     <string name="synced_settings_unreadable">Your settings couldn’t be read, so they can’t be changed here.</string>
+    <string name="synced_settings_section_where">Where you live</string>
+    <string name="synced_settings_daylight_where">Where you are, for daylight</string>
+    <string name="synced_settings_pick_city">Pick a city</string>
+    <string name="synced_settings_latitude">Latitude</string>
+    <string name="synced_settings_latitude_hint">North of the equator is positive, south negative.</string>
+    <string name="synced_settings_latitude_clear">Clear</string>
+    <string name="synced_settings_daylight_not_set">Not set</string>
+    <string name="synced_settings_daylight_hint">Used in the short days note on Today. The hours are worked out on this device, and nothing is fetched.</string>
+    <string name="synced_settings_first_frost">First frost</string>
+    <string name="synced_settings_last_frost">Last frost</string>
+    <string name="synced_settings_frost_month">Month</string>
+    <string name="synced_settings_frost_day">Day</string>
+    <string name="synced_settings_frost_not_set">Not set</string>
+    <string name="synced_settings_frost_hint">When frost usually comes and goes where you live. Today then lists the plants to bring in, and the ones to put out again.</string>
 </resources>

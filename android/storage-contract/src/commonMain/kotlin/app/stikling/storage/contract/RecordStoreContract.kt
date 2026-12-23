@@ -1,6 +1,7 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.model.Weekday
+import app.stikling.core.settings.Frost
 import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SettingsWrites
 import app.stikling.core.settings.TemperatureUnit
@@ -259,16 +260,17 @@ abstract class RecordStoreContract {
         val account = settings(person, "2026-12-10T07:00:00Z", ""","deletedAt":null,"lengths":"Inches","temperatures":"Fahrenheit",
             "photoReminder":true,"goodMonthsLine":true,"stocktakeReminder":true,"promisesOnToday":true,"wateringReminder":true,
             "emptyOuterPotMinutes":0,"dailyRound":true,"roundDays":["Monday"],"potUpWarnCm":9,"cleanWeeks":8,"quarantineDays":28,
-            "quarantineNewPlants":true,"easyDay":"2026-12-15"""")
+            "quarantineNewPlants":true,"easyDay":"2026-12-15","latitude":55.68,"firstFrost":"10-15","lastFrost":"04-30"""")
         val same = listOf<SettingsWrites.() -> RecordWrite>(
             { setLengths(LengthUnit.Centimetres) }, { setTemperatures(TemperatureUnit.Celsius) }, { setPhotoReminder(false) },
             { setGoodMonthsLine(false) }, { setStocktakeReminder(false) }, { setPromisesOnToday(false) }, { setWateringReminder(false) },
             { setEmptyOuterPotMinutes(60) }, { setDailyRound(false) }, { setRoundDay(Weekday.Monday, false) }, { setPotUpWarnCm("5") },
             { setCleanWeeks(4) }, { setQuarantineDays(14) }, { setQuarantineNewPlants(false) }, { setEasyDay(null) },
+            { setLatitude(null) }, { setFrostMonth(Frost.First, null) }, { setFrostMonth(Frost.Last, null) },
         )
         val fields = listOf("lengths", "temperatures", "photoReminder", "goodMonthsLine", "stocktakeReminder", "promisesOnToday",
             "wateringReminder", "emptyOuterPotMinutes", "dailyRound", "roundDays", "potUpWarnCm", "cleanWeeks", "quarantineDays",
-            "quarantineNewPlants", "easyDay")
+            "quarantineNewPlants", "easyDay", "latitude", "firstFrost", "lastFrost")
         val now = Instant.parse("2026-12-15T09:00:00Z")
         val context = WriteContext(MainSpaces.person, now, TimeZone.UTC, null) { error("No id is needed.") }
 
