@@ -1,0 +1,72 @@
+package app.stikling.plants
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.core.storage.MainSpaces
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The actions in the real app with its own database, on a phone without an account. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PlantActionsTurnedTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun await(what: SemanticsMatcher) = ui.waitUntil(15_000) { ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
+    private fun tap(text: String) {
+        val node = hasText(text) and hasClickAction()
+        await(node)
+        ui.onNode(node).performScrollTo().performClick()
+    }
+    private fun rows(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }
+
+    @Test
+    fun aSheetKeepsWhatWasTypedWhenThePhoneIsTurnedAndADeletedPlantLeavesTheList() {
+        runBlocking { app.records.open().saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern","count":4}"""),
+            record("plants", """{"id":"${id(2)}","nickname":"Ivy"}"""))) }
+        ui.onNodeWithText("Plants").performClick()
+        await(hasText("Fern"))
+        ui.onNodeWithText("Fern").performClick()
+        val menu = hasContentDescription("More about this plant")
+        await(menu)
+        ui.onNode(menu).performClick()
+        tap("Pot")
+        tap("Gave some away")
+        await(hasSetTextAction() and hasText("Who to (optional)"))
+        ui.onNode(hasSetTextAction() and hasText("Who to (optional)")).performTextInput("A friend")
+
+        ui.activityRule.scenario.recreate()
+
+        await(hasSetTextAction() and hasText("A friend"))
+        ui.onNode(hasText("Save") and hasClickAction()).performClick()
+        await(hasText("3 in this pot"))
+        assertTrue(rows("timeline").single().json.contains("Gave 1 to A friend, 3 left"))
+
+        ui.onNode(menu).performClick()
+        tap("It's not here any more")
+        tap("Delete plant")
+        await(hasText("Delete the plant?"))
+        ui.onNodeWithText("Delete").performClick()
+        // Back in the list, where only the other one is left
+        await(hasText("Ivy"))
+        ui.waitUntil(15_000) { ui.onAllNodesWithText("Fern").fetchSemanticsNodes().isEmpty() }
+        assertEquals(1, rows("plants").count { it.json.contains("deletedAt") && !it.json.contains("\"deletedAt\":null") })
+    }
+}

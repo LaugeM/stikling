@@ -80,8 +80,8 @@
     <string name="plant_page_cancel">Cancel</string>
     <string name="plant_page_save">Save</string>
     <string name="plant_page_corrected_note">Corrected note</string>
-    <string name="plant_page_delete_confirm">Delete this entry? A deleted note can be put back for 30 days on stikling.app, from Recently removed under Tidy up.</string>
-    <string name="plant_page_delete_confirm_photos">Delete this entry and its photos? A deleted note or photo can be put back for 30 days on stikling.app, from Recently removed under Tidy up.</string>
+    <string name="plant_page_delete_confirm">Delete this entry? You can\'t get it back.</string>
+    <string name="plant_page_delete_confirm_photos">Delete this entry and its photos? You can\'t get them back.</string>
     <string name="plant_page_delete_confirm_care">Delete this entry? It\'s taken out of the history and the watering reminder.</string>
     <string name="plant_page_delete_yes">Delete</string>
     <string name="plant_page_keep">Keep it</string>

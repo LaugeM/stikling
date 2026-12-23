@@ -80,8 +80,8 @@
     <string name="plant_page_cancel">Annuller</string>
     <string name="plant_page_save">Gem</string>
     <string name="plant_page_corrected_note">Rettet note</string>
-    <string name="plant_page_delete_confirm">Slet denne post? Inden for 30 dage kan du sætte en slettet note tilbage på stikling.app fra \"Fjernet for nylig\" under Ryd op.</string>
-    <string name="plant_page_delete_confirm_photos">Slet denne post og dens billeder? Inden for 30 dage kan du sætte en slettet note eller et slettet billede tilbage på stikling.app fra \"Fjernet for nylig\" under Ryd op.</string>
+    <string name="plant_page_delete_confirm">Slet denne post? Du kan ikke få den tilbage.</string>
+    <string name="plant_page_delete_confirm_photos">Slet denne post og dens billeder? Du kan ikke få dem tilbage.</string>
     <string name="plant_page_delete_confirm_care">Slet posten? Den bliver fjernet fra historikken og vandingspåmindelsen.</string>
     <string name="plant_page_delete_yes">Slet</string>
     <string name="plant_page_keep">Behold den</string>

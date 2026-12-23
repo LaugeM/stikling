@@ -3,13 +3,20 @@ package app.stikling.plants
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.FullPlantFormWrites
+import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantActionOutcome
+import app.stikling.core.plantform.PlantActionPlan
 import app.stikling.core.plantform.PlantDeparture
+import app.stikling.core.plantform.PlantFormRecords
+import app.stikling.core.plantform.PlantOffers
+import app.stikling.core.plantform.PlantStanding
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.DiaryNote
 import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
+import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -52,9 +59,22 @@ internal sealed interface JustSaved {
     data object Undone : JustSaved
     /** That it left, or that it is back. */
     data object Status : JustSaved
+    /** Something from the menu with more about the plant. */
+    data class Action(val action: PlantAction) : JustSaved
 }
 
-internal enum class SaveProblem { Refused, Gone, PlantGone, Failed }
+/** [Changed] is an action that no longer fits, because the plant was changed after the person opened it. */
+internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed }
+
+/** The plant isn't as it was when the person chose what to do. */
+internal class PlantChangedException : Exception("The plant was changed in the meantime.")
+
+/** What the open sheet has to pick from. It is read when one opens. */
+internal sealed interface OffersState {
+    data object None : OffersState
+    data object Failed : OffersState
+    data class Ready(val offers: PlantOffers) : OffersState
+}
 
 internal data class PlantPageState(
     val phase: PlantPagePhase = PlantPagePhase.Loading,
@@ -62,6 +82,11 @@ internal data class PlantPageState(
     val today: LocalDate,
     /** How it left, for the sheet that changes it. Null when this version can't read the plant well enough to change it. */
     val departure: PlantDeparture? = null,
+    /** How it stands, for the marks and the menu. Null as for [departure]. */
+    val standing: PlantStanding? = null,
+    val offers: OffersState = OffersState.None,
+    /** Whether there is an account, which a public page needs. */
+    val signedIn: Boolean = false,
     val busy: Boolean = false,
     val saved: JustSaved? = null,
     val problem: SaveProblem? = null,
@@ -85,9 +110,11 @@ internal class PlantPageSession(
     private val changed: () -> Unit = {},
     private val failed: (Exception) -> Unit = {},
     private val newId: () -> String = { Uuid.random().toString() },
+    /** A pot's name as the history has it, in centimetres. */
+    private val potName: (PotChoice) -> String = { it.name.orEmpty() },
 ) {
     @Volatile
-    var state = PlantPageState(today = today())
+    var state = PlantPageState(today = today(), signedIn = active.login != null)
         private set
 
     private val space = active.space
@@ -108,15 +135,40 @@ internal class PlantPageSession(
     /** Reads the page. What is already on screen stays there if it can't be read again. */
     suspend fun load() = reading.withLock {
         try {
-            val page = withContext(Dispatchers.Default) { reader.page(plantId, language, active.personId, role, today()) }
-            val departure = if (page == null) null else store.find(key)?.let { PlantDeparture.read(it.data) }
-            update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure) }
+            withContext(Dispatchers.Default) {
+                val page = reader.page(plantId, language, active.personId, role, today())
+                val stored = if (page == null) null else store.find(key)
+                val departure = stored?.let { PlantDeparture.read(it.data) }
+                // The others in its pot name it
+                val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
+                update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing) }
+            }
+            // An open sheet follows what a sync brought
+            if (state.offers is OffersState.Ready) readOffers()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             failed(e)
             update { if (it.page == null) it.copy(phase = PlantPagePhase.Failed) else it }
         }
+    }
+
+    /** Reads what the sheets have to pick from. What is there already stays if it can't be read again. */
+    suspend fun readOffers() {
+        val offers = try {
+            withContext(Dispatchers.Default) { PlantOffers.read(store, space, active.person, zone, plantId, language, today()) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e)
+            null
+        }
+        update { it.copy(offers = if (offers != null) OffersState.Ready(offers) else it.offers as? OffersState.Ready ?: OffersState.Failed) }
+    }
+
+    /** The page was left. When the plant was deleted here, that is forgotten, or the page would close again if the plant came back. */
+    fun left() {
+        if (state.saved == JustSaved.Action(PlantAction.Delete)) update { it.copy(phase = PlantPagePhase.Loading, saved = null) }
     }
 
     fun messageSeen() = update { it.copy(saved = null, problem = null) }
@@ -170,8 +222,21 @@ internal class PlantPageSession(
     /** Marks how the plant left, or that it is back, with the plants in its pot: [changes] are the fields to set. */
     suspend fun setStatus(changes: JsonObject) = write { context ->
         val plants = list(RecordKinds.plants)
-        val plant = plants.firstOrNull { it.key == key } ?: throw RecordGoneException()
+        val plant = plants.firstOrNull { it.key == key }?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull } ?: throw RecordGoneException()
+        // One that was potted with another, or moved elsewhere, in the meantime can't leave from here
+        val standing = checkNotNull(PlantStanding.read(plant, emptyList(), zone)) { "The plant can't be read." }
+        if (!standing.isGone && !standing.inCollection) throw PlantChangedException()
         FullPlantFormWrites.setStatus(plant, changes, plants, role, context) to JustSaved.Status
+    }
+
+    /** One thing from the menu, planned from the records as they are now. */
+    suspend fun act(action: PlantAction) = write { context ->
+        val now = PlantFormRecords.read(store, space, active.person, zone)
+        when (val outcome = PlantActionPlan.plan(action, plantId, now, role, context, language == "da", potName)) {
+            is PlantActionOutcome.Save -> outcome.writes to JustSaved.Action(action)
+            PlantActionOutcome.Changed -> throw PlantChangedException()
+            PlantActionOutcome.Gone -> throw RecordGoneException()
+        }
     }
 
     /** Takes back the watering just logged, and the feed that went in with it. */
@@ -228,6 +293,7 @@ internal class PlantPageSession(
             when (e) {
                 is IllegalArgumentException -> SaveProblem.Refused
                 is RecordGoneException -> SaveProblem.Gone
+                is PlantChangedException -> SaveProblem.Changed
                 else -> SaveProblem.Failed
             }
         }
@@ -237,13 +303,14 @@ internal class PlantPageSession(
     }
 
     private suspend fun save(writes: List<RecordWrite>) {
-        // All in one write, so an entry never goes without its photos
-        val records = writes.map {
-            when (it) {
-                is RecordWrite.New -> it.record
-                is RecordWrite.Edit -> (store.find(it.key) ?: throw RecordGoneException()).edit(it.edits)
-            }
+        // All in one write, so an entry never goes without its photos. A plan can change the same record twice, and then
+        // the second change goes on top of the first.
+        val changed = linkedMapOf<RecordKey, RawRecord>()
+        for (write in writes) when (write) {
+            is RecordWrite.New -> changed[write.record.key] = write.record
+            is RecordWrite.Edit -> changed[write.key] = (changed[write.key] ?: store.find(write.key) ?: throw RecordGoneException()).edit(write.edits)
         }
+        val records = changed.values.toList()
         check(active.canLog && isCurrent())
         if (records.isEmpty()) return
         store.saveLocal(records)

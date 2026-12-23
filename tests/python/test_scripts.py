@@ -643,6 +643,29 @@ class CommitAuthors(unittest.TestCase):
             self.assertEqual(1, check(bad, bad).returncode)
 
 
+class PhoneTabs(unittest.TestCase):
+    APP = {"id": "1", "url": "https://stikling.app/plants"}
+    OLD = {"id": "2", "url": "https://stikling.app/"}
+    NEWS = {"id": "3", "url": "https://example.org/"}
+
+    @staticmethod
+    def answers(slow=(), **seen):
+        return lambda tab, timeout: "frozen" if tab["id"] in slow and timeout < 10 else seen.get("t" + tab["id"], "hidden")
+
+    def test_the_visible_tab_is_found_and_the_others_are_left_over(self):
+        found, others = phone.sort_tabs([self.OLD, self.NEWS, {"url": ""}, self.APP], self.answers(t1="visible", t2="frozen"))
+        self.assertEqual(self.APP, found)
+        self.assertEqual([(self.OLD, "frozen"), (self.NEWS, "hidden")], others)
+
+    def test_a_tab_that_is_slow_to_answer_is_asked_again(self):
+        found, others = phone.sort_tabs([self.APP], self.answers(slow="1", t1="visible"))
+        self.assertEqual(self.APP, found)
+        self.assertEqual([], others)
+
+    def test_no_tab_is_found_when_none_is_visible(self):
+        self.assertIsNone(phone.sort_tabs([self.APP, self.NEWS], self.answers(t3="visible"))[0])
+
+
 class PhoneSerial(unittest.TestCase):
     DEVICES = "List of devices attached\n192.168.1.5:5555\tdevice\nABC123\tdevice\nXYZ\tunauthorized\n\n"
 

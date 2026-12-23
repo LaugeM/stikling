@@ -63,7 +63,10 @@ def http(path):
 
 class Tab:
     def __init__(self, target, timeout=60):
-        import websocket
+        try:
+            import websocket
+        except ImportError:
+            sys.exit("phone.py needs websocket-client: pip install websocket-client")
         self.target = target
         url = target["webSocketDebuggerUrl"].replace("ws://localhost", "ws://127.0.0.1")
         self.ws = websocket.create_connection(url, timeout=timeout, suppress_origin=True)
@@ -93,15 +96,28 @@ def pages():
     return [t for t in http("/json") if t.get("type") == "page"]
 
 
-def visibility(target):
-    """visible, hidden, or frozen when the tab doesn't answer within 3 s."""
+def visibility(target, timeout=3):
+    """visible, hidden, or frozen when the tab doesn't answer within the timeout."""
     try:
-        tab = Tab(target, timeout=3)
+        tab = Tab(target, timeout=timeout)
         v = tab.eval("document.visibilityState")
         tab.close()
         return v
     except Exception:
         return "frozen"
+
+
+def sort_tabs(tabs, ask):
+    """The visible Stikling tab, or None, and the other tabs with what each answered. A phone that
+    has just woken can take more than 3 s to answer, so when no Stikling tab is visible the ones
+    that didn't answer are asked again with more time."""
+    # Brave keeps an internal blank page that isn't a tab and can't be closed
+    tabs = [(t, ask(t, 3)) for t in tabs if t.get("url")]
+    stikling = lambda t: "stikling" in t["url"]
+    if not any(stikling(t) and v == "visible" for t, v in tabs):
+        tabs = [(t, ask(t, 20) if stikling(t) and v == "frozen" else v) for t, v in tabs]
+    found = next((t for t, v in tabs if stikling(t) and v == "visible"), None)
+    return found, [(t, v) for t, v in tabs if t is not found]
 
 
 def visible_tab(clean=True):
@@ -112,18 +128,15 @@ def visible_tab(clean=True):
         tabs = pages()
     except Exception:
         sys.exit("no DevTools on the phone: open Stikling in Brave or Chrome first")
-    found = None
-    for t in tabs:
-        if not t.get("url"):
-            continue  # Brave keeps an internal blank page that isn't a tab and can't be closed
-        v = visibility(t)
-        if v == "visible" and "stikling" in t["url"] and found is None:
-            found = t
-        elif clean:
+    found, others = sort_tabs(tabs, visibility)
+    if not found:
+        seen = ", ".join(f"{v} {t['url']}" for t, v in others) or "none"
+        sys.exit("no visible Stikling tab: open https://stikling.app/ on the phone and unlock the screen. "
+                 f"No tab was closed. Tabs: {seen}")
+    if clean:
+        for t, v in others:
             urllib.request.urlopen(f"http://{HOST}/json/close/{t['id']}", timeout=5).read()
             print(f"closed {v} tab {t['url']}")
-    if not found:
-        sys.exit("no visible Stikling tab: open https://stikling.app/ on the phone and unlock the screen")
     return Tab(found)
 
 
