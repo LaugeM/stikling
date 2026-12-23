@@ -48,7 +48,7 @@ object CareIntervals {
         return interval
     }
 
-    private fun clean(tag: String) = tag.split(' ').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+    private fun clean(tag: String) = tag.split(' ').map(DotNetText::trim).filter { it.isNotEmpty() }.joinToString(" ")
 
     private fun CareInterval.covers(plant: Plant, places: Places) = when (scope) {
         CareScope.Everywhere -> !onlySemiHydro || plant.medium == GrowingMedium.Leca || plant.medium == GrowingMedium.Pon
@@ -57,24 +57,85 @@ object CareIntervals {
         CareScope.PickedPlants -> plant.id in plantIds
     }
 
+    /** The active in-collection plants covered by [interval], sorted by name. */
+    fun plantsIn(interval: CareInterval, plants: List<Plant>, places: Places, language: String = "en"): List<Plant> =
+        plants.filter { !it.isDeleted && it.inCollection && interval.covers(it, places) }
+            .sortedBy { it.sortName(language) }
+
+    /** Whether [interval] uses an own kind of care that now counts as a watering, turning the interval off. */
+    fun countsAsWatering(interval: CareInterval, ownKinds: Map<String, OwnCareKind>): Boolean {
+        val own = interval.ownKindId?.let(ownKinds::get) ?: return false
+        return !own.isDeleted && own.countsAs == CareKind.Watered
+    }
+
+    /** "Fertilise with Aroid feed", "Repot", or the own kind's name. */
+    fun label(kind: CareKind, ownKindName: String?, feedName: String?, language: String): String {
+        val what = ownKindName?.let(DotNetText::trim)?.ifEmpty { null }
+            ?: TodayStrings.format(language, labels[kind] ?: "LabelCare")
+        val feed = feedName?.let(DotNetText::trim)?.ifEmpty { null }
+        return if (feed == null) what else TodayStrings.format(language, "LabelWithFeed", what, feed)
+    }
+
+    /** Earliest and latest due dates among the plants covered by [interval], skipping dormant plants for feeds. */
+    fun firstDue(
+        interval: CareInterval,
+        plants: List<Plant>,
+        places: Places,
+        careLogs: List<CareLog>,
+        zone: TimeZone,
+    ): Pair<LocalDate, LocalDate>? {
+        if (interval.every < 1) return null
+        val liveLogs = careLogs.filterNot { it.isDeleted }
+        val dues = plantsIn(interval, plants, places)
+            .filterNot { interval.kind == CareKind.Fertilised && it.isDormant }
+            .map { plant ->
+                val last = liveLogs.filter { it.plantId == plant.id && interval.matches(it) }.maxOfOrNull { it.occurredOn }
+                val start = last ?: maxOf(interval.startsOn, plant.acquiredOn?.start ?: plant.createdAt.day(zone))
+                interval.next(start)
+            }
+        return if (dues.isEmpty()) null else dues.min() to dues.max()
+    }
+
+    /** Every tag in use across non-deleted plants (including gone ones), keeping first spelling and sorted by name. */
+    fun tagsInUse(plants: List<Plant>, language: String): List<String> {
+        val seen = linkedMapOf<String, String>()
+        for (plant in plants) {
+            if (plant.isDeleted) continue
+            for (raw in plant.tags) {
+                val cleaned = clean(raw).ifEmpty { null } ?: continue
+                val key = DotNetText.ignoreCaseKey(cleaned)
+                if (key !in seen) seen[key] = cleaned
+            }
+        }
+        return seen.values.sortedBy { it.sortName(language) }
+    }
+
     private fun CareInterval.matches(log: CareLog) = when {
         log.isDeleted || log.ownKindId == "3271b0ba-716f-4e1d-9872-565911c5d149" -> false
         ownKindId != null -> log.ownKindId == ownKindId
         else -> log.kind == kind && (kind == CareKind.Fertilised || log.ownKindId == null)
     }
 
+    /** The last date C# has. A longer interval ends on it in both apps. */
+    private val lastDate = LocalDate(9999, 12, 31)
+
     private fun CareInterval.next(start: LocalDate): LocalDate {
-        val date = start.plus(every, when (unit) {
-            IntervalUnit.Days -> DateTimeUnit.DAY
-            IntervalUnit.Weeks -> DateTimeUnit.WEEK
-            IntervalUnit.Months -> DateTimeUnit.MONTH
-            IntervalUnit.Years -> DateTimeUnit.YEAR
-        })
+        val daysLeft = lastDate.toEpochDays() - start.toEpochDays()
+        val (step, left) = when (unit) {
+            IntervalUnit.Days -> DateTimeUnit.DAY to daysLeft
+            IntervalUnit.Weeks -> DateTimeUnit.WEEK to daysLeft / 7
+            IntervalUnit.Months -> DateTimeUnit.MONTH to
+                (lastDate.year - start.year) * 12 + 11 - start.month.ordinal
+            IntervalUnit.Years -> DateTimeUnit.YEAR to lastDate.year - start.year
+        }
+        val date = if (every > left.toLong()) lastDate else start.plus(every, step)
         val from = fromMonth ?: return date
         val to = toMonth ?: return date
         val m = date.month.ordinal + 1
         val inSeason = if (from <= to) m in from..to else m >= from || m <= to
-        return if (inSeason) date else LocalDate(if (m < from) date.year else date.year + 1, from, 1)
+        if (inSeason) return date
+        val year = if (m < from) date.year else date.year + 1
+        return if (year > lastDate.year) lastDate else LocalDate(year, from, 1)
     }
 
     fun plan(data: TodayData, zone: TimeZone, language: String): List<IntervalItem> {

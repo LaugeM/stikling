@@ -51,7 +51,7 @@ In the order I would build them, with the ones that belong together built togeth
 | ✅ | Add, edit and delete plants: nickname, genus, species, cultivar, location, origin, date, source, medium, pot, notes | 1 | M | M2 |
 | ✅ | **A plant's page with one home for each action**: two columns on a wide screen, the plant and its facts (About this plant, with the species folded out under About the species) on the left and its history on the right with larger photos, never a third column. The buttons above the history are Photo, Note, Care, Cutting and the dots, and the dots open eight rows, each one thing to do with the plant: Edit, Share and print, Health, Flower and leaf, Pot, Crossing and swapping, Add a file, and It's not here any more, the ones with several actions folding out a shorter list with a back row. An open pest case is a card at the top of the history with Log treatment, and the lines the app wrote itself join into one quiet line under their day | 1 | L | v1.x |
 | ✅ | Status: in collection, died, given away, sold. Gone plants are hidden but keep their history | 1 | S | M2 |
-| ✅ | Search on all name fields; filter by status and room | 1 | S | M2 |
+| ✅ | Search on all name fields; filter by status and room. The search and the filters on Plants and Propagations stay on while the app is open, so opening a plant and going back does not start the list over | 1 | S | M2 |
 | ✅ | Pick a room from the ones already used instead of typing it again, so the same room never gets two names | 1 | S | v1.x |
 | ✅ | Spots inside a room, e.g. "Living room / On top of the PC". Filtering by the room includes its spots | 2 | M | v1.x |
 | ✅ | Parent plant and offspring, "Add offspring" | 1 | M | M2 |

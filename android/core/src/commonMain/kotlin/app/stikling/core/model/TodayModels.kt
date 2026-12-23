@@ -259,6 +259,7 @@ data class CareInterval(
     val tag: String? = null,
     val plantIds: List<String> = emptyList(),
     val startsOn: LocalDate = MIN_DAY,
+    val notes: String? = null,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,

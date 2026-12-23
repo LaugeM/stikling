@@ -49,6 +49,8 @@ Every record can arrive from another device, a backup or the server, in any orde
 
 - The common path is short. A plant with only a name is a complete plant.
 - Extra fields and settings stay folded away until someone asks for them, and an empty screen says what to do next.
+- A field gets a line of help only when it says something the form doesn't show: what the app does with the answer, where it turns up, a warning, how to measure, or what a plant term means. It never repeats the label, the choices or another line on the page, and never says that a field is optional.
+- A longer explanation that is read once, like what the numbers on a moisture meter mean, goes behind the small i of `InfoButton` next to the label.
 - Words are for someone who doesn't know the plant terms. "Propagation" alone isn't enough without an explanation.
 - A feature that changes what people see updates the Help page and the empty states it affects, and adds a line to What's new.
 

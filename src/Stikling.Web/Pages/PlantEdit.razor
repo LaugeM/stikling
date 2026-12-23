@@ -168,7 +168,6 @@ else
 
             <div class="mb-3">
                 <LooseDateInput @bind-Value="plant.AcquiredOn" Today="Today" Label="@Strings.PlantEdit.WhenYouGotIt" />
-                <div class="form-text">@Strings.PlantEdit.DateHint</div>
                 @if (dateFromPhotos is { } fromPhotos && plant.AcquiredOn == fromPhotos)
                 {
                     <div class="form-text">
@@ -310,14 +309,16 @@ else
                     </InputSelect>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="likes-humidity">@Strings.PlantEdit.Humidity</label>
-                    <InputSelect id="likes-humidity" class="form-select" @bind-Value="plant.LikesHumidity" aria-describedby="likes-humidity-help">
+                    <InfoButton Topic="@Strings.PlantEdit.HumidityTopic" AboveField="true">
+                        <Label><label class="form-label mb-0" for="likes-humidity">@Strings.PlantEdit.Humidity</label></Label>
+                        <ChildContent>@Strings.PlantEdit.HumidityHelp</ChildContent>
+                    </InfoButton>
+                    <InputSelect id="likes-humidity" class="form-select" @bind-Value="plant.LikesHumidity">
                         <option value="">@Strings.Plants.ListNotSet</option>
                         <option value="@HumidityNeed.Low">@Strings.PlantEdit.HumidityLow</option>
                         <option value="@HumidityNeed.Medium">@Strings.PlantEdit.HumidityMedium</option>
                         <option value="@HumidityNeed.High">@Strings.PlantEdit.HumidityHigh</option>
                     </InputSelect>
-                    <div id="likes-humidity-help" class="form-text">@Strings.PlantEdit.HumidityHelp</div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="likes-season">@Strings.PlantEdit.GrowingSeason</label>
@@ -462,26 +463,23 @@ else
                 {
                     <div class="mb-3">
                         <label class="form-label" for="reservoir-fill">@F(Strings.PlantEdit.ReservoirFill, Lengths.UnitName)</label>
-                        <LengthInput id="reservoir-fill" class="form-control" min="0" aria-describedby="reservoir-fill-help"
-                                     @bind-Value="plant.ReservoirFillCm" />
-                        <div id="reservoir-fill-help" class="form-text">@Strings.PlantEdit.ReservoirFillHelp</div>
+                        <LengthInput id="reservoir-fill" class="form-control" min="0" @bind-Value="plant.ReservoirFillCm" />
                     </div>
                 }
 
                 @if (WateringForms.Of(plant, form.FindPot) == WateringForm.TopWatered)
                 {
                     <div class="mb-3">
-                        <label class="form-label" for="water-at">@Strings.PlantEdit.WaterAt</label>
+                        <InfoButton Topic="@Strings.PlantEdit.WaterAtTopic" AboveField="true">
+                            <Label><label class="form-label mb-0" for="water-at">@Strings.PlantEdit.WaterAt</label></Label>
+                            <ChildContent>@Strings.PlantEdit.WaterAtHelp</ChildContent>
+                        </InfoButton>
                         <InputNumber id="water-at" class="form-control" @bind-Value="plant.WaterAt"
-                                     min="1" max="10" placeholder="@Plant.DefaultWaterAt.ToString()" inputmode="numeric"
-                                     aria-describedby="water-at-help" />
-                        <div id="water-at-help" class="form-text">
-                            @Strings.PlantEdit.WaterAtHelp
-                        </div>
+                                     min="1" max="10" placeholder="@Plant.DefaultWaterAt.ToString()" inputmode="numeric" />
                     </div>
                     <div class="mb-3">
                         <div class="form-label" id="water-by-label">@Strings.PlantEdit.HowYouWater</div>
-                        <div role="radiogroup" aria-labelledby="water-by-label" aria-describedby="water-by-help">
+                        <div role="radiogroup" aria-labelledby="water-by-label">
                             @foreach (var method in WaterByChoices)
                             {
                                 var key = method?.ToString().ToLowerInvariant() ?? "none";
@@ -493,13 +491,15 @@ else
                                 </div>
                             }
                         </div>
-                        <div id="water-by-help" class="form-text mt-2">@Strings.PlantEdit.WaterByHelp</div>
                     </div>
                 }
 
                 <div class="mb-3">
-                    <label class="form-label" for="water-type">@Strings.Weighing.WaterLabel</label>
-                    <select id="water-type" class="form-select" aria-describedby="water-type-help"
+                    <InfoButton Topic="@Strings.Weighing.WaterTopic" AboveField="true">
+                        <Label><label class="form-label mb-0" for="water-type">@Strings.Weighing.WaterLabel</label></Label>
+                        <ChildContent>@Strings.Weighing.WaterHelp</ChildContent>
+                    </InfoButton>
+                    <select id="water-type" class="form-select"
                             @onchange="e => plant.WaterType = Enum.TryParse<WaterType>(e.Value?.ToString(), out var type) ? type : null">
                         <option value="" selected="@(plant.WaterType is null)">@Strings.Plants.ListNotSaid</option>
                         @foreach (var type in Enum.GetValues<WaterType>())
@@ -507,7 +507,6 @@ else
                             <option value="@type" selected="@(plant.WaterType == type)">@PotWeight.Name(type)</option>
                         }
                     </select>
-                    <div id="water-type-help" class="form-text">@Strings.Weighing.WaterHelp</div>
                 </div>
 
                 <div class="mb-3">
@@ -1226,10 +1225,6 @@ else
             <GooglePhotosPick @ref="googlePick" SubjectType="SubjectType.Plant" SubjectId="plant.Id" OnSaved="GoogleSavedAsync" BusyChanged="busy => googleBusy = busy" />
         }
 
-        @if (!FromPhotos)
-        {
-            <div class="form-text">@Strings.PlantEdit.PhotoCoverNote</div>
-        }
         @if (photoStatus is not null)
         {
             <p class="composer-status" role="status">@photoStatus</p>

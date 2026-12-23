@@ -73,6 +73,10 @@ import app.stikling.R
 import app.stikling.TooOldCard
 import app.stikling.account.SignIn
 import app.stikling.account.SignInEndedCard
+import app.stikling.careintervals.TodayCareActions
+import app.stikling.careintervals.CareAnnouncer
+import app.stikling.careintervals.careErrorBanner
+import app.stikling.careintervals.careIntervalCard
 import app.stikling.largeText
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.round.RoundRequest
@@ -109,12 +113,14 @@ internal fun TodayScreen(
     onBackup: () -> Unit = {},
     /** Set when the sign-in ended by itself. The card takes the place of the first-run card. */
     signInEnded: SignIn? = null,
+    careActions: TodayCareActions? = null,
     /** This version is too old to sync. The sign-in notice goes before it. */
     tooOld: Boolean = false,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        careActions?.let { CareAnnouncer(it) }
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -144,7 +150,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions)
             }
         }
     }
@@ -164,6 +170,7 @@ private fun LazyListScope.ready(
     onBackup: () -> Unit,
     signInEnded: SignIn?,
     tooOld: Boolean,
+    careActions: TodayCareActions?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld)
@@ -189,8 +196,8 @@ private fun LazyListScope.ready(
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
-    for (section in state.todo) section(section, onStartRound, expanded)
-    state.worthALook?.let { section(it, onStartRound, expanded) }
+    for (section in state.todo) section(section, onStartRound, expanded, careActions)
+    state.worthALook?.let { section(it, onStartRound, expanded, careActions) }
     state.easyEnd?.let { line ->
         item(key = "easy-end") {
             Text(line, Modifier.fillMaxWidth().padding(top = 8.dp), style = metaStyle(), textAlign = TextAlign.Center)
@@ -249,16 +256,21 @@ private fun LazyListScope.section(
     section: SectionUi,
     onStartRound: ((RoundRequest) -> Unit)?,
     expanded: MutableMap<String, Boolean>,
+    careActions: TodayCareActions?,
 ) {
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
         for (group in groups) {
             val key = "$prefix:${group.key}"
             val showAll = expanded[key] == true
-            rows(key, group.shown(showAll), onStartRound)
-            if (group.hasMore && !showAll) {
-                item(key = "$key:more") {
-                    TextButton(onClick = { expanded[key] = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.today_show_all, group.rows.size))
+            if (group.items.isNotEmpty()) {
+                careIntervalCard(prefix, group, showAll, onExpand = { expanded[key] = true }, careActions = careActions)
+            } else {
+                rows(key, group.shown(showAll), onStartRound)
+                if (group.hasMore && !showAll) {
+                    item(key = "$key:more") {
+                        TextButton(onClick = { expanded[key] = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.today_show_all, group.rows.size))
+                        }
                     }
                 }
             }
@@ -279,6 +291,7 @@ private fun LazyListScope.section(
             if (onStartRound != null) section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
         }
     }
+    if (section.key == "care") careErrorBanner(careActions?.careState?.error)
     rows(section.key, section.rows, onStartRound)
     careGroups(section.key, section.care)
     if (section.rows.isEmpty() && section.empty != null) {
