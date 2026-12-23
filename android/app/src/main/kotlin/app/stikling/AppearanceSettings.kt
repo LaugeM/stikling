@@ -3,6 +3,7 @@ package app.stikling
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -92,7 +93,8 @@ internal fun AppearanceSettings(
 @Composable
 internal fun SettingsPage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        modifier.widthIn(max = 560.dp).fillMaxWidth()
+        // The room for the keyboard is outside the scroll, so the box that is typed in is moved above it
+        modifier.imePadding().widthIn(max = 560.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

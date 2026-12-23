@@ -212,7 +212,8 @@ internal fun NotificationSettings(
             if (state.weekdays.isEmpty()) Hint(stringResource(R.string.notify_no_day_picked))
         }
         NotifyDays.RoundDays -> Hint(
-            stringResource(R.string.notify_your_round_days, state.roundDays.joinToString(", ") { it.shortName(locale) }),
+            // Danish short names end with a full stop, and the sentence has its own
+            stringResource(R.string.notify_your_round_days, state.roundDays.joinToString(", ") { it.shortName(locale) }.removeSuffix(".")),
         )
         NotifyDays.EveryDay -> Unit
     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.model.Weekday
@@ -47,7 +49,8 @@ internal fun SettingSwitch(label: Int, hint: Int, on: Boolean, enabled: Boolean 
         supportingContent = { Text(stringResource(hint)) },
         trailingContent = { Switch(checked = on, onCheckedChange = null, enabled = enabled) },
     ) {
-        Text(stringResource(label))
+        // A long Danish word is broken at a syllable when the text is large
+        Text(stringResource(label), style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto))
     }
 }
 
