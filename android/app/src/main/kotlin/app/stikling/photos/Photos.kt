@@ -38,18 +38,25 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 
 /**
- * The plant or propagation some photos are for, in the collection it was picked in. A [draft] is a plant that isn't
- * saved yet. Its photos wait until [Photos.saveWith] saves it with them.
+ * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is a plant or a
+ * wish that isn't saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish is always a draft
+ * here, also when it is already stored, since its new photos wait until the form's Save.
  */
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
-        require(!draft || type == SubjectType.Plant)
-        require(type == SubjectType.Plant || type == SubjectType.Propagation)
+        require(!draft || type == SubjectType.Plant || type == SubjectType.Wish)
+        require(type == SubjectType.Plant || type == SubjectType.Propagation || type == SubjectType.Wish)
+        require(type != SubjectType.Wish || draft) { "A wish's photos wait for the form's Save." }
     }
 
     val draftId = id.takeIf { draft }
-    val key = RecordKey(space, if (type == SubjectType.Plant) RecordKinds.plants.name else RecordKinds.propagations.name, id)
+    val key = RecordKey(space, when (type) {
+        SubjectType.Plant -> RecordKinds.plants.name
+        SubjectType.Propagation -> RecordKinds.propagations.name
+        SubjectType.Wish -> RecordKinds.wishes.name
+        else -> throw IllegalArgumentException("Photos are for a plant, a propagation or a wish.")
+    }, id)
 }
 
 /** Why photos that are safe on the phone couldn't be added. They stay waiting. */

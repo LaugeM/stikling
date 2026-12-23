@@ -1,0 +1,237 @@
+package app.stikling.wishes
+
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.wishes.WishFallbacks
+import app.stikling.core.wishes.WishForm
+import app.stikling.storage.contract.MemoryRecordStore
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private val formSpace = MainSpaces.collection
+
+private fun formId(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+
+private fun formRecord(kind: String, json: String) = RawRecord.read(formSpace, kind, json)
+
+private fun formWish(n: Int, json: String) = formRecord("wishes", """{"id":"${formId(n)}",$json}""")
+
+private val formFallbacks = WishFallbacks(unnamed = "Unnamed", unknown = "Unknown")
+
+/** Counts the writes, and can fail them. */
+private class FormGatedStore(private val inner: MemoryRecordStore) : RecordStore by inner {
+    val saves = AtomicInteger()
+    var fails = false
+
+    override suspend fun saveLocal(records: List<RawRecord>) {
+        saves.incrementAndGet()
+        if (fails) error("The database failed")
+        inner.saveLocal(records)
+    }
+}
+
+class WishFormSessionTest {
+    private val memory = MemoryRecordStore()
+    private val store = FormGatedStore(memory)
+    private var current = true
+    private var sent = 0
+    private var made = 0
+    private val clock = object : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-17T12:00:00Z")
+    }
+
+    private fun session(
+        subject: WishFormSubject = WishFormSubject(formId(2), isNew = true),
+        role: CollectionRole = CollectionRole.Editor,
+        login: Login? = null,
+    ) = WishFormSession(
+        store, clock, TimeZone.UTC, "en", subject,
+        ActiveRecords(login = login, role = role),
+        isCurrent = { current },
+        saved = { sent++ },
+        write = { plan ->
+            store.withPullLock {
+                val records = plan(store, emptyList())
+                if (records.isNotEmpty()) {
+                    check(current)
+                    store.saveLocal(records)
+                }
+            }
+        },
+        newId = { formId(9000 + ++made) },
+    )
+
+    private fun wishes(): List<JsonObject> = runBlocking { memory.list(formSpace, "wishes") }.map { it.data }
+    private fun photos(): List<JsonObject> = runBlocking { memory.list(formSpace, "photos") }.map { it.data }
+    private fun JsonObject.text(field: String) = this[field]?.jsonPrimitive?.contentOrNull
+
+    @Test
+    fun aNewWishIsSavedWithWhatWasTyped() = runBlocking {
+        val form = session()
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+        assertTrue(form.state.isNew)
+
+        form.save(WishForm(genus = "Monstera", name = "That pink one"), emptyList())
+
+        assertTrue(form.state.saved)
+        val saved = wishes().single()
+        assertEquals("Monstera", saved.text("genus"))
+        assertEquals("That pink one", saved.text("name"))
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun anEditKeepsFieldsTheAppDoesNotKnow() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","future":"stays","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+        assertFalse(form.state.isNew)
+
+        form.save(WishForm(genus = "Hoya"), emptyList())
+
+        assertTrue(form.state.saved)
+        val saved = wishes().single()
+        assertEquals("Hoya", saved.text("genus"))
+        assertEquals("stays", saved.text("future"))
+    }
+
+    @Test
+    fun aRemovedPhotoIsDeletedOnlyBySave() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+            formRecord("photos", """{"id":"${formId(10)}","subjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}"""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        assertNull(photos().single().text("deletedAt"))
+
+        form.save(WishForm(genus = "Monstera"), listOf(formId(10)))
+
+        assertTrue(form.state.saved)
+        assertNotNull(photos().single().text("deletedAt"))
+    }
+
+    @Test
+    fun aFailedSaveSavesNothingAndCanBeTriedAgain() = runBlocking {
+        val form = session()
+        form.load(formFallbacks)
+        store.fails = true
+
+        form.save(WishForm(genus = "Monstera"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals(WishFormTrouble.NotSaved, form.state.trouble)
+        assertTrue(wishes().isEmpty())
+
+        store.fails = false
+        form.save(WishForm(genus = "Monstera"), emptyList())
+
+        assertTrue(form.state.saved)
+        assertEquals(1, wishes().size)
+    }
+
+    @Test
+    fun nothingIsSavedWhenTheCollectionWasSwitched() = runBlocking {
+        val form = session()
+        form.load(formFallbacks)
+        current = false
+
+        form.save(WishForm(genus = "Monstera"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertTrue(wishes().isEmpty())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun aWishDeletedMeanwhileIsNotBroughtBack() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","deletedAt":"2026-12-17T11:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-12-17T11:00:00Z""""),
+        ))
+
+        form.save(WishForm(genus = "Hoya"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertNotNull(wishes().single().text("deletedAt"))
+    }
+
+    @Test
+    fun deleteAlsoDeletesItsPhotos() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+            formRecord("photos", """{"id":"${formId(10)}","subjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}"""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        form.delete()
+
+        assertTrue(form.state.saved)
+        assertNotNull(wishes().single().text("deletedAt"))
+        assertNotNull(photos().single().text("deletedAt"))
+    }
+
+    @Test
+    fun aViewerCantSave() = runBlocking {
+        val form = session(role = CollectionRole.Viewer, login = Login("synthetic"))
+        form.load(formFallbacks)
+
+        form.save(WishForm(genus = "Monstera"), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals(WishFormTrouble.NotAllowed, form.state.trouble)
+        assertTrue(wishes().isEmpty())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun aSecondTapAfterSavedDoesNothing() = runBlocking {
+        val form = session()
+        form.load(formFallbacks)
+
+        form.save(WishForm(genus = "Monstera"), emptyList())
+        assertTrue(form.state.saved)
+        val count = wishes().size
+
+        form.save(WishForm(genus = "Hoya"), emptyList())
+        assertEquals(count, wishes().size)
+    }
+
+    @Test
+    fun aWishThatIsGoneGivesNotFound() = runBlocking {
+        val form = session(subject = WishFormSubject(formId(99), isNew = false))
+        form.load(formFallbacks)
+
+        assertEquals(WishFormPhase.Gone, form.state.phase)
+        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+    }
+}

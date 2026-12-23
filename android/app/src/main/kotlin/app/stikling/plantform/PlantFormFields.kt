@@ -131,57 +131,94 @@ internal fun NameGroup(ui: FormUi, numberOnTop: Boolean, openSure: Boolean) {
 /** Genus, species and cultivar, each with names to tap while it is typed in. */
 @Composable
 private fun BotanicalBoxes(ui: FormUi) {
+    val draft = ui.draft
+    NameBoxes(
+        genus = draft.text("genus"),
+        species = draft.text("species"),
+        cultivar = draft.text("cultivar"),
+        nameQualifier = draft.choice("nameQualifier"),
+        suggester = ui.suggester,
+        errorAt = { key -> ui.error(key) },
+        change = { changes -> ui.update { current -> changes.entries.fold(current) { d, (k, v) -> d.write(k, v) } } },
+    )
+}
+
+/**
+ * Genus, species and cultivar, each with names to tap while it is typed in. It knows no [FormUi]: the texts, how sure
+ * the name is, the suggester, and what to do with an error or a change are given in. [change] gets a map of field name
+ * to new text, from a box that was typed in or a suggestion that was tapped.
+ */
+@Composable
+internal fun NameBoxes(
+    genus: String,
+    species: String,
+    cultivar: String,
+    nameQualifier: String?,
+    suggester: NameSuggester?,
+    errorAt: (String) -> String?,
+    change: (Map<String, String>) -> Unit,
+    modifier: Modifier = Modifier,
+    genusLabel: Int = R.string.plant_form_genus,
+    genusExample: Int = R.string.plant_form_genus_example,
+    speciesLabel: Int = R.string.plant_form_species,
+    speciesExample: Int = R.string.plant_form_species_example,
+    cultivarLabel: Int = R.string.plant_form_cultivar,
+    cultivarExample: Int = R.string.plant_form_cultivar_example,
+    suggestedLabel: Int = R.string.plant_form_suggested,
+    nowLabel: Int = R.string.plant_form_now,
+) {
     var typing by remember { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
-    val draft = ui.draft
-    val genus = draft.text("genus")
-    val species = draft.text("species")
-    val cultivar = draft.text("cultivar")
-    val found by produceState(emptyList<NameSuggestion>(), typing, genus, species, cultivar, ui.suggester) {
+    val found by produceState(emptyList<NameSuggestion>(), typing, genus, species, cultivar, suggester) {
         val field = typing
-        val names: NameSuggester? = ui.suggester
+        val names = suggester
         value = if (field == null || names == null) emptyList()
             else withContext(Dispatchers.Default) { synchronized(names) { names.suggest(field, genus, species, cultivar) } }
     }
     fun pick(field: NameField, name: NameSuggestion) {
-        ui.update {
-            var next = it.write("genus", name.genus)
-            name.species?.let { species -> if (field != NameField.Genus) next = next.write("species", species) }
-            if (field == NameField.Cultivar) next = next.write("cultivar", name.cultivar.orEmpty())
-            next
-        }
-        val sure = draft.choice("nameQualifier")
+        change(buildMap {
+            put("genus", name.genus)
+            if (field != NameField.Genus) name.species?.let { put("species", it) }
+            if (field == NameField.Cultivar) put("cultivar", name.cultivar.orEmpty())
+        })
         when (field) {
-            NameField.Genus -> if (sure == "Sp" || sure == "Unknown") NameField.Cultivar else NameField.Species
+            NameField.Genus -> if (nameQualifier == "Sp" || nameQualifier == "Unknown") NameField.Cultivar else NameField.Species
             NameField.Species -> NameField.Cultivar
             NameField.Cultivar -> null
         }?.let { focus.getValue(it).requestFocus() }
     }
-    for ((field, key, words) in listOf(
-        Triple(NameField.Genus, "genus", R.string.plant_form_genus to R.string.plant_form_genus_example),
-        Triple(NameField.Species, "species", R.string.plant_form_species to R.string.plant_form_species_example),
-        Triple(NameField.Cultivar, "cultivar", R.string.plant_form_cultivar to R.string.plant_form_cultivar_example),
-    )) {
-        val view = remember { BringIntoViewRequester() }
-        val shown = if (typing == field) found else emptyList()
-        LaunchedEffect(shown.isEmpty()) { if (shown.isNotEmpty()) view.bringIntoView() }
-        Column(Modifier.bringIntoViewRequester(view)) {
-            val error = ui.error(key)
-            OutlinedTextField(
-                draft.text(key), { typed -> ui.update { it.write(key, typed) } },
-                Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
-                    if (it.isFocused) typing = field else if (typing == field) typing = null
-                }.semantics { if (error != null) error(error) },
-                label = { Text(stringResource(words.first)) }, placeholder = { Text(stringResource(words.second)) },
-                isError = error != null, singleLine = true, shape = ControlShape,
-                keyboardOptions = KeyboardOptions(if (field == NameField.Species) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
-                    autoCorrectEnabled = false, imeAction = ImeAction.Next),
-            )
-            Below(error, null)
-            if (shown.isNotEmpty()) {
-                val label = stringResource(R.string.plant_form_suggested)
-                FlowRow(Modifier.padding(top = 4.dp).semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (name in shown) NameChip(field, name, genus, species) { pick(field, name) }
+    Column(modifier) {
+        for ((field, key, words) in listOf(
+            Triple(NameField.Genus, "genus", genusLabel to genusExample),
+            Triple(NameField.Species, "species", speciesLabel to speciesExample),
+            Triple(NameField.Cultivar, "cultivar", cultivarLabel to cultivarExample),
+        )) {
+            val view = remember { BringIntoViewRequester() }
+            val shown = if (typing == field) found else emptyList()
+            LaunchedEffect(shown.isEmpty()) { if (shown.isNotEmpty()) view.bringIntoView() }
+            Column(Modifier.bringIntoViewRequester(view)) {
+                val boxError = errorAt(key)
+                OutlinedTextField(
+                    when (field) {
+                        NameField.Genus -> genus
+                        NameField.Species -> species
+                        NameField.Cultivar -> cultivar
+                    },
+                    { typed -> change(mapOf(key to typed)) },
+                    Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
+                        if (it.isFocused) typing = field else if (typing == field) typing = null
+                    }.semantics { if (boxError != null) error(boxError) },
+                    label = { Text(stringResource(words.first)) }, placeholder = { Text(stringResource(words.second)) },
+                    isError = boxError != null, singleLine = true, shape = ControlShape,
+                    keyboardOptions = KeyboardOptions(if (field == NameField.Species) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
+                        autoCorrectEnabled = false, imeAction = ImeAction.Next),
+                )
+                Below(boxError, null)
+                if (shown.isNotEmpty()) {
+                    val label = stringResource(suggestedLabel)
+                    FlowRow(Modifier.padding(top = 4.dp).semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (name in shown) NameChip(field, name, genus, species, nowLabel) { pick(field, name) }
+                    }
                 }
             }
         }
@@ -190,7 +227,7 @@ private fun BotanicalBoxes(ui: FormUi) {
 
 /** Only what the box needs: a species on its own when the genus is there already, and an old name with the new one. */
 @Composable
-private fun NameChip(field: NameField, name: NameSuggestion, genus: String, species: String, pick: () -> Unit) {
+private fun NameChip(field: NameField, name: NameSuggestion, genus: String, species: String, nowLabel: Int, pick: () -> Unit) {
     val sameGenus = PlantNames.genus(genus).equals(name.genus, ignoreCase = true)
     val old = name.formerly
     val now = listOfNotNull(name.genus, name.species.takeIf { field == NameField.Species }).joinToString(" ")
@@ -201,7 +238,7 @@ private fun NameChip(field: NameField, name: NameSuggestion, genus: String, spec
         NameField.Cultivar -> "'${name.cultivar}'"
     }
     val note = when {
-        old != null -> stringResource(R.string.plant_form_now, now)
+        old != null -> stringResource(nowLabel, now)
         field != NameField.Cultivar -> null
         !sameGenus -> listOfNotNull(name.genus, name.species).joinToString(" ")
         species.isBlank() -> name.species

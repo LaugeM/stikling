@@ -92,18 +92,27 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
         }
     }
 
-    private fun PhotoTarget.save() = "${if (draft) DRAFT else type.name}|$id|${space.id}"
+    private fun PhotoTarget.save() = saveTarget(this)
 
-    private fun target(text: String): PhotoTarget {
-        val (type, id, space) = text.split('|', limit = 3)
-        val draft = type == DRAFT
-        return PhotoTarget(RecordSpace(RecordOwner.Collection, space), if (draft) SubjectType.Plant else SubjectType.valueOf(type), id, draft)
-    }
+    private fun target(text: String): PhotoTarget = readTarget(text)
 
     private companion object {
         const val KEY = "photos"
         const val DRAFT = "Draft"
     }
+}
+
+/** The text a target is saved as with the activity, so an answer to an earlier process still finds its way. */
+internal fun saveTarget(target: PhotoTarget): String =
+    "${if (target.draft) "Draft:${target.type.name}" else target.type.name}|${target.id}|${target.space.id}"
+
+/** The target a saved text means. A text the older version saved says only Draft, and that was a plant. */
+internal fun readTarget(text: String): PhotoTarget {
+    val (type, id, space) = text.split('|', limit = 3)
+    val draft = type.startsWith("Draft")
+    val subjectType = if (draft) SubjectType.valueOf(type.substringAfter(':', SubjectType.Plant.name))
+        else SubjectType.valueOf(type)
+    return PhotoTarget(RecordSpace(RecordOwner.Collection, space), subjectType, id, draft)
 }
 
 /** Newer versions of Android no longer let the camera write to the file unless the intent says so. */
