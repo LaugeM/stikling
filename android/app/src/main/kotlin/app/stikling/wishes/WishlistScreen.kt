@@ -204,7 +204,7 @@ internal fun WishlistScreen(
                     }
                     for (card in listing.open) {
                         item(key = "open:${card.wish.id}") {
-                            OpenWishCard(app, collection, card, resources)
+                            OpenWishCard(app, collection, card, resources) { pages = listOf(it) }
                         }
                     }
                     if (listing.got.isNotEmpty()) {
@@ -266,13 +266,14 @@ internal fun WishlistScreen(
     }
 }
 
-/** A card for an open wish. Not clickable yet; adding and editing is another job. */
+/** A card for an open wish. Only the order it is on can be opened; adding and editing is another job. */
 @Composable
 private fun OpenWishCard(
     app: StiklingApplication,
     collection: CollectionView,
     card: WishCard,
     resources: android.content.res.Resources,
+    onOpen: (String) -> Unit,
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -311,8 +312,8 @@ private fun OpenWishCard(
                     else -> null
                 }
                 if (have != null) Meta(have)
-                card.onOrder?.seller?.let {
-                    Meta(stringResource(R.string.wishes_wish_on_order_from, it))
+                card.onOrder?.let { order ->
+                    order.seller?.let { LinkButton(stringResource(R.string.wishes_wish_on_order_from, it), { onOpen("order:${order.id}") }) }
                 }
             }
         }

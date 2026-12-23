@@ -115,7 +115,8 @@ internal fun ChoiceBox(ui: FormUi, key: String, label: Int, names: List<String>,
 internal fun NameGroup(ui: FormUi, numberOnTop: Boolean, openSure: Boolean) {
     val draft = ui.draft
     Group(R.string.plant_form_name) {
-        BotanicalBoxes(ui)
+        BotanicalBoxes(draft.text("genus"), draft.text("species"), draft.text("cultivar"), ui.suggester, ui::error,
+            noSpecies = draft.choice("nameQualifier").let { it == "Sp" || it == "Unknown" }) { key, text -> ui.update { it.write(key, text) } }
         var sure by rememberSaveable { mutableStateOf(openSure) }
         val error = ui.error("nameQualifier")
         if (sure || error != null) {
@@ -129,31 +130,28 @@ internal fun NameGroup(ui: FormUi, numberOnTop: Boolean, openSure: Boolean) {
     }
 }
 
-/** Genus, species and cultivar, each with names to tap while it is typed in. */
+/**
+ * Genus, species and cultivar, each with names to tap while it is typed in. [write] gets the field and its text. With
+ * [noSpecies] a picked genus leads on to the cultivar.
+ */
 @Composable
-private fun BotanicalBoxes(ui: FormUi) {
+internal fun BotanicalBoxes(
+    genus: String, species: String, cultivar: String, suggester: NameSuggester?, errorIn: (String) -> String? = { null }, noSpecies: Boolean = false,
+    write: (String, String) -> Unit,
+) {
     var typing by remember { mutableStateOf<NameField?>(null) }
     val focus = remember { NameField.entries.associateWith { FocusRequester() } }
-    val draft = ui.draft
-    val genus = draft.text("genus")
-    val species = draft.text("species")
-    val cultivar = draft.text("cultivar")
-    val found by produceState(emptyList<NameSuggestion>(), typing, genus, species, cultivar, ui.suggester) {
+    val found by produceState(emptyList<NameSuggestion>(), typing, genus, species, cultivar, suggester) {
         val field = typing
-        val names: NameSuggester? = ui.suggester
-        value = if (field == null || names == null) emptyList()
-            else withContext(Dispatchers.Default) { synchronized(names) { names.suggest(field, genus, species, cultivar) } }
+        value = if (field == null || suggester == null) emptyList()
+            else withContext(Dispatchers.Default) { synchronized(suggester) { suggester.suggest(field, genus, species, cultivar) } }
     }
     fun pick(field: NameField, name: NameSuggestion) {
-        ui.update {
-            var next = it.write("genus", name.genus)
-            name.species?.let { species -> if (field != NameField.Genus) next = next.write("species", species) }
-            if (field == NameField.Cultivar) next = next.write("cultivar", name.cultivar.orEmpty())
-            next
-        }
-        val sure = draft.choice("nameQualifier")
+        write("genus", name.genus)
+        name.species?.let { if (field != NameField.Genus) write("species", it) }
+        if (field == NameField.Cultivar) write("cultivar", name.cultivar.orEmpty())
         when (field) {
-            NameField.Genus -> if (sure == "Sp" || sure == "Unknown") NameField.Cultivar else NameField.Species
+            NameField.Genus -> if (noSpecies) NameField.Cultivar else NameField.Species
             NameField.Species -> NameField.Cultivar
             NameField.Cultivar -> null
         }?.let { focus.getValue(it).requestFocus() }
@@ -167,9 +165,13 @@ private fun BotanicalBoxes(ui: FormUi) {
         val shown = if (typing == field) found else emptyList()
         LaunchedEffect(shown.isEmpty()) { if (shown.isNotEmpty()) view.bringIntoView() }
         Column(Modifier.bringIntoViewRequester(view)) {
-            val error = ui.error(key)
+            val error = errorIn(key)
             OutlinedTextField(
-                draft.text(key), { typed -> ui.update { it.write(key, typed) } },
+                when (field) {
+                    NameField.Genus -> genus
+                    NameField.Species -> species
+                    NameField.Cultivar -> cultivar
+                }, { write(key, it) },
                 Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
                     if (it.isFocused) typing = field else if (typing == field) typing = null
                 }.semantics { if (error != null) error(error) },
@@ -208,11 +210,17 @@ private fun NameChip(field: NameField, name: NameSuggestion, genus: String, spec
         species.isBlank() -> name.species
         else -> null
     }
+    SuggestedName(shown, note, italic = field != NameField.Cultivar, pick)
+}
+
+/** A name to tap, with what it doesn't say itself after it. */
+@Composable
+internal fun SuggestedName(name: String, note: String?, italic: Boolean, pick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(pick, Modifier.padding(vertical = 4.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Text(buildAnnotatedString {
-            if (field == NameField.Cultivar) append(shown) else withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(shown) }
+            if (italic) withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(name) } else append(name)
             if (note != null) withStyle(SpanStyle(color = muted)) { append(" $note") }
         }, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), style = MaterialTheme.typography.bodyLarge)
     }
@@ -329,7 +337,8 @@ internal fun OriginGroup(ui: FormUi) {
             if (draft.flag("livesElsewhere")) PlainBox(ui, "livesWith", R.string.plant_form_whose, R.string.plant_form_whose_example,
                 R.string.plant_form_elsewhere_note)
         }
-        SellerBox(ui)
+        SellerField(draft.seller.orEmpty(), draft.openedSeller.orEmpty(), ui.choices.sellers, R.string.plant_form_seller,
+            R.string.plant_form_seller_example) { text -> ui.update { it.copy(seller = text.ifEmpty { null }) } }
         if (draft.isBought) NumberBox(ui, "pricePaid", stringResource(R.string.plant_form_price))
     }
 }
@@ -425,20 +434,17 @@ private fun ParentPicker(ui: FormUi) {
 
 /** Where it came from, with the sellers there are as chips: `SellerPicker`. */
 @Composable
-private fun SellerBox(ui: FormUi) {
-    val typed = ui.draft.seller.orEmpty()
+internal fun SellerField(typed: String, opened: String, names: List<String>, label: Int, example: Int, error: String? = null, change: (String) -> Unit) {
     val clean = typed.trim()
     fun same(name: String) = name.trim().equals(clean, ignoreCase = true)
-    val names = ui.choices.sellers
-    val isNew = clean.isNotEmpty() && names.none(::same) && typed != ui.draft.openedSeller.orEmpty()
-    fun set(text: String) = ui.update { it.copy(seller = text.ifEmpty { null }) }
-    TextBox(typed, ::set, stringResource(R.string.plant_form_seller), example = stringResource(R.string.plant_form_seller_example), correct = false,
+    val isNew = clean.isNotEmpty() && names.none(::same) && typed != opened
+    TextBox(typed, change, stringResource(label), example = stringResource(example), correct = false, error = error,
         help = if (isNew) stringResource(R.string.plant_form_seller_new, clean) else null)
     val fitting = names.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
     if (fitting.isNotEmpty()) {
-        val label = stringResource(R.string.plant_form_seller_chips)
-        FlowRow(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (name in fitting) PickChip(name, false, { set(name) })
+        val chips = stringResource(R.string.plant_form_seller_chips)
+        FlowRow(Modifier.semantics { contentDescription = chips }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (name in fitting) PickChip(name, false, { change(name) })
         }
     }
 }

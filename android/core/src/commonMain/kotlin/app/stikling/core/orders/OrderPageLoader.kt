@@ -36,6 +36,7 @@ data class Parcel(
     internal val records: OrderRows,
 ) {
     val onWay = lines.any { it.waiting }
+    val notes get() = form.text("notes")?.takeIf { orderWords(it) != null }
     val arrivedOn = if (onWay) null else lines.mapNotNull { it.arrivedOn }.maxOrNull()
     val came = lines.count { it.plantId != null || it.propagationId != null }
     private val counted = lines.filter { it.counts }

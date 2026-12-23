@@ -392,7 +392,7 @@ private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     val openProblem = LocalOpenProblem.current
-    // A row starts a round, opens its case or problem, or does nothing.
+    // A row starts a round, opens its case, problem or order, or does nothing.
     val tap: (() -> Unit)? = row.round?.let { round -> onStartRound?.let { start -> { start(round) } } }
         ?: row.open?.let { page -> openProblem?.let { open -> { open(page) } } }
     Row(

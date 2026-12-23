@@ -1,0 +1,150 @@
+package app.stikling.orders
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.stikling.Announced
+import app.stikling.Loading
+import app.stikling.R
+import app.stikling.core.orders.OrderPageLine
+import app.stikling.core.orders.Parcel
+import app.stikling.core.orders.ParcelState
+import app.stikling.plants.Retry
+import app.stikling.problems.BackButton
+import app.stikling.problems.Buttons
+import app.stikling.problems.Muted
+import app.stikling.problems.Page
+import app.stikling.problems.PrimaryButton
+import app.stikling.problems.SecondaryButton
+import app.stikling.problems.Title
+
+/**
+ * One order. [open] gets the plant or the propagation an item became. [unpackNow] opens the box at once, the first time the
+ * page is shown.
+ */
+@Composable
+internal fun OrderPage(
+    model: OrdersViewModel, id: String, unpackNow: Boolean, backLabel: Int, back: () -> Unit, open: (String) -> Unit, edit: () -> Unit,
+) {
+    val data = model.data
+    val order = data?.parcel(id)
+    var asked by rememberSaveable { mutableStateOf(unpackNow) }
+    var unpacking by rememberSaveable(stateSaver = unpackSaver) { mutableStateOf(null) }
+    // The items another device had changed, from the last time this box was unpacked
+    var skipped by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(asked, order == null) {
+        if (!asked || order == null) return@LaunchedEffect
+        asked = false
+        if (data.mayUnpack(order)) unpacking = UnpackInput.of(order)
+    }
+    if (data == null || order == null) {
+        Column(Modifier.padding(16.dp)) {
+            BackButton(stringResource(backLabel), back)
+            when {
+                data != null -> Text(stringResource(R.string.orders_detail_missing))
+                model.failed -> Retry(R.string.plants_failed, model::refresh)
+                else -> Loading(Modifier.padding(16.dp))
+            }
+        }
+        return
+    }
+    val text = orderText()
+    Page {
+        BackButton(stringResource(backLabel), back)
+        Title(stringResource(R.string.orders_detail_title, order.sellerName.orEmpty()))
+        Muted(text.days(order, model.today))
+        if (data.canEdit) Buttons {
+            if (data.mayUnpack(order)) PrimaryButton(stringResource(R.string.orders_unpack), true, {
+                skipped = 0
+                unpacking = UnpackInput.of(order)
+            })
+            SecondaryButton(stringResource(R.string.problems_app_edit), true, edit)
+        }
+        Announced { if (skipped > 0) Text(pluralStringResource(R.plurals.orders_unpack_skipped, skipped, skipped)) }
+        for (line in order.lines) key(line.id) { ItemRow(line, text, open) }
+        if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
+        order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+    }
+    unpacking?.let { input ->
+        UnpackSheet(model, data, order, input, text, change = { change -> unpacking = unpacking?.let(change) }) { left ->
+            unpacking = null
+            skipped = left
+        }
+    }
+}
+
+@Composable
+private fun ItemRow(line: OrderPageLine, text: OrderText, open: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val page = when (line.state) {
+        ParcelState.OwnPlant, ParcelState.NowPlant -> "plant:${line.plantId}"
+        ParcelState.NowCutting -> "propagation:${line.propagationId}"
+        else -> null
+    }
+    val state = when (line.state) {
+        ParcelState.OwnPlant -> stringResource(R.string.orders_state_aplant_you_have)
+        ParcelState.NowPlant -> stringResource(R.string.act_now_plant)
+        ParcelState.NowCutting -> stringResource(R.string.orders_state_now_cutting)
+        ParcelState.MissingPlant -> stringResource(R.string.orders_state_became_plant_gone)
+        ParcelState.MissingCutting -> stringResource(R.string.orders_state_became_cutting_gone)
+        ParcelState.DidNotCome -> stringResource(R.string.orders_did_not_come)
+        ParcelState.Waiting -> stringResource(R.string.orders_state_on_the_way)
+        ParcelState.WishOnWay -> stringResource(R.string.orders_state_on_the_way) + " · " + stringResource(R.string.orders_state_from_wishlist)
+    }
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colors.outlineVariant)) {
+        Row(
+            (if (page == null) Modifier else Modifier.clickable(role = Role.Button) { open(page) }).semantics(mergeDescendants = true) {}
+                .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(line.displayName ?: stringResource(R.string.orders_order_item_unnamed), style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold, fontStyle = if (line.isBotanical) FontStyle.Italic else null)
+                Text(state, style = MaterialTheme.typography.bodyMedium, color = if (page == null) colors.onSurfaceVariant else colors.secondary)
+            }
+            line.price?.let {
+                Text(text.money(it), style = MaterialTheme.typography.labelLarge, color = if (line.counts) colors.onSurface else colors.onSurfaceVariant)
+            }
+            if (page != null) Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun Totals(order: Parcel, text: OrderText) {
+    @Composable
+    fun line(label: Int, amount: String, bold: Boolean = false) = Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        val style = if (bold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
+        Text(stringResource(label), Modifier.weight(1f), style = style)
+        Text(text.money(amount), style = style)
+    }
+    Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (order.itemsTotal.isAmount()) line(R.string.search_group_plants, order.itemsTotal)
+        order.shipping?.takeIf { it.isAmount() }?.let { line(R.string.orders_form_shipping, it) }
+        line(R.string.orders_total_total, order.total, bold = true)
+        order.shippingEach?.let { Muted(stringResource(R.string.orders_shipping_each, text.money(it))) }
+    }
+}
+
+private fun String.isAmount() = this != "0" && !startsWith('-')

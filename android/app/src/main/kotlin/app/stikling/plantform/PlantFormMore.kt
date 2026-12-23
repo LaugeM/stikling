@@ -93,21 +93,26 @@ private fun ColumnScope.Inside(fold: Fold, ui: FormUi) {
         }
         Fold.Number -> NumberOnPot(ui)
         Fold.Arrival -> {
-            ChipLabel(stringResource(R.string.plant_form_arrival_how))
-            Chips {
-                for (name in PlantFormDraft.arrivals) {
-                    val picked = draft.choice("arrivedIn") == name
-                    PickChip(ui.text.choice("arrivedIn", name), picked, { ui.update { it.pick("arrivedIn", name.takeUnless { picked }) } })
-                }
-            }
-            ChipLabel(stringResource(R.string.plant_form_arrival_wrong))
-            Chips {
-                for (name in PlantFormDraft.arrivalProblems) PickChip(ui.text.choice("arrivalProblems", name), name in draft.names("arrivalProblems"),
-                    { ui.update { it.toggle("arrivalProblems", name) } })
-            }
+            ArrivalRating(ui.text, draft.choice("arrivedIn")) { name -> ui.update { it.pick("arrivedIn", name) } }
+            ArrivalProblems(ui.text, draft.names("arrivalProblems")) { name -> ui.update { it.toggle("arrivalProblems", name) } }
             PlainBox(ui, "arrivalNote", R.string.plant_form_arrival_note, R.string.plant_form_arrival_note_example, R.string.plant_form_arrival_note_hint)
         }
     }
+}
+
+/** A second tap on the picked one takes it off again. */
+@Composable
+internal fun ArrivalRating(text: PlantFormText, picked: String?, pick: (String?) -> Unit) {
+    ChipLabel(stringResource(R.string.plant_form_arrival_how))
+    Chips {
+        for (name in PlantFormDraft.arrivals) PickChip(text.choice("arrivedIn", name), picked == name, { pick(name.takeUnless { picked == name }) })
+    }
+}
+
+@Composable
+internal fun ArrivalProblems(text: PlantFormText, picked: Collection<String>, toggle: (String) -> Unit) {
+    ChipLabel(stringResource(R.string.plant_form_arrival_wrong))
+    Chips { for (name in PlantFormDraft.arrivalProblems) PickChip(text.choice("arrivalProblems", name), name in picked, { toggle(name) }) }
 }
 
 @Composable

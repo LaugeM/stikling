@@ -1,5 +1,6 @@
 package app.stikling.plantform
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -76,17 +77,7 @@ internal class PlantFormViewModel(
         return made.also { session = it }
     }
 
-    private suspend fun names(): PlantDictionary = dictionary ?: withContext(Dispatchers.IO) {
-        try {
-            PlantDictionary.read(app.assets.open("plant-names.json").bufferedReader().use { it.readText() })
-        } catch (e: IOException) {
-            log(e)
-            PlantDictionary.Empty
-        } catch (e: SerializationException) {
-            log(e)
-            PlantDictionary.Empty
-        }
-    }.also { dictionary = it }
+    private suspend fun names(): PlantDictionary = dictionary ?: readPlantNames(app, ::log).also { dictionary = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time
     @Synchronized
@@ -97,5 +88,18 @@ internal class PlantFormViewModel(
     private fun log(e: Exception) {
         // Only the type and where it was thrown: a message can quote a record.
         Log.e("PlantForm", "The plant form failed: ${e.javaClass.name}\n${e.stackTrace.joinToString("\n")}")
+    }
+}
+
+/** The names the app comes with. Without them the forms still suggest the collection's own. */
+internal suspend fun readPlantNames(context: Context, failed: (Exception) -> Unit): PlantDictionary = withContext(Dispatchers.IO) {
+    try {
+        PlantDictionary.read(context.assets.open("plant-names.json").bufferedReader().use { it.readText() })
+    } catch (e: IOException) {
+        failed(e)
+        PlantDictionary.Empty
+    } catch (e: SerializationException) {
+        failed(e)
+        PlantDictionary.Empty
     }
 }

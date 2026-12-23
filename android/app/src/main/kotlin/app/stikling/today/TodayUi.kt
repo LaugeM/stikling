@@ -149,7 +149,7 @@ data class RowUi(
     val description: String,
     /** Set when tapping the row starts a round, like a room's daily round. */
     val round: RoundRequest? = null,
-    /** Set when tapping the row opens a pest case or a problem, as "case:id" or "problem:id". */
+    /** Set when tapping the row opens a pest case, a problem or an order, as "case:id", "problem:id" or "order:id". */
     val open: String? = null,
 )
 

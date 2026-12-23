@@ -10,6 +10,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -145,29 +146,8 @@ internal class PropagationSession(
         )
     }
 
-    /**
-     * Builds the writes from what is stored now and saves them in one transaction, so a failure leaves
-     * nothing half done and the sheet can simply be tried again.
-     */
-    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> {
-        val result = store.withPullLock {
-            check(isCurrent()) { "The collection was closed." }
-            val result = build()
-            val changed = linkedMapOf<RecordKey, RawRecord>()
-            for (write in result.first) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw BatchGoneException()
-                    changed[write.key] = base.edit(write.edits)
-                }
-            }
-            check(isCurrent()) { "The collection was closed." }
-            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
-            result
-        }
-        if (result.first.isNotEmpty()) saved()
-        return result
-    }
+    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>) =
+        store.saveWrites(isCurrent, saved, ::BatchGoneException, build)
 }
 
 private fun kotlinx.serialization.json.JsonObject.hasNo(key: String) =

@@ -14,6 +14,9 @@ import app.stikling.CollectionView
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.orders.OrderForm
+import app.stikling.orders.OrderPage
+import app.stikling.orders.ordersModel
 import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
 import app.stikling.propagations.PropagationRoute
@@ -22,6 +25,9 @@ import kotlin.uuid.Uuid
 
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
+
+/** The page for adding an order. */
+internal fun newOrderPage() = "neworder:|${Uuid.random()}"
 
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
@@ -68,6 +74,27 @@ internal fun OpenPages(
                     holder.removeState(top)
                     // A new plant is shown where its form was
                     show(if (isNew) pages.dropLast(1) + "plant:$formId" else pages.dropLast(1))
+                })
+            }
+            // With "|unpack" the box is opened at once
+            "order" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                val orderId = id.substringBefore('|')
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else OrderPage(ordersModel(app, active, view.revision), orderId, id.endsWith("|unpack"), label, back, open) { form("editorder", orderId) }
+            }
+            "editorder", "neworder" -> {
+                val (about, formId) = id.split('|', limit = 2)
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else OrderForm(ordersModel(app, active, view.revision), about.ifEmpty { null }, formId, label, leave = back, saved = { saved ->
+                    holder.removeState(top)
+                    show(if (about.isEmpty()) pages.dropLast(1) + "order:$saved" else pages.dropLast(1))
+                }, deleted = {
+                    holder.removeState(top)
+                    show(pages.dropLast(1).filterNot { it.startsWith("order:$about") })
                 })
             }
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)

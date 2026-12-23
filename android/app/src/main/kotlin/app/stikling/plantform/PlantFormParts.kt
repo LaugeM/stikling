@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -188,13 +189,13 @@ private fun PickRow(text: String, picked: Boolean, pick: () -> Unit) {
 }
 
 @Composable
-internal fun Tick(label: String, on: Boolean, note: String? = null, change: (Boolean) -> Unit) {
+internal fun Tick(label: String, on: Boolean, note: String? = null, italic: Boolean = false, change: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox, onValueChange = change).heightIn(min = 48.dp).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(on, onCheckedChange = null)
-        WithNote(label, note, Modifier.weight(1f))
+        WithNote(label, note, Modifier.weight(1f), italic)
     }
 }
 
@@ -222,9 +223,9 @@ internal fun RadioRow(label: String, picked: Boolean, note: String?, pick: () ->
 }
 
 @Composable
-private fun WithNote(label: String, note: String?, modifier: Modifier) {
+private fun WithNote(label: String, note: String?, modifier: Modifier, italic: Boolean = false) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodyLarge, fontStyle = if (italic) FontStyle.Italic else null)
         if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

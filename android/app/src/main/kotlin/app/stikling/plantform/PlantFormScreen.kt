@@ -1,7 +1,6 @@
 package app.stikling.plantform
 
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,7 +39,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
-import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.MainActivity
 import app.stikling.R
@@ -137,17 +135,7 @@ internal fun PlantFormScreen(
     val records = state.records
     val choices = state.choices
     val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
-    var asking by rememberSaveable { mutableStateOf(false) }
-    // Where a tap outside the form was headed, when that is what asked
-    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val back = { if (state.busy) Unit else if (unsaved && !state.saved) { headed = null; asking = true } else leave() }
-    val hold by rememberUpdatedState { go: () -> Unit -> if (!state.busy) { headed = go; asking = true } }
-    val outside = LocalUnsavedForm.current
-    if (outside != null && !state.saved && (unsaved || state.busy)) DisposableEffect(outside) {
-        outside.ask = { hold(it) }
-        onDispose { outside.ask = null }
-    }
-    BackHandler(enabled = unsaved || state.busy, onBack = back)
+    val back = leaveGuard(unsaved, state.busy, state.saved, photos.isNotEmpty() || photosBusy, leave)
 
     val ui = if (draft == null || records == null || choices == null) null else {
         val units = choices.settings.units
@@ -160,12 +148,8 @@ internal fun PlantFormScreen(
     val low = lowScreen()
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         val title = stringResource(if (draft?.isNew ?: (state.start?.isNew == true)) R.string.plant_form_add else R.string.plant_form_edit)
-        Row(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(back) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            if (low && ui != null) SaveButton(state, R.string.plant_form_save, canEdit && !photosBusy, save, Modifier.heightIn(min = 48.dp))
+        FormHeader(title, backLabel, back) {
+            if (low && ui != null) SaveButton(R.string.plant_form_save, state.busy, canEdit && !photosBusy && !state.saved, save, Modifier.heightIn(min = 48.dp))
         }
         when {
             ui != null -> Form(ui, state, canEdit, photos, photosBusy, save.takeUnless { low }, removePhoto, addPhoto.takeIf { takesPhotos },
@@ -179,18 +163,25 @@ internal fun PlantFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
-        asking = false
-        leave()
-        headed?.invoke()
+}
+
+/** The top of a form: the way back, what the form is, and Save on a phone on its side. */
+@Composable
+internal fun FormHeader(title: String, backLabel: Int, back: () -> Unit, save: @Composable () -> Unit) {
+    Row(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(back) {
+            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        save()
     }
 }
 
 @Composable
-private fun SaveButton(state: PlantFormState, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
+internal fun SaveButton(label: Int, busy: Boolean, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
     val focus = LocalFocusManager.current
-    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !state.busy && !state.saved, shape = ControlShape) {
-        Text(stringResource(if (state.busy) R.string.plant_form_saving else label))
+    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !busy, shape = ControlShape) {
+        Text(stringResource(if (busy) R.string.plant_form_saving else label))
     }
 }
 
@@ -289,8 +280,8 @@ private fun Form(
                 }
                 if (photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (save != null) SaveButton(state, if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
-                    canEdit && !photosBusy, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
+                if (save != null) SaveButton(if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
+                    state.busy, canEdit && !photosBusy && !state.saved, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
             }
         }
     }
@@ -298,7 +289,7 @@ private fun Form(
 
 /** Something that has to be put right, on top of the form. */
 @Composable
-private fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
+internal fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(12.dp), color = colors.errorContainer, contentColor = colors.onErrorContainer) {

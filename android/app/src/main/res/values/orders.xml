@@ -1,51 +1,16 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="orders_files_add">Add file</string>
-    <string name="orders_files_add_failed">Couldn\'t add the file. Try again.</string>
-    <plurals name="orders_files_added">
-        <item quantity="one">Added %1$d file</item>
-        <item quantity="other">Added %1$d files</item>
-    </plurals>
-    <string name="orders_files_delete_ask">Delete this file? It goes from every device where you\'re signed in.</string>
-    <string name="orders_files_heading">Files</string>
-    <plurals name="orders_files_no_room">
-        <item quantity="one">Only 20 files fit on one record, so %1$d wasn\'t added</item>
-        <item quantity="other">Only 20 files fit on one record, so %1$d weren\'t added</item>
-    </plurals>
-    <string name="orders_files_not_here">This file hasn\'t reached this device yet. It comes when you\'re online and signed in.</string>
-    <string name="orders_files_rename_empty">Give the file a name.</string>
-    <string name="orders_files_rename_label">File name</string>
-    <string name="orders_files_row_meta">%1$s · %2$s · %3$s</string>
-    <string name="orders_files_row_open">Open %1$s</string>
-    <string name="orders_files_row_options">Options for %1$s</string>
-    <string name="orders_files_save_to_device">Save to device</string>
-    <plurals name="orders_files_too_large">
-        <item quantity="one">%1$d file was over 10 MB, so it wasn\'t added</item>
-        <item quantity="other">%1$d files were over 10 MB, so they weren\'t added</item>
-    </plurals>
-    <string name="orders_files_type_image">Image</string>
-    <string name="orders_files_type_pdf">PDF</string>
-    <plurals name="orders_files_unsupported">
-        <item quantity="one">%1$d file wasn\'t an image or a PDF, so it wasn\'t added</item>
-        <item quantity="other">%1$d files weren\'t images or PDFs, so they weren\'t added</item>
-    </plurals>
-    <string name="orders_identify_button">Find the name from a photo</string>
-    <string name="orders_money_orders_link">See what you have spent</string>
-    <string name="orders_detail_back">Orders</string>
     <string name="orders_detail_missing">That order isn\'t here any more.</string>
     <string name="orders_detail_ordered">Ordered %1$s</string>
     <string name="orders_detail_ordered_arrived">Ordered %1$s · arrived %2$s</string>
     <string name="orders_detail_ordered_expected">Ordered %1$s · expected %2$s</string>
-    <string name="orders_detail_page_title">Order from %1$s · Stikling</string>
     <string name="orders_detail_title">Order from %1$s</string>
     <string name="orders_did_not_come">Didn\'t come</string>
     <string name="orders_form_add_item">Add item</string>
     <string name="orders_form_add_plant">Add a plant you have</string>
-    <string name="orders_form_back_to_order">Back to the order</string>
     <string name="orders_form_became_cutting">Became a cutting</string>
     <string name="orders_form_delete">Delete order</string>
     <string name="orders_form_delete_confirm">Delete this order? The plants and cuttings made from it stay.</string>
-    <string name="orders_form_delete_error">Couldn\'t delete the order: %1$s</string>
     <string name="orders_form_edit_title">Edit order</string>
     <string name="orders_form_expected">Expected</string>
     <string name="orders_form_expected_hint">Shows on Today from that day</string>
@@ -57,7 +22,6 @@
     <string name="orders_form_ordered_on">Ordered on</string>
     <string name="orders_form_pick_plant">Which plant?</string>
     <string name="orders_form_remove_item">Remove %1$s from the order</string>
-    <string name="orders_form_save_error">Couldn\'t save the order: %1$s</string>
     <string name="orders_form_seller">Seller</string>
     <string name="orders_form_seller_placeholder">Shop or seller, like Plantorama</string>
     <string name="orders_form_shipping">Shipping</string>
@@ -67,7 +31,6 @@
     <string name="orders_list_empty">Keep track of plants you\'ve bought until they arrive. When the box comes, unpack it and each plant is added for you.</string>
     <string name="orders_list_intro">Plants you\'ve bought, until the box arrives.</string>
     <string name="orders_list_new">New order</string>
-    <string name="orders_list_page_title">Orders · Stikling</string>
     <string name="orders_list_title">Orders</string>
     <string name="orders_meta_arrived">Arrived %1$s · %2$s</string>
     <string name="orders_meta_arrived_some">Arrived %1$s · %2$d of %3$d came</string>
@@ -86,7 +49,6 @@
     <string name="orders_state_from_wishlist">From your wishlist</string>
     <string name="orders_state_now_cutting">Now a cutting</string>
     <string name="orders_state_on_the_way">On the way</string>
-    <string name="orders_total_shipping">Shipping</string>
     <string name="orders_total_total">Total</string>
     <string name="orders_unpack">Unpack</string>
     <string name="orders_unpack_arrived_on">Arrived on</string>
@@ -95,45 +57,15 @@
         <item quantity="one">Unpack %1$d item</item>
         <item quantity="other">Unpack %1$d items</item>
     </plurals>
-    <string name="orders_unpack_error">Couldn\'t unpack the order: %1$s</string>
     <string name="orders_unpack_more">More about how it arrived</string>
     <string name="orders_unpack_put_in">Put them all in</string>
     <string name="orders_unpack_stays">Stays on the way</string>
     <string name="orders_unpack_tidy">Tidy the name</string>
     <string name="orders_unpack_title">Unpack order from %1$s</string>
-    <string name="orders_plants_arrival_how">How it was</string>
-    <string name="orders_plants_arrival_note_hint">The Sellers page adds these up, so you can see which sellers send plants in good shape.</string>
-    <string name="orders_plants_arrival_note_placeholder">e.g. Two leaves broken in the post</string>
-    <string name="orders_plants_arrival_wrong">Anything wrong with it</string>
-    <string name="orders_plants_name_aff">aff. (close to this species)</string>
-    <string name="orders_plants_name_cf">cf. (looks like this species)</string>
-    <string name="orders_plants_name_cultivar">Cultivar / variety</string>
-    <string name="orders_plants_name_cultivar_placeholder">e.g. Thai Constellation</string>
-    <string name="orders_plants_name_everyday">Everyday name: %1$s</string>
-    <string name="orders_plants_name_found">Plants found</string>
-    <string name="orders_plants_name_genus">Genus</string>
-    <string name="orders_plants_name_genus_placeholder">e.g. Monstera</string>
-    <string name="orders_plants_name_how_sure">How sure</string>
-    <string name="orders_plants_name_locality">Locality or code</string>
-    <string name="orders_plants_name_locality_placeholder">e.g. Sumatra, EPC 123</string>
-    <string name="orders_plants_name_lost">Name lost</string>
-    <string name="orders_plants_name_not_sure">Not sure of the name?</string>
-    <string name="orders_plants_name_nothing">Nothing by that name in the app\'s list. You can still type it in below.</string>
-    <string name="orders_plants_name_now">now %1$s</string>
-    <string name="orders_plants_name_search_placeholder">e.g. snake plant or Monstera deliciosa</string>
-    <string name="orders_plants_name_sp">sp. (species not known)</string>
-    <string name="orders_plants_name_species">Species</string>
-    <string name="orders_plants_name_species_placeholder">e.g. deliciosa</string>
-    <string name="orders_plants_name_suggested">Suggested names</string>
-    <string name="orders_plants_name_sure">Sure</string>
-    <string name="orders_plants_name_what_plant">What plant is it?</string>
-    <string name="orders_plants_seller_chips">Sellers you have</string>
-    <string name="orders_plants_seller_new">\"%1$s\" will be added to your sellers when you save.</string>
-    <string name="orders_plants_seller_placeholder">Shop, friend, plant swap…</string>
-    <string name="orders_plants_seller_where_from">Where from</string>
-    <string name="orders_shared_room_picker_anywhere">Anywhere in %1$s</string>
-    <string name="orders_shared_room_picker_location">Location</string>
-    <string name="orders_shared_room_picker_spot_in">Spot in %1$s</string>
-    <string name="orders_shared_rooms_new_spot_in">New spot in %1$s</string>
-    <string name="orders_supplies_back_to_supplies">Supplies</string>
+    <string name="orders_delete_failed">Couldn\'t delete the order. Try again.</string>
+    <string name="orders_gone">The order was deleted on another device, so it can\'t be saved.</string>
+    <plurals name="orders_unpack_skipped">
+        <item quantity="one">%1$d item had already been changed on another device, so it was left as it is.</item>
+        <item quantity="other">%1$d items had already been changed on another device, so they were left as they are.</item>
+    </plurals>
 </resources>

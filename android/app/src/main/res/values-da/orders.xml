@@ -1,51 +1,16 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="orders_files_add">Tilføj fil</string>
-    <string name="orders_files_add_failed">Kunne ikke tilføje filen. Prøv igen.</string>
-    <plurals name="orders_files_added">
-        <item quantity="one">%1$d fil tilføjet</item>
-        <item quantity="other">%1$d filer tilføjet</item>
-    </plurals>
-    <string name="orders_files_delete_ask">Slet filen? Den forsvinder fra alle enheder hvor du er logget ind.</string>
-    <string name="orders_files_heading">Filer</string>
-    <plurals name="orders_files_no_room">
-        <item quantity="one">Der er kun plads til 20 filer her, så %1$d blev ikke tilføjet</item>
-        <item quantity="other">Der er kun plads til 20 filer her, så %1$d blev ikke tilføjet</item>
-    </plurals>
-    <string name="orders_files_not_here">Filen er ikke nået frem til denne enhed endnu. Den kommer når du er online og logget ind.</string>
-    <string name="orders_files_rename_empty">Giv filen et navn.</string>
-    <string name="orders_files_rename_label">Filnavn</string>
-    <string name="orders_files_row_meta">%1$s · %2$s · %3$s</string>
-    <string name="orders_files_row_open">Åbn %1$s</string>
-    <string name="orders_files_row_options">Valg for %1$s</string>
-    <string name="orders_files_save_to_device">Gem på enheden</string>
-    <plurals name="orders_files_too_large">
-        <item quantity="one">%1$d fil var over 10 MB og blev ikke tilføjet</item>
-        <item quantity="other">%1$d filer var over 10 MB og blev ikke tilføjet</item>
-    </plurals>
-    <string name="orders_files_type_image">Billede</string>
-    <string name="orders_files_type_pdf">PDF</string>
-    <plurals name="orders_files_unsupported">
-        <item quantity="one">%1$d fil var ikke et billede eller en PDF og blev ikke tilføjet</item>
-        <item quantity="other">%1$d filer var ikke billeder eller PDF\'er og blev ikke tilføjet</item>
-    </plurals>
-    <string name="orders_identify_button">Find navnet ud fra et billede</string>
-    <string name="orders_money_orders_link">Se hvad du har brugt på dine planter</string>
-    <string name="orders_detail_back">Bestillinger</string>
     <string name="orders_detail_missing">Den bestilling findes ikke mere.</string>
     <string name="orders_detail_ordered">Bestilt %1$s</string>
     <string name="orders_detail_ordered_arrived">Bestilt %1$s · ankommet %2$s</string>
     <string name="orders_detail_ordered_expected">Bestilt %1$s · ventes %2$s</string>
-    <string name="orders_detail_page_title">Bestilling fra %1$s · Stikling</string>
     <string name="orders_detail_title">Bestilling fra %1$s</string>
     <string name="orders_did_not_come">Kom ikke</string>
     <string name="orders_form_add_item">Tilføj ting</string>
     <string name="orders_form_add_plant">Tilføj en plante du har</string>
-    <string name="orders_form_back_to_order">Tilbage til bestillingen</string>
     <string name="orders_form_became_cutting">Blev til en stikling</string>
     <string name="orders_form_delete">Slet bestilling</string>
     <string name="orders_form_delete_confirm">Slet denne bestilling? De planter og stiklinger, der er lavet ud fra den, bliver.</string>
-    <string name="orders_form_delete_error">Bestillingen kunne ikke slettes: %1$s</string>
     <string name="orders_form_edit_title">Redigér bestilling</string>
     <string name="orders_form_expected">Ventes</string>
     <string name="orders_form_expected_hint">Vises i dag fra den dag</string>
@@ -57,7 +22,6 @@
     <string name="orders_form_ordered_on">Bestilt den</string>
     <string name="orders_form_pick_plant">Hvilken plante?</string>
     <string name="orders_form_remove_item">Fjern %1$s fra bestillingen</string>
-    <string name="orders_form_save_error">Bestillingen kunne ikke gemmes: %1$s</string>
     <string name="orders_form_seller">Sælger</string>
     <string name="orders_form_seller_placeholder">Butik eller sælger, fx Plantorama</string>
     <string name="orders_form_shipping">Fragt</string>
@@ -67,7 +31,6 @@
     <string name="orders_list_empty">Hold styr på planter du har købt, indtil de kommer. Når kassen kommer, pakker du den ud, og hver plante bliver lagt ind for dig.</string>
     <string name="orders_list_intro">Planter du har købt, indtil kassen kommer.</string>
     <string name="orders_list_new">Ny bestilling</string>
-    <string name="orders_list_page_title">Bestillinger · Stikling</string>
     <string name="orders_list_title">Bestillinger</string>
     <string name="orders_meta_arrived">Ankommet %1$s · %2$s</string>
     <string name="orders_meta_arrived_some">Ankommet %1$s · %2$d af %3$d kom</string>
@@ -86,7 +49,6 @@
     <string name="orders_state_from_wishlist">Fra din ønskeliste</string>
     <string name="orders_state_now_cutting">Nu en stikling</string>
     <string name="orders_state_on_the_way">Undervejs</string>
-    <string name="orders_total_shipping">Fragt</string>
     <string name="orders_total_total">I alt</string>
     <string name="orders_unpack">Pak ud</string>
     <string name="orders_unpack_arrived_on">Kom den</string>
@@ -95,45 +57,15 @@
         <item quantity="one">Pak %1$d ting ud</item>
         <item quantity="other">Pak %1$d ting ud</item>
     </plurals>
-    <string name="orders_unpack_error">Bestillingen kunne ikke pakkes ud: %1$s</string>
     <string name="orders_unpack_more">Mere om hvordan den kom</string>
     <string name="orders_unpack_put_in">Sæt dem alle i</string>
     <string name="orders_unpack_stays">Forbliver undervejs</string>
     <string name="orders_unpack_tidy">Ret navnet</string>
     <string name="orders_unpack_title">Pak bestilling fra %1$s ud</string>
-    <string name="orders_plants_arrival_how">Hvordan den var</string>
-    <string name="orders_plants_arrival_note_hint">Siden \"Sælgere\" lægger dem sammen, så du kan se hvilke sælgere der sender planter i god stand.</string>
-    <string name="orders_plants_arrival_note_placeholder">fx To blade knækket i posten</string>
-    <string name="orders_plants_arrival_wrong">Er der noget galt med den</string>
-    <string name="orders_plants_name_aff">aff. (tæt på denne art)</string>
-    <string name="orders_plants_name_cf">cf. (ligner denne art)</string>
-    <string name="orders_plants_name_cultivar">Kultivar / sort</string>
-    <string name="orders_plants_name_cultivar_placeholder">fx Thai Constellation</string>
-    <string name="orders_plants_name_everyday">Populærnavn: %1$s</string>
-    <string name="orders_plants_name_found">Fundne planter</string>
-    <string name="orders_plants_name_genus">Slægt</string>
-    <string name="orders_plants_name_genus_placeholder">fx Monstera</string>
-    <string name="orders_plants_name_how_sure">Hvor sikker</string>
-    <string name="orders_plants_name_locality">Lokalitet eller kode</string>
-    <string name="orders_plants_name_locality_placeholder">fx Sumatra, EPC 123</string>
-    <string name="orders_plants_name_lost">Navnet er gået tabt</string>
-    <string name="orders_plants_name_not_sure">Usikker på navnet?</string>
-    <string name="orders_plants_name_nothing">Appens liste har ikke noget med det navn. Du kan stadig skrive det ind herunder.</string>
-    <string name="orders_plants_name_now">nu %1$s</string>
-    <string name="orders_plants_name_search_placeholder">fx svigermors tunge eller Monstera deliciosa</string>
-    <string name="orders_plants_name_sp">sp. (arten er ikke kendt)</string>
-    <string name="orders_plants_name_species">Art</string>
-    <string name="orders_plants_name_species_placeholder">fx deliciosa</string>
-    <string name="orders_plants_name_suggested">Foreslåede navne</string>
-    <string name="orders_plants_name_sure">Sikker</string>
-    <string name="orders_plants_name_what_plant">Hvilken plante er det?</string>
-    <string name="orders_plants_seller_chips">Dine sælgere</string>
-    <string name="orders_plants_seller_new">\"%1$s\" bliver føjet til dine sælgere når du gemmer.</string>
-    <string name="orders_plants_seller_placeholder">Butik, ven, plantebytte…</string>
-    <string name="orders_plants_seller_where_from">Hvor fra</string>
-    <string name="orders_shared_room_picker_anywhere">Et sted i %1$s</string>
-    <string name="orders_shared_room_picker_location">Placering</string>
-    <string name="orders_shared_room_picker_spot_in">Plads i %1$s</string>
-    <string name="orders_shared_rooms_new_spot_in">Ny plads i %1$s</string>
-    <string name="orders_supplies_back_to_supplies">Udstyr</string>
+    <string name="orders_delete_failed">Bestillingen kunne ikke slettes. Prøv igen.</string>
+    <string name="orders_gone">Bestillingen er slettet på en anden enhed, så den kan ikke gemmes.</string>
+    <plurals name="orders_unpack_skipped">
+        <item quantity="one">%1$d ting var allerede ændret på en anden enhed, så den blev sprunget over.</item>
+        <item quantity="other">%1$d ting var allerede ændret på en anden enhed, så de blev sprunget over.</item>
+    </plurals>
 </resources>

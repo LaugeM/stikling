@@ -19,6 +19,7 @@ import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.*
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.rooms.PlaceEntry
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -489,7 +490,7 @@ class PropagationActionsTest {
             it.change()
         }.isChanged
         assertTrue(potUp { pickMedium(GrowingMedium.Leca) })
-        assertTrue(potUp { place = "Kitchen" })
+        assertTrue(potUp { room = PlaceEntry("Kitchen") })
         assertTrue(potUp { intoPlantId = id })
         assertTrue(potUp { date = LocalDate(2026, 12, 16) })
         assertTrue(potUp { mode = PotMode.Into })
