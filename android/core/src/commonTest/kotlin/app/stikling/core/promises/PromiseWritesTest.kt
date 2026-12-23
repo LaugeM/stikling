@@ -195,7 +195,7 @@ class PromiseWritesTest {
     @Test
     fun countsStoredInAnotherLetterCaseAreReadBeforeTheyAreWritten() {
         val batch = subject("propagations",
-            """"stage":"Rooted","InitialCount":9,"PottedUpCount":1,"GivenAwayCount":4,"SpareCount":3,"startedOn":"2026-12-01"""")
+            """"nickname":"Cuttings","stage":"Rooted","InitialCount":9,"PottedUpCount":1,"GivenAwayCount":4,"SpareCount":3,"startedOn":"2026-12-01"""")
         val promise = storedPromise("Propagation", """"state":"Reserved","count":2""")
 
         val result = writer(listOf(promise), listOf(batch)).handOver(opened(promise), sold = false)
