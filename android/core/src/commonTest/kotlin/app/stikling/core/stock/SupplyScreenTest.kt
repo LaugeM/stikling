@@ -2,6 +2,7 @@ package app.stikling.core.stock
 
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate
