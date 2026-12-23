@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -76,6 +77,7 @@ import app.stikling.account.rememberSignIn
 import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareActions
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
 import app.stikling.photos.MissingPhotosCard
@@ -95,6 +97,12 @@ import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundRoute
 import app.stikling.search.SearchScreen
+import app.stikling.settings.LocalUnits
+import app.stikling.settings.PersonalSetting
+import app.stikling.settings.PersonalSettings
+import app.stikling.settings.PersonalSettingsViewModel
+import app.stikling.settings.unitsOf
+import app.stikling.today.EasyDay
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
@@ -149,9 +157,18 @@ class MainActivity : ComponentActivity() {
                     NotificationSettingsViewModel(app, it)
                 }
             }
+            val personal = active?.takeIf { sync.settingsReady }?.let {
+                viewModel<PersonalSettingsViewModel>(key = "settings-$scope-${it.hashCode()}") { PersonalSettingsViewModel(app, it) }
+            }
+            val personalSettings = personal?.let { model ->
+                val ui by key(model) { model.state.collectAsStateWithLifecycle() }
+                PersonalSettings(ui, model::choose)
+            }
+            val units by produceState(PlantFormUnits(), view, active) { if (active != null) value = app.unitsOf(active) }
             LaunchedEffect(view, active) {
                 if (active != null) today.refresh(active)
                 notifications?.refresh()
+                personal?.refresh()
             }
             var allowed by remember { mutableStateOf(notificationsAllowed(applicationContext)) }
             // Read the records again each time the app comes to the front, so Today is never a day old.
@@ -161,7 +178,7 @@ class MainActivity : ComponentActivity() {
                 allowed = notificationsAllowed(applicationContext)
                 notifications?.refresh()
             }
-            StiklingTheme(dynamicColor = systemColours) {
+            StiklingTheme(dynamicColor = systemColours) { CompositionLocalProvider(LocalUnits provides units) {
                 val plants = rememberSaveableStateHolder()
                 // Keeps the open tab while a page covers it, so Add photos goes back to More
                 val tabs = rememberSaveableStateHolder()
@@ -236,6 +253,7 @@ class MainActivity : ComponentActivity() {
                         },
                         openToday = openToday.intValue,
                         removal = app.removal,
+                        personalSettings = personalSettings,
                         collections = { openBackup ->
                             if (active != null) {
                                 active.collectionId?.let { id ->
@@ -269,7 +287,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-            }
+            } }
         }
     }
 
@@ -338,7 +356,7 @@ internal fun StiklingApp(
     photos: @Composable () -> Unit = {},
     /** Gets what opens a plant or a propagation on top of Today. */
     missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
-
+    personalSettings: PersonalSettings? = null,
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -488,6 +506,11 @@ internal fun StiklingApp(
                                 val start = onStartRound.takeIf { sync.active?.canRound == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
                                 val canEdit = sync.active?.canEdit != false
+                                val easyDay = personalSettings?.let { settings ->
+                                    EasyDay(settings.ui.trouble?.takeIf { it.setting == PersonalSetting.EasyDay }) { on ->
+                                        settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
+                                    }
+                                }
                                 val addNewPlant: (() -> Unit)? = if (sync.active?.canEdit == true) ({
                                     unsaved.leave {
                                         addPlant = true
@@ -498,7 +521,7 @@ internal fun StiklingApp(
                                     PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                         if (sync.active == null) CollectionUnavailable(sync)
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
-                                            canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld, missingPhotos = photosLine)
+                                            canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld, missingPhotos = photosLine, easyDay = easyDay)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
                                     canEdit = canEdit, onBackup = {
@@ -506,7 +529,7 @@ internal fun StiklingApp(
                                     settingsOpen = true
                                     backupOpen = true
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
-                                    careActions = careActions, missingPhotos = photosLine)
+                                    careActions = careActions, missingPhotos = photosLine, easyDay = easyDay)
                             }
                             sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
@@ -528,6 +551,7 @@ internal fun StiklingApp(
                                 onSystemColoursChanged,
                                 onBack = { settingsOpen = false },
                                 collections = { collections { backupOpen = true } },
+                                personal = personalSettings,
                                 notifications = notificationSettings,
                             )
                             else -> MorePage(

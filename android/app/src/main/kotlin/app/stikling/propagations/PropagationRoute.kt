@@ -34,6 +34,7 @@ import app.stikling.core.propagations.*
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.plants.OpenPages
+import app.stikling.settings.LocalUnits
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,8 @@ internal fun PropagationRoute(
         LifecycleEventEffect(Lifecycle.Event.ON_START) { refresh++ }
         val language = stringResource(R.string.today_language)
         val resources = LocalResources.current
-        val text = remember(resources, language) { PropagationText(resources) }
+        val inches = LocalUnits.current.inches
+        val text = remember(resources, language, inches) { PropagationText(resources, inches) }
         val actions: PropagationActionsViewModel = viewModel(factory = PropagationActionsViewModel.Factory)
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes

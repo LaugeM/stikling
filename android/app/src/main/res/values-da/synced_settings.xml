@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="synced_settings_section_look">Udseende</string>
     <string name="synced_settings_section_pests">Skadedyr</string>
     <string name="synced_settings_lengths">Længder</string>
     <string name="synced_settings_lengths_centimetres">Centimeter</string>
@@ -8,9 +7,6 @@
     <string name="synced_settings_temperature">Temperatur</string>
     <string name="synced_settings_temperature_celsius">Celsius (°C)</string>
     <string name="synced_settings_temperature_fahrenheit">Fahrenheit (°F)</string>
-    <string name="synced_settings_temperature_hint">Lys vises i foot-candles når længder er i tommer, og ellers i lux.</string>
-    <string name="synced_settings_dates">Datoer</string>
-    <string name="synced_settings_dates_hint">Datovælgere følger din browser.</string>
     <string name="synced_settings_photo_reminder">Månedlig billedpåmindelse</string>
     <string name="synced_settings_photo_reminder_hint">En gang om måneden viser \"I dag\" hvad der ikke har fået et billede endnu den måned.</string>
     <string name="synced_settings_good_months_line">Gode måneder på I dag</string>
@@ -20,7 +16,7 @@
     <string name="synced_settings_watering_reminder">Vandingspåmindelse</string>
     <string name="synced_settings_watering_reminder_hint">Lærer hvor ofte hver plante får vand, og beder dig tjekke den når den nok er tør. Påmindelsen siger ikke noget om en plante før den har set et par vandinger.</string>
     <string name="synced_settings_empty_outer_pot">Mind mig om at tømme yderpotten</string>
-    <string name="synced_settings_empty_outer_pot_after">efter</string>
+    <string name="synced_settings_empty_outer_pot_wait">Mind mig om det efter</string>
     <string name="synced_settings_minutes_15">15 minutter</string>
     <string name="synced_settings_minutes_30">30 minutter</string>
     <string name="synced_settings_hours_1">1 time</string>
@@ -31,9 +27,8 @@
     <string name="synced_settings_daily_round_hint">\"I dag\" foreslår et rum at gå en runde i hver dag.</string>
     <string name="synced_settings_round_days_hint">Planter der skal tjekkes, kommer med på rundedagen inden, i stedet for hver på sin egen dag. En plante der tørrer hurtigere ud end der går mellem rundedagene, beholder sine egne dage.</string>
     <string name="synced_settings_pot_up_warn">Sig til, når en ny potte er meget større</string>
-    <string name="synced_settings_pot_up_warn_before">mere end</string>
-    <string name="synced_settings_pot_up_warn_after">%1$s bredere</string>
-    <string name="synced_settings_pot_up_warn_hint">Når du vælger en ny potte til en plante eller stikling, får du en note hvis den er så meget bredere foroven end den gamle. En bred potte holder jorden våd længere.</string>
+    <string name="synced_settings_pot_up_warn_box">Mere end så meget bredere (%1$s)</string>
+    <string name="synced_settings_pot_up_warn_hint">Når du vælger en ny potte til en plante, får du en note hvis den er så meget bredere foroven end den gamle. En bred potte holder jorden våd længere.</string>
     <string name="synced_settings_clean_weeks">Uger uden skadedyr før en sag kan løses</string>
     <string name="synced_settings_clean_weeks_hint">En sag du holder øje med, tæller dagene siden sidste behandling. Finder du skadedyr igen, starter tællingen forfra.</string>
     <string name="synced_settings_quarantine_length">Karantænens længde</string>
@@ -42,10 +37,9 @@
     <string name="synced_settings_quarantine_new_hint">En plante du tilføjer som er købt, byttet eller fået i gave, starter i karantæne. Du kan fjerne fluebenet i formularen.</string>
     <string name="synced_settings_promises_on_today">Reserverede stiklinger med rødder på I dag</string>
     <string name="synced_settings_promises_on_today_hint">En stikling der er lovet væk, dukker op på I dag når den har slået rødder, så du husker at aflevere den.</string>
-    <string name="synced_settings_water_how_you_check">Hvordan du tjekker</string>
-    <string name="synced_settings_water_meter">Fugtmåler</string>
-    <string name="synced_settings_water_feel_soil">Mærk jorden</string>
     <string name="synced_settings_today_easy_day">Rolig dag</string>
     <string name="synced_settings_today_easy_day_hint">Kun det der ikke kan vente</string>
     <string name="synced_settings_today_show_everything">Vis det hele</string>
+    <string name="synced_settings_needs_sync">Synkronisér dine indstillinger før du ændrer dem. Prøv igen når du er online.</string>
+    <string name="synced_settings_unreadable">Dine indstillinger kunne ikke læses, så de kan ikke ændres her.</string>
 </resources>

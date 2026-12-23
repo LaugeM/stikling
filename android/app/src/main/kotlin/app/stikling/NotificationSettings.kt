@@ -13,27 +13,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,12 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -60,7 +43,11 @@ import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.Weekday
 import app.stikling.core.reminders.DailyReminder
 import app.stikling.reminders.ReminderController
-import java.time.format.TextStyle
+import app.stikling.settings.OneOf
+import app.stikling.settings.SettingSwitch
+import app.stikling.settings.SettingsHeading
+import app.stikling.settings.WeekdayChips
+import app.stikling.settings.shortName
 import java.util.Calendar
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -147,7 +134,6 @@ private fun needsPermission(context: Context) =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotificationSettings(
     state: NotificationSettingsUi,
@@ -168,25 +154,15 @@ internal fun NotificationSettings(
     }
     val blocked = (state.on && !allowed) || refused && !allowed
 
-    Text(
-        stringResource(R.string.notifications),
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleLarge,
-    )
+    SettingsHeading(R.string.notifications)
     // The switch and what went wrong with it, kept together so a new message is read out
     Column {
-        ListItem(
-            modifier = Modifier.toggleable(state.on, role = Role.Switch) { on ->
-                when {
-                    !on -> onTurnOff()
-                    needsPermission(context) -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    else -> onTurnOn()
-                }
-            },
-            supportingContent = { Text(stringResource(if (state.on) R.string.notify_on_hint else R.string.notify_intro)) },
-            trailingContent = { Switch(checked = state.on, onCheckedChange = null) },
-        ) {
-            Text(stringResource(R.string.notify_daily))
+        SettingSwitch(R.string.notify_daily, if (state.on) R.string.notify_on_hint else R.string.notify_intro, state.on) { on ->
+            when {
+                !on -> onTurnOff()
+                needsPermission(context) -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> onTurnOn()
+            }
         }
         Announced {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,60 +198,17 @@ internal fun NotificationSettings(
 
     TimeMenu(state.time, onTime)
 
-    Text(stringResource(R.string.notify_days), style = MaterialTheme.typography.labelLarge)
     val options = buildList {
         add(NotifyDays.EveryDay to R.string.notify_every_day)
         // As on the web: Round days is only offered once there are round days, unless it is already picked.
         if (state.roundDays.isNotEmpty() || state.days == NotifyDays.RoundDays) add(NotifyDays.RoundDays to R.string.notify_round_days)
         add(NotifyDays.Picked to R.string.notify_pick_days)
     }
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (days, label) ->
-            SegmentedButton(
-                selected = state.days == days,
-                onClick = { onDays(days) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    activeBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                icon = {},
-            ) {
-                // Bold as well as tinted, so the picked one doesn't rest on colour
-                Text(stringResource(label), fontWeight = if (state.days == days) FontWeight.ExtraBold else FontWeight.Normal)
-            }
-        }
-    }
+    OneOf(stringResource(R.string.notify_days), options.map { (days, label) -> days to stringResource(label) }, state.days, onDays)
     val locale = Locale.forLanguageTag(stringResource(R.string.today_language))
     when (state.days) {
         NotifyDays.Picked -> {
-            val label = stringResource(R.string.notify_days_group)
-            FlowRow(
-                Modifier.semantics { contentDescription = label },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (day in Weekday.entries) {
-                    val picked = day in state.weekdays
-                    // The short name is read as a word of its own, "man" in Danish
-                    val full = day.fullName(locale)
-                    FilterChip(
-                        selected = picked,
-                        onClick = { onWeekday(day, !picked) },
-                        label = { Text(day.shortName(locale), Modifier.clearAndSetSemantics { contentDescription = full }) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true, selected = picked,
-                            selectedBorderColor = MaterialTheme.colorScheme.primary, selectedBorderWidth = 1.dp,
-                        ),
-                    )
-                }
-            }
+            WeekdayChips(state.weekdays, stringResource(R.string.notify_days_group), onWeekday)
             if (state.weekdays.isEmpty()) Hint(stringResource(R.string.notify_no_day_picked))
         }
         NotifyDays.RoundDays -> Hint(
@@ -289,12 +222,6 @@ internal fun NotificationSettings(
 private fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
-
-private fun Weekday.shortName(locale: Locale) =
-    java.time.DayOfWeek.of(ordinal + 1).getDisplayName(TextStyle.SHORT, locale)
-
-private fun Weekday.fullName(locale: Locale) =
-    java.time.DayOfWeek.of(ordinal + 1).getDisplayName(TextStyle.FULL, locale)
 
 /** The quarter hours, as the web's select offers them, in the phone's 12 or 24 hour style. */
 @OptIn(ExperimentalMaterial3Api::class)

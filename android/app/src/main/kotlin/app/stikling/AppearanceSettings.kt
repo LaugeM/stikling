@@ -6,17 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -24,6 +20,14 @@ import app.stikling.account.Account
 import app.stikling.account.AccountSession
 import app.stikling.account.RemoveFromPhone
 import app.stikling.account.SignIn
+import app.stikling.settings.PersonalSettings
+import app.stikling.settings.PestSettings
+import app.stikling.settings.PlantSettings
+import app.stikling.settings.SettingSwitch
+import app.stikling.settings.SettingsHeading
+import app.stikling.settings.TodaySettings
+import app.stikling.settings.UnitSettings
+import app.stikling.settings.UnreadableSettings
 
 @Composable
 internal fun MorePage(
@@ -56,6 +60,8 @@ internal fun AppearanceSettings(
     onSystemColoursChanged: (Boolean) -> Unit,
     onBack: () -> Unit,
     collections: @Composable () -> Unit = {},
+    /** Null until the person's own settings can be changed. [notifications] says why. */
+    personal: PersonalSettings? = null,
     notifications: @Composable () -> Unit = {},
 ) {
     val checked = available && systemColours
@@ -63,23 +69,19 @@ internal fun AppearanceSettings(
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         SettingsTitle(R.string.settings)
         collections()
-        Text(
-            stringResource(R.string.appearance),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+        SettingsHeading(R.string.appearance)
+        SettingSwitch(
+            R.string.system_colours, if (available) R.string.system_colours_detail else R.string.system_colours_unavailable,
+            checked, enabled = available, change = onSystemColoursChanged,
         )
-        ListItem(
-            modifier = Modifier.toggleable(
-                checked, enabled = available, role = Role.Switch, onValueChange = onSystemColoursChanged,
-            ),
-            supportingContent = {
-                Text(stringResource(if (available) R.string.system_colours_detail else R.string.system_colours_unavailable))
-            },
-            trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = available) },
-        ) {
-            Text(stringResource(R.string.system_colours))
-        }
+        val page = personal?.ui?.page
+        if (personal != null && page != null) {
+            UnitSettings(personal, page)
+            TodaySettings(personal, page)
+            PlantSettings(personal, page)
+        } else if (personal?.ui?.unreadable == true) UnreadableSettings()
         notifications()
+        if (personal != null && page != null) PestSettings(personal, page)
     }
 }
 

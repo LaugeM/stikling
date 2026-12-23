@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="synced_settings_section_look">Look</string>
     <string name="synced_settings_section_pests">Pests</string>
     <string name="synced_settings_lengths">Lengths</string>
     <string name="synced_settings_lengths_centimetres">Centimetres</string>
@@ -8,9 +7,6 @@
     <string name="synced_settings_temperature">Temperature</string>
     <string name="synced_settings_temperature_celsius">Celsius (°C)</string>
     <string name="synced_settings_temperature_fahrenheit">Fahrenheit (°F)</string>
-    <string name="synced_settings_temperature_hint">Light is shown in foot-candles when lengths are in inches, and in lux otherwise.</string>
-    <string name="synced_settings_dates">Dates</string>
-    <string name="synced_settings_dates_hint">Date pickers follow your browser.</string>
     <string name="synced_settings_photo_reminder">Monthly photo reminder</string>
     <string name="synced_settings_photo_reminder_hint">Once a month, Today lists what hasn\'t had a photo yet that month.</string>
     <string name="synced_settings_good_months_line">Good months on Today</string>
@@ -20,7 +16,7 @@
     <string name="synced_settings_watering_reminder">Watering reminder</string>
     <string name="synced_settings_watering_reminder_hint">Learns how often each plant gets water and asks you to check it when it\'s probably dry. It says nothing about a plant until it has seen a few waterings.</string>
     <string name="synced_settings_empty_outer_pot">Remind me to empty the outer pot</string>
-    <string name="synced_settings_empty_outer_pot_after">after</string>
+    <string name="synced_settings_empty_outer_pot_wait">Remind me after</string>
     <string name="synced_settings_minutes_15">15 minutes</string>
     <string name="synced_settings_minutes_30">30 minutes</string>
     <string name="synced_settings_hours_1">1 hour</string>
@@ -31,9 +27,8 @@
     <string name="synced_settings_daily_round_hint">Today suggests one room a day to go round.</string>
     <string name="synced_settings_round_days_hint">Plants due for a check come up on your round day before, instead of each on its own day. A plant that dries out faster than the time between round days keeps its own days.</string>
     <string name="synced_settings_pot_up_warn">Say when a new pot is much bigger</string>
-    <string name="synced_settings_pot_up_warn_before">more than</string>
-    <string name="synced_settings_pot_up_warn_after">%1$s wider</string>
-    <string name="synced_settings_pot_up_warn_hint">When you pick a new pot for a plant or a cutting, a note says if it is this much wider across the top than the old one. A wide pot keeps the soil wet longer.</string>
+    <string name="synced_settings_pot_up_warn_box">More than this much wider (%1$s)</string>
+    <string name="synced_settings_pot_up_warn_hint">When you pick a new pot for a plant, a note says if it is this much wider across the top than the old one. A wide pot keeps the soil wet longer.</string>
     <string name="synced_settings_clean_weeks">Clean before a case can be resolved</string>
     <string name="synced_settings_clean_weeks_hint">A case being watched counts the days since its last treatment. Finding pests again starts the count over.</string>
     <string name="synced_settings_quarantine_length">Quarantine length</string>
@@ -42,10 +37,9 @@
     <string name="synced_settings_quarantine_new_hint">A plant you add that was bought, swapped or a gift starts in quarantine. You can untick it on the form.</string>
     <string name="synced_settings_promises_on_today">Rooted reserved cuttings on Today</string>
     <string name="synced_settings_promises_on_today_hint">A cutting promised to someone shows up on Today once it has roots, so it can be handed over.</string>
-    <string name="synced_settings_water_how_you_check">How you check</string>
-    <string name="synced_settings_water_meter">Meter</string>
-    <string name="synced_settings_water_feel_soil">Feel the soil</string>
     <string name="synced_settings_today_easy_day">Easy day</string>
     <string name="synced_settings_today_easy_day_hint">Only what can\'t wait</string>
     <string name="synced_settings_today_show_everything">Show everything</string>
+    <string name="synced_settings_needs_sync">Sync your settings before changing them. Try again when you’re online.</string>
+    <string name="synced_settings_unreadable">Your settings couldn’t be read, so they can’t be changed here.</string>
 </resources>
