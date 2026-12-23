@@ -14,7 +14,9 @@
     </plurals>
 
     <string name="today_title">Start med en plante</string>
-    <string name="today_text">Stikling holder styr på dine planter og de stiklinger du tager af dem, med noter og billeder hen ad vejen.\n\nAlt gemmes på denne enhed. Du skal ikke oprette nogen konto.</string>
+    <string name="today_text">Stikling holder styr på dine planter og de stiklinger du tager af dem, med noter og billeder hen ad vejen.</string>
+    <string name="today_account">Alt gemmes på denne enhed, og du behøver ingen konto. Vil du også have dine planter på dine andre enheder, kan du logge ind.</string>
+    <string name="today_empty">Der er ikke noget her endnu. Ingen har tilføjet nogen planter.</string>
     <string name="today_failed">Siden I dag kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
     <string name="today_days_unit">dage</string>
     <string name="plants_title">Ingen planter endnu</string>
