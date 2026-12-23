@@ -2,6 +2,7 @@ package app.stikling.core.today
 
 import app.stikling.core.care.*
 import app.stikling.core.model.*
+import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
@@ -135,7 +136,7 @@ class TodayLoader(
     }
 
     companion object {
-        /** The person's settings, or the defaults when none are saved, they are deleted or can't be read. */
+        /** The person's settings. One that isn't saved or can't be read has its default. */
         suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =
             Reading(store, zone, ReadRecords()).settings(person)
     }
@@ -157,21 +158,16 @@ private class Reading(val store: RecordStore, val zone: TimeZone, val kept: Read
     val records = RecordReader(zone)
     var unreadable = 0
 
-    inline fun <reified T> decode(raw: RawRecord): T? = try {
-        records.decode<T>(raw.data)
-    } catch (_: IllegalArgumentException) {
-        unreadable++
-        null
-    }
-
     suspend inline fun <reified T : Any> read(space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false): List<T> {
         val read = kept.read(store, space, zone, kind.name) { records.decode<T>(it.data, keepMerges) }
         unreadable += read.unreadable
         return read.values
     }
 
-    suspend fun settings(person: RecordSpace): UserSettings =
-        store.latestSettings(person, zone)?.let { decode<UserSettings>(it) } ?: UserSettings()
+    suspend fun settings(person: RecordSpace): UserSettings {
+        val reader = SettingsReader(store.latestSettings(person, zone)?.data)
+        return reader.today().also { if (reader.unreadable) unreadable++ }
+    }
 }
 
 private val TimelineEntry.isVisit get() = event == TimelineEvent.LookedOver || event == TimelineEvent.Measured

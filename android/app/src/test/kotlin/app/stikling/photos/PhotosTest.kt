@@ -124,7 +124,7 @@ class PhotosTest {
         assertEquals(listOf(id(1), id(1)), photos.state.value.waiting!!.map { it.draft })
         assertTrue(all("photos").isEmpty())
 
-        photos.saveWith(draft, ActiveRecords(), whole)
+        photos.saveWith(draft, ActiveRecords(), plan = whole)
 
         assertEquals(1, all("plants").size)
         assertEquals(2, all("photos").size)
@@ -510,5 +510,44 @@ class PhotosTest {
 
         assertNull(photos.state.value.button!!.failure)
         assertEquals(id(1), all("photos").single().text("subjectId"))
+    }
+
+    @Test
+    fun aWishDraftSurvivesTheAppBeingClosedBehindTheCamera() = runBlocking {
+        val wishDraft = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(2), draft = true)
+        val photos = photos()
+        photos.add(listOf(photo("a")), wishDraft)!!.join()
+
+        // Started again, as after the app was stopped, the photo still waits for the same wish form
+        val restarted = photos()
+        restarted.load().join()
+        assertEquals(listOf(id(2)), restarted.state.value.waiting!!.map { it.draft })
+        assertTrue(all("photos").isEmpty())
+        assertTrue(all("wishes").isEmpty())
+    }
+
+    @Test
+    fun anOldSavedDraftTextIsStillAPlant() {
+        // The older version saved "Draft|id|space" for a plant draft
+        val restored = readTarget("Draft|${id(1)}|${MainSpaces.collection.id}")
+        assertEquals(SubjectType.Plant, restored.type)
+        assertTrue(restored.draft)
+        assertEquals(id(1), restored.id)
+    }
+
+    @Test
+    fun aWishDraftTextKeepsItsType() {
+        val saved = saveTarget(PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(2), draft = true))
+        val restored = readTarget(saved)
+        assertEquals(SubjectType.Wish, restored.type)
+        assertTrue(restored.draft)
+        assertEquals(id(2), restored.id)
+        assertEquals("wishes", restored.key.kind)
+    }
+
+    @Test
+    fun aPropagationDraftTextKeepsItsType() {
+        val draft = PhotoTarget(MainSpaces.collection, SubjectType.Propagation, id(2), draft = true)
+        assertEquals(draft, readTarget(saveTarget(draft)))
     }
 }

@@ -3,23 +3,15 @@ package app.stikling.plantform
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import androidx.compose.runtime.saveable.SaveableStateRegistry
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
@@ -75,6 +67,13 @@ class PlantFormScreenTest {
     private fun type(label: String, text: String) = box(label).performScrollTo().performTextReplacement(text)
     private fun tap(text: String) = ui.onNode(hasText(text) and hasClickAction()).performClick()
     private fun goBack() = ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+    private fun awaitDescription(text: String) = ui.waitUntil("Shows $text", 10_000) {
+        ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun tapDescription(text: String) {
+        awaitDescription(text)
+        ui.onNodeWithContentDescription(text).performScrollTo().performClick()
+    }
 
     private fun openNew() {
         tap("Plants")
@@ -238,6 +237,29 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun aPotThatIsWiderByExactlyTheLimitGetsNoWarning() {
+        seed(fern.replace("}", ""","innerPotId":"${id(10)}"}"""))
+        runBlocking {
+            app.records.open().saveLocal(listOf(5.3 to 10, 10.3 to 11, 10.4 to 12).map { (top, number) ->
+                record("pots", """{"id":"${id(number)}","name":"Pot $number","topCm":$top}""")
+            })
+        }
+        openEdit()
+        fun pick(from: String, to: String) {
+            ui.onNode(hasContentDescription("Pot: $from")).performScrollTo().performClick()
+            await(to)
+            ui.onNodeWithText(to).performClick()
+            await(hasContentDescription("Pot: $to"))
+        }
+        val warning = "That's a lot bigger"
+        pick("Pot 10, 5.3 cm", "Pot 11, 10.3 cm")
+        ui.onNodeWithText("From 5.3 cm to 10.3 cm across the top.").assertExists()
+        ui.onNodeWithText(warning, substring = true).assertDoesNotExist()
+        pick("Pot 11, 10.3 cm", "Pot 12, 10.4 cm")
+        ui.onNodeWithText(warning, substring = true).assertExists()
+    }
+
+    @Test
     fun leavingWithChangesAsksFirstAndWithoutThemDoesNot() {
         seed(fern)
         openEdit()
@@ -319,7 +341,7 @@ class PlantFormScreenTest {
     @Test
     fun whatIsTypedComesBackWhenAndroidEndedTheAppAndIsHeldAgainstTheFormAsItOpened() {
         seed(fern)
-        val restart = Restart()
+        val restart = Restart(ui)
         restart.show(app, listOf("plant:${id(1)}", "edit:${id(1)}|form"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Nickname", "Fred")
@@ -339,7 +361,7 @@ class PlantFormScreenTest {
     @Test
     fun aNewPlantSavedJustBeforeTheAppEndedIsNotMadeTwice() {
         seed()
-        val restart = Restart()
+        val restart = Restart(ui)
         restart.show(app, listOf("new:|${id(2)}"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Genus", "Hoya")
@@ -376,7 +398,7 @@ class PlantFormScreenTest {
     @Test
     fun theDayFromAPhotoStaysWhenTheAppEndedDuringTheSaveAndThePhotosAreReadFirst() {
         seed()
-        val restart = Restart()
+        val restart = Restart(ui)
         restart.show(app, listOf("new:|${id(2)}"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Genus", "Hoya")
@@ -430,7 +452,7 @@ class PlantFormScreenTest {
         val more = hasContentDescription("More about this plant")
         fun show(plant: String) {
             seed(plant)
-            Restart().show(app, listOf("plant:${id(1)}"))
+            Restart(ui).show(app, listOf("plant:${id(1)}"))
             await("About this plant")
         }
         for (out in listOf(""","pottedWithPlantId":"${id(3)}"}""", ""","livesElsewhere":true}""")) {
@@ -495,7 +517,7 @@ class PlantFormScreenTest {
     @Test
     fun aPhotoStillOnItsWayInGoesWhenTheFormIsLeft() {
         seed()
-        Restart().show(app, listOf("new:|${id(2)}"))
+        Restart(ui).show(app, listOf("new:|${id(2)}"))
         await(hasSetTextAction() and hasText("Genus"))
         val gate = CountDownLatch(1)
         val address = Uri.parse("content://gallery.test/slow")
@@ -539,6 +561,94 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun aSearchResultFillsAllThreeNameBoxesWithoutTouchingTheRest() {
+        seed("""{"id":"${id(2)}","nickname":"Other","genus":"Testus","species":"hidden","cultivar":"Chosen"}""")
+        openNew()
+        type("Nickname", "Keep me")
+        type("What plant is it?", "testus")
+        tapDescription("Testus hidden 'Chosen'")
+
+        box("Genus").assertTextContains("Testus")
+        box("Species").assertTextContains("hidden")
+        box("Cultivar / variety").assertTextContains("Chosen")
+        box("Nickname").assertTextContains("Keep me")
+        assertEquals("", box("What plant is it?").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+    }
+
+    @Test
+    fun anEnglishEverydayNameIsFoundAndReadAsAWholeName() {
+        openNew()
+        type("What plant is it?", "snake plant")
+        val description = "Snake plant, Dracaena trifasciata"
+        awaitDescription(description)
+        ui.onNodeWithContentDescription(description).assertHeightIsAtLeast(48.dp)
+        tapDescription(description)
+
+        box("Genus").assertTextContains("Dracaena")
+        box("Species").assertTextContains("trifasciata")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aDanishEverydayNameIsFoundInThePlantForm() {
+        tap("Planter")
+        await("Tilføj plante")
+        tap("Tilføj plante")
+        await(hasSetTextAction() and hasText("Slægt"))
+        type("Hvilken plante er det?", "svigermors tunge")
+        tapDescription("Svigermors tunge, Dracaena trifasciata")
+
+        box("Slægt").assertTextContains("Dracaena")
+        box("Art").assertTextContains("trifasciata")
+    }
+
+    @Test
+    fun anOldNameFillsTheNameItGoesByNow() {
+        openNew()
+        type("What plant is it?", "Scindapsus aureus")
+        tapDescription("Scindapsus aureus, now Epipremnum aureum")
+
+        box("Genus").assertTextContains("Epipremnum")
+        box("Species").assertTextContains("aureum")
+    }
+
+    @Test
+    fun nothingFoundSaysTheWebSentence() {
+        openNew()
+        type("What plant is it?", "no such plant")
+        await("Nothing by that name in the app's list. You can still type it in below.")
+    }
+
+    @Test
+    fun aSearchAloneDoesNotAskBeforeBack() {
+        openNew()
+        type("What plant is it?", "snake")
+        goBack()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSearchQuerySurvivesTurningThePhone() {
+        openNew()
+        type("What plant is it?", "snake")
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("What plant is it?"))
+        box("What plant is it?").assertTextContains("snake")
+        awaitDescription("Snake plant, Dracaena trifasciata")
+    }
+
+    @Test
+    fun theKeyboardsSearchKeyFillsTheFirstResult() {
+        openNew()
+        type("What plant is it?", "snake plant")
+        awaitDescription("Snake plant, Dracaena trifasciata")
+        box("What plant is it?").performImeAction()
+
+        box("Genus").assertTextContains("Dracaena")
+        box("Species").assertTextContains("trifasciata")
+    }
+
+    @Test
     @Config(qualifiers = "da-rDK-w360dp-h720dp")
     fun saveIsOnScreenOnASmallPhoneInDanish() {
         tap("Planter")
@@ -546,50 +656,5 @@ class PlantFormScreenTest {
         tap("Tilføj plante")
         await(hasSetTextAction() and hasText("Slægt"))
         ui.onNode(hasText("Tilføj plante") and hasClickAction()).assertIsDisplayed()
-    }
-
-    /** The app as it is after Android ended it: only what was saved with the screen is left, and no view models. */
-    private inner class Restart {
-        private var running by mutableStateOf(true)
-        private var registry by mutableStateOf(SaveableStateRegistry(null) { true })
-        private var owner by mutableStateOf(owner())
-
-        private fun owner() = object : ViewModelStoreOwner {
-            override val viewModelStore = ViewModelStore()
-        }
-
-        fun show(app: StiklingApplication, first: List<String>) = ui.activityRule.scenario.onActivity {
-            it.setContent {
-                if (running) {
-                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry, LocalViewModelStoreOwner provides owner) {
-                        StiklingTheme {
-                            var pages by rememberSaveable { mutableStateOf(first) }
-                            OpenPages(app, CollectionView(), pages, R.string.plants_back) { next -> pages = next }
-                        }
-                    }
-                }
-            }
-        }
-
-        private var kept: Map<String, List<Any?>> = emptyMap()
-
-        fun now() {
-            stop()
-            start()
-        }
-
-        fun stop() {
-            kept = ui.runOnIdle { registry.performSave() }
-            ui.runOnIdle { running = false }
-            ui.runOnIdle { owner.viewModelStore.clear() }
-        }
-
-        fun start() {
-            ui.runOnIdle {
-                registry = SaveableStateRegistry(kept) { true }
-                owner = owner()
-                running = true
-            }
-        }
     }
 }

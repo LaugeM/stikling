@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.util.Log
 import app.stikling.account.AccountSession
 import app.stikling.account.Login
 import app.stikling.core.media.MediaStore
@@ -14,6 +15,7 @@ import app.stikling.core.storage.countPending
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.HttpSyncServer
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
@@ -27,6 +29,7 @@ import app.stikling.core.sync.mainCollection
 import app.stikling.core.sync.sendsFiles
 import app.stikling.core.sync.sendsPhotos
 import app.stikling.core.sync.settingsReady
+import app.stikling.core.tidy.RecentlyRemoved
 import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
@@ -143,6 +146,9 @@ internal class AppSync(
     private val forget: (RecordSpace) -> Unit = {},
     /** How often to sync while the app is on screen, as on the web. */
     private val every: Duration = 5.minutes,
+    private val freeFailed: (Exception) -> Unit = {
+        Log.w("AppSync", "Old deleted photos and files weren't freed: ${it.javaClass.name}")
+    },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -162,6 +168,8 @@ internal class AppSync(
     // A restore takes over the writes to its collection's media, so no photo is fetched during one.
     private val fetches = Mutex()
     private var refusals = RefusedUploads()
+    /** The collections [freeDeleted] has run for since the app started. */
+    private val swept = mutableSetOf<RecordSpace>()
     private var job: RunningJob? = null
 
     init {
@@ -179,6 +187,7 @@ internal class AppSync(
         if (timer?.isActive == true) return
         started = true
         refresh()
+        freeDeleted()
         timer = scope.launch {
             while (true) {
                 delay(every)
@@ -372,18 +381,23 @@ internal class AppSync(
         check(active == cachedActive())
         val store = open()
         val zone = TimeZone.currentSystemDefault()
-        return DailyReminders(store, active.person, active.space, zone) {
-            val expected = checkNotNull(active.login)
-            try {
-                // A record that can't be read still exists, so a new one must not be made.
-                checkNotNull(SyncEngine(store, api(expected), zone, now = Clock.System::now).pullSettings(active.person))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                throw SettingsUnavailableException(e)
-            }
-            if (active != state.value.active) throw CancellationException()
+        return DailyReminders(store, active.person, active.space, zone) { recheckSettings(active) }
+    }
+
+    /** Before the first settings are made here: another device may have made some since the last sync. */
+    suspend fun recheckSettings(active: ActiveRecords) {
+        val expected = checkNotNull(active.login)
+        try {
+            val engine = SyncEngine(open(), api(expected), TimeZone.currentSystemDefault(), now = Clock.System::now)
+            // A record that can't be read still exists, so a new one must not be made.
+            checkNotNull(engine.pullSettings(active.person))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw SettingsUnavailableException(e)
         }
+        // Another collection doesn't matter, since the settings are the person's in all of them.
+        if (!isSignedIn(active)) throw CancellationException()
     }
 
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())
@@ -414,6 +428,10 @@ internal class AppSync(
         synchronized(this) { if (login != null) queueJob() }
     }
 
+    /** Whether the sign-in [active] was opened in is still the one, whichever collection is open now. */
+    @Synchronized
+    fun isSignedIn(active: ActiveRecords): Boolean = active.login === login
+
     @Synchronized
     fun ifCurrent(active: ActiveRecords, action: () -> Unit) {
         if (active == status.value.active) action()
@@ -439,6 +457,27 @@ internal class AppSync(
             }
             bump(next.active)
             if (next.active != null) scope.launch { reschedule() }
+            freeDeleted()
+        }
+    }
+
+    // As on the web, once a start: the images of photos deleted too long ago to be put back and the
+    // bytes of deleted files are freed, here for each collection that is opened. Nothing is asked of
+    // the server, and the lock keeps sync, backup, restore and removal away meanwhile.
+    private fun freeDeleted() {
+        val space = status.value.active?.space ?: return
+        if (!started || !swept.add(space)) return
+        scope.launch {
+            operations.withLock {
+                try {
+                    DeletedMedia(open(), media(), TimeZone.currentSystemDefault())
+                        .freeDeleted(space, Clock.System.now() - RecentlyRemoved.window)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    freeFailed(e)
+                }
+            }
         }
     }
 

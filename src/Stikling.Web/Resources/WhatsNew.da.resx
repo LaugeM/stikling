@@ -483,4 +483,7 @@
   <data name="Dec2026FiltersStay" xml:space="preserve">
     <value>Søgningen og filtrene på Planter og Stiklinger bliver nu stående når du åbner en plante eller en stikling og går tilbage.</value>
   </data>
+  <data name="Dec2026BoughtAfterEmpty" xml:space="preserve">
+    <value>Noget du har brugt op eller talt til nul, forsvinder nu fra indkøbslisten når du krydser det af, også uden en mængde.</value>
+  </data>
 </root>

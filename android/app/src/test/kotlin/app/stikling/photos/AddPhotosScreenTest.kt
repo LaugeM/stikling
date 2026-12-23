@@ -110,7 +110,7 @@ class AddPhotosScreenTest {
         runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
         openWith(gallery("a", "2026:05:04 10:20:30"))
         waitForHeading("1 photo waiting")
-        waitForHeading("Chosen for a plant you haven't saved yet")
+        waitForHeading("Chosen for a plant or propagation you haven't saved yet")
         val theirs = compose.onNodeWithContentDescription("Photo 2, taken on 3 May 2026")
         theirs.assertIsOff()
         compose.onNodeWithContentDescription("Photo 1, taken on 4 May 2026").assertIsOn()
@@ -127,6 +127,60 @@ class AddPhotosScreenTest {
         scenario.recreate()
         compose.onNodeWithContentDescription("Photo 1, taken on 3 May 2026").assertIsOff().performClick().assertIsOn()
         waitFor("Add 1 photo")
+    }
+
+    @Test
+    fun photosChosenForAWishThatWasNotSavedAreSaidToBeForAWish() {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)
+        runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
+        openWith(gallery("a", "2026:05:04 10:20:30"))
+        waitForHeading("Chosen for a wish that wasn't saved")
+        waitFor("Tick the ones you want to add to a plant or a propagation, or discard.")
+        compose.onNodeWithText("Chosen for a plant you haven't saved yet").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun photosChosenForAWishAreSaidToBeForAWishInDanish() {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)
+        runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
+        runBlocking { app.photos.add(listOf(gallery("a", "2026:05:04 10:20:30")), null)!!.join() }
+        waitFor("Mere")
+        compose.onNodeWithText("Mere").performClick()
+        waitFor("Tilføj billeder")
+        compose.onNodeWithText("Tilføj billeder").performScrollTo().performClick()
+        waitForHeading("Valgt til et ønske der ikke blev gemt")
+        waitFor("Sæt hak ved dem du vil tilføje til en plante eller en stikling, eller dem du vil kassere.")
+        compose.onNodeWithText("Valgt til en plante du ikke har gemt endnu").assertDoesNotExist()
+    }
+
+    /** The page while a photo of a wish is on its way, after another one found nothing to go to. */
+    private fun showAWishOnItsWay() {
+        val wish = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(3))
+        val state = PhotosState(waiting = emptyList(), coming = mapOf(wish to 1), page = PhotoResult(wish, failure = PhotoFailure.SubjectGone))
+        scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    AddPhotosScreen(state, Destinations.Loading, PhotoAccess(MainSpaces.collection, true, null), app.media,
+                        onTake = {}, onChoose = {}, onPlace = { _, _, _, _ -> }, onDiscard = {}, onMissingSeen = {}, onRetry = {}, onClose = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun whatIsSaidAboutPhotosAlsoFitsAWish() {
+        showAWishOnItsWay()
+        waitFor("1 photo is still being added.")
+        compose.onNodeWithText("What the photos were for is no longer here, so they weren’t added.", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun whatIsSaidAboutPhotosAlsoFitsAWishInDanish() {
+        showAWishOnItsWay()
+        waitFor("1 billede er stadig ved at blive tilføjet.")
+        compose.onNodeWithText("Det, billederne var til, er her ikke længere, så de blev ikke tilføjet.", substring = true).assertExists()
     }
 
     @Test
