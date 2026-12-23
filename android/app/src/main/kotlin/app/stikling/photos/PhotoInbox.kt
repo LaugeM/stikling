@@ -11,6 +11,8 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlin.time.Clock
 import kotlin.time.Instant
 import org.json.JSONException
@@ -97,7 +99,7 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
                 .put("addedAt", clock.now().toEpochMilliseconds()).put("taken", taken)
             write(File(folder, ABOUT), about.toString().toByteArray())
             folder(waiting)
-            if (!folder.renameTo(File(waiting, id))) throw IOException("The photo could not be moved into place.")
+            move(folder, File(waiting, id))
         } catch (e: IOException) {
             throw PhotoException(PhotoProblem.Full, e)
         } finally {
@@ -110,7 +112,7 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
             val folder = File(waiting, id)
             // Out of the list in one step, so a stop halfway doesn't leave half a photo waiting
             val gone = File(folder(tmp), "$id.gone")
-            if (folder.exists() && !folder.renameTo(gone)) throw IOException("The photo could not be removed.")
+            if (folder.exists()) move(folder, gone)
             gone.deleteRecursively()
         }
     }
@@ -130,7 +132,7 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
     fun startPlacing(collection: String, ids: List<String>) {
         val note = File(folder(tmp), "placing.json")
         write(note, JSONObject().put("collection", collection).put("photos", org.json.JSONArray(ids)).toString().toByteArray())
-        if (!note.renameTo(placing)) throw IOException("The note could not be moved into place.")
+        move(note, placing)
     }
 
     fun endPlacing() {
@@ -195,6 +197,22 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
         it.fd.sync()
     }
 
+    /**
+     * Moves a file or a folder in one step. Windows, where the tests also run, can refuse for a moment
+     * right after the files were written, so it is tried again before it counts as a failure.
+     */
+    private fun move(from: File, to: File) {
+        repeat(MOVE_TRIES - 1) {
+            try {
+                Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE)
+                return
+            } catch (_: IOException) {
+                Thread.sleep(50)
+            }
+        }
+        Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE)
+    }
+
     private fun folder(folder: File): File {
         if (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory) throw IOException("The folder could not be made.")
         return folder
@@ -202,6 +220,7 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
 
     companion object {
         private const val ABOUT = "photo.json"
+        private const val MOVE_TRIES = 4
         private const val MAX_BYTES = 256L * 1024 * 1024
         private const val MAX_SECONDS_OR_MILLIS = 253_402_300_799_000L
 
