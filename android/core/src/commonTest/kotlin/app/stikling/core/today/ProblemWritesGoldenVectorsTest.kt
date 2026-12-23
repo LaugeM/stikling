@@ -111,7 +111,7 @@ class ProblemWritesGoldenVectorsTest {
     }
 
     @Test
-    fun aProblemWithTwoSpellingsIsClosedInTheOneThatIsRead() {
+    fun aProblemWithTwoSpellingsIsClosedInBoth() {
         val source = RawRecord.read(space, "problems", """{"id":"abcdef00-1234-4567-89ab-000000000022",
             "subjectId":"abcdef00-1234-4567-89ab-000000000001","startedOn":"2026-01-03","signs":["YellowLeaves"],
             "closedOn":null,"ClosedOn":null,"outcome":null,"Outcome":null,"updatedAt":"2026-01-03T09:00:00+00:00"}""")
@@ -119,7 +119,7 @@ class ProblemWritesGoldenVectorsTest {
         val after = source.edit(writes.filterIsInstance<RecordWrite.Edit>().single().edits).data
         assertEquals(JsonPrimitive("2026-01-15"), after["ClosedOn"])
         assertEquals(JsonPrimitive("GotBetter"), after["Outcome"])
-        assertEquals(JsonNull, after["closedOn"])
+        assertEquals(JsonPrimitive("2026-01-15"), after["closedOn"])
     }
 
     @Test
