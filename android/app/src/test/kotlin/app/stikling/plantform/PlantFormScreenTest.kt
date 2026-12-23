@@ -140,7 +140,7 @@ class PlantFormScreenTest {
         assertTrue(save.top < title.bottom && save.bottom > title.top)
         tap("Save")
 
-        await("Fred")
+        await("About this plant")
         assertEquals("Fred", plants().single().text("nickname"))
     }
 
