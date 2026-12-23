@@ -83,6 +83,20 @@ class CareIntervalControllerTest {
     }
 
     @Test
+    fun onlyWhatWouldBeSavedCountsAsAChange() {
+        val draft = CareIntervalDraft(plantIds = listOf("a", "b"))
+        val same = listOf(
+            draft.copy(plantIds = listOf("b", "a")), draft.copy(fromMonth = 6), draft.copy(typingRoom = true, roomDraft = " "),
+            draft.copy(confirmingDelete = true),
+        )
+        for (other in same) assertFalse(other.differsFrom(draft))
+        val year = draft.copy(partOfYear = true)
+        val changed = listOf(year, draft.copy(notes = "Half strength"), draft.copy(plantIds = listOf("a")), draft.copy(roomDraft = "Attic"))
+        for (other in changed) assertTrue(other.differsFrom(draft))
+        assertTrue(year.copy(toMonth = 9).differsFrom(year))
+    }
+
+    @Test
     fun createSavesEveryFieldInExactOrderAndCreatesANewRoomAndSpot() = runBlocking {
         val store = MemoryRecordStore()
         store.put("feeds", """{"id":"$feedId","name":"Aroid feed","products":[]}""")
