@@ -1,0 +1,127 @@
+<resources>
+    <string name="ci_title">Plejeintervaller</string>
+    <string name="ci_hint">Pleje der dukker op igen på \"I dag\". Vanding er ikke med her, for vandingspåmindelsen lærer det af hver plante.</string>
+    <string name="ci_empty_title">Ingen intervaller endnu.</string>
+    <string name="ci_empty_text">Et interval er pleje der kommer igen af sig selv, fx gødning hver 2. uge fra april til oktober eller ompotning hvert 2. år. \"I dag\" viser hvad der skal gøres, og du logger det med ét tryk. Vanding klarer vandingspåmindelsen.</string>
+    <string name="ci_add">Tilføj et interval</string>
+    <string name="ci_edit_title">Rediger interval</string>
+    <string name="ci_not_found">Intervallet findes ikke.</string>
+    <string name="ci_removed_kind">Fjernet plejetype</string>
+    <string name="ci_off_counts_as_watering">Slået fra: %1$s tæller nu som en vanding</string>
+    <string name="ci_off_edit">Slået fra: %1$s tæller nu som en vanding. Vanding hører til vandingspåmindelsen, så dette interval gør ingenting. Du kan slette det.</string>
+    <string name="ci_covers_all">Alle planter (%1$d)</string>
+    <string name="ci_covers_semi_hydro">Planter i LECA eller PON (%1$d)</string>
+    <string name="ci_covers_a_room">Et rum</string>
+    <string name="ci_covers_room">%1$s (%2$d)</string>
+    <string name="ci_covers_tag">Tagget %1$s (%2$s)</string>
+    <plurals name="ci_plants">
+        <item quantity="one">%1$d plante</item>
+        <item quantity="other">%1$d planter</item>
+    </plurals>
+    <plurals name="ci_every_days">
+        <item quantity="one">hver dag</item>
+        <item quantity="other">hver %1$d. dag</item>
+    </plurals>
+    <plurals name="ci_every_weeks">
+        <item quantity="one">hver uge</item>
+        <item quantity="other">hver %1$d. uge</item>
+    </plurals>
+    <plurals name="ci_every_months">
+        <item quantity="one">hver måned</item>
+        <item quantity="other">hver %1$d. måned</item>
+    </plurals>
+    <plurals name="ci_every_years">
+        <item quantity="one">hvert år</item>
+        <item quantity="other">hvert %1$d. år</item>
+    </plurals>
+    <string name="ci_months_from_to">%1$s til %2$s</string>
+    <string name="ci_months_over_new_year">%1$s til %2$s, over nytår</string>
+
+    <string name="ci_what">Hvad</string>
+    <string name="ci_what_comes_back">Hvad der kommer igen</string>
+    <string name="ci_kind_fertilised">Gødet</string>
+    <string name="ci_kind_flushed">Skyllet igennem</string>
+    <string name="ci_kind_repotted">Ompottet</string>
+    <string name="ci_kind_pruned">Beskåret</string>
+    <string name="ci_kind_rotated">Drejet</string>
+    <string name="ci_kind_leaves_cleaned">Blade renset</string>
+    <string name="ci_kind_harvested">Høstet</string>
+    <string name="ci_no_watering">Vanding er ikke med her, for vandingspåmindelsen lærer det af hver plante.</string>
+    <string name="ci_feed">Gødning</string>
+    <string name="ci_any_feed">Enhver gødning</string>
+
+    <string name="ci_how_often">Hvor ofte</string>
+    <string name="ci_every">Hver</string>
+    <string name="ci_unit">Enhed</string>
+    <string name="ci_unit_days">Dage</string>
+    <string name="ci_unit_weeks">Uger</string>
+    <string name="ci_unit_months">Måneder</string>
+    <string name="ci_unit_years">År</string>
+
+    <string name="ci_when_in_year">Hvornår på året</string>
+    <string name="ci_part_of_year">Kun en del af året</string>
+    <string name="ci_from">Fra</string>
+    <string name="ci_to">Til</string>
+    <string name="ci_all_year">Det kommer igen hele året.</string>
+
+    <string name="ci_covers">Dækker</string>
+    <string name="ci_what_it_covers">Hvad det dækker</string>
+    <string name="ci_scope_pick">Vælg planter</string>
+    <string name="ci_scope_room">Et rum</string>
+    <string name="ci_scope_tag">Et tag</string>
+    <string name="ci_scope_semi_hydro">Planter i LECA eller PON</string>
+    <string name="ci_scope_all">Alle planter</string>
+    <string name="ci_room">Rum</string>
+    <string name="ci_room_no_room">Intet rum</string>
+    <string name="ci_room_new">+ Nyt rum</string>
+    <string name="ci_room_new_label">Nyt rum</string>
+    <string name="ci_room_placeholder">fx Stue</string>
+    <string name="ci_spot_anywhere">Et sted i %1$s</string>
+    <string name="ci_spot_new">+ Ny plads</string>
+    <string name="ci_spot_new_label">Ny plads</string>
+    <string name="ci_spot_placeholder">fx Oven på computeren</string>
+    <string name="ci_spot_hint">En plads er et sted i et rum, fx en vindueskarm eller et skrivebord.</string>
+    <string name="ci_no_tags">Ingen plante har et tag endnu. Tilføj tags på en plantes side.</string>
+    <string name="ci_no_plants">Ingen planter i samlingen endnu.</string>
+    <string name="ci_every_plant">Alle planter i samlingen, også dem der kommer til senere.</string>
+    <string name="ci_semi_hydro_hint">Alle planter i LECA eller PON, også dem der kommer i senere.</string>
+    <string name="ci_covers_now">%1$s nu</string>
+
+    <string name="ci_notes">Noter</string>
+    <string name="ci_first_due">Første gang %1$s</string>
+    <string name="ci_first_due_same_month">Første gang mellem %1$s. og %2$s</string>
+    <string name="ci_first_due_range">Første gang mellem %1$s og %2$s</string>
+    <string name="ci_day_month_long">d. MMMM</string>
+    <string name="ci_day_month_year_long">d. MMMM yyyy</string>
+
+    <string name="ci_add_button">Tilføj interval</string>
+    <string name="ci_save">Gem</string>
+    <string name="ci_delete">Slet</string>
+    <string name="ci_delete_confirm">Slet intervallet? Det der allerede er logget, bliver ikke ændret.</string>
+
+    <string name="ci_error_not_watering">Vanding styres af vandingspåmindelsen, så vælg en anden plejetype.</string>
+    <string name="ci_error_feed_only">Kun gødskning kan have en gødning.</string>
+    <string name="ci_error_every">Tallet skal være mindst 1.</string>
+    <string name="ci_error_both_months">Vælg både første og sidste måned, eller ingen af dem.</string>
+    <string name="ci_error_month_range">Månederne går fra 1 til 12.</string>
+    <string name="ci_error_semi_hydro">Planter i LECA eller PON kan kun vælges for sig selv.</string>
+    <string name="ci_error_pick_room">Vælg hvilket rum det gælder.</string>
+    <string name="ci_error_pick_tag">Vælg hvilket tag det gælder.</string>
+    <string name="ci_error_pick_plant">Vælg mindst én plante.</string>
+
+    <string name="ci_load_failed">Plejeintervaller kunne ikke læses. Det du har gemt, ligger stadig på denne enhed.</string>
+    <string name="ci_try_again">Prøv igen</string>
+    <string name="ci_save_failed">Kunne ikke gemme intervallet. Det du skrev, er her stadig.</string>
+    <string name="ci_delete_failed">Kunne ikke slette intervallet. Prøv igen.</string>
+
+    <string name="ci_card_done_for">Gjort for %1$s</string>
+    <string name="ci_card_done_for_all">Gjort for alle</string>
+    <string name="ci_card_done">Færdig</string>
+    <string name="ci_card_undo">Fortryd</string>
+    <string name="ci_card_done_announce">%1$s: gjort for %2$s</string>
+    <string name="ci_card_undone_announce">%1$s: fortrudt for %2$s</string>
+    <string name="ci_card_undo_for">Fortryd %1$s for %2$s</string>
+    <string name="ci_card_done_for_plant">%1$s gjort for %2$s</string>
+    <string name="ci_card_log_failed">Kunne ikke logge det. Prøv igen.</string>
+    <string name="ci_card_undo_failed">Kunne ikke fortryde det. Prøv igen.</string>
+</resources>
