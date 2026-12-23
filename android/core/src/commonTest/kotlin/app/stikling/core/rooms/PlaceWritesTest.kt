@@ -41,6 +41,25 @@ class PlaceWritesTest {
         PlaceWrites(places, role, context())
 
     @Test
+    fun aRoomCannotBeRemovedWhenAnImportedPlantPointsToItsSpot() {
+        val places = listOf(place(1, "Office"), place(2, "Sill", ""","roomId":"${id(1)}" """))
+        val plant = record("plants", """{"id":"${id(11)}","placeId":"${id(3)}","PlaceId":"${id(2).uppercase()}"}""")
+
+        val refusal = assertFailsWith<PlaceRefused> { writes(places).remove(id(1), listOf(plant), emptyList()) }
+
+        assertEquals(PlaceRefusal.NotEmpty, refusal.reason)
+    }
+
+    @Test
+    fun aDeletedPropagationWithAnImportedDeletionDateDoesNotHoldItsRoom() {
+        val cutting = record("propagations", """{"id":"${id(12)}","placeId":"${id(1)}","DeletedAt":"2026-10-12T12:00:00Z"}""")
+        val removed = writes(listOf(place(1, "Office"))).remove(id(1), emptyList(), listOf(cutting))
+
+        assertEquals(listOf(id(1)), removed.map { it.key.id })
+        assertTrue(removed.single().data.getValue("deletedAt") != JsonNull)
+    }
+
+    @Test
     fun eachChangeAndRemovalMatchesTheRecordsCoreWrites() {
         val cases = wireJson.parseToJsonElement(goldenVectors("place-writes")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.size >= 70)

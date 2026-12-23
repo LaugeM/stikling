@@ -1,5 +1,6 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
 import app.stikling.core.plantform.PlaceFormWrites
@@ -12,7 +13,6 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
@@ -172,7 +172,8 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
         allReadable()
         val held = (plants + propagations).any { record ->
             val data = record.data
-            !data.hasValue("deletedAt") && places.isIn(guid(data["placeId"].string), place.id)
+            val deleted = data.webField("deletedAt")
+            (deleted == null || deleted === JsonNull) && places.isIn(guid(data.webField("placeId").string), place.id)
         }
         if (held) throw PlaceRefused(PlaceRefusal.NotEmpty, place.roomId != null, place.name)
         if (place.roomId == null) places.spotsIn(place.id).forEach { delete(it.id) }

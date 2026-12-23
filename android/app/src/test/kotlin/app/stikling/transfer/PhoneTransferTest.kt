@@ -197,6 +197,20 @@ class PhoneTransferTest {
     }
 
     @Test
+    fun aSecondTransferInterruptedBeforeItsDatabaseArrivesKeepsTheCompletedFirstTransfer() = runBlocking {
+        val old = Phone("old-completed").also { it.fill() }
+        val new = Phone("new-completed")
+        send(old, new)
+        // The first transfer was complete but the new phone had not yet opened the app.
+        assertTrue(File(new.files, "transfer/in/complete").isFile)
+        val part = byteArrayOf(9)
+        new.transfer().receive(ByteArrayInputStream(part), part.size.toLong(), File(new.files, "photo-inbox/placing.json"))
+        // The phone loses power before this second transfer can finish.
+        checkArrived(new)
+        assertEquals("placing.json", File(new.files, "photo-inbox/placing.json").readText())
+    }
+
+    @Test
     fun aStartThatStopsHalfwayThroughPuttingItInPlaceGoesOn() = runBlocking {
         val old = Phone("old5").also { it.fill() }
         val staged = Phone("staged").also { send(old, it) }

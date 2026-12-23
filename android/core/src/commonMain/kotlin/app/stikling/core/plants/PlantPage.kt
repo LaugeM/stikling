@@ -1,6 +1,7 @@
 package app.stikling.core.plants
 
 import app.stikling.core.care.*
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.propagations.Batch
 import app.stikling.core.propagations.PropagationLoader
@@ -33,10 +34,14 @@ class PlantPage internal constructor(
     val pottedWith: PlantRow?,
     val choices: CareChoices,
 ) {
-    private val care = diary.asSequence().flatMap { it.entries }.filterIsInstance<DiaryCare>()
-    val lastWatering = care.firstOrNull { it.isWatering }
-    val lastReading = care.firstOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }
-    val lastHarvestUnit = care.firstOrNull { it.harvestUnit != null }?.harvestUnit ?: HarvestUnit.Grams
+    // The diary orders entries by their display time. A backdated entry still has its original creation time.
+    private fun latestCare(matches: (DiaryCare) -> Boolean) = diary.firstNotNullOfOrNull { day ->
+        day.entries.asSequence().filterIsInstance<DiaryCare>().filter(matches).maxWithOrNull(compareBy { it.createdAt })
+    }
+
+    val lastWatering = latestCare { it.isWatering }
+    val lastReading = latestCare { it.kind == CareKind.MoistureReading && it.moisture != null }
+    val lastHarvestUnit = latestCare { it.kind == CareKind.Harvested && it.harvestUnit != null }?.harvestUnit ?: HarvestUnit.Grams
 }
 
 /** Everything the care form can offer. */
@@ -115,6 +120,7 @@ data class DiaryCare(
     val harvestUnit: HarvestUnit?,
     val notes: String?,
     override val canChange: Boolean,
+    val createdAt: Instant? = null,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
     val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
@@ -224,7 +230,7 @@ private suspend fun PlantReader.diary(
             unreadable++
             continue
         }
-        timestamp(data.text("createdAt"), zone)?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
+        care.createdAt?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
         add(care.day, care)
     }
     for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
@@ -250,22 +256,28 @@ private inline fun <T> readable(read: () -> T?): T? = try { read() } catch (_: I
 private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): DiaryCare? {
     val data = record.data
     val day = data.day("occurredOn") ?: return null
-    val created = timestamp(data.text("createdAt"), zone)
+    val created = timestamp(data.webField("createdAt").string, zone)
     // Care only has a day. What was logged on the day itself is placed at that time.
     val at = created?.takeIf { it.toLocalDateTime(zone).date == day } ?: day.atTime(12, 0).toInstant(zone)
-    fun whole(name: String, range: IntRange) = (data[name] as? JsonPrimitive)?.intOrNull?.takeIf { it in range }
+    fun whole(name: String, range: IntRange) = (data.webField(name) as? JsonPrimitive)?.intOrNull?.takeIf { it in range }
     fun number(name: String) = (data[name] as? JsonPrimitive)?.contentOrNull
-    val kind = data.text("kind") ?: "Watered"
+    val kind = when (val value = data.webField("kind")) {
+        null -> CareKind.Watered
+        is JsonPrimitive -> value.contentOrNull?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
+        else -> null
+    }
     return DiaryCare(
         id = record.key.id, at = at, day = day,
-        kind = CareKind.entries.firstOrNull { it.name.equals(kind, true) },
+        kind = kind,
         ownKindId = guid(data.text("ownKindId")), ownName = data.text("ownKindName"),
         moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),
         doses = (data["products"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(CareDose::of).filter { it.name.isNotEmpty() },
         waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
-        harvestUnit = if (!data.hasValue("harvestUnit")) HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") }
-            else HarvestUnit.entries.firstOrNull { it.name.equals(data.text("harvestUnit"), true) },
-        notes = data.text("notes"), canChange = canChange,
+        harvestUnit = when (val unit = data.webField("harvestUnit")) {
+            null, JsonNull -> HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") }
+            else -> unit.string?.let { DotNetEnum.parse(it, HarvestUnit.entries, ignoreCase = true) }
+        },
+        notes = data.text("notes"), canChange = canChange, createdAt = created,
     )
 }
 
