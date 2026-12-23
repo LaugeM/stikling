@@ -5,8 +5,10 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.Me
 import app.stikling.core.sync.Membership
+import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.PullResponse
 import app.stikling.core.sync.PushResponse
 import app.stikling.core.sync.SyncEngine
@@ -14,6 +16,7 @@ import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRecord
 import app.stikling.core.sync.SyncServer
 import app.stikling.core.sync.SyncState
+import app.stikling.storage.contract.MemoryMediaStore
 import app.stikling.storage.db.RecordDatabase
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -99,6 +102,24 @@ class UnreadableRecordSyncTest {
             assertTrue(pushed.isEmpty())
             syncHome()
             assertEquals(listOf(0L, 2L), pulls)
+            queries.deleteSpaceRecords(home.id)
+        }
+    }
+
+    @Test
+    fun theSweepFreesTheOtherPhotosAndKeepsTheImagesOfAnUnreadableRow() = runBlocking {
+        val now = Instant.parse("2026-12-01T10:00:00Z")
+        for (body in damaged) {
+            val media = MemoryMediaStore { now }
+            store.saveLocal((1..2).map {
+                RawRecord.read(home, "photos", """{"id":"${id(it)}","updatedAt":"2026-10-01T10:00:00Z","deletedAt":"2026-10-01T10:00:00Z"}""")
+            })
+            for (n in 1..2) media.putPhoto(home, id(n), byteArrayOf(1), byteArrayOf(2))
+            queries.putRaw("collection", home.id, "photos", id(1), body)
+
+            DeletedMedia(store, media, TimeZone.UTC).freeDeleted(home, now)
+
+            assertEquals(listOf(true, false), (1..2).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
             queries.deleteSpaceRecords(home.id)
         }
     }
