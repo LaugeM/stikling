@@ -61,7 +61,10 @@ internal class PersonalSettingsSession(
     // One at a time in the order they were made, so a slow save can't undo a later one
     private val changes = Mutex()
 
-    suspend fun load() = changes.withLock { read() }
+    suspend fun load() = changes.withLock {
+        val page = read()
+        mutableState.update { it.copy(page = page, unreadable = page == null) }
+    }
 
     /** Saves what [change] picks. It gets the day of the tap. */
     suspend fun choose(setting: PersonalSetting, typed: String? = null, change: SettingsWrites.(LocalDate) -> RecordWrite) {
@@ -80,26 +83,24 @@ internal class PersonalSettingsSession(
                 failed(e)
                 SettingTrouble(setting, needsSync = false, typed)
             }
+            // All at once, so a box never lets go of what was typed while the page still has the old value
+            val page = read()
             mutableState.update {
                 it.copy(
-                    trouble = trouble,
+                    page = page, unreadable = page == null, trouble = trouble,
                     potSaves = if (trouble == null && setting == PersonalSetting.PotWarning) it.potSaves + 1 else it.potSaves,
                 )
             }
-            read()
         }
     }
 
-    private suspend fun read() {
-        val page = try {
-            SyncedSettingsLoader(openStore(), active.space, context()).load()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            failed(e)
-            null
-        }
-        mutableState.update { it.copy(page = page, unreadable = page == null) }
+    private suspend fun read(): SyncedSettingsPage? = try {
+        SyncedSettingsLoader(openStore(), active.space, context()).load()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        failed(e)
+        null
     }
 
     private fun context() =

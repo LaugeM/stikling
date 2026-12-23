@@ -2,6 +2,8 @@ package app.stikling.settings
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -77,6 +79,15 @@ class PersonalSettingsScreenTest {
 
         waitFor("Daily round")
         app.onNodeWithText("Daily round").assertIsOn()
+    }
+
+    @Test
+    fun turningThePhoneLeavesThePageWhereItWas() {
+        open()
+        app.activityRule.scenario.recreate()
+        waitFor("Lengths")
+        box("More than this much wider (cm)").assertIsNotFocused()
+        app.onNodeWithText("System colours (Material You)").assertIsDisplayed()
     }
 
     // Android 12, where a notification needs no permission
@@ -158,7 +169,7 @@ class PersonalSettingsScreenTest {
     fun theChoicesStandUnderEachOtherWithLargeText() {
         open()
         fun box(text: String) = app.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
-        assertEquals(box("2 weeks").left, box("4 weeks").left)
+        assertEquals(box("6 weeks").left, box("8 weeks").left)
         app.onNodeWithText("Centimetres").assertIsSelected().assertHeightIsAtLeast(48.dp)
         tap("Inches")
         waitForStored("lengths", "\"Inches\"")
