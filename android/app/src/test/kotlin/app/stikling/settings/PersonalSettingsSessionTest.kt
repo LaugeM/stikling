@@ -10,8 +10,8 @@ import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
-import app.stikling.core.storage.SyncState
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncState
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
