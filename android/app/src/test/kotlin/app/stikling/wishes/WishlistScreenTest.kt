@@ -4,13 +4,19 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
@@ -28,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -146,6 +153,23 @@ class WishlistScreenTest {
         waitForGone("Got (1)")
         waitFor("Monstera")
         assertNull(wishes().single().text("gotOn"))
+    }
+
+    @Test
+    fun aFailedPutBackIsToldOnTheCardThatWasTapped() {
+        val open = (2..12).map { wish(it, """"genus":"Hoya $it","createdAt":"2024-01-02T00:00:00Z"""") }
+        show(
+            wish(1, """"genus":"Monstera","gotOn":"2024-01-15","isGot":true,"createdAt":"2024-01-01T00:00:00Z""""),
+            *open.toTypedArray(),
+        )
+        waitFor("Hoya 2")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Put back"))
+        runBlocking { application.records.close() }
+        app.onNodeWithText("Put back").performClick()
+        waitFor("Couldn't save that. Try again.")
+        app.onNodeWithText("Couldn't save that. Try again.").assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+        assertEquals("2024-01-15", wishes().single { it.text("id") == id(1) }.text("gotOn"))
     }
 
     @Test

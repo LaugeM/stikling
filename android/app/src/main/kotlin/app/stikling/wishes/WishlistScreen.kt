@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -60,6 +61,7 @@ import app.stikling.plants.OpenPages
 import app.stikling.plants.Retry
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
+import app.stikling.rooms.Message
 import app.stikling.rooms.PickChip
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -76,7 +78,7 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
     val fallbacks = remember(resources) {
         WishFallbacks(
             unnamed = resources.getString(R.string.wishes_wish_unnamed),
-            unknown = resources.getString(R.string.wishes_name_lost),
+            unknown = resources.getString(R.string.today_name_unknown_plant),
         )
     }
     val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -84,6 +86,12 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
     val active = sync.active?.takeIf { it.space == collection.space }
     LaunchedEffect(collection, active, language) {
         model.load(collection, language, fallbacks)
+    }
+    // A failed save is told where it happened, not the next time the page is opened. A turn keeps it.
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!opened) model.clearError()
+        opened = true
     }
     WishlistScreen(app, model, collection, active, language, resources, fallbacks, onBack)
 }
@@ -158,7 +166,9 @@ internal fun WishlistScreen(
                     }
                     if (listing.showLevels) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            val group = stringResource(R.string.wishes_wish_priority_filter_label)
+                            FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PickChip(stringResource(R.string.plants_all), level == null,
                                     onClick = { level = null })
@@ -172,12 +182,6 @@ internal fun WishlistScreen(
                                     level == WishPriority.Maybe,
                                     onClick = { level = WishPriority.Maybe })
                             }
-                        }
-                    }
-                    if (model.saveError) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text(stringResource(R.string.act_save_failed),
-                                color = MaterialTheme.colorScheme.error)
                         }
                     }
                     when (listing.notice) {
@@ -218,6 +222,7 @@ internal fun WishlistScreen(
                                         model.putBack(card.wish.id, collection, language, fallbacks)
                                     },
                                     busy = model.busy,
+                                    failed = model.saveFailed(collection.space, card.wish.id),
                                 )
                             }
                         }
@@ -323,6 +328,7 @@ private fun GotWishCard(
     onOpen: (String) -> Unit,
     onPutBack: () -> Unit,
     busy: Boolean,
+    failed: Boolean,
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -365,6 +371,7 @@ private fun GotWishCard(
                             contentDescription = resources.getString(
                                 R.string.wishes_wishlist_put_back_label, card.wish.title)
                         })
+                    if (failed) Message(stringResource(R.string.act_save_failed), error = true)
                 }
             }
         }

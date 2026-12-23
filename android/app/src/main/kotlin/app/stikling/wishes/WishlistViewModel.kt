@@ -39,8 +39,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
         private set
     var busy by mutableStateOf(false)
         private set
-    var saveError by mutableStateOf(false)
-        private set
+    private var notSaved by mutableStateOf<Pair<RecordSpace, String>?>(null)
 
     private var session: WishSession? = null
     private var owner: ActiveRecords? = null
@@ -49,12 +48,21 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
     /** The last data read from [space], kept while a new read is under way. Never another collection's. */
     fun data(space: RecordSpace): WishScreenData? = read?.takeIf { it.first == space }?.second
 
+    /** Whether the last save in [space] was of the wish [id] and failed. */
+    fun saveFailed(space: RecordSpace, id: String): Boolean = notSaved == space to id
+
+    /** Forgets a failed save, when the page is opened again. */
+    fun clearError() {
+        notSaved = null
+    }
+
     fun load(view: CollectionView, language: String, fallbacks: WishFallbacks) {
+        // A save that ends after a change of collection must not stop the read of the new one
+        val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return
         // An older read that ends late would put back what a newer one has replaced
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return@launch
                 if (owner != active) {
                     owner = active
                     session = WishSession(
@@ -80,7 +88,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
         val session = session ?: return
         if (busy) return
         busy = true
-        saveError = false
+        notSaved = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.putBack(id) }
@@ -91,7 +99,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
                 load(view, language, fallbacks)
             } catch (error: Exception) {
                 log(error)
-                saveError = true
+                notSaved = view.space to id
             } finally {
                 busy = false
             }
