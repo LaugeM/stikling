@@ -491,17 +491,51 @@ class OnePlantSessionTest {
     }
 
     @Test
-    fun aWateringSavedJustBeforeTheAppWasStoppedIsNotLoggedAgain() = runBlocking {
+    fun anAnswerSavedJustBeforeTheAppWasStoppedIsNotLoggedAgain() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
-        opened().water()
+        val one = opened()
+        // Kept before the taps, so it says that nothing was answered
+        val visit = one.visit()
+        one.water()
+        one.lookedOver()
 
-        val again = session(earlier = OnePlantVisit(seen = setOf(id(1)), plantId = id(1), day = day(0), lookedOver = false, watered = false))
+        val again = session(earlier = visit)
         again.load()
-        assertFalse(again.snapshot.watered)
+        assertFalse(again.snapshot.watered || again.snapshot.lookedOver)
         again.water()
+        again.lookedOver()
 
-        assertTrue(again.snapshot.watered)
+        assertTrue(again.snapshot.watered && again.snapshot.lookedOver)
         assertEquals(1, rawKind("careLogs").size)
+        assertEquals(1, rawKind("timeline").size)
+
+        // Another day it is a new watering
+        val later = session(earlier = visit!!.copy(day = day(-1)))
+        later.load()
+        later.water()
+        assertEquals(2, rawKind("careLogs").size)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aPlantWateredElsewhereTodayCanBeWateredAgain() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        store.put("careLogs", """{"id":"${id(60)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(0)}"}""")
+        val one = opened()
+        one.water()
+        assertTrue(one.snapshot.watered)
+        assertEquals(2, rawKind("careLogs").size)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aChangedNoteSentAgainIsOnlySavedOnce() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        one.addNote(note())
+        assertTrue(one.addNote(note("Another leaf")))
+        assertTrue(one.addNote(note("Another leaf")))
+        assertEquals(2, rawKind("timeline").size)
         assertTrue(failures.isEmpty())
     }
 }

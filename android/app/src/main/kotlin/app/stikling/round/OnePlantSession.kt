@@ -22,6 +22,7 @@ import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
 import app.stikling.plants.SaveProblem
+import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -113,6 +114,9 @@ internal class OnePlantSession(
     @Volatile
     private var seen = earlier?.seen.orEmpty()
 
+    @Volatile
+    private var answers = earlier?.answers ?: OnePlantAnswers()
+
     // Read every time, as the phone can change zone while the page is open
     private val zone get() = zones()
 
@@ -129,7 +133,7 @@ internal class OnePlantSession(
     @Synchronized
     fun visit(): OnePlantVisit? = with(snapshot) {
         if (phase == OnePlantPhase.Loading || phase == OnePlantPhase.Failed) earlier
-        else OnePlantVisit(plant?.id, seen, lookedOver, watered, today())
+        else OnePlantVisit(plant?.id, seen, lookedOver, watered, today(), answers)
     }
 
     suspend fun load() {
@@ -150,7 +154,9 @@ internal class OnePlantSession(
     suspend fun lookedOver() = onPlant { plant ->
         check(active.canRound)
         if (snapshot.lookedOver) return@onPlant
-        write(listOf(RoundWrites.lookedOver(plant, context())))
+        if (!isStored(RecordKinds.timeline.name, answers.lookedOver)) {
+            write(listOf(RoundWrites.lookedOver(plant, context().copy(newId = { answers.lookedOver }))))
+        }
         update { it.copy(lookedOver = true) }
     }
 
@@ -162,13 +168,15 @@ internal class OnePlantSession(
         val products = store.list(space, RecordKinds.products.name)
         // The feed is due or not by the care logs now, not by the ones read when the page opened
         val now = data.copy(careLogs = loader.careLogs(space, zone))
-        // Logged already when Android stopped the app after the write and before the page could keep it
-        val kind = WateringForms.doneKind(form)
-        if (now.careLogs.none { it.plantId == plant.id && it.occurredOn == today() && it.kind == kind && it.ownKindId == null }) {
-            write(RoundWrites.water(plant, form, today(), now, products, context()))
+        if (!isStored(RecordKinds.careLogs.name, answers.watered)) {
+            // The watering is the first record, and a feed along with it gets an id of its own
+            val ids = generateSequence(answers.watered) { newId() }.iterator()
+            write(RoundWrites.water(plant, form, today(), now, products, context().copy(newId = ids::next)))
         }
         update { it.copy(watered = true) }
     }
+
+    private suspend fun isStored(kind: String, id: String) = store.find(RecordKey(space, kind, id))?.isDeleted() == false
 
     /**
      * A note on the plant it was written about. It doesn't depend on anything else about the plant, so a plant a pull
@@ -198,10 +206,14 @@ internal class OnePlantSession(
             val before = store.find(RecordKey(space, RecordKinds.timeline.name, note.id))
             when {
                 before == null -> write(writes)
-                // Changed after it was saved and before the app was stopped, so it is a note of its own
+                // Changed after it was saved and before the app was stopped, so it is a note of its own. The id comes
+                // from what it says, so that one is also only saved once.
                 // No day means today, and one written as today keeps being that after midnight
                 before.data["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
-                    before.day("occurredAt") != (note.day ?: before.day("createdAt")) -> write(entry(context()))
+                    before.day("occurredAt") != (note.day ?: before.day("createdAt")) -> {
+                    val own = UUID.nameUUIDFromBytes("${note.id}|${note.day}|${note.text}".encodeToByteArray()).toString()
+                    if (!isStored(RecordKinds.timeline.name, own)) write(entry(context().copy(newId = { own })))
+                }
             }
         }
         update { it.copy(noted = it.plant?.id == note.plantId) }
@@ -227,6 +239,7 @@ internal class OnePlantSession(
         val plant = data.plants.find { it.id == earlier?.plantId }?.takeIf(GoingRound::stillHere)
         if (earlier == null || plant == null) return pick()
         val sameDay = earlier.day == today()
+        if (!sameDay) answers = OnePlantAnswers()
         show(plant, lookedOver = sameDay && earlier.lookedOver, watered = sameDay && earlier.watered)
     }
 
@@ -238,6 +251,7 @@ internal class OnePlantSession(
             return
         }
         seen += plant.id
+        answers = OnePlantAnswers()
         show(plant)
     }
 

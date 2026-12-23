@@ -22,6 +22,16 @@ internal data class OnePlantNote(
     val id: String = Uuid.random().toString(),
 )
 
+/**
+ * The ids the answers for the plant on screen get when they are saved. A tap sent again, after Android stopped the app
+ * between the save and the screen, finds its own entry and not one made elsewhere.
+ */
+@Serializable
+internal data class OnePlantAnswers(
+    val lookedOver: String = Uuid.random().toString(),
+    val watered: String = Uuid.random().toString(),
+)
+
 /** What a visit has to remember when Android stops the app, for example while the camera is open. */
 @Serializable
 internal data class OnePlantVisit(
@@ -31,6 +41,7 @@ internal data class OnePlantVisit(
     val watered: Boolean,
     /** The day it was saved. Looked over and Watered only hold for that day. */
     val day: LocalDate,
+    val answers: OnePlantAnswers = OnePlantAnswers(),
 )
 
 /**
