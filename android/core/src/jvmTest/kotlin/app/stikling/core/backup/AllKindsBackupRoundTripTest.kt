@@ -77,6 +77,57 @@ class AllKindsBackupRoundTripTest {
         }
     }
 
+    @Test
+    fun theLastWebHeaderSpellingSuppliesTheDateAndIsNotAnUnknownField() {
+        val file = BackupFile.read(
+            """{"Version":1,"App":"Stikling","exportedAt":"2025-01-02T03:04:05Z","ExportedAt":"2026-01-02T03:04:05Z","NewFlag":true}""",
+            TimeZone.UTC,
+        )
+        assertEquals(Instant.parse("2026-01-02T03:04:05Z"), file.exportedAt)
+        assertEquals(mapOf("NewFlag" to JsonPrimitive(true)), file.unknown)
+        assertEquals(file.exportedAt, BackupFile.read(file.json(), TimeZone.UTC).exportedAt)
+    }
+
+    @Test
+    fun aPlantWithWebStampNamesCanBeRestoredAndExportedWithItsExtensions() = runTest {
+        val id = "a0000000-0000-0000-0000-000000000001"
+        val older = "2024-01-01T10:00:00Z"
+        val newer = "2026-01-02T03:04:05Z"
+        val file = BackupFile.read(
+            """{"Plants":[{"Id":"$id","CreatedAt":"$older","updatedAt":"$older","UpdatedAt":"$newer",
+                "DeletedAt":null,"Nickname":"Fern","FutureData":{"Id":"not a record"}}]}""",
+            TimeZone.UTC,
+        )
+        val target = Rows(emptyList())
+        val collection = RecordSpace(RecordOwner.Collection, "synthetic-collection")
+        val person = RecordSpace(RecordOwner.Person, "synthetic-person")
+        assertEquals(1, BackupRestore.restore(target, file, collection, person, now, TimeZone.UTC).counts.added)
+        val saved = BackupFile.read(BackupExport.export(target, collection, person, now).json(), TimeZone.UTC)
+        val plant = saved.records(BackupLists.plants).single()
+        assertEquals(id, plant.getValue("id").jsonPrimitive.content)
+        assertEquals(newer, plant.getValue("updatedAt").jsonPrimitive.content)
+        assertEquals(older, plant.getValue("createdAt").jsonPrimitive.content)
+        assertEquals(JsonNull, plant.getValue("deletedAt"))
+        assertEquals(JsonPrimitive("Fern"), plant.getValue("Nickname"))
+        assertEquals(JsonPrimitive("not a record"), plant.getValue("FutureData").jsonObject.getValue("Id"))
+        assertEquals(1, plant.keys.count { it.equals("updatedAt", ignoreCase = true) })
+    }
+
+    @Test
+    fun twoSpellingsOfTheRecordIdRestoreOnlyTheLastId() = runTest {
+        val first = "a0000000-0000-0000-0000-000000000001"
+        val last = "b0000000-0000-0000-0000-000000000002"
+        val file = BackupFile.read("""{"plants":[{"id":"$first","Id":"$last"}]}""", TimeZone.UTC)
+        val rows = Rows(emptyList())
+        val collection = RecordSpace(RecordOwner.Collection, "synthetic-collection")
+        val person = RecordSpace(RecordOwner.Person, "synthetic-person")
+        BackupRestore.restore(rows, file, collection, person, now, TimeZone.UTC)
+        assertEquals(last, rows.list(collection, "plants").single().key.id)
+        val output = BackupExport.export(rows, collection, person, now).records(BackupLists.plants).single()
+        assertEquals(last, output.getValue("id").jsonPrimitive.content)
+        assertEquals(1, output.keys.count { it.equals("id", ignoreCase = true) })
+    }
+
     /** Only the store boundary is faked. Export, parsing, merge planning and restore commit are production code. */
     private class Rows(seed: List<RawRecord>) : RecordStore {
         val records = seed.associateBy { it.key }.toMutableMap()

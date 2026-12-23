@@ -1,5 +1,6 @@
 package app.stikling.core.backup
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
@@ -79,7 +80,7 @@ object BackupParts {
                 if (subjectOf(file, PLANT) != fileSubject || recordId(file, "subjectId") != id) continue
                 val fileId = recordId(file, null) ?: continue
                 item.files += fileId
-                item.bytes += maxOf(number(file, "size"), 0).toLong()
+                item.bytes += fileBytes(file)
                 usedFiles += fileId
             }
             return item
@@ -115,7 +116,7 @@ object BackupParts {
             for (file in group) {
                 val fileId = recordId(file, null) ?: continue
                 item.files += fileId
-                item.bytes += maxOf(number(file, "size"), 0).toLong()
+                item.bytes += fileBytes(file)
                 usedFiles += fileId
             }
             items += item
@@ -192,3 +193,7 @@ private fun subjectOf(record: JsonObject, missing: String): String = record["sub
 
 private fun number(record: JsonObject, name: String): Int =
     (record[name] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull() ?: 0
+
+/** The web reads attachment sizes as signed 64-bit integers, including integers written as text. */
+private fun fileBytes(record: JsonObject): Long =
+    (record.webField("size") as? JsonPrimitive)?.content?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
