@@ -87,7 +87,7 @@ internal fun ShoppingPage(model: SuppliesViewModel, data: ShoppingPageData, text
                 Bought(model, data, line, text) {
                     val start = SupplyScreenRules.purchase(line, model.today(), model.zone)
                     model.clearProblem()
-                    sheet = BoughtSheet.edit(line, start, data.sellers.name(start.sellerId))
+                    sheet = BoughtSheet.edit(line, start, data.sellers.name(start.sellerId), text.danish)
                 }
             }
         }
@@ -98,6 +98,7 @@ internal fun ShoppingPage(model: SuppliesViewModel, data: ShoppingPageData, text
 @Composable
 private fun ToBuy(model: SuppliesViewModel, data: ShoppingPageData, line: ShoppingLine, text: StockText) {
     val tick = stringResource(R.string.supplies_stock_shopping_tick, line.name)
+    val removed = stringResource(R.string.supplies_stock_shopping_removed, line.name)
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,7 +114,7 @@ private fun ToBuy(model: SuppliesViewModel, data: ShoppingPageData, line: Shoppi
                 }
             }
             if (line.item != null && data.mayEdit) Named(R.string.rooms_remove, line.name, !model.busy) {
-                model.save(line.id) { remove(line) }
+                model.save(line.id, says = removed) { remove(line) }
             }
         }
         NotSaved(model, line.id)
@@ -123,6 +124,7 @@ private fun ToBuy(model: SuppliesViewModel, data: ShoppingPageData, line: Shoppi
 @Composable
 private fun Bought(model: SuppliesViewModel, data: ShoppingPageData, line: ShoppingLine, text: StockText, open: () -> Unit) {
     val details = text.details(SupplyScreenRules.purchase(line, model.today(), model.zone), data.sellers)
+    val undone = stringResource(R.string.supplies_stock_shopping_undone, line.name)
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,7 +140,7 @@ private fun Bought(model: SuppliesViewModel, data: ShoppingPageData, line: Shopp
                 // Only someone who can add the details is asked to
                 (details ?: stringResource(R.string.supplies_stock_shopping_add_details).takeIf { data.mayEdit })?.let { Meta(it) }
             }
-            if (data.mayEdit) Named(R.string.plant_page_undo, line.name, !model.busy) { model.save(line.id) { undo(line) } }
+            if (data.mayEdit) Named(R.string.plant_page_undo, line.name, !model.busy) { model.save(line.id, says = undone) { undo(line) } }
         }
         NotSaved(model, line.id)
     }

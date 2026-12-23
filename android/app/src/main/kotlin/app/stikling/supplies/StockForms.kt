@@ -1,6 +1,7 @@
 package app.stikling.supplies
 
 import androidx.compose.runtime.saveable.Saver
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.stock.BoughtStart
 import app.stikling.core.stock.PurchaseDetails
 import app.stikling.core.stock.ShelfLevel
@@ -12,7 +13,6 @@ import app.stikling.core.stock.SupplyForm
 import app.stikling.core.stock.SupplyScreenRules
 import app.stikling.core.stock.stockNumber
 import app.stikling.core.storage.RawRecord
-import app.stikling.plants.typedNumber
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -89,30 +89,33 @@ internal data class BoughtSheet(
     val opened: BoughtFields = BoughtFields(), val sellerId: String? = null, val fields: BoughtFields = opened,
     /** A pot with no amount yet, so the number of pots owned can go up by the one typed here. */
     val offersPots: Boolean = false,
+    /** The language the numbers are read in, as the sheet opened. */
+    val danish: Boolean = false,
 ) : StockSheet {
     override val changed get() = fields != opened
 
-    val amountWrong get() = wrong(fields.amount, opened.amount)
-    val priceWrong get() = wrong(fields.price, opened.price)
-    val showsPots get() = SupplyScreenRules.raisePot(offersPots, true, exact(fields.amount, opened.amount).takeUnless { amountWrong })
+    val amountWrong get() = wrong(fields.amount, opened.amount, danish)
+    val priceWrong get() = wrong(fields.price, opened.price, danish)
+    val showsPots get() = SupplyScreenRules.raisePot(offersPots, true, exact(fields.amount, opened.amount, danish).takeUnless { amountWrong })
     fun ready(today: LocalDate) = !amountWrong && !priceWrong && (fields.day == null || fields.day <= today)
 
-    fun start(today: LocalDate) = BoughtStart(unit, opened.day ?: today, opened.amount.ifEmpty { null }, opened.price.ifEmpty { null },
+    fun start(today: LocalDate) = BoughtStart(unit, opened.day ?: today, unboxed(opened.amount), unboxed(opened.price),
         sellerId, offersPots)
 
     fun details(today: LocalDate, sellerId: String?): PurchaseDetails {
-        val amount = exact(fields.amount, opened.amount)
-        return PurchaseDetails(fields.day ?: today, amount, exact(fields.price, opened.price), sellerId,
+        val amount = exact(fields.amount, opened.amount, danish)
+        return PurchaseDetails(fields.day ?: today, amount, exact(fields.price, opened.price, danish), sellerId,
             SupplyScreenRules.raisePot(offersPots, fields.raisePot, amount))
     }
 
     companion object {
-        fun new(row: ShelfRow) = BoughtSheet(newKey(), row.name, row.form.unit, supplyId = row.raw.key.id)
+        fun new(row: ShelfRow, danish: Boolean = false) =
+            BoughtSheet(newKey(), row.name, row.form.unit, supplyId = row.raw.key.id, danish = danish)
 
-        fun edit(line: ShoppingLine, start: BoughtStart, seller: String?) = BoughtSheet(newKey(), line.name, start.unit,
+        fun edit(line: ShoppingLine, start: BoughtStart, seller: String?, danish: Boolean = false) = BoughtSheet(newKey(), line.name, start.unit,
             entryId = line.entry?.key?.id, itemId = line.item?.key?.id,
-            opened = BoughtFields(start.day, start.amount.orEmpty(), start.price.orEmpty(), seller.orEmpty()),
-            sellerId = start.sellerId, offersPots = start.showRaisePot)
+            opened = BoughtFields(start.day, boxed(start.amount, danish), boxed(start.price, danish), seller.orEmpty()),
+            sellerId = start.sellerId, offersPots = start.showRaisePot, danish = danish)
     }
 }
 
@@ -120,13 +123,16 @@ internal data class BoughtSheet(
 internal data class CountSheet(
     override val key: String, val supplyId: String, val name: String, val unit: StockUnit?, val opened: String,
     val amount: String = opened,
+    /** The language the number is read in, as the sheet opened. */
+    val danish: Boolean = false,
 ) : StockSheet {
     override val changed get() = amount != opened
-    val isWrong get() = wrong(amount, opened)
-    val counted get() = if (isWrong) null else exact(amount, opened)
+    val isWrong get() = wrong(amount, opened, danish)
+    val counted get() = if (isWrong) null else exact(amount, opened, danish)
 
     companion object {
-        fun of(row: ShelfRow) = CountSheet(newKey(), row.raw.key.id, row.name, row.form.unit, row.amount.orEmpty())
+        fun of(row: ShelfRow, danish: Boolean = false) =
+            CountSheet(newKey(), row.raw.key.id, row.name, row.form.unit, boxed(row.amount, danish), danish = danish)
     }
 }
 
@@ -140,8 +146,19 @@ internal data class DeleteSheet(override val key: String, val supplyId: String, 
     }
 }
 
-private fun wrong(typed: String, opened: String) = typed != opened && typed.isNotBlank() && typedNumber(typed) == null
+/** A stored number as its box opens with it, with the sign the language has for decimals. */
+private fun boxed(stored: String?, danish: Boolean) = stored.orEmpty().let { if (danish) it.replace('.', ',') else it }
+
+/** The stored number behind what a box opened with. */
+private fun unboxed(opened: String) = opened.replace(',', '.').ifEmpty { null }
+
+/** A number of zero or more, typed in the marks of the language, or null when it isn't one. */
+private fun typedAmount(typed: String, danish: Boolean) =
+    PlantFormUnits(danish = danish).inOwnMarks(typed)?.takeUnless { it.startsWith('-') }?.toBigDecimal()
+
+private fun wrong(typed: String, opened: String, danish: Boolean) =
+    typed != opened && typed.isNotBlank() && typedAmount(typed, danish) == null
 
 /** A number that was stored is kept to its last decimal, also one with more of them than can be typed. */
-private fun exact(typed: String, opened: String): JsonPrimitive? =
-    stockNumber(if (typed == opened) typed.ifEmpty { null } else typedNumber(typed)?.stripTrailingZeros()?.toPlainString())
+private fun exact(typed: String, opened: String, danish: Boolean): JsonPrimitive? =
+    stockNumber(if (typed == opened) unboxed(opened) else typedAmount(typed, danish)?.stripTrailingZeros()?.toPlainString())

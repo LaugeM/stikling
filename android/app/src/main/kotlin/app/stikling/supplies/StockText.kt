@@ -19,7 +19,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 /** The words on the supply pages for what the records have as names and numbers. */
-internal class StockText(private val resources: Resources, private val language: String) {
+internal class StockText(private val resources: Resources, language: String) {
+    val danish = language == "da"
     private val diary = DiaryText(resources, language)
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
     private fun count(id: Int, count: Int) = resources.getQuantityString(id, count, count)
@@ -73,9 +74,6 @@ internal class StockText(private val resources: Resources, private val language:
     })
 
     fun picked(day: LocalDate, today: LocalDate) = diary.picked(day, today)
-
-    /** What is typed in a number box, with the sign the reader writes decimals with. */
-    fun typed(number: String) = if (language == "da") number.replace('.', ',') else number
 
     fun withUnit(plain: Int, inUnit: Int, unit: StockUnit?) = if (unit == null) text(plain) else text(inUnit, short(unit))
 

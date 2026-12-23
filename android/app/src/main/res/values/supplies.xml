@@ -33,9 +33,11 @@
     <string name="supplies_stock_shopping_last_from">Last from %1$s</string>
     <string name="supplies_stock_shopping_nothing">Nothing to buy</string>
     <string name="supplies_stock_shopping_page_title">Shopping list</string>
+    <string name="supplies_stock_shopping_removed">%1$s is removed from the list</string>
     <string name="supplies_stock_shopping_stock_link">Stock</string>
     <string name="supplies_stock_shopping_tick">Bought %1$s</string>
     <string name="supplies_stock_shopping_to_buy_heading">To buy</string>
+    <string name="supplies_stock_shopping_undone">The purchase of %1$s is undone</string>
     <plurals name="supplies_stock_shopping_to_buy">
         <item quantity="one">%1$d thing to buy</item>
         <item quantity="other">%1$d things to buy</item>

@@ -39,6 +39,23 @@ class PlantFormNumbersTest {
         }
     }
 
+    @Test
+    fun aPlainNumberGoesByTheRuleOfAPrice() {
+        val cases: List<Triple<String, Boolean, String?>> = listOf(
+            Triple(" 1.500 ", true, "1500"),
+            Triple("1.500,50", true, "1500.50"),
+            Triple(",5", true, "0.5"),
+            Triple("1.5", true, "1.5"),
+            Triple("1,500", false, "1500"),
+            Triple("-1.500", true, "-1500"),
+            Triple("", true, null),
+            Triple("five", false, null),
+        )
+        for ((typed, danish, expected) in cases) {
+            assertEquals(expected, PlantFormUnits(danish = danish).inOwnMarks(typed), "\"$typed\" danish=$danish")
+        }
+    }
+
     /** Sizes and measurements keep the rule they have, whatever the language. */
     @Test
     fun aSizeKeepsTheRuleItHas() {

@@ -121,7 +121,8 @@ private fun SupplyCard(
             }
             FlowRow {
                 for ((label, sheet) in listOf(
-                    R.string.supplies_stock_action_bought to { BoughtSheet.new(row) }, R.string.supplies_stock_action_counted to { CountSheet.of(row) },
+                    R.string.supplies_stock_action_bought to { BoughtSheet.new(row, text.danish) },
+                    R.string.supplies_stock_action_counted to { CountSheet.of(row, text.danish) },
                     R.string.rooms_edit to { SupplySheet.edit(row) }, R.string.plant_page_delete_yes to { DeleteSheet.of(row) },
                 )) {
                     val name = stringResource(label)

@@ -31,7 +31,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
     fun read(key: String, typed: String): JsonElement? {
         val text = typed.trim().ifEmpty { return JsonNull }
         if (key in whole) return text.toIntOrNull()?.takeIf { text.all { c -> c in '0'..'9' || c == '-' } }?.let(::JsonPrimitive)
-        val plain = (if (key in prices) pricePlain(text) else plain(text, thousands = key in weights)) ?: return null
+        val plain = (if (key in prices) inOwnMarks(text) else plain(text, thousands = key in weights)) ?: return null
         val at = plain.toDouble()
         return when {
             key in weights -> rounded(if (inches) rounded(at * GRAMS_PER_OUNCE, 1) else at, 0)
@@ -43,12 +43,14 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
     }
 
     /**
-     * A price in the person's own marks: a group of exactly three digits after the language's thousands mark is
-     * thousands, so Danish "1.500" and English "1,500" are 1500 and "1.500,50" and "1,500.50" are 1500.50, while
-     * "1.5" and "1,5" still mean one and a half. The rest goes by the plain rule, and a mix that can't be read is
-     * null, as now.
+     * A number typed in the person's own marks, with a point for the decimals and no thousands marks, or null when it
+     * isn't one. A group of exactly three digits after the language's thousands mark is thousands, so Danish "1.500"
+     * and English "1,500" are 1500 and "1.500,50" and "1,500.50" are 1500.50, while "1.5" and "1,5" still mean one and
+     * a half. The rest goes by the plain rule, and a mix that can't be read is null. Prices are read this way, and so
+     * are the numbers of the stock.
      */
-    private fun pricePlain(text: String): String? {
+    fun inOwnMarks(typed: String): String? {
+        val text = typed.trim()
         val thousands = if (danish) '.' else ','
         val decimal = if (danish) ',' else '.'
         val grouped = Regex("([-+]?)([1-9][0-9]{0,2})((?:${Regex.escape(thousands.toString())}[0-9]{3})+)" +

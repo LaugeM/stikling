@@ -181,10 +181,10 @@ private fun BoughtForm(
     DayField(stringResource(R.string.supplies_stock_bought_day), text.picked(day, today), day, today, today) { picked ->
         set(fields.copy(day = picked.takeIf { it != today || sheet.opened.day != null }))
     }
-    TextBox(text.typed(fields.amount), { set(fields.copy(amount = it)) },
+    TextBox(fields.amount, { set(fields.copy(amount = it)) },
         text.withUnit(R.string.supplies_stock_bought_amount, R.string.supplies_stock_bought_amount_unit, sheet.unit),
         error = notNumber.takeIf { sheet.amountWrong }, keyboard = KeyboardType.Decimal)
-    TextBox(text.typed(fields.price), { set(fields.copy(price = it)) }, stringResource(R.string.supplies_stock_bought_price),
+    TextBox(fields.price, { set(fields.copy(price = it)) }, stringResource(R.string.supplies_stock_bought_price),
         error = notNumber.takeIf { sheet.priceWrong }, keyboard = KeyboardType.Decimal)
     SellerBox(fields.seller, sellers.choices, sheet.opened.seller) { set(fields.copy(seller = it)) }
     if (sheet.showsPots) Tick(stringResource(R.string.supplies_stock_bought_raise_pot), fields.raisePot) { set(fields.copy(raisePot = it)) }
@@ -195,7 +195,7 @@ private fun BoughtForm(
 @Composable
 private fun CountForm(model: SuppliesViewModel, sheet: CountSheet, text: StockText, change: (StockSheet) -> Unit, cancel: () -> Unit) {
     val save = { if (sheet.counted != null) model.save(sheet.key) { save(sheet) } }
-    TextBox(text.typed(sheet.amount), { change(sheet.copy(amount = it)) },
+    TextBox(sheet.amount, { change(sheet.copy(amount = it)) },
         text.withUnit(R.string.supplies_stock_counted_amount, R.string.supplies_stock_counted_amount_unit, sheet.unit),
         help = stringResource(R.string.supplies_stock_counted_hint), keyboard = KeyboardType.Decimal, done = save,
         error = if (sheet.isWrong) stringResource(R.string.plant_form_err_not_number) else null)

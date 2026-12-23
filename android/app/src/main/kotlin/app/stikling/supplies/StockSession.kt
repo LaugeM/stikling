@@ -18,6 +18,7 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonPrimitive
 
 /** What was going to be changed is not stored any more. */
 internal class StockGoneException : Exception()
@@ -113,8 +114,18 @@ internal class StockSession(
         listOfNotNull(shelf().toBuy.firstOrNull { it.id == line.id }?.let(actions()::tick))
     }
 
+    /**
+     * Takes a purchase back by the record it was, also on a page that was read on an earlier day. One that another device
+     * has taken back or removed since is left as it is.
+     */
     suspend fun undo(line: ShoppingLine) = write {
-        shelf().boughtToday.firstOrNull { it.id == line.id }?.let(actions()::undo).orEmpty()
+        val now = if (line.entry != null) {
+            found(RecordKinds.supplyEntries, line.entry!!.key.id)?.let { line.copy(entry = it) }
+        } else {
+            found(RecordKinds.shoppingItems, requireNotNull(line.item).key.id)
+                ?.takeIf { (it.data["boughtAt"] as? JsonPrimitive)?.isString == true }?.let { line.copy(item = it) }
+        }
+        now?.let(actions()::undo).orEmpty()
     }
 
     suspend fun remove(line: ShoppingLine) = write {
@@ -133,8 +144,8 @@ internal class StockSession(
     private suspend fun row(id: String) = shelf().supplies.firstOrNull { it.raw.key.id == id } ?: throw StockGoneException()
     private suspend fun product(form: SupplyForm) = form.productId?.let { store.find(key(RecordKinds.products, it)) }
     private fun key(kind: RecordKind, id: String) = RecordKey(space, kind.name, id)
-    private suspend fun live(kind: RecordKind, id: String): RawRecord =
-        store.find(key(kind, id))?.takeIf { it.liveOnShelf() } ?: throw StockGoneException()
+    private suspend fun found(kind: RecordKind, id: String) = store.find(key(kind, id))?.takeIf { it.liveOnShelf() }
+    private suspend fun live(kind: RecordKind, id: String): RawRecord = found(kind, id) ?: throw StockGoneException()
 
     private suspend fun write(build: suspend () -> List<RecordWrite>) {
         store.saveWrites(isCurrent, saved, ::StockGoneException) { build() to Unit }

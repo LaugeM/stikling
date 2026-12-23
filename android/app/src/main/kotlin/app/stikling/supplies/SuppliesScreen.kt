@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.Announced
@@ -86,7 +87,11 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
     val sync by app.sync.state.collectAsStateWithLifecycle()
     val active = sync.active?.takeIf { it.space == collection.space }
     val load = { model.load(collection, page, language, text.mixing, text.pests) }
-    LaunchedEffect(collection, active, page, language) { load() }
+    // Also when the app comes to the front again, since "Bought today" and the use by texts go by the day
+    LifecycleStartEffect(collection, active, page, language) {
+        load()
+        onStopOrDispose {}
+    }
 
     val holder = rememberSaveableStateHolder()
     fun go(to: String) {

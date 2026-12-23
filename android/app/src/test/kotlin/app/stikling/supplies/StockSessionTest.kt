@@ -14,6 +14,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -288,5 +290,80 @@ class StockSessionTest {
         assertEquals(1, store.saves.get())
         assertEquals(0, sent)
         assertEquals(ShelfLevel.Have, row().level)
+    }
+
+    @Test
+    fun numbersAreReadInTheLanguageTheSheetOpenedIn() {
+        leca()
+        val cases = listOf(
+            Triple(true, "1.500", "1500"), Triple(true, "1.500,50", "1500.5"), Triple(true, "1,5", "1.5"),
+            Triple(true, "1.5", "1.5"), Triple(true, ",5", "0.5"), Triple(false, "1,500", "1500"),
+            Triple(false, "1,500.50", "1500.5"), Triple(false, "1.5", "1.5"),
+        )
+        for ((danish, typed, stored) in cases) {
+            val case = "$typed danish=$danish"
+            val bought = BoughtSheet.new(row(), danish).let { it.copy(fields = it.fields.copy(amount = typed, price = typed)) }
+            run { save(bought) }
+            val purchase = live("supplyEntries").single { it.text("id") == bought.key }
+            assertEquals(case, stored, purchase.text("amount"))
+            assertEquals(case, stored, purchase.text("price"))
+            val count = CountSheet.of(row(), danish).copy(amount = typed)
+            run { save(count) }
+            assertEquals(case, stored, live("supplyEntries").single { it.text("id") == count.key }.text("amount"))
+        }
+    }
+
+    @Test
+    fun aNegativeNumberIsRefused() {
+        leca()
+        for (danish in listOf(true, false)) {
+            val count = CountSheet.of(row(), danish).copy(amount = "-1")
+            assertTrue(count.isWrong)
+            assertNull(count.counted)
+            val bought = BoughtSheet.new(row(), danish).let { it.copy(fields = it.fields.copy(amount = "-1", price = "-1.500")) }
+            assertTrue(bought.amountWrong)
+            assertTrue(bought.priceWrong)
+        }
+    }
+
+    @Test
+    fun aStoredNumberNobodyTouchedIsSavedAsItWas() {
+        leca()
+        put("supplyEntries", 11, """"supplyId":"${id(1)}","kind":"Counted","at":"2026-12-20T08:00:00Z","amount":1234.5678""")
+        put("shoppingItems", 20, """"text":"Labels","boughtAt":"2026-12-21T08:00:00Z","amount":1234.5678,"price":1234.5678""")
+
+        val count = CountSheet.of(row(), danish = true)
+        assertEquals("1234,5678", count.amount)
+        assertFalse(count.changed)
+        run { save(count) }
+        assertEquals("1234.5678", live("supplyEntries").single { it.text("id") == count.key }.text("amount"))
+
+        val line = list().boughtToday.single()
+        val bought = BoughtSheet.edit(line, session().boughtStart(line), null, danish = true)
+        assertEquals("1234,5678", bought.fields.price)
+        assertFalse(bought.changed)
+        run { save(bought.copy(fields = bought.fields.copy(seller = "Plant shop"))) }
+        val saved = rows("shoppingItems").single()
+        assertEquals("1234.5678", saved.text("amount"))
+        assertEquals("1234.5678", saved.text("price"))
+    }
+
+    @Test
+    fun aPurchaseReadTheDayBeforeCanStillBeUndone() {
+        leca()
+        run { setLevel(id(1), ShelfLevel.Low) }
+        run { add(id(20), "Labels") }
+        for (line in list().toBuy) run { tick(line) }
+        val yesterday = list().boughtToday
+        assertEquals(2, yesterday.size)
+        time += 1.days
+        assertTrue(list().boughtToday.isEmpty())
+
+        for (line in yesterday) run { undo(line) }
+        assertEquals(listOf("LECA", "Labels"), list().toBuy.map { it.name })
+        // Taken back already, as another device could have, so nothing more is written
+        val before = store.saves.get()
+        for (line in yesterday) run { undo(line) }
+        assertEquals(before, store.saves.get())
     }
 }

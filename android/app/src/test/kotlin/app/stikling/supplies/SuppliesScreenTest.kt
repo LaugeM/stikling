@@ -32,6 +32,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
 import app.stikling.MainActivity
@@ -41,6 +43,9 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.pressBackInSheet
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -107,6 +112,10 @@ class SuppliesScreenTest {
     private fun seen(text: String) = app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String) = app.waitUntil(10_000) { seen(text) }
     private fun waitForGone(text: String) = app.waitUntil(10_000) { !seen(text) }
+
+    /** What a screen reader is told after a change. */
+    private fun waitForSaid(text: String) =
+        app.waitUntil(10_000) { app.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun tap(description: String) {
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(description))
@@ -259,8 +268,10 @@ class SuppliesScreenTest {
 
         tap("Undo Labels")
         waitForGone("BOUGHT TODAY")
+        waitForSaid("The purchase of Labels is undone")
         tap("Remove Labels")
         waitFor("Nothing to buy.")
+        waitForSaid("Labels is removed from the list")
         assertTrue(rows("shoppingItems").isEmpty())
     }
 
@@ -273,6 +284,67 @@ class SuppliesScreenTest {
         waitFor("Couldn't save that. Try again.")
         app.onNodeWithText("LECA").assertIsDisplayed()
         assertTrue(rows("supplyEntries").none { it.text("kind") == "Bought" })
+    }
+
+    /** Gives the pages a clock that starts at noon on 15 June 2026, and returns how to move it on. */
+    private fun clockInJune(): (Duration) -> Unit {
+        var ahead = Duration.ZERO
+        app.runOnUiThread {
+            ViewModelProvider(app.activity, SuppliesViewModel.Factory)[SuppliesViewModel::class.java].clock = object : Clock {
+                override fun now() = Instant.parse("2026-06-15T12:00:00Z") + ahead
+            }
+        }
+        return { ahead += it }
+    }
+
+    /** The app leaves the screen and comes to the front again. */
+    private fun restart() {
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+    }
+
+    @Test
+    fun whatWasBoughtYesterdayIsGoneWhenTheAppComesBack() {
+        val wait = clockInJune()
+        shopping(record("shoppingItems", 20, """"text":"Labels","boughtAt":"2026-06-15T08:00:00Z""""))
+        waitFor("BOUGHT TODAY")
+        wait(1.days)
+        restart()
+        waitForGone("BOUGHT TODAY")
+    }
+
+    @Test
+    fun aUseByDayThatPassedIsSaidOnStartAndTheOpenSheetStays() {
+        val wait = clockInJune()
+        stock(supply(1, "LECA", ""","openedOn":"2026-05-15","keepsMonths":1"""))
+        waitFor("use by")
+        tap("Edit LECA")
+        waitFor("Edit supply")
+        field("Name").performTextReplacement("Clay pebbles")
+        wait(1.days)
+        restart()
+        waitFor("has passed")
+        field("Name").assertTextContains("Clay pebbles")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-w412dp-h907dp")
+    fun aDanishNumberTypedLetterByLetterStaysAsTyped() {
+        show(supply(1, "LECA"))
+        waitFor("Det du køber")
+        app.onNodeWithText("Lager").performScrollTo().performClick()
+        waitFor("LECA")
+        tap("Købt… LECA")
+        waitFor("Købte LECA")
+        for (letter in "1.500") field("Hvor meget").performTextInput(letter.toString())
+        for (letter in "1.500,50") field("Pris").performTextInput(letter.toString())
+        field("Hvor meget").assertTextContains("1.500")
+        field("Pris").assertTextContains("1.500,50")
+        app.onNodeWithText("Gem").performScrollTo().performClick()
+        app.waitUntil(10_000) { rows("supplyEntries").any { it.text("kind") == "Bought" } }
+        val bought = rows("supplyEntries").single()
+        assertEquals("1500", bought.text("amount"))
+        assertEquals("1500.5", bought.text("price"))
     }
 
     /** What was read on this phone, shown to someone who may only look at it. */

@@ -33,9 +33,11 @@
     <string name="supplies_stock_shopping_last_from">Sidst fra %1$s</string>
     <string name="supplies_stock_shopping_nothing">Intet at købe</string>
     <string name="supplies_stock_shopping_page_title">Indkøbsliste</string>
+    <string name="supplies_stock_shopping_removed">%1$s er fjernet fra listen</string>
     <string name="supplies_stock_shopping_stock_link">Lager</string>
     <string name="supplies_stock_shopping_tick">Købt: %1$s</string>
     <string name="supplies_stock_shopping_to_buy_heading">At købe</string>
+    <string name="supplies_stock_shopping_undone">Købet af %1$s er fortrudt</string>
     <plurals name="supplies_stock_shopping_to_buy">
         <item quantity="one">%1$d ting at købe</item>
         <item quantity="other">%1$d ting at købe</item>
