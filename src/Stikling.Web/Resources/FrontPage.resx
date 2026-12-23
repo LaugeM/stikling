@@ -25,7 +25,7 @@
     <comment>Describes the picture in link previews.</comment>
   </data>
   <data name="StaticDeletionTitle" xml:space="preserve">
-    <value>Deleting your data</value>
+    <value>Deleting your data, with or without an account</value>
     <comment>Title of the deletion page in a browser tab and in search results. " · Stikling" is added after it.</comment>
   </data>
   <data name="StaticDeletionDescription" xml:space="preserve">
@@ -33,7 +33,7 @@
     <comment>Shown by search engines for the deletion page.</comment>
   </data>
   <data name="StaticHelpTitle" xml:space="preserve">
-    <value>Help</value>
+    <value>Help: plants, propagations, backups and accounts</value>
     <comment>Title of the Help page in a browser tab and in search results. " · Stikling" is added after it.</comment>
   </data>
   <data name="StaticHelpDescription" xml:space="preserve">
@@ -41,7 +41,7 @@
     <comment>Shown by search engines for the Help page.</comment>
   </data>
   <data name="StaticPrivacyTitle" xml:space="preserve">
-    <value>Privacy</value>
+    <value>Privacy: what happens to your data</value>
     <comment>Title of the Privacy page in a browser tab and in search results. " · Stikling" is added after it.</comment>
   </data>
   <data name="StaticPrivacyDescription" xml:space="preserve">

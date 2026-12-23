@@ -22,19 +22,19 @@
     <value>To skærmbilleder fra Stikling: en pothos-stikling der slår rødder i et glas vand på dag 14, og planten den er taget fra</value>
   </data>
   <data name="StaticDeletionTitle" xml:space="preserve">
-    <value>Sådan sletter du dine data</value>
+    <value>Sådan sletter du dine data, med eller uden konto</value>
   </data>
   <data name="StaticDeletionDescription" xml:space="preserve">
     <value>Sådan sletter du det Stikling gemmer om dig, med eller uden konto.</value>
   </data>
   <data name="StaticHelpTitle" xml:space="preserve">
-    <value>Hjælp</value>
+    <value>Hjælp: planter, stiklinger og sikkerhedskopier</value>
   </data>
   <data name="StaticHelpDescription" xml:space="preserve">
     <value>Korte svar om Stikling: hvordan dine planter bliver gemt på din enhed, sikkerhedskopier, konti, og hvordan planter, stiklinger, pleje og skadedyr fungerer.</value>
   </data>
   <data name="StaticPrivacyTitle" xml:space="preserve">
-    <value>Privatliv</value>
+    <value>Privatliv: hvad der sker med dine data</value>
   </data>
   <data name="StaticPrivacyDescription" xml:space="preserve">
     <value>Hvad der sker med det du lægger ind i Stikling, med og uden konto.</value>
