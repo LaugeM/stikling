@@ -96,22 +96,19 @@ val CollectionRole.sendsFiles: Boolean get() = this == CollectionRole.Editor
  * have synced, as PhotoSyncService and FileSyncService in Core/Sync do. Every device keeps all
  * the thumbnails, so lists look complete offline. A full size image or a file only goes up from
  * the device it was added on, and is fetched by other devices when it's opened.
- *
- * Images and files of a deleted record are freed under [MediaStore.withSpaceLock], after reading
- * the record again, so Put back and a backup restore, which write the record under the same lock,
- * never lose the only copy of an image.
  */
 class MediaSync(
     private val records: RecordStore,
     private val media: MediaStore,
     private val server: MediaServer,
-    private val zone: TimeZone,
+    zone: TimeZone,
     private val space: (String) -> RecordSpace = { RecordSpace(SpaceOwner.Collection, it) },
     private val refusals: RefusedUploads = RefusedUploads(),
     private val now: () -> Instant,
 ) {
     private data class Fetch(val collectionId: String, val id: String, val size: PhotoSize?)
 
+    private val deletedMedia = DeletedMedia(records, media, zone)
     private val mutex = Mutex()
     private val fetching = mutableMapOf<Fetch, CompletableDeferred<Boolean?>>()
 
@@ -253,39 +250,9 @@ class MediaSync(
         for (record in saved) {
             if (!record.data.hasValue("deletedAt")) continue
             if (record.key.kind == SyncKinds.PHOTOS || record.key.kind == SyncKinds.FILES) {
-                freeIf(space, record.key.kind, record.key.id) { it.data.hasValue("deletedAt") }
+                deletedMedia.freeIf(space, record.key.kind, record.key.id) { it.data.hasValue("deletedAt") }
             }
         }
-    }
-
-    /** The start-up sweep: frees the images of photos deleted before [cutoff] and the bytes of every deleted file. Records stay. */
-    suspend fun freeDeleted(space: RecordSpace, cutoff: Instant) {
-        val deletedBefore = { photo: RawRecord ->
-            timestamp(photo.data["deletedAt"].string, zone)?.let { it < cutoff } == true
-        }
-        val deleted = { file: RawRecord -> file.data.hasValue("deletedAt") }
-        for (photo in records.list(space, SyncKinds.PHOTOS)) {
-            if (deletedBefore(photo)) freeIf(space, SyncKinds.PHOTOS, photo.key.id, deletedBefore)
-        }
-        for (file in records.list(space, SyncKinds.FILES)) {
-            if (deleted(file)) freeIf(space, SyncKinds.FILES, file.key.id, deleted)
-        }
-    }
-
-    /**
-     * Frees a photo's images or a file's bytes when its record, read again under the collection's
-     * lock, still answers [stillDeleted]. A record that is gone counts as deleted.
-     */
-    private suspend fun freeIf(space: RecordSpace, kind: String, id: String, stillDeleted: (RawRecord) -> Boolean) {
-        media.withSpaceLock(space) {
-            val record = records.findMany(space, kind, listOf(id)).singleOrNull()
-            if (record == null || stillDeleted(record)) remove(space, kind, id)
-        }
-    }
-
-    private suspend fun remove(space: RecordSpace, kind: String, id: String) {
-        if (kind == SyncKinds.PHOTOS) media.removePhoto(space, id) else media.removeFile(space, id)
-        forgetNotes(space, kind, setOf(id))
     }
 
     private suspend fun refuse(space: RecordSpace, kind: String, entry: MediaUpload) {
