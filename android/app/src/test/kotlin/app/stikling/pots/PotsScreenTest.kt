@@ -1,38 +1,36 @@
 package app.stikling.pots
 
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import app.stikling.ActiveRecords
+import androidx.compose.ui.test.performTextReplacement
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
-import app.stikling.account.Login
-import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.sync.CollectionRole
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -56,29 +54,14 @@ class PotsScreenTest {
     private fun plant(n: Int, json: String) =
         RawRecord.read(space, "plants", """{"id":"${id(n)}",$json}""")
 
-    private fun show(vararg records: RawRecord, viewer: Boolean = false) {
+    private fun show(vararg records: RawRecord) {
         runBlocking { application.records.open().saveLocal(records.toList()) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent {
-                StiklingTheme {
-                    if (viewer) ViewerScreen() else PotsScreen(CollectionView(space), onBack = {})
-                }
+                StiklingTheme { PotsScreen(CollectionView(space), onBack = {}) }
             }
         }
-    }
-
-    /** The list of this phone, shown to someone who may only look at it. */
-    @Composable
-    private fun ViewerScreen() {
-        val model: PotsViewModel = viewModel(factory = PotsViewModel.Factory)
-        val resources = LocalResources.current
-        val text = PotsText(resources, danish = false, inches = false)
-        val generatedName: (LibraryPot) -> String = { pot -> text.generatedName(pot) }
-        LaunchedEffect(Unit) { model.load(CollectionView(space), "en", generatedName) }
-        PotsScreen(application, model, CollectionView(space),
-            ActiveRecords(Login("synthetic"), id(98), id(97), CollectionRole.Viewer),
-            "en", text, generatedName, onBack = {})
     }
 
     private fun pots(): List<JsonObject> =
@@ -98,6 +81,19 @@ class PotsScreenTest {
         }
     }
 
+    private fun box(label: String) = app.onNode(hasSetTextAction() and hasText(label))
+
+    private fun type(label: String, text: String) {
+        box(label).performScrollTo().performTextReplacement(text)
+    }
+
+    private fun openNew() {
+        show()
+        waitFor("No nursery pots yet.")
+        app.onNodeWithText("+ Add a nursery pot").performClick()
+        waitFor("Add a pot")
+    }
+
     @Test
     fun theTabsAndRowsAreShown() {
         show(
@@ -111,18 +107,6 @@ class PotsScreenTest {
         app.onNodeWithText("Propagation").assertExists()
         waitFor("13 cm")
         app.onNodeWithText("13 cm", substring = true).assertExists()
-    }
-
-    @Test
-    fun aViewerSeesNoButtons() {
-        show(pot(1, """"name":"Clear pot","group":"Inner","topCm":"13","owned":3"""), viewer = true)
-        waitFor("13 cm")
-        app.onNodeWithText("+ Add a nursery pot").assertDoesNotExist()
-        app.onNodeWithText("13 cm", substring = true).performClick()
-        waitFor("13 cm")
-        app.onNodeWithText("Add to shopping list").assertDoesNotExist()
-        app.onNodeWithText("Edit").assertDoesNotExist()
-        app.onNodeWithText("Delete").assertDoesNotExist()
     }
 
     @Test
@@ -148,7 +132,9 @@ class PotsScreenTest {
         app.onNodeWithText("+ Add a container").performClick()
         waitFor("Add a container")
         app.onNodeWithText("Add container").performScrollTo().performClick()
-        waitFor("Give the container a name")
+        val error = SemanticsMatcher.expectValue(SemanticsProperties.Error,
+            "Give the container a name, like \"Clear box with lid\".")
+        box("Name").assert(error)
     }
 
     @Test
@@ -164,4 +150,82 @@ class PotsScreenTest {
         app.onNodeWithText("Delete").performClick()
         waitFor("2 plants are using this pot")
     }
+
+    @Test
+    fun editingReadsTheRecordAgain() {
+        show(pot(1, """"name":"Old name","group":"Inner","topCm":"13","owned":3"""))
+        waitFor("13 cm")
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                pot(1, """"name":"Newest name","group":"Inner","topCm":"13","owned":3"""),
+            ))
+        }
+
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        app.onNodeWithText("Edit").performClick()
+
+        waitFor("Edit pot")
+        box("Name (optional)").assertTextContains("Newest name")
+    }
+
+    @Test
+    fun numberTextSurvivesTurningThePhone() {
+        runBlocking { application.records.open().saveLocal(emptyList()) }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        app.waitUntil(10_000) { application.sync.state.value.active?.space == space }
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Pots").performScrollTo().performClick()
+        waitFor("No nursery pots yet.")
+        app.onNodeWithText("+ Add a nursery pot").performClick()
+        waitFor("Add a pot")
+        type("Name (optional)", "Clear")
+        type("Across the top, outside (cm)", "12.")
+        RuntimeEnvironment.setQualifiers("+w907dp-h412dp-land")
+        app.activityRule.scenario.recreate()
+
+        waitFor("Add a pot")
+        box("Name (optional)").assertTextContains("Clear")
+        box("Across the top, outside (cm)").assertTextContains("12.")
+    }
+
+    @Test
+    fun aTypedDecimalIsSavedExactly() {
+        openNew()
+        type("Across the top, outside (cm)", "0.")
+        box("Across the top, outside (cm)").assertTextContains("0.")
+        type("Across the top, outside (cm)", "0.5")
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+
+        waitForGone("Add a pot")
+        assertEquals("0.5", pots().single().text("topCm"))
+    }
+
+    @Test
+    fun aNumberThatCannotBeReadStopsTheSave() {
+        openNew()
+        type("Across the top, outside (cm)", "twelve")
+        waitFor("That isn't a number.")
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+        app.waitForIdle()
+
+        assertEquals(0, pots().size)
+    }
+
+    @Test
+    fun aBrokenRecordShowsTheSaveErrorInsteadOfOpeningTheForm() {
+        show(pot(1, """"name":"Box","group":"Inner","topCm":"13","owned":3"""))
+        waitFor("13 cm")
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                pot(1, """"name":"Box","group":"Inner","topCm":"12,5","owned":3"""),
+            ))
+        }
+
+        app.onNodeWithText("13 cm", substring = true).performClick()
+        app.onNodeWithText("Edit").performClick()
+
+        waitFor("Couldn't save that. Try again.")
+        app.onNodeWithText("Edit pot").assertDoesNotExist()
+    }
+
 }

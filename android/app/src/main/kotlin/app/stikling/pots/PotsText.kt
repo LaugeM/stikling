@@ -10,7 +10,10 @@ import app.stikling.core.pots.LibraryRow
 import app.stikling.core.pots.LibraryWatering
 import app.stikling.core.pots.PotDeleteMessage
 import app.stikling.core.pots.PotDeletePrompt
+import app.stikling.core.pots.PotFormDraft
 import app.stikling.core.pots.insideWidthCm
+import app.stikling.core.pots.potLengthFromInput
+import app.stikling.core.pots.potLengthToInput
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -52,7 +55,7 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
         LibraryMaterial.Terracotta -> R.string.pots_material_terracotta
         LibraryMaterial.Glass -> R.string.pots_material_glass
         LibraryMaterial.Metal -> R.string.pots_material_metal
-        LibraryMaterial.Other -> R.string.pots_material_plastic
+        LibraryMaterial.Other -> R.string.pots_material_other
     })
 
     fun colourLabel(colour: LibraryColour) = resources.getString(when (colour) {
@@ -86,32 +89,24 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
     }
 
     /** The number for an input box showing a length stored in cm. */
-    fun cmToInput(value: String?): String {
-        if (value == null) return ""
-        val d = value.toDoubleOrNull() ?: return value
-        return numbers.format(if (inches) d / 2.54 else d)
-    }
+    fun cmToInput(value: String?): String = inputNumber(potLengthToInput(value, inches))
 
     /** The number for an input box showing a length stored in mm. */
-    fun mmToInput(value: String?): String {
-        if (value == null) return ""
-        val d = value.toDoubleOrNull() ?: return value
-        return numbers.format(if (inches) d / 25.4 else d)
+    fun mmToInput(value: String?): String = inputNumber(potLengthToInput(value, inches, millimetres = true))
+
+    /** A number box as it was typed, or the stored value in the phone's decimal style. */
+    fun box(draft: PotFormDraft, field: String): String {
+        val shown = draft.shown(field, inches)
+        return if (danish && field !in draft.typed) shown.replace('.', ',') else shown
     }
 
-    /** The cm to store for a number typed in an input box. */
-    fun cmFromInput(typed: String): String? {
-        val d = typed.replace(',', '.').toDoubleOrNull() ?: return null
-        val cm = if (inches) d * 2.54 else d
-        return numbers.format(cm)
-    }
+    /** The cm to store for a number typed in an input box, with a point and no display rounding. */
+    fun cmFromInput(typed: String): String? = potLengthFromInput(typed, inches)
 
-    /** The mm to store for a number typed in an input box. */
-    fun mmFromInput(typed: String): String? {
-        val d = typed.replace(',', '.').toDoubleOrNull() ?: return null
-        val mm = if (inches) d * 25.4 else d
-        return numbers.format(mm)
-    }
+    /** The mm to store for a number typed in an input box, with a point and no display rounding. */
+    fun mmFromInput(typed: String): String? = potLengthFromInput(typed, inches, millimetres = true)
+
+    private fun inputNumber(value: String) = if (danish) value.replace('.', ',') else value
 
     /** The size line of a row: the top width, or the text for no size. */
     fun sizeText(pot: LibraryPot) = pot.topCm?.let(::cm) ?: resources.getString(R.string.pots_no_size)
@@ -128,6 +123,9 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
         val inside = pot.insideWidthCm()
         if (inside != null)
             parts.add(resources.getString(R.string.pots_inside_cm, cm(inside)))
+        val height = pot.heightCm
+        if (height != null)
+            parts.add(resources.getString(R.string.pots_tall_cm, cm(height)))
         return parts.joinToString(" · ")
     }
 
@@ -171,6 +169,12 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
         return words.replaceFirstChar { it.uppercaseChar() }
     }
 
+    /** The family name, with the size that tells two pots in one family apart. */
+    fun displayName(row: LibraryRow, familySizes: Int): String {
+        val top = row.pot.topCm
+        return if (familySizes > 1 && top != null) "${row.family}, ${cm(top)}" else row.family
+    }
+
     /** The question before deleting a pot, with what it does to the plants in it and its photos. */
     fun deletePrompt(prompt: PotDeletePrompt, family: String): String {
         val photoWarning = if (prompt.photoCount == 0) ""
@@ -189,6 +193,7 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
 
     /** The error message for a validation key from PotsLibraryForm.errors. */
     fun error(key: String) = resources.getString(when (key) {
+        "NotANumber" -> R.string.plant_form_err_not_number
         "PotNeedsNameContainer" -> R.string.pots_pot_needs_name_container
         "PotNeedsOne" -> R.string.pots_pot_needs_one
         "PotMeasurement" -> R.string.pots_pot_measurement

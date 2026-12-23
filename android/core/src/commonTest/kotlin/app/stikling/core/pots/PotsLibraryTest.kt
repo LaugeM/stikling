@@ -179,4 +179,66 @@ class PotsLibraryTest {
         val removed = PotsLibraryForm.save(id(1),draft,original,latest,setOf(id(5)),ctx,editor) as RecordWrite.Edit
         assertEquals(JsonNull,latest.edit(removed.edits).data["coverPhotoId"])
     }
+
+    @Test fun anEditKeepsAKnownChangeFromAnotherDevice() {
+        val original = row("pots",1,""""name":"Box","notes":"Original","owned":3,"topCm":"13"""")
+        val latest = row("pots",1,""""name":"Box","notes":"From elsewhere","owned":3,"topCm":"13"""")
+        val draft = LibraryPot.from(original.data).copy(owned = 5)
+        val write = PotsLibraryForm.save(id(1),draft,original,latest,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = latest.edit(write.edits).data
+        assertEquals(JsonPrimitive(5),saved["owned"])
+        assertEquals(JsonPrimitive("From elsewhere"),saved["notes"])
+    }
+
+    @Test fun numberBoxesKeepEveryKeyInEnglishAndDanishAndConvertExactly() {
+        fun typed(keys: List<String>, inches: Boolean): PotFormDraft {
+            var draft = PotFormDraft.new(id(1),LibraryPot())
+            for (key in keys) {
+                draft = draft.number("topCm",key,inches)
+                assertEquals(key,draft.shown("topCm",inches))
+            }
+            return draft
+        }
+
+        assertEquals("12.5",typed(listOf("1","12","12.","12.5"),false).values.topCm)
+        assertEquals("12.5",typed(listOf("1","12","12,","12,5"),false).values.topCm)
+        assertEquals("3.175",typed(listOf("1","1.","1.2","1.25"),true).values.topCm)
+        assertEquals("3.175",typed(listOf("1","1,","1,2","1,25"),true).values.topCm)
+        assertEquals("0.5",typed(listOf("0","0.","0.5"),false).values.topCm)
+        assertEquals("12.7",potLengthFromInput("5",true))
+        assertEquals("31.75",potLengthFromInput("1.25",true,millimetres = true))
+    }
+
+    @Test fun aWrongNumberStopsTheSaveAndAnEmptyCountCanBeTypedAgain() {
+        val wrong = PotFormDraft.new(id(1),LibraryPot()).number("topCm","twelve",false)
+        assertEquals("twelve",wrong.shown("topCm",false))
+        assertEquals(listOf(PotFormIssue("topCm","NotANumber")),wrong.errors(false))
+
+        val empty = wrong.number("topCm","12",false).number("owned","",false)
+        assertTrue(PotFormIssue("owned","PotNeedsOne") in empty.errors(false))
+        val retyped = empty.number("owned","2",false)
+        assertEquals(2,retyped.values.owned)
+        assertFalse(retyped.errors(false).any { it.field == "owned" })
+    }
+
+    @Test fun everyNonPositiveMeasurementBelongsToItsOwnBox() {
+        val draft = PotFormDraft.new(id(1),LibraryPot(topCm = "0",bottomCm = "-1",heightCm = "0",rimMm = "-2"))
+        assertEquals(listOf(
+            PotFormIssue("topCm","PotMeasurement"),
+            PotFormIssue("bottomCm","PotMeasurement"),
+            PotFormIssue("heightCm","PotMeasurement"),
+            PotFormIssue("rimMm","PotMeasurement"),
+        ),draft.errors(false))
+    }
+
+    @Test fun aNewFormWhosePotWasStoredGoesOnAsAnEdit() {
+        val draft = LibraryPot(name = "Box",topCm = "13")
+        val first = PotsLibraryForm.save(id(1),draft,null,null,emptySet(),ctx,editor) as RecordWrite.New
+        val latest = first.record
+        val second = PotsLibraryForm.save(id(1),draft.copy(notes = "Retry"),null,latest,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = latest.edit(second.edits).data
+        assertEquals(id(1),latest.key.id)
+        assertEquals(JsonPrimitive("Retry"),saved["notes"])
+        assertEquals("13",saved["topCm"]?.jsonPrimitive?.content)
+    }
 }

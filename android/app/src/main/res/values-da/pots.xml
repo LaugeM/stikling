@@ -16,6 +16,7 @@
     <string name="pots_material_ceramic">Keramik</string>
     <string name="pots_material_glass">Glas</string>
     <string name="pots_material_metal">Metal</string>
+    <string name="pots_material_other">Andet</string>
     <string name="pots_material_plastic">Plast</string>
     <string name="pots_material_terracotta">Terrakotta</string>
     <string name="pots_pot_nursery">Inderpotte</string>
@@ -80,6 +81,7 @@
     <string name="pots_how_many">Hvor mange</string>
     <string name="pots_how_waters_itself">Hvordan den vander sig selv</string>
     <string name="pots_inside_cm">%1$s indvendigt</string>
+    <string name="pots_tall_cm">%1$s høj</string>
     <string name="pots_inside_result">Så er den %1$s bred indvendigt.</string>
     <string name="pots_intro">De potter du har, så du kan vælge en til en plante i stedet for at skrive den igen.</string>
     <string name="pots_made_of">Lavet af</string>

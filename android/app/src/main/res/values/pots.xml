@@ -16,6 +16,7 @@
     <string name="pots_material_ceramic">Ceramic</string>
     <string name="pots_material_glass">Glass</string>
     <string name="pots_material_metal">Metal</string>
+    <string name="pots_material_other">Other</string>
     <string name="pots_material_plastic">Plastic</string>
     <string name="pots_material_terracotta">Terracotta</string>
     <string name="pots_pot_nursery">Nursery pot</string>
@@ -80,6 +81,7 @@
     <string name="pots_how_many">How many</string>
     <string name="pots_how_waters_itself">How it waters itself</string>
     <string name="pots_inside_cm">%1$s inside</string>
+    <string name="pots_tall_cm">%1$s tall</string>
     <string name="pots_inside_result">That makes it %1$s wide inside.</string>
     <string name="pots_intro">The pots you own, so you can pick one for a plant instead of typing it again.</string>
     <string name="pots_made_of">Made of</string>

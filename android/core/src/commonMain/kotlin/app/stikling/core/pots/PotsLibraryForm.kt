@@ -137,27 +137,34 @@ object PotsLibraryForm {
         listOfNotNull(original, latest).forEach { listOf(it).scoped(context, kind); require(it.key.id == id) }
         require(errors(pot).isEmpty()) { "The pot form is invalid." }
         val cover = latest?.takeIf { it.live(context) }?.data?.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
-        if (original == null) {
-            require(latest == null) { "A new pot cannot replace an existing one." }
+        if (original == null && latest == null) {
             return makeRecord(kind, { pot.fields(null).forEach { (k,v) -> put(k,v) } }, id, context)
         }
-        val old = LibraryPot.from(original.data)
+        val baseline = requireNotNull(original ?: latest)
+        val old = LibraryPot.from(baseline.data)
         require(pot.kind in kinds(old.kind))
         // SaveAsync uses the copy made when the form opened; a missing latest row only clears its cover.
-        val current = latest ?: original
+        val current = requireNotNull(latest ?: original)
         val tombstone = !current.live(context)
-        // The web saves the form that was open. A remote delete may have stripped all its fields.
-        val before = if (tombstone) null else LibraryPot.from(current.data).fields(current.data.idAt("coverPhotoId"))
+        // Only a field changed since the form opened is written over the newest record. A remote
+        // delete has no fields left to compare, so the whole form is written to bring the pot back.
+        val before = if (original == null || tombstone) null
+        else LibraryPot.from(original.data).fields(original.data.idAt("coverPhotoId"))
         // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
         val changed = buildJsonObject {
             pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
             if (tombstone || latest == null) put("deletedAt",JsonNull)
-            val creation = if (original.data.instant("createdAt",context) != formEpoch)
-                original.data.webField("createdAt")!! else JsonPrimitive(formStamp(context.now))
+            val creation = when {
+                original != null && original.data.instant("createdAt",context) != formEpoch ->
+                    original.data.webField("createdAt")!!
+                original == null && latest != null ->
+                    latest.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
+                else -> JsonPrimitive(formStamp(context.now))
+            }
             put("createdAt",creation)
         }
         val save = edit(current, changed, context, firstSave = false)
-        return if (latest == null) RecordWrite.New(original.edit(save.edits)) else save
+        return if (latest == null) RecordWrite.New(requireNotNull(original).edit(save.edits)) else save
     }
 
     fun addToShopping(pot: RawRecord, shopping: List<RawRecord>, family: (RawRecord) -> String, c: WriteContext, role: CollectionRole) =

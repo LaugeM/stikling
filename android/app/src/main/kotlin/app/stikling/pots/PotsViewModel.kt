@@ -42,8 +42,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         private set
     var busy by mutableStateOf(false)
         private set
-    var saveError by mutableStateOf<String?>(null)
-        private set
+    private var failedSpaces by mutableStateOf<Set<RecordSpace>>(emptySet())
 
     private var session: PotsSession? = null
     private var owner: ActiveRecords? = null
@@ -61,16 +60,38 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         preferences.edit().putString("tab", kind).apply()
     }
 
+    /** Whether a write or form read failed in this collection. The text is chosen by the screen. */
+    fun saveError(space: RecordSpace): Boolean = space in failedSpaces
+
     fun clearError() {
-        saveError = null
+        failedSpaces = emptySet()
+    }
+
+    private fun clearError(space: RecordSpace) {
+        failedSpaces = failedSpaces - space
+    }
+
+    private fun fail(space: RecordSpace) {
+        failedSpaces = failedSpaces + space
     }
 
     /** Reads the stored record for a pot, so a form that edits it opens with the original. */
-    fun readPot(id: String, done: (RawRecord?) -> Unit) {
-        val session = session ?: return
+    fun readPot(view: CollectionView, id: String, done: (RawRecord?) -> Unit) {
+        clearError(view.space)
+        val session = session ?: run {
+            fail(view.space)
+            return
+        }
         viewModelScope.launch {
-            val raw = withContext(Dispatchers.Default) { session.getPot(id) }
-            done(raw)
+            try {
+                val raw = withContext(Dispatchers.Default) { session.getPot(id) }
+                done(raw)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                log(error)
+                fail(view.space)
+            }
         }
     }
 
@@ -96,7 +117,9 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                     read = view.space to loaded
                     failed = false
                 } else {
-                    failed = data(view.space) == null
+                    // Only an editor can open the library. A role change is a way out, not a failed read.
+                    if (read?.first == view.space) read = null
+                    failed = false
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -114,7 +137,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         val session = session ?: return
         if (busy) return
         busy = true
-        saveError = null
+        clearError(view.space)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.save(potId, pot, original, removedPhotos) }
@@ -124,7 +147,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                 throw cancelled
             } catch (error: Exception) {
                 log(error)
-                saveError = error.message ?: error.javaClass.name
+                fail(view.space)
             } finally {
                 busy = false
             }
@@ -136,17 +159,22 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
         val session = session ?: return
         if (busy) return
         busy = true
-        saveError = null
+        clearError(view.space)
         viewModelScope.launch {
             try {
                 val photoIds = withContext(Dispatchers.Default) { session.remove(id) }
+                withContext(Dispatchers.IO) {
+                    app.media.withSpaceLock(view.space) {
+                        for (photoId in photoIds) app.media.removePhoto(view.space, photoId)
+                    }
+                }
                 done(photoIds)
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 log(error)
-                saveError = error.message ?: error.javaClass.name
+                fail(view.space)
             } finally {
                 busy = false
             }
@@ -155,20 +183,24 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
 
     fun addToShopping(view: CollectionView, language: String, id: String,
                       generatedFamilyName: (RawRecord) -> String,
-                      generatedName: (LibraryPot) -> String) {
+                      generatedName: (LibraryPot) -> String, done: () -> Unit) {
         val session = session ?: return
         if (busy) return
         busy = true
-        saveError = null
+        clearError(view.space)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.addToShopping(id, generatedFamilyName) }
+                done()
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: PotGoneException) {
+                done()
+                load(view, language, generatedName)
             } catch (error: Exception) {
                 log(error)
-                saveError = error.message ?: error.javaClass.name
+                fail(view.space)
             } finally {
                 busy = false
             }

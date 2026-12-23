@@ -38,11 +38,13 @@ private fun photo(n: Int, json: String) = record("photos", """{"id":"${id(n)}",$
 private class GatedStore(private val inner: MemoryRecordStore) : RecordStore by inner {
     val saves = AtomicInteger()
     var fails = false
+    var failsAfterSave = false
 
     override suspend fun saveLocal(records: List<RawRecord>) {
         saves.incrementAndGet()
         if (fails) error("The database failed")
         inner.saveLocal(records)
+        if (failsAfterSave) error("The database failed after saving")
     }
 }
 
@@ -94,6 +96,21 @@ class PotsSessionTest {
     }
 
     @Test
+    fun aRetryOfAStoredNewPotEditsIt() {
+        val newPot = LibraryPot(name = "Box", topCm = "13")
+        store.failsAfterSave = true
+        val first = runCatching { runBlocking { session().save(id(1), newPot, null, emptySet()) } }
+        assertTrue(first.isFailure)
+        assertEquals(1, pots().size)
+
+        store.failsAfterSave = false
+        runBlocking { session().save(id(1), newPot.copy(notes = "Retry"), null, emptySet()) }
+
+        assertEquals(1, pots().size)
+        assertEquals("Retry", pots().single().text("notes"))
+    }
+
+    @Test
     fun anEditKeepsAnUnknownFieldAndTheCover() {
         runBlocking {
             memory.saveLocal(listOf(
@@ -116,22 +133,23 @@ class PotsSessionTest {
     fun anEditBuildsOnAChangeFromAnotherDevice() {
         runBlocking {
             memory.saveLocal(listOf(
-                pot(1, """"name":"Old name","topCm":"13","owned":3"""),
+                pot(1, """"name":"Old name","notes":"Original","topCm":"13","owned":3"""),
             ))
         }
         val original = runBlocking { memory.list(space, "pots") }.single()
-        // Another device adds a field the form does not know while the form is open
+        // Another device adds a field and changes the notes while the form is open
         runBlocking {
             memory.saveLocal(listOf(
-                pot(1, """"name":"Old name","topCm":"13","owned":3,"futureField":"from elsewhere","updatedAt":"2026-01-01T00:00:00Z""""),
+                pot(1, """"name":"Old name","notes":"From elsewhere","topCm":"13","owned":3,"futureField":"from elsewhere","updatedAt":"2026-01-01T00:00:00Z""""),
             ))
         }
-        // The form changes the count; the unknown field from the other device stays
+        // The form changes the count; both changes from the other device stay
         val edited = LibraryPot.from(original.data).copy(owned = 5)
         runBlocking { session().save(id(1), edited, original, emptySet()) }
 
         val saved = pots().single()
         assertEquals("5", saved.text("owned"))
+        assertEquals("From elsewhere", saved.text("notes"))
         assertEquals("from elsewhere", saved.text("futureField"))
         assertEquals(1, sent)
     }
