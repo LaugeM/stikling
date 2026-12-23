@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -18,15 +19,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -57,17 +61,35 @@ internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
         onTake = { activity.photoLaunchers.takePhoto(target) },
         onChoose = { activity.photoLaunchers.chooseFromGallery(target) },
         modifier,
+        missing = photos.missingFor(target),
+        onMissingSeen = app.photos::missingSeen,
     )
 }
 
 @Composable
 internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    enabled: Boolean = true, missing: List<MissingPhotos> = emptyList(), onMissingSeen: (List<MissingPhotos>) -> Unit = {},
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
+        MissingPhotosLine(missing, onMissingSeen)
+    }
+}
+
+/** Photos that were lost when the app was stopped. The line stays, also after a new start, until it is closed. */
+@Composable
+internal fun MissingPhotosLine(missing: List<MissingPhotos>, onSeen: (List<MissingPhotos>) -> Unit) {
+    if (missing.isEmpty()) return
+    val count = missing.sumOf { it.count }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            pluralStringResource(R.plurals.photos_missing, count, count),
+            Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+        )
+        TextButton({ onSeen(missing) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.act_close)) }
     }
 }
 

@@ -85,6 +85,10 @@
         <item quantity="one">%1$d photo couldn’t be fetched and was skipped. It may have been removed from the gallery.</item>
         <item quantity="other">%1$d photos couldn’t be fetched and were skipped. They may have been removed from the gallery.</item>
     </plurals>
+    <plurals name="photos_missing">
+        <item quantity="one">%1$d photo didn’t come along. Choose it again.</item>
+        <item quantity="other">%1$d photos didn’t come along. Choose them again.</item>
+    </plurals>
     <plurals name="photos_full">
         <item quantity="one">%1$d photo couldn’t be kept here, probably because the phone is short of space. It is still in your gallery.</item>
         <item quantity="other">%1$d photos couldn’t be kept here, probably because the phone is short of space. They are still in your gallery.</item>

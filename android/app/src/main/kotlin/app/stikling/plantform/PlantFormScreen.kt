@@ -119,7 +119,8 @@ internal fun PlantFormRoute(
         removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
     ) {
         if (target != null && activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
-            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved)
+            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
+            missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
     }
 }
 

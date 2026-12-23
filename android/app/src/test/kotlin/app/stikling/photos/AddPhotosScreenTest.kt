@@ -251,6 +251,27 @@ class AddPhotosScreenTest {
     }
 
     @Test
+    fun photosThatDidNotComeAlongAreSaidAtTheButtonAndOnThePageUntilClosed() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+        val rounds = PhotoInbox(app).rounds
+        rounds.end(PhotoRound("first", target, 1, emptyList()), missing = 2)
+        rounds.end(PhotoRound("second", null, 2, emptyList()), missing = 1)
+        openWith()
+        // Both the row under More and the page say it
+        waitFor("3 photos didn’t come along. Choose them again.")
+        waitFor("Photos from your gallery can go to a plant or propagation from here. Choose them, then pick where they belong.")
+        compose.onNodeWithText("3 photos didn’t come along. Choose them again.").assertIsDisplayed()
+
+        scenario.onActivity { it.setContent { StiklingTheme { AddPhoto(target) } } }
+        waitFor("2 photos didn’t come along. Choose them again.")
+        compose.onNodeWithText("Close").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 photos didn’t come along. Choose them again.").assertDoesNotExist()
+        assertEquals(listOf(1), PhotoInbox(app).rounds.missing().map { it.count })
+    }
+
+    @Test
     fun aSharedPhotoIsKeptAndOpensTheAddPhotosPage() {
         val share = Intent(app, ShareActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType("image/*")
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(gallery("a"), gallery("b")))

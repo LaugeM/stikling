@@ -149,11 +149,17 @@ internal fun AddPhotosRow(app: StiklingApplication, active: ActiveRecords?, onOp
     val state by app.photos.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { app.photos.load() }
     val count = state.waiting?.size ?: 0
-    if (active?.canLog != true && count == 0) return
+    val missing = state.missing.sumOf { it.count }
+    if (active?.canLog != true && count == 0 && missing == 0) return
     ListItem(
         modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
-        supportingContent = if (count == 0) null else {
-            { Text(pluralStringResource(R.plurals.photos_waiting, count, count)) }
+        supportingContent = if (count == 0 && missing == 0) null else {
+            {
+                Column {
+                    if (count > 0) Text(pluralStringResource(R.plurals.photos_waiting, count, count))
+                    if (missing > 0) Text(pluralStringResource(R.plurals.photos_missing, missing, missing), color = MaterialTheme.colorScheme.error)
+                }
+            }
         },
     ) { Text(stringResource(R.string.photos_title), style = MaterialTheme.typography.titleMedium) }
 }
@@ -204,6 +210,7 @@ internal fun AddPhotosRoute(
                 onChoose = { launchers.chooseFromGallery(null) },
                 onPlace = app.photos::place,
                 onDiscard = { app.photos.discard(it) },
+                onMissingSeen = app.photos::missingSeen,
                 onRetry = {
                     app.photos.load()
                     attempt++
@@ -271,6 +278,7 @@ internal fun AddPhotosScreen(
     onChoose: () -> Unit,
     onPlace: (ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?) -> Unit,
     onDiscard: (List<String>) -> Unit,
+    onMissingSeen: (List<MissingPhotos>) -> Unit,
     onRetry: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -313,9 +321,10 @@ internal fun AddPhotosScreen(
     val addButton: @Composable (Modifier) -> Unit = {
         AddButton(ticked.size, busy, enabled = !busy && ticked.isNotEmpty() && selected != null, add, it)
     }
-    val lines: (@Composable () -> Unit)? = if (result == null && !state.readFailed) null else {
+    val lines: (@Composable () -> Unit)? = if (result == null && state.missing.isEmpty() && !state.readFailed) null else {
         {
             if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true)
+            MissingPhotosLine(state.missing, onMissingSeen)
             if (state.readFailed) ErrorLine(stringResource(R.string.photos_read_failed), onRetry)
         }
     }

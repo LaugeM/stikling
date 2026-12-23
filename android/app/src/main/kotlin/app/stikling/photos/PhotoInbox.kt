@@ -2,6 +2,7 @@ package app.stikling.photos
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -15,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -44,6 +46,9 @@ internal data class WaitingPhoto(
 internal class PhotoInbox(
     private val context: Context,
     private val clock: Clock = Clock.System,
+    takeRight: (Uri) -> Unit = {
+        context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    },
     private val moveOnce: (File, File) -> Unit = { from, to -> Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE) },
 ) {
     private val root = File(context.filesDir, "photo-inbox")
@@ -51,6 +56,9 @@ internal class PhotoInbox(
     private val tmp = File(root, "tmp")
     private val placing = File(root, "placing.json")
     private var started = false
+
+    /** The rounds of photos that aren't finished. Unlike the rest, these are safe to use from any thread. */
+    val rounds = PhotoRounds(root, context.contentResolver, takeRight, ::save)
 
     /** Where the camera app writes. FileProvider gives out this folder and nothing else. */
     val camera = File(context.filesDir, "photo-camera")
@@ -115,6 +123,7 @@ internal class PhotoInbox(
     }
 
     fun remove(ids: Collection<String>) {
+        rounds.settle(ids)
         for (id in ids) {
             val folder = File(waiting, id)
             // Out of the list in one step, so a stop halfway doesn't leave half a photo waiting
@@ -128,7 +137,8 @@ internal class PhotoInbox(
     fun placing(): Pair<String, List<String>>? {
         if (!started) {
             started = true
-            tmp.deleteRecursively()
+            // A note can be on its way through this folder
+            synchronized(rounds) { tmp.deleteRecursively() }
         }
         if (!placing.exists()) return null
         val note = JSONObject(placing.readText())
@@ -136,11 +146,8 @@ internal class PhotoInbox(
         return note.getString("collection") to List(ids.length(), ids::getString)
     }
 
-    fun startPlacing(collection: String, ids: List<String>) {
-        val note = File(folder(tmp), "placing.json")
-        write(note, JSONObject().put("collection", collection).put("photos", org.json.JSONArray(ids)).toString().toByteArray())
-        move(note, placing)
-    }
+    fun startPlacing(collection: String, ids: List<String>) =
+        save(JSONObject().put("collection", collection).put("photos", JSONArray(ids)), placing)
 
     fun endPlacing() {
         placing.delete()
@@ -197,6 +204,13 @@ internal class PhotoInbox(
                 try { out.write(buffer, 0, read) } catch (e: IOException) { throw PhotoException(PhotoProblem.Full, e) }
             }
         }
+    }
+
+    private fun save(note: JSONObject, to: File) {
+        val written = File(folder(tmp), to.name)
+        write(written, note.toString().toByteArray())
+        folder(to.parentFile!!)
+        move(written, to)
     }
 
     private fun write(file: File, bytes: ByteArray) = FileOutputStream(file).use {

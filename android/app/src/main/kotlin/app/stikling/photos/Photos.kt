@@ -83,14 +83,22 @@ internal data class PhotosState(
     /** The latest result of the page, and of a button on some other screen. */
     val page: PhotoResult? = null,
     val button: PhotoResult? = null,
-)
+    /** Photos that were lost when the app was stopped, until the person has closed the line about them. */
+    val missing: List<MissingPhotos> = emptyList(),
+) {
+    /** The plant a form makes keeps its id, so what is missing also shows on its page. So it does after signing in. */
+    fun missingFor(target: PhotoTarget) = missing.filter { one ->
+        one.target?.let { it.type == target.type && it.id == target.id } == true
+    }
+}
 
 /**
  * Takes photos in and adds them to plants and propagations. It lives as long as the process, so turning the phone or
  * leaving the screen stops nothing, and one photo is handled at a time so many large ones never fill the memory.
  *
  * Every photo first goes to the [PhotoInbox]. From there it is only taken off when its record is saved, so whatever
- * goes wrong, the photo still waits under Add photos.
+ * goes wrong, the photo still waits under Add photos. Before that a note says which photos are on their way in and
+ * where to, so a round goes on by itself after the app was stopped ([PhotoRounds]).
  */
 internal class Photos(
     private val scope: CoroutineScope,
@@ -113,13 +121,15 @@ internal class Photos(
     /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
     private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
+    /** Whether this process has gone on with what the last one left. Only used with the [turn]. */
+    private var resumed = false
 
     /** Reads what is waiting. Also finishes or undoes what was going on when the app was last stopped. */
-    fun load(): Job = scope.launch(Dispatchers.IO) { turn.withLock { refresh() } }
+    fun load(): Job = scope.launch(Dispatchers.IO) { inTurn { refresh() } }
 
     /** For a new start of the app: a photo the camera left when the app was closed for good waits with the others. */
     fun recoverCamera(): Job = scope.launch(Dispatchers.IO) {
-        turn.withLock {
+        inTurn {
             for (file in inbox.camera.listFiles().orEmpty()) {
                 if (file.length() > 0) takeIn(file, file.nameWithoutExtension)
                 else if (clock.now().toEpochMilliseconds() - file.lastModified() > DAY) file.delete()
@@ -131,19 +141,25 @@ internal class Photos(
     /** Photos from the gallery. With a [target] they are added to it at once, otherwise they wait on the page. */
     fun add(uris: List<Uri>, target: PhotoTarget?): Job? {
         if (uris.isEmpty()) return null
-        return work(target) { takeInAndPlace(uris.map { uri -> newId().let { id -> id to { inbox.add(id, uri, target?.draftId) } } }, target) }
+        if (isLeft(target?.draftId)) return work(target) { PhotoResult(target) }
+        val round = round(newId(), target, uris.map { RoundPhoto(newId(), it) })
+        return work(target) { takeInAndPlace(round) }
     }
 
     /** Photos from the share menu. [token] stays the same when Android starts the share over, so none is added twice. */
     @Synchronized
     fun share(token: String, uris: List<Uri>): Job = shares.getOrPut(token) {
-        work(null) {
-            takeInAndPlace(uris.mapIndexed { index, uri ->
-                val id = UUID.nameUUIDFromBytes("$token/$index".toByteArray()).toString()
-                id to { if (!inbox.has(id)) inbox.add(id, uri) }
-            }, null)
-        }
+        // With a note from before the app was stopped, this work only has to wait until that round has gone on
+        if (inbox.rounds.isNoted(token)) return@getOrPut work(null) { null }
+        val round = round(token, null, uris.mapIndexed { index, uri ->
+            RoundPhoto(UUID.nameUUIDFromBytes("$token/$index".toByteArray()).toString(), uri)
+        })
+        work(null) { takeInAndPlace(round) }
     }
+
+    /** Notes the photos at once, before the caller lets go of them. */
+    private fun round(id: String, target: PhotoTarget?, photos: List<RoundPhoto>) =
+        PhotoRound(id, target, clock.now().toEpochMilliseconds(), photos).also { if (photos.isNotEmpty()) inbox.rounds.start(it) }
 
     /** An empty file for the camera app to write in. */
     fun newCameraFile(): File {
@@ -184,7 +200,10 @@ internal class Photos(
     /** Takes off photos that were chosen for the new plant [target], one by one or all of them when its form is left. */
     fun drop(target: PhotoTarget, ids: List<String>? = null): Job {
         require(target.draft)
-        if (ids == null) left += target.id
+        if (ids == null) {
+            left += target.id
+            inbox.rounds.leave(target.id)
+        }
         return work(target) {
             try {
                 inbox.remove(inbox.list().filter { it.draft == target.id && (ids == null || it.id in ids) }.map { it.id })
@@ -202,7 +221,7 @@ internal class Photos(
      */
     suspend fun saveWith(target: PhotoTarget, who: ActiveRecords, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) {
         require(target.draft && who.space == target.space)
-        turn.withLock {
+        inTurn {
             try {
                 val store = openStore()
                 recover()
@@ -223,6 +242,12 @@ internal class Photos(
 
     /** Forgets what the page last said, for when it is closed. */
     fun pageClosed() = current.update { it.copy(page = null) }
+
+    /** The person has closed the line about photos that are [missing]. */
+    fun missingSeen(missing: List<MissingPhotos>) {
+        inbox.rounds.seen(missing)
+        current.update { it.copy(missing = it.missing - missing.toSet()) }
+    }
 
     private fun beginPage(): Boolean {
         while (true) {
@@ -246,7 +271,7 @@ internal class Photos(
     private fun running(target: PhotoTarget?, block: suspend () -> PhotoResult?) = scope.launch(Dispatchers.IO) {
         var result: PhotoResult? = null
         try {
-            turn.withLock {
+            inTurn {
                 try {
                     result = block()
                 } finally {
@@ -258,12 +283,58 @@ internal class Photos(
         } catch (_: Exception) {
             result = PhotoResult(target, failure = PhotoFailure.NotSaved)
         } finally {
-            current.update {
-                val left = (it.busy[target] ?: 1) - 1
-                it.copy(busy = if (left > 0) it.busy + (target to left) else it.busy - target)
-            }
-            result?.let { report(target, it) }
+            ended(target, result)
         }
+    }
+
+    private fun ended(target: PhotoTarget?, result: PhotoResult?) {
+        current.update {
+            val left = (it.busy[target] ?: 1) - 1
+            it.copy(busy = if (left > 0) it.busy + (target to left) else it.busy - target)
+        }
+        result?.let { report(target, it) }
+    }
+
+    /** Everything here takes turns, and what the last process left goes first. */
+    private suspend fun <T> inTurn(block: suspend () -> T): T = turn.withLock {
+        if (!resumed) {
+            resumed = true
+            resume()
+        }
+        block()
+    }
+
+    private suspend fun resume() {
+        val rounds = inbox.rounds.cutOff()
+        inbox.rounds.releaseUnused()
+        if (rounds.isEmpty()) return
+        for (round in rounds) current.update { it.begin(round.target) }
+        refresh()
+        for (round in rounds) {
+            var result: PhotoResult? = null
+            try {
+                result = goOn(round)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The note is still there, so the next start tries again.
+            } finally {
+                refresh()
+                ended(round.target, result)
+            }
+        }
+    }
+
+    private suspend fun goOn(round: PhotoRound): PhotoResult {
+        val target = round.target
+        if (target != null) signInRead()
+        val store = openStore()
+        // Signing in moves records to another space, also those saved right before the app was stopped
+        val spaces = setOfNotNull(target?.space, active()?.space)
+        val saved = round.photos.map { it.id }.filter { id -> spaces.any { store.find(photoKey(it, id)) != null } }
+        if (saved.isNotEmpty()) inbox.remove(saved)
+        val settled = inbox.rounds.settled(round) + saved
+        return takeInAndPlace(round, round.photos.filter { it.id !in settled }, again = true)
     }
 
     private fun report(target: PhotoTarget?, result: PhotoResult) =
@@ -281,22 +352,47 @@ internal class Photos(
         }
         try {
             val photos = inbox.list()
-            current.update { it.copy(waiting = photos, readFailed = false) }
+            // Read inside the update, so one that is closed meanwhile doesn't come back
+            current.update { it.copy(waiting = photos, missing = inbox.rounds.missing(), readFailed = false) }
         } catch (_: IOException) {
             current.update { it.copy(readFailed = true) }
         }
     }
 
-    private suspend fun takeInAndPlace(photos: List<Pair<String, () -> Unit>>, target: PhotoTarget?): PhotoResult {
+    /** With [again] the app was stopped during the round, and what goes wrong is kept until the person has seen it. */
+    private suspend fun takeInAndPlace(
+        round: PhotoRound, photos: List<RoundPhoto> = round.photos, again: Boolean = false,
+    ): PhotoResult {
+        val target = round.target
         val here = mutableListOf<String>()
         val problems = mutableListOf<PhotoProblem>()
-        for ((id, add) in photos) {
-            val problem = attempt(add)
-            if (problem == null) here += id else problems += problem
+        for (photo in photos) {
+            if (isLeft(round)) break
+            val problem = attempt {
+                if (!inbox.has(photo.id)) {
+                    if (!inbox.rounds.mayRead(round, photo)) throw PhotoException(PhotoProblem.Unreadable)
+                    inbox.add(photo.id, photo.uri, target?.draftId)
+                }
+            }
+            inbox.rounds.readDone(round, photo)
+            if (problem == null) here += photo.id else problems += problem
             if (target == null && problem == null) current.update { it.copy(waiting = inbox.list()) }
         }
-        return finish(target, here, problems)
+        if (isLeft(round)) {
+            inbox.remove(round.photos.map { it.id })
+            inbox.rounds.end(round)
+            return PhotoResult(target)
+        }
+        val told = if (again) emptyList() else problems
+        val result = if (target != null && !target.draft && here.isNotEmpty() && !inbox.rounds.mayPlace(round)) {
+            // Adding them is what stopped the app, twice. They are safe on the page.
+            PhotoResult(target, failure = PhotoFailure.NotSaved)
+        } else finish(target, here, told)
+        inbox.rounds.end(round, missing = if (again) problems.size else 0)
+        return result
     }
+
+    private fun isLeft(round: PhotoRound) = isLeft(round.target?.draftId) || inbox.rounds.isLeft(round)
 
     private suspend fun finish(
         target: PhotoTarget?, ids: List<String>, problems: List<PhotoProblem>, keptByCamera: Boolean = false,
