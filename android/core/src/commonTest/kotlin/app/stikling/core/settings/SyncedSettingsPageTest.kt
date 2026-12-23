@@ -24,7 +24,7 @@ class SyncedSettingsPageTest {
         RawRecord.read(if (kind == "settings") MainSpaces.person else MainSpaces.collection, kind,
             """{"id":"${if (kind == "settings") SETTINGS_ID else id}",$fields}""")
 
-    private suspend fun page(fields: String? = null, promise: String? = null, log: String? = null): SyncedSettingsPage {
+    private suspend fun page(fields: String? = null, promise: String? = null, log: String? = null, secondLog: String? = null): SyncedSettingsPage {
         val store = object : RecordStore by TodayStore(JsonObject(emptyMap())) {
             override suspend fun find(key: RecordKey): RawRecord? {
                 assertEquals(RecordKey(MainSpaces.person, "settings", SETTINGS_ID), key)
@@ -36,7 +36,8 @@ class SyncedSettingsPageTest {
                     "promises" -> promise
                     "careLogs" -> log
                     else -> error("Read an unrelated kind.")
-                }?.let { row(it, kind) })
+                }?.let { row(it, kind) }) + if (kind == "careLogs" && secondLog != null)
+                    listOf(RawRecord.read(space, kind, """{"id":"abcdef00-1234-4567-89ab-000000000002",$secondLog}""")) else emptyList()
             }
         }
         return SyncedSettingsLoader(store, MainSpaces.collection, ctx).load(today)
@@ -104,6 +105,46 @@ class SyncedSettingsPageTest {
         assertNull(actions(p).waterCheck(WaterCheck.Meter, CollectionRole.Viewer))
         assertNull(actions(p).waterCheck(WaterCheck.Soil, CollectionRole.Editor))
         assertEquals(JsonPrimitive("Meter"), actions(p).waterCheck(WaterCheck.Meter, CollectionRole.Helper).saved("waterCheck"))
+    }
+
+    @Test
+    fun unknownCareNumbersAreNotMeterReadingsAndDoNotHideARealOne() = runTest {
+        assertEquals(WaterCheck.Soil, page(log = """"kind":99""").waterCheck)
+        assertEquals(WaterCheck.Meter, page(log = """"kind":99""", secondLog = """"kind":"MoistureReading"""").waterCheck)
+        assertFailsWith<IllegalArgumentException> { page(log = """"kind":"NotAKnownCareName"""") }
+    }
+
+    @Test
+    fun anExplicitFutureWaterCheckHasNoSelectedButtonButCanBeReplaced() = runTest {
+        val fields = """"waterCheck":42,"future":"kept""""
+        val p = page(fields, log = """"kind":9""")
+        assertNull(p.waterCheck)
+        val old = row(fields)
+        for (choice in listOf(WaterCheck.Meter, WaterCheck.Soil)) {
+            val result = SyncedSettingsActions(SettingsWrites(ctx, old), p).waterCheck(choice, CollectionRole.Helper)
+            val updated = old.edit(assertIs<RecordWrite.Edit>(result).edits)
+            assertEquals(JsonPrimitive(choice.name), updated.data["waterCheck"])
+            assertEquals(JsonPrimitive("kept"), updated.data["future"])
+        }
+        assertFailsWith<IllegalArgumentException> { page(""""waterCheck":"UnknownName"""") }
+    }
+
+    @Test
+    fun aKnownDayCanBeToggledWithoutShowingOrDroppingAnUnnamedDay() = runTest {
+        val fields = """"RoUnDdAyS":[0,7],"future":"kept""""
+        val p = page(fields)
+        assertEquals(listOf(Weekday.Monday), p.roundDays)
+        val old = row(fields)
+        val change = SyncedSettingsActions(SettingsWrites(ctx, old), p).roundDay(Weekday.Tuesday)
+        val updated = old.edit(assertIs<RecordWrite.Edit>(change).edits)
+        val expected = listOf(JsonPrimitive("Monday"), JsonPrimitive("Tuesday"), JsonPrimitive(7))
+        assertEquals(JsonArray(expected), updated.data["RoUnDdAyS"])
+        assertFalse("roundDays" in updated.data)
+        assertEquals(JsonPrimitive("kept"), updated.data["future"])
+        assertEquals(JsonArray(listOf(JsonPrimitive(7))), actions(p).roundDay(Weekday.Monday).saved("roundDays"))
+        val mixed = page(""""roundDays":[7,0,-1,7]""")
+        assertEquals(JsonArray(listOf(JsonPrimitive(-1), JsonPrimitive(7))), actions(mixed).roundDay(Weekday.Monday).saved("roundDays"))
+        assertFailsWith<IllegalArgumentException> { page(""""roundDays":["Someday"]""") }
     }
 
     @Test
