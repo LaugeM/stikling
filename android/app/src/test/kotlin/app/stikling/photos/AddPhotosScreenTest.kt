@@ -154,6 +154,35 @@ class AddPhotosScreenTest {
         compose.onNodeWithText("Valgt til en plante du ikke har gemt endnu").assertDoesNotExist()
     }
 
+    /** The page while a photo of a wish is on its way, after another one found nothing to go to. */
+    private fun showAWishOnItsWay() {
+        val wish = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(3))
+        val state = PhotosState(waiting = emptyList(), coming = mapOf(wish to 1), page = PhotoResult(wish, failure = PhotoFailure.SubjectGone))
+        scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    AddPhotosScreen(state, Destinations.Loading, PhotoAccess(MainSpaces.collection, true, null), app.media,
+                        onTake = {}, onChoose = {}, onPlace = { _, _, _, _ -> }, onDiscard = {}, onMissingSeen = {}, onRetry = {}, onClose = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun whatIsSaidAboutPhotosAlsoFitsAWish() {
+        showAWishOnItsWay()
+        waitFor("1 photo is still being added.")
+        compose.onNodeWithText("What the photos were for is no longer here, so they weren’t added.", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun whatIsSaidAboutPhotosAlsoFitsAWishInDanish() {
+        showAWishOnItsWay()
+        waitFor("1 billede er stadig ved at blive tilføjet.")
+        compose.onNodeWithText("Det, billederne var til, er her ikke længere, så de blev ikke tilføjet.", substring = true).assertExists()
+    }
+
     @Test
     fun waitingPhotosGoToThePickedPropagationWithTheNoteAlsoAfterTurningThePhone() {
         put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
