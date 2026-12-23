@@ -14,6 +14,7 @@ import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.BatchHistory
 import app.stikling.core.propagations.PotUpStart
 import app.stikling.core.propagations.Progress
+import app.stikling.core.propagations.PropagationDate
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.*
 import app.stikling.pressBackInSheet
