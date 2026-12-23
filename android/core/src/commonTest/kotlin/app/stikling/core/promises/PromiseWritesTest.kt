@@ -5,6 +5,7 @@ import app.stikling.core.model.PromiseState
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.settingDefaults
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -49,7 +50,7 @@ class PromiseWritesTest {
             val actions = PromiseWrites(ctx, role, PromiseRecords(promises, subjects, pref))
             fun run(): List<RecordWrite> = when (action) {
                 "create" -> actions.create(JsonObject(draft.filterKeys { it !in setOf("id", "createdAt", "updatedAt", "deletedAt") }))
-                "edit" -> listOf(actions.edit(draft))
+                "edit" -> actions.edit(draft)
                 "setState" -> actions.setState(draft, enumValueOf<PromiseState>(requireNotNull(input.text("state"))))
                 "handOver" -> actions.handOver(draft, input.getValue("sold").jsonPrimitive.boolean).let {
                     assertEquals(expected["partial"]?.jsonPrimitive?.boolean ?: false, it.subjectFailed, name)
@@ -74,8 +75,12 @@ class PromiseWritesTest {
                 assertEquals(if (row.key.kind == "settings") personal else space, row.key.space, name)
                 val entries = captured.getOrPut(row.key.kind) { mutableListOf() }
                 val next = expected.getValue(row.key.kind).jsonArray[entries.size].jsonObject
-                assertEquals(next, row.data, "$name: " + row.key.kind)
-                if (write is RecordWrite.New) assertEquals(next.keys.toList(), row.data.keys.toList(), "$name: field order")
+                if (write is RecordWrite.New && row.key.kind == "settings") {
+                    // The web saves every field, the app only the one it turns on.
+                    assertEquals(listOf("id", "promisesOnToday", "createdAt", "updatedAt"), row.data.keys.toList(), name)
+                    assertEquals(next, JsonObject(settingDefaults + row.data + ("deletedAt" to JsonNull)), name)
+                } else assertEquals(next, row.data, "$name: " + row.key.kind)
+                if (write is RecordWrite.New && row.key.kind != "settings") assertEquals(next.keys.toList(), row.data.keys.toList(), "$name: field order")
                 entries.add(row.data)
                 current[row.key] = row
             }
@@ -90,6 +95,26 @@ class PromiseWritesTest {
     private fun form() = buildJsonObject {
         put("of", "SeedLot"); put("subjectId", target); put("to", "Rae"); put("madeOn", "2026-12-18")
         put("state", "Reserved"); put("count", 3)
+    }
+
+    @Test
+    fun editingACompletelyAbsentPromiseCannotCreateIt() {
+        val lot = record("seedLots", """{"id":"$target","amount":8}""")
+        val actions = PromiseWrites(context(), CollectionRole.Editor, PromiseRecords(emptyList(), listOf(lot)))
+        val draft = JsonObject(form() + ("id" to JsonPrimitive(promiseId)))
+        assertFailsWith<IllegalArgumentException> { actions.edit(draft) }
+    }
+
+    @Test
+    fun aRestoredPromiseIsStampedPastADeletionFromAClockThatIsAhead() {
+        val gone = "2026-12-18T07:18:00Z"
+        val lot = record("seedLots", """{"id":"$target","amount":8}""")
+        val old = record("promises", """{"id":"$promiseId","updatedAt":"$gone","deletedAt":"$gone"}""")
+        val draft = JsonObject(form() + mapOf("id" to JsonPrimitive(promiseId), "updatedAt" to JsonPrimitive("2026-12-17T07:00:00Z")))
+        val write = PromiseWrites(context(), CollectionRole.Editor, PromiseRecords(listOf(old), listOf(lot))).edit(draft).first()
+        val row = old.edit((write as RecordWrite.Edit).edits).data
+        assertEquals(JsonNull, row["deletedAt"])
+        assertTrue(Instant.parse(row.getValue("updatedAt").jsonPrimitive.content) > Instant.parse(gone))
     }
 
     @Test

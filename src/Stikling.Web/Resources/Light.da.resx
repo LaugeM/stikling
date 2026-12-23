@@ -175,7 +175,7 @@
     <value>Lys hvor den står</value>
   </data>
   <data name="WinterText" xml:space="preserve">
-    <value>De korte dage nærmer sig. De her kan lide meget lys og har ikke vækstlys.</value>
+    <value>Dagene er korte nu. De her kan lide meget lys og har ikke vækstlys.</value>
   </data>
   <data name="WinterAdvice" xml:space="preserve">
     <value>Flyt dem tættere på et vindue, eller tilføj et vækstlys på rummets side.</value>

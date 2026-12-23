@@ -1,5 +1,6 @@
 package app.stikling.core.backup
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
@@ -30,10 +31,11 @@ class BackupFormatException(message: String) : Exception(message)
  * data.json inside a backup ZIP: every record as the app stores it, plus the fields that say what
  * the file is.
  *
- * Records stay the raw JSON objects they were read as. Nothing is decoded into a typed model, so a
- * field this version doesn't know survives a read and a write, and a file written here holds what a
- * newer version wrote. A top level property the format doesn't name is kept in [unknown] for the
- * same reason.
+ * Records keep their fields as they were read, except that a name written with a first capital gets
+ * the small one the app looks up, and the id and the dates are read in any casing. Nothing is
+ * decoded into a typed model, so a field this version doesn't know survives a read and a write, and
+ * a file written here holds what a newer version wrote. A top level property the format doesn't
+ * name is kept in [unknown] for the same reason.
  */
 class BackupFile(
     val version: Int = CurrentVersion,
@@ -100,14 +102,14 @@ class BackupFile(
             val root = parsed as? JsonObject
                 ?: throw BackupFormatException("The file is not valid JSON.")
 
-            val app = when (val element = root["app"]) {
+            val app = when (val element = root.webField("app")) {
                 null -> AppName
                 else -> element.string
                     ?: throw BackupFormatException("This doesn't look like a Stikling backup.")
             }
             if (app != AppName) throw BackupFormatException("This doesn't look like a Stikling backup.")
 
-            val version = when (val element = root["version"]) {
+            val version = when (val element = root.webField("version")) {
                 null -> CurrentVersion
                 else -> {
                     val value = (element as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull()
@@ -124,7 +126,7 @@ class BackupFile(
                 }
             }
 
-            val exportedAt = when (val element = root["exportedAt"]) {
+            val exportedAt = when (val element = root.webField("exportedAt")) {
                 null -> EARLIEST
                 else -> timestamp(element.string, zone)
                     ?: throw BackupFormatException("This doesn't look like a Stikling backup: the export date is not a date.")
@@ -132,27 +134,65 @@ class BackupFile(
 
             val lists = LinkedHashMap<String, List<JsonObject>>()
             for (list in BackupLists.all) {
-                val element = root[list.property] ?: continue
+                val element = root.webField(list.property) ?: continue
                 if (element is JsonNull) throw BackupFormatException("The backup is missing one of its lists.")
                 val array = element as? JsonArray
                     ?: throw BackupFormatException("One of the backup's lists is not a list.")
                 lists[list.property] = array.map { entry ->
                     val record = entry as? JsonObject
                         ?: throw BackupFormatException("A record in the backup is not an object.")
-                    backupStamp(record, zone)
-                    record
+                    record.withStorageStampNames().withSmallFirstLetters().also { backupStamp(it, zone) }
                 }
             }
 
-            val known = BackupLists.all.mapTo(mutableSetOf()) { it.property }
-            known += "version"
-            known += "app"
-            known += "exportedAt"
-            val unknown = root.filterKeys { it !in known }
+            val headers = setOf("version", "app", "exportedAt")
+            val unknown = root.filterKeys { name ->
+                headers.none { it.equals(name, ignoreCase = true) } &&
+                    BackupLists.all.none { it.property.equals(name, ignoreCase = true) }
+            }
 
             return BackupFile(version, app, exportedAt, lists, unknown)
         }
     }
+}
+
+// The store, sync and media look these names up exactly as written.
+private val storageStampNames = listOf("id", "createdAt", "updatedAt", "deletedAt")
+
+private fun JsonObject.withStorageStampNames(): JsonObject {
+    fun canonical(name: String) = storageStampNames.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+    if (keys.none { it != canonical(it) }) return this
+    return buildJsonObject {
+        for ((name, value) in this@withStorageStampNames) put(canonical(name), value)
+    }
+}
+
+/**
+ * The fields that hold an object, or a list of them, with field names of its own. What any other
+ * field holds is left as it is, since it can be keyed by data, as goodMonths and ownFields are, or
+ * be from a newer version.
+ */
+private val fieldsWithNames = setOf(
+    "args", "attention", "attentionLater", "doses", "edits", "frame", "ingredients", "items", "lines", "map",
+    "mentions", "notLogged", "nutrients", "planSteps", "products", "steps",
+)
+
+/**
+ * The web reads a field in any casing, and the app the spelling the web writes. A .NET serializer
+ * without the web's settings writes the same names with a first capital. With both spellings in one
+ * object, both stay as they are.
+ */
+private fun JsonObject.withSmallFirstLetters(): JsonObject = JsonObject(
+    entries.associate { (name, value) ->
+        val small = name.replaceFirstChar { if (it in 'A'..'Z') it.lowercaseChar() else it }
+        (if (small in this) name else small) to if (small in fieldsWithNames) value.withSmallFirstLetters() else value
+    },
+)
+
+private fun JsonElement.withSmallFirstLetters(): JsonElement = when (this) {
+    is JsonObject -> withSmallFirstLetters()
+    is JsonArray -> JsonArray(map { it.withSmallFirstLetters() })
+    else -> this
 }
 
 /**

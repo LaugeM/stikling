@@ -28,6 +28,14 @@ interface RecordStore {
 
     suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
+    /**
+     * As [findMany], but a stored record that can't be read is left out. Only for a pull, where the
+     * server's copy takes its place. Anywhere else a missing record can mean that its images are
+     * freed, so the other reads fail on one.
+     */
+    suspend fun findReadable(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
+        findMany(space, kind, ids)
+
     /** The given space and kind only, tombstones included, in id order. */
     suspend fun list(space: RecordSpace, kind: String): List<RawRecord>
 
@@ -56,7 +64,8 @@ interface RecordStore {
     suspend fun <T> withPullLock(block: suspend () -> T): T
 
     /** Pulled copies, each written only if the stored updatedAt text still equals
-     *  expectedUpdatedAt (null: still missing). A written copy comes off the change list. */
+     *  expectedUpdatedAt (null: still missing, or stored but unreadable). A written copy comes off the
+     *  change list, also when the change waiting there was the unreadable one. */
     suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey>
 
     /** Up to max change-list entries after `after`, in key order, each with the record as it is now. */

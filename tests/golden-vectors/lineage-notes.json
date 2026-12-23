@@ -1,0 +1,688 @@
+{
+  "description": "The nearest locality or code a plant has from its parents.",
+  "cases": [
+    {
+      "name": "no parent",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": "own 1"
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "the parent's note, with its spaces tidied",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": "its own",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "  Bako \t  12 "
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": "Bako 12"
+      }
+    },
+    {
+      "name": "the nearest of two ancestors",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "   ",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "Sarawak",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nameNote": "AB 100"
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": "Sarawak"
+      }
+    },
+    {
+      "name": "a guessed parent is not followed",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "parentIsGuess": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "it stops at a guess further up",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "parentIsGuess": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "AB 100"
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a deleted parent is not followed",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a circle ends",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": "mine",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          }
+        ],
+        "propagations": [],
+        "seedLots": [],
+        "crosses": []
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a cross of two plants with the same code",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "ab  100"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "note": "AB 100"
+      }
+    },
+    {
+      "name": "a cross of two plants with different codes",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "AB 200"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a place name with no digit isn't a shared code",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "Bako"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "Bako"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a pollen parent that is only a name",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentName": "Somebody's plant"
+          }
+        ]
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a pollen parent that is gone",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a self follows the one parent",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          }
+        ]
+      },
+      "expected": {
+        "note": "AB 100"
+      }
+    },
+    {
+      "name": "the same name on both sides is a self",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentName": "Pale one",
+            "pollenParentName": " pale ONE "
+          }
+        ]
+      },
+      "expected": {
+        "note": "AB 100"
+      }
+    },
+    {
+      "name": "two names on a cross",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentName": "Pale one",
+            "pollenParentName": "Dark one"
+          }
+        ]
+      },
+      "expected": {
+        "note": null
+      }
+    },
+    {
+      "name": "a cross with no pollen parent follows the one parent",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentName": "  "
+          }
+        ]
+      },
+      "expected": {
+        "note": "AB 100"
+      }
+    },
+    {
+      "name": "a deleted cross follows the one parent",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "note": "AB 100"
+      }
+    },
+    {
+      "name": "a shared code that one side has from its own parent",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "Bako",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nameNote": "AB 100"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "note": "AB 100"
+      }
+    },
+    {
+      "name": "a plant between it and the cross has a note",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nameNote": "Bako",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000010"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nameNote": "AB 100"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nameNote": "AB 100"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000020"
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "crossId": "abcdef00-1234-4567-89ab-000000000030"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "note": "Bako"
+      }
+    }
+  ]
+}

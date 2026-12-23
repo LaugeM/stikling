@@ -5513,6 +5513,314 @@
       }
     },
     {
+      "name": "A plant storing medium as \"lEcA\" follows the web reader and validation.",
+      "input": {
+        "action": "value",
+        "culture": "en-US",
+        "value": "new",
+        "from": null,
+        "kind": "Text",
+        "choices": null,
+        "flag": false,
+        "fields": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Label",
+            "kind": "Text",
+            "choices": [],
+            "isLink": false,
+            "severalPicks": false,
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "nickname": "Synthetic",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000102": "untouched",
+              "abcdef00-1234-4567-89ab-000000000101": "old"
+            },
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 43
+            },
+            "medium": "lEcA"
+          }
+        ],
+        "selected": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "fieldId": "abcdef00-1234-4567-89ab-000000000101",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "nickname": "Synthetic",
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000102": "untouched",
+                "abcdef00-1234-4567-89ab-000000000101": "new"
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 43
+              },
+              "medium": "lEcA"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant storing origin as \"gift\" follows the web reader and validation.",
+      "input": {
+        "action": "value",
+        "culture": "en-US",
+        "value": "new",
+        "from": null,
+        "kind": "Text",
+        "choices": null,
+        "flag": false,
+        "fields": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Label",
+            "kind": "Text",
+            "choices": [],
+            "isLink": false,
+            "severalPicks": false,
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "nickname": "Synthetic",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000102": "untouched",
+              "abcdef00-1234-4567-89ab-000000000101": "old"
+            },
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 43
+            },
+            "origin": "gift"
+          }
+        ],
+        "selected": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "fieldId": "abcdef00-1234-4567-89ab-000000000101",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "nickname": "Synthetic",
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000102": "untouched",
+                "abcdef00-1234-4567-89ab-000000000101": "new"
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 43
+              },
+              "origin": "gift"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant storing origin as 3 follows the web reader and validation.",
+      "input": {
+        "action": "value",
+        "culture": "en-US",
+        "value": "new",
+        "from": null,
+        "kind": "Text",
+        "choices": null,
+        "flag": false,
+        "fields": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Label",
+            "kind": "Text",
+            "choices": [],
+            "isLink": false,
+            "severalPicks": false,
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "nickname": "Synthetic",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000102": "untouched",
+              "abcdef00-1234-4567-89ab-000000000101": "old"
+            },
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 43
+            },
+            "origin": 3
+          }
+        ],
+        "selected": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "fieldId": "abcdef00-1234-4567-89ab-000000000101",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "nickname": "Synthetic",
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000102": "untouched",
+                "abcdef00-1234-4567-89ab-000000000101": "new"
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 43
+              },
+              "origin": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant storing status as 101 follows the web reader and validation.",
+      "input": {
+        "action": "value",
+        "culture": "en-US",
+        "value": "new",
+        "from": null,
+        "kind": "Text",
+        "choices": null,
+        "flag": false,
+        "fields": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Label",
+            "kind": "Text",
+            "choices": [],
+            "isLink": false,
+            "severalPicks": false,
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "nickname": "Synthetic",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000102": "untouched",
+              "abcdef00-1234-4567-89ab-000000000101": "old"
+            },
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 43
+            },
+            "status": 101
+          }
+        ],
+        "selected": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "fieldId": "abcdef00-1234-4567-89ab-000000000101",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "nickname": "Synthetic",
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000102": "untouched",
+                "abcdef00-1234-4567-89ab-000000000101": "new"
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 43
+              },
+              "status": 101
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "A plant storing status as \"active\" follows the web reader and validation.",
       "input": {
         "action": "value",

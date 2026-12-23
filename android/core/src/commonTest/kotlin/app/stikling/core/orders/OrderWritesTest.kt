@@ -29,12 +29,14 @@ class OrderWritesTest {
             fun list(row: JsonObject, key: String) = (row[key] as? JsonArray).orEmpty()
             fun data(kind: String) = list(i.getValue("stored").jsonObject, kind).map { RawRecord.read(space, kind, it.toString()) }
             val rows = OrderRows(data("orders"), data("orderItems"), data("plants"), data("wishes"), data("sellers"))
+            fun opened(kind: String) = list(i.getValue("opened").jsonObject, kind).map { RawRecord.read(space, kind, it.toString()) }
             var allocated = 0
             val ctx = WriteContext(space, Instant.parse(text("now")), TimeZone.UTC, text("personId")) { allocated++; text("newId") }
             val role = CollectionRole.valueOf(text("role"))
             fun run(): OrderLink = when (text("action")) {
                 "save" -> OrderLink(null, OrderWrites.save(i.getValue("form").jsonObject,
-                    list(i, "lines").map { it.jsonObject }, list(i, "removed").map { it.jsonPrimitive.content }.toSet(), rows, ctx, role))
+                    list(i, "lines").map { it.jsonObject }, list(i, "removed").map { it.jsonPrimitive.content }.toSet(), rows,
+                    OrderRows(opened("orders"), opened("orderItems")), ctx, role))
                 "setDidNotCome" -> OrderLink(null, OrderWrites.setDidNotCome(text("itemId"), i.getValue("didNotCome").jsonPrimitive.boolean, rows, ctx, role))
                 "delete" -> OrderLink(null, OrderWrites.delete(text("orderId"), rows, ctx, role))
                 "addPlant" -> OrderWrites.addPlant(text("orderId"), text("plantId"), rows, ctx, role)
@@ -62,6 +64,30 @@ class OrderWritesTest {
                 assertEquals(exp.getValue("record"), row.data, name)
                 if (write is RecordWrite.New) assertEquals(exp.getValue("record").jsonObject.keys.toList(), row.data.keys.toList(), name)
             }
+        }
+    }
+
+    @Test
+    fun aDeletedOrderComesBackOnlyFromTheCopyTheFormOpenedAndPastItsDeletion() {
+        val gone = "2026-01-01T10:03:00Z"
+        val stored = OrderRows(listOf(RawRecord.read(space, "orders", """{"id":"$id","updatedAt":"$gone","deletedAt":"$gone"}""")))
+        val opened = OrderRows(listOf(RawRecord.read(space, "orders", """{"id":"$id","sellerName":"Leaf","orderedOn":"2025-12-30","notes":"Two boxes"}""")))
+        val ctx = WriteContext(space, Instant.parse("2026-01-01T10:00:00Z"), TimeZone.UTC, null) { error("No ID is needed.") }
+        val form = buildJsonObject { put("id", id); put("notes", "One box") }
+        fun save(before: OrderRows) = OrderWrites.save(form, emptyList(), emptySet(), stored, before, ctx, CollectionRole.Editor)
+        assertFailsWith<IllegalArgumentException> { save(OrderRows()) }
+        assertFailsWith<IllegalArgumentException> { save(stored) }
+        val row = stored.orders.single().edit((save(opened).single() as RecordWrite.Edit).edits).data
+        assertEquals(listOf("Leaf", "2025-12-30", "One box"), listOf("sellerName", "orderedOn", "notes").map { row.getValue(it).jsonPrimitive.content })
+        assertTrue(Instant.parse(row.getValue("updatedAt").jsonPrimitive.content) > Instant.parse(gone))
+    }
+
+    @Test
+    fun anOrderWithoutItsDayIsRefused() {
+        val ctx = WriteContext(space, Instant.parse("2026-01-01T10:00:00Z"), TimeZone.UTC, null) { error("No ID is needed.") }
+        val form = buildJsonObject { put("id", id); put("sellerName", "Leaf") }
+        assertFailsWith<IllegalArgumentException> {
+            OrderWrites.save(form, emptyList(), emptySet(), OrderRows(), OrderRows(), ctx, CollectionRole.Editor)
         }
     }
 

@@ -123,7 +123,9 @@ private fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?
 private fun Likes(ui: FormUi) {
     ChoiceBox(ui, "likesLight", R.string.plant_form_likes_light, PlantFormDraft.lights)
     ChoiceBox(ui, "likesWater", R.string.plant_form_water, PlantFormDraft.waterNeeds)
-    ChoiceBox(ui, "likesHumidity", R.string.plant_form_humidity, PlantFormDraft.humidities, help = R.string.plant_form_humidity_help)
+    WithInfo(R.string.plant_form_humidity_topic, R.string.plant_form_humidity_help) {
+        ChoiceBox(ui, "likesHumidity", R.string.plant_form_humidity, PlantFormDraft.humidities)
+    }
     ChoiceBox(ui, "growingSeason", R.string.plant_form_season, PlantFormDraft.seasons)
     if (ui.draft.choice("growingSeason").let { it == "Summer" || it == "Winter" }) ChoiceBox(ui, "restHow", R.string.plant_form_rests, PlantFormDraft.rests)
     // A minus sign isn't on every phone's number keyboard, so this one gets the ordinary one
@@ -164,8 +166,9 @@ private fun PotAndSoil(ui: FormUi) {
     PotSize(ui)
     PotBox(ui, outer = true)
     if (draft.choice("outerPotId") != null) {
-        Tick(stringResource(R.string.plant_form_outer_water), draft.flag("waterInOuterPot")) { on -> ui.update { it.set("waterInOuterPot", on) } }
-        MeansWhat(stringResource(R.string.plant_form_outer_water_info))
+        WithInfo(R.string.plant_form_outer_water_topic, R.string.plant_form_outer_water_info) {
+            Tick(stringResource(R.string.plant_form_outer_water), draft.flag("waterInOuterPot")) { on -> ui.update { it.set("waterInOuterPot", on) } }
+        }
         draft.outerWatering?.let { how ->
             ChipLabel(stringResource(R.string.plant_form_outer_how))
             Chips {
@@ -208,7 +211,7 @@ private fun PotBox(ui: FormUi, outer: Boolean) {
     val none = stringResource(if (outer) R.string.plant_form_outer_none else R.string.plant_form_pot_none)
     PickField(label, if (current == null) none else ui.potName(current) ?: "", error = ui.error(key),
         help = if (ui.choices.pots.isEmpty()) stringResource(R.string.plant_form_pots_none) else null) { open = true }
-    if (open) PickSheet(label, none, pots.map { it.id to ui.text.pot(it) }, current, { open = false }) { id ->
+    if (open) PickSheet(label, none, ui.text.pots(pots), current, { open = false }) { id ->
         ui.update { if (outer) it.pickOuterPot(id) else it.pickInnerPot(id, id != null && ui.records.selfWatering(id)) }
         open = false
     }
@@ -236,9 +239,11 @@ private fun Watering(ui: FormUi) {
         ui.update { it.set("wateringReminder", on) }
     }
     // A value stays when the plant gets its water another way, so it is back if that changes again
-    if (ui.reservoir) NumberBox(ui, "reservoirFillCm", stringResource(R.string.plant_form_fill, ui.text.lengthUnit), help = stringResource(R.string.plant_form_fill_help))
+    if (ui.reservoir) NumberBox(ui, "reservoirFillCm", stringResource(R.string.plant_form_fill, ui.text.lengthUnit))
     if (ui.topWatered) {
-        NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", help = stringResource(R.string.plant_form_water_at_help), whole = true)
+        WithInfo(R.string.plant_form_water_at_topic, R.string.plant_form_water_at_help, ui.error("waterAt"), onEdge = true) {
+            NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", whole = true, showsError = false)
+        }
         ChipLabel(stringResource(R.string.plant_form_water_by))
         for (method in listOf(null) + PlantFormDraft.waterMethods) RadioRow(
             method?.let { ui.text.choice("waterBy", it) } ?: stringResource(R.string.plant_form_not_said), draft.choice("waterBy") == method,
@@ -249,9 +254,10 @@ private fun Watering(ui: FormUi) {
                 else -> R.string.plant_form_method_hint_none
             }),
         ) { ui.update { it.pick("waterBy", method) } }
-        Hint(stringResource(R.string.plant_form_water_by_help))
     }
-    ChoiceBox(ui, "waterType", R.string.plant_form_water_type, PlantFormDraft.waterTypes, R.string.plant_form_not_said, R.string.plant_form_water_type_help)
+    WithInfo(R.string.plant_form_water_type_topic, R.string.plant_form_water_type_help) {
+        ChoiceBox(ui, "waterType", R.string.plant_form_water_type, PlantFormDraft.waterTypes, R.string.plant_form_not_said)
+    }
     NumberBox(ui, "dryWeightGrams", stringResource(R.string.plant_form_weight_dry, ui.text.weightUnit))
     NumberBox(ui, "wateredWeightGrams", stringResource(R.string.plant_form_weight_wet, ui.text.weightUnit), help = stringResource(R.string.plant_form_weight_help))
 

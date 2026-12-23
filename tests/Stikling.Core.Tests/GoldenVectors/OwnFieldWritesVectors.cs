@@ -189,6 +189,7 @@ public partial class GoldenVectors
                 ("pricePaid", "1e60"), ("pricePaid", "1.25e2"), ("pricePaid", "\"2.5e+1\""),
                 ("pricePaid", "-1e-27"), ("pricePaid", "-1e-35"), ("reservoirFillCm", "1e-35"),
                 ("pricePaid", "79228162514264337593543950335"), ("soldPrice", "79228162514264337593543950336"),
+                ("medium", "\"lEcA\""), ("origin", "\"gift\""), ("origin", "3"), ("status", "101"),
                 ("status", "\"active\""), ("status", "\"NotAStatus\""), ("count", "\"2\""), ("count", "\"0\""),
                 ("count", "\"many\""), ("count", "\"2.0\""), ("count", "\"2147483648\"") })
             {

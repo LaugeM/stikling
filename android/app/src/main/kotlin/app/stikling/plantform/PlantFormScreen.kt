@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +50,6 @@ import app.stikling.photos.WaitingPhoto
 import app.stikling.lowScreen
 import app.stikling.plants.ControlShape
 import app.stikling.plants.DiaryText
-import app.stikling.rooms.Hint
 import app.stikling.today.SubjectNames
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -198,6 +199,27 @@ private fun SaveButton(state: PlantFormState, label: Int, enabled: Boolean, save
     }
 }
 
+/**
+ * [second] beside [first] or under it. Both are drawn in the same place in the code whichever it is, so what is open in
+ * them stays open when the phone is turned.
+ */
+@Composable
+private fun SideOrUnder(beside: Boolean, first: @Composable () -> Unit, second: @Composable () -> Unit) {
+    Layout({
+        Box { first() }
+        Box { second() }
+    }, Modifier.fillMaxWidth()) { (one, two), constraints ->
+        val gap = 16.dp.roundToPx()
+        val width = if (beside) (constraints.maxWidth - gap) / 2 else constraints.maxWidth
+        val a = one.measure(Constraints.fixedWidth(width))
+        val b = two.measure(Constraints.fixedWidth(width))
+        layout(constraints.maxWidth, if (beside) maxOf(a.height, b.height) else a.height + gap + b.height) {
+            a.placeRelative(0, 0)
+            if (beside) b.placeRelative(width + gap, 0) else b.placeRelative(0, a.height + gap)
+        }
+    }
+}
+
 /** [save] is null when the button is somewhere else than under the form. */
 @Composable
 private fun Form(
@@ -251,17 +273,10 @@ private fun Form(
                             for (photo in photos) key(photo.id) { PhotoTile(photo, !state.busy && !photosBusy) { removePhoto(photo.id) } }
                         }
                         addPhoto()
-                        Hint(stringResource(R.string.plant_form_photos_note))
                     }
                     if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
                 }
-                if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { first() }
-                    Box(Modifier.weight(1f)) { MoreDetails(ui, numberOnTop, open, toggle) }
-                } else {
-                    first()
-                    MoreDetails(ui, numberOnTop, open, toggle)
-                }
+                SideOrUnder(wide, { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { first() } }) { MoreDetails(ui, numberOnTop, open, toggle) }
             }
         }
         if (save != null || state.trouble != null || photosBusy) {

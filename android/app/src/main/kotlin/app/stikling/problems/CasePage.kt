@@ -133,7 +133,11 @@ private fun PlanPanel(nav: ProblemNav, case: CaseRead) {
                 else words.text(R.string.problems_case_last_step_from, words.date(doneOn)),
             )
         } else if (stopped != null) {
-            Muted(words.text(R.string.problems_case_plan_stopped, words.date(stopped)))
+            Muted(words.text(
+                if (view.case.status == PestCaseStatus.Resolved) R.string.problems_case_plan_stopped_closed
+                else R.string.problems_case_plan_stopped,
+                words.date(stopped),
+            ))
         }
         if (view.case.planRunning && nav.canEdit) {
             QuietButton(words.text(R.string.problems_case_stop_plan), nav.enabled, { stopping = true })

@@ -5,15 +5,17 @@ import app.stikling.core.plantform.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
+import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.core.crosses.seedFieldName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
-/** Complete snapshots from the current collection, plus the active person's optional settings. */
+/** Complete snapshots from the current collection, plus what `latestSettings` finds for the active person. */
 data class PromiseRecords(
     val promises: List<RawRecord>,
     val subjects: List<RawRecord>,
@@ -40,7 +42,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         require(stored.promises.all { it.key.space == context.space && it.key.kind == "promises" })
         require(stored.subjects.all { it.key.space == context.space && it.key.kind in kinds.values })
         require(promises.size == stored.promises.size && subjects.size == stored.subjects.size)
-        stored.settings?.let { require(it.key == RecordKey(prefsSpace, "settings", SETTINGS_ID)) }
+        stored.settings?.let { require(it.key.space == prefsSpace && it.key.kind == "settings") }
     }
 
     private fun permit() {
@@ -49,7 +51,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 
     private fun read(raw: JsonObject): Promise = requireNotNull(reader.decode<Promise>(raw))
     private fun live(id: String): RawRecord? = promises[requireNotNull(guid(id))]?.takeUnless { deleted(it.data) }
-    private fun deleted(data: JsonObject): Boolean = data.stamp("deletedAt", context) != null
+    private fun deleted(data: JsonObject): Boolean = data.stamp(data.seedFieldName("deletedAt"), context) != null
     private fun current(record: RawRecord, copy: JsonObject, matchState: Boolean): Promise {
         val existing = read(record.data)
         val seen = read(copy)
@@ -81,17 +83,41 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         }
     }
 
-    /** Save the current version of a form, rejecting a missing, settled or stale original. */
-    fun edit(draft: JsonObject): RecordWrite.Edit {
+    /** Saving an open form restores a remotely deleted row; a wholly absent original cannot be edited. */
+    fun edit(draft: JsonObject): List<RecordWrite> {
         permit()
-        val record = requireNotNull(live(requireNotNull(draft.text("id"))))
-        val before = current(record, draft, false)
+        val id = requireNotNull(guid(draft.text("id")))
+        val record = requireNotNull(promises[id]) { "Missing promise." }
+        val restoring = deleted(record.data)
+        val before = if (restoring) read(JsonObject(record.data.filterKeys { !it.equals("deletedAt", ignoreCase = true) }))
+            else current(record, draft, false)
         val form = read(draft)
-        require(form.state !in handed && before.of == form.of && before.subjectId == form.subjectId)
-        if (before.state != form.state || before.count != form.count) checkSubject(form, false, record.key.id)
+        require(form.state !in handed)
+        if (!restoring) require(before.of == form.of && before.subjectId == form.subjectId)
+        if (restoring || before.state != form.state || before.count != form.count) checkSubject(form, false, id)
         val next = normalized(draft, form, trim = true).toMutableMap()
-        if (before.state != form.state) next["stateSince"] = JsonPrimitive(today.toString())
-        return saved(record, next, normalized(record.data, before, trim = false, validate = false))
+        val previous: MutableMap<String, JsonElement?> = normalized(record.data, before, trim = false, validate = false).toMutableMap()
+        if (restoring) {
+            require(!deleted(draft)) { "Only a live form can restore a deleted promise." }
+            val key = record.data.seedFieldName("deletedAt")
+            next[key] = JsonNull
+            previous[key] = record.data.getValue(key)
+            val draftCreated = draft.stamp("createdAt", context)
+            if (draftCreated != null && draftCreated != MIN_INSTANT && draftCreated != record.data.stamp("createdAt", context)) {
+                next["createdAt"] = draft.getValue("createdAt")
+                previous["createdAt"] = record.data["createdAt"] ?: JsonNull
+            }
+            // The deletion may have been stripped of what a newer version wrote, so the form's copy brings that back too.
+            val known = next.keys + stamps
+            for ((name, value) in draft) if (known.none { it.equals(name, ignoreCase = true) }) {
+                next[name] = value
+                previous[name] = record.data[name]
+            }
+        } else if (before.state != form.state) next["stateSince"] = JsonPrimitive(today.toString())
+        return buildList {
+            add(saved(record, next, previous, if (restoring) draft else record.data))
+            if (restoring && promises.values.none { !deleted(it.data) }) firstPreference()?.let(::add)
+        }
     }
 
     fun setState(copy: JsonObject, state: PromiseState): List<RecordWrite> {
@@ -238,15 +264,18 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         return JsonPrimitive(formUpdated(record.data.text("updatedAt"), context))
     }
 
-    private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>): RecordWrite.Edit {
+    private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>,
+                      stampSource: JsonObject = record.data): RecordWrite.Edit {
         val edits = next.mapNotNull { (key, value) ->
             val old = previous[key] ?: JsonNull
             val equal = old == value || key == "price" && old is JsonPrimitive && old != JsonNull &&
                 value is JsonPrimitive && value != JsonNull && decimalPlain(old.content) == decimalPlain(value.content)
             if (equal) null else set(key, value)
         }.toMutableList()
-        if (record.data.stamp("createdAt", context) in listOf(null, MIN_INSTANT)) edits.add(set("createdAt", JsonPrimitive(now)))
-        edits.add(set("updatedAt", stamp(record)))
+        if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT)) edits.add(set("createdAt", JsonPrimitive(now)))
+        // A restored row has to win over its deletion, also when that came from a clock that is ahead.
+        val latest = listOf(stampSource, record.data).maxBy { it.stamp("updatedAt", context) ?: MIN_INSTANT }
+        edits.add(set("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
         return RecordWrite.Edit(record.key, edits)
     }
 
@@ -260,7 +289,9 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             }
             return saved(pref, mapOf("promisesOnToday" to JsonPrimitive(true)), emptyMap())
         }
-        return RecordWrite.New(RawRecord.read(prefsSpace, "settings", newPromiseSettings(now).toString()))
+        val stamp = formUpdated(pref?.data?.text("updatedAt"), context)
+        val first = firstSettings(pref?.key?.id ?: SETTINGS_ID, stamp, "promisesOnToday", JsonPrimitive(true))
+        return RecordWrite.New(RawRecord.read(prefsSpace, "settings", first.toString()))
     }
 
     companion object {
