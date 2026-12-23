@@ -33,7 +33,11 @@ data class WishListing(val open: List<WishCard>, val got: List<WishCard>, val pl
 data class WishShareOptions(val notes: Boolean = false, val price: Boolean = false, val app: Boolean = true, val priority: Boolean = false)
 data class WishShareLabels(val heading: String, val mustHave: String, val maybe: String, val appLine: String,
     val amount: (String) -> String)
-enum class WishError { NeedsName, QualifierNeedsSpecies, QualifierNeedsGenus, NegativePrice }
+enum class WishError {
+    NeedsName, QualifierNeedsSpecies, QualifierNeedsGenus, NegativePrice,
+    /** What is typed as the price can't be read, which only the form knows. */
+    PriceNotNumber,
+}
 
 /** These decisions return data only. The caller owns navigation, storage and staged picture bytes. */
 object WishScreenRules {

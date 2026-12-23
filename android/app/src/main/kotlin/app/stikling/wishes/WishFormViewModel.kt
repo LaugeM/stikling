@@ -8,7 +8,6 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.wishes.WishFallbacks
-import app.stikling.core.wishes.WishForm
 import app.stikling.photos.PhotoTarget
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -27,6 +26,8 @@ import kotlinx.serialization.SerializationException
 internal class WishFormViewModel(
     private val app: StiklingApplication,
     private val subject: WishFormSubject,
+    /** New each time a form is opened, and saved with the screen. */
+    formId: String,
     private val active: ActiveRecords,
     private val language: String,
     private val fallbacks: WishFallbacks,
@@ -36,8 +37,11 @@ internal class WishFormViewModel(
     private val mutableState = MutableStateFlow(WishFormState())
     val state: StateFlow<WishFormState> = mutableState.asStateFlow()
 
-    /** Where the wish's new photos wait until it is saved. A wish is always a draft here. */
-    val photos = PhotoTarget(active.space, SubjectType.Wish, subject.id, draft = true)
+    /**
+     * Where the new photos wait until the wish is saved. They wait for this opening of the form and not for the wish, so
+     * one that comes in after the form was left is dropped without taking those of the next opening with it.
+     */
+    val photos = PhotoTarget(active.space, SubjectType.Wish, formId, draft = true)
 
     private var session: WishFormSession? = null
     private var loading: Job? = null
@@ -59,9 +63,9 @@ internal class WishFormViewModel(
     }
 
     // A save starts on the main thread and takes the session before it first waits, so a second tap finds it busy
-    fun save(form: WishForm, removedPhotoIds: List<String>) {
+    fun save(draft: WishFormDraft) {
         val session = session ?: return
-        viewModelScope.launch { session.save(form, removedPhotoIds) }
+        viewModelScope.launch { session.save(draft) }
     }
 
     fun delete() {

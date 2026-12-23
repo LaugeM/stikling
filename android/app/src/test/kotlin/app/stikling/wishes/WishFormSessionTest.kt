@@ -2,17 +2,21 @@ package app.stikling.wishes
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.wishes.WishError
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishForm
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
@@ -58,6 +62,7 @@ class WishFormSessionTest {
         override fun now(): Instant = Instant.parse("2026-12-17T12:00:00Z")
     }
 
+    private var dictionaryWaits: CompletableDeferred<Unit>? = null
     private var dropFails = false
     private var dropped = 0
 
@@ -67,10 +72,11 @@ class WishFormSessionTest {
         login: Login? = null,
         waiting: List<StoredPhoto> = emptyList(),
     ) = WishFormSession(
-        store, clock, TimeZone.UTC, "en", subject,
+        store.also { subjectId = subject.id }, clock, TimeZone.UTC, "en", subject,
         ActiveRecords(login = login, role = role),
         isCurrent = { current },
         saved = { sent++ },
+        dictionary = { dictionaryWaits?.await(); PlantDictionary.Empty },
         write = { plan ->
             store.withPullLock {
                 val records = plan(store, waiting)
@@ -90,6 +96,15 @@ class WishFormSessionTest {
     private fun wishes(): List<JsonObject> = runBlocking { memory.list(formSpace, "wishes") }.map { it.data }
     private fun photos(): List<JsonObject> = runBlocking { memory.list(formSpace, "photos") }.map { it.data }
     private fun JsonObject.text(field: String) = this[field]?.jsonPrimitive?.contentOrNull
+
+    /** Saves the form with everything in it typed over by [typed], as the screen does. */
+    private suspend fun WishFormSession.save(typed: WishForm, removed: List<String>) {
+        val start = state.start?.let { WishFormDraft.fromForm(subjectId, state.isNew, it, danish = false) }
+        val draft = WishFormDraft.fromForm(subjectId, state.isNew, typed, danish = false)
+        save(draft.copy(removedPhotoIds = removed, opened = start?.opened))
+    }
+
+    private var subjectId = formId(2)
 
     @Test
     fun aNewWishIsSavedWithWhatWasTyped() = runBlocking {
@@ -354,5 +369,115 @@ class WishFormSessionTest {
         val suggestions = form.state.names!!.suggest(
             app.stikling.core.names.NameField.Genus, "Monst", null, null)
         assertTrue(suggestions.any { it.genus == "Monstera" })
+    }
+
+    private fun stored(n: Int, fields: String, updated: String = "2026-01-01T00:00:00Z") = runBlocking {
+        memory.saveLocal(listOf(formWish(n, """$fields,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"$updated"""")))
+    }
+
+    @Test
+    fun onlyWhatWasChangedHereIsSavedOnTopOfAnotherDevicesChanges() = runBlocking {
+        stored(1, """"genus":"Monstera","notes":"Old","foundAt":"The fair","mostToPay":100""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        stored(1, """"genus":"Monstera","notes":"New elsewhere","foundAt":"A shop","priority":"MustHave","mostToPay":150""", "2026-02-01T00:00:00Z")
+
+        form.save(form.state.start!!.copy(foundAt = "A friend"), emptyList())
+
+        assertTrue(form.state.saved)
+        val saved = wishes().single()
+        assertEquals("A friend", saved.text("foundAt"))
+        assertEquals("New elsewhere", saved.text("notes"))
+        assertEquals("MustHave", saved.text("priority"))
+        assertEquals("150", saved.text("mostToPay"))
+    }
+
+    @Test
+    fun whatTwoDevicesMadeOfTheNameTogetherIsCheckedBeforeItIsSaved() = runBlocking {
+        stored(1, """"genus":"Monstera","name":"That one"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        stored(1, """"genus":null,"name":"That one"""", "2026-02-01T00:00:00Z")
+
+        form.save(form.state.start!!.copy(name = null), emptyList())
+
+        assertFalse(form.state.saved)
+        assertEquals(listOf(WishError.NeedsName), form.state.errors)
+        assertEquals("That one", wishes().single().text("name"))
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun aPriceThatCantBeReadIsATryAndTheNameIsCheckedToo() = runBlocking {
+        val form = session()
+        form.load(formFallbacks)
+        val start = WishFormDraft.fromForm(formId(2), true, form.state.start!!, danish = false)
+
+        form.save(start.copy(priceText = "a lot"))
+
+        assertEquals(listOf(WishError.NeedsName, WishError.PriceNotNumber), form.state.errors)
+        assertEquals(1, form.state.tries)
+        assertTrue(wishes().isEmpty())
+    }
+
+    @Test
+    fun aWishThatIsNotStoredAnyMoreIsNotMadeAgain() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val open = session(subject = WishFormSubject(formId(1), isNew = false))
+        open.load(formFallbacks)
+        val draft = WishFormDraft.fromForm(formId(1), false, open.state.start!!, danish = false)
+        val other = MemoryRecordStore()
+        val form = WishFormSession(other, clock, TimeZone.UTC, "en", WishFormSubject(formId(1), isNew = false), ActiveRecords(),
+            isCurrent = { true }, saved = {}, write = { plan -> other.saveLocal(plan(other, emptyList())) })
+
+        form.save(draft.copy(genus = "Hoya"))
+
+        assertEquals(WishFormTrouble.Gone, form.state.trouble)
+        assertTrue(other.list(formSpace, "wishes").isEmpty())
+    }
+
+    @Test
+    fun someoneWhoLostTheRightToChangeItStillGetsTheForm() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val form = session(WishFormSubject(formId(1), isNew = false), CollectionRole.Helper, Login("synthetic"))
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        form.save(WishForm(genus = "Hoya"), emptyList())
+        assertEquals(WishFormTrouble.NotAllowed, form.state.trouble)
+        assertEquals("Monstera", wishes().single().text("genus"))
+    }
+
+    @Test
+    fun namesASyncStoppedAreReadTheNextTimeAndTheFormStays() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        dictionaryWaits = CompletableDeferred()
+        val loading = launch { form.load(formFallbacks) }
+        while (form.state.phase != WishFormPhase.Ready) kotlinx.coroutines.yield()
+        loading.cancel()
+        loading.join()
+        assertNull(form.state.names)
+        val start = form.state.start
+
+        dictionaryWaits = null
+        stored(1, """"genus":"Hoya"""", "2026-02-01T00:00:00Z")
+        form.load(formFallbacks)
+
+        assertNotNull(form.state.names)
+        assertEquals(start, form.state.start)
+    }
+
+    @Test
+    fun aFailedDeleteIsNotCalledAFailedSave() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        store.fails = true
+
+        form.delete()
+
+        assertEquals(WishFormTrouble.NotDeleted, form.state.trouble)
+        assertNull(wishes().single().text("deletedAt"))
     }
 }

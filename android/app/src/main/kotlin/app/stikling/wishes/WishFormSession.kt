@@ -35,9 +35,9 @@ import kotlinx.serialization.json.contentOrNull
 
 internal enum class WishFormPhase { Loading, Failed, Gone, Ready }
 
-internal enum class WishFormTrouble { NotAllowed, Gone, NotSaved }
+internal enum class WishFormTrouble { NotAllowed, Gone, NotSaved, NotDeleted }
 
-/** What the form is for: a wish that is stored, or a new one with the id its photos wait for. */
+/** What the form is for: a wish that is stored, or a new one with the id it gets. */
 internal data class WishFormSubject(val id: String, val isNew: Boolean)
 
 internal data class WishFormState(
@@ -54,6 +54,8 @@ internal data class WishFormState(
     val names: NameSuggester? = null,
     val busy: Boolean = false,
     val errors: List<WishError> = emptyList(),
+    /** The form the errors are about, so one goes away when its box is changed. */
+    val refused: WishFormDraft? = null,
     val trouble: WishFormTrouble? = null,
     /** Counts the tries that ended in errors, so the same ones are read out again. */
     val tries: Int = 0,
@@ -91,6 +93,7 @@ internal class WishFormSession(
     private val space = active.space
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private val reading = Mutex()
+    private var namesInUse = emptyList<NameInUse>()
 
     @Synchronized
     private fun update(change: (WishFormState) -> WishFormState) {
@@ -100,38 +103,17 @@ internal class WishFormSession(
 
     private fun context() = WriteContext(space, clock.now(), zone, active.personId, newId)
 
-    /** Reads the wish once. When the form is ready, a sync changes nothing that is on screen. */
+    /**
+     * Reads the wish once. When the form is ready, a sync changes nothing that is on screen. A sync can also stop this
+     * before the names are there, and then only they are read the next time.
+     */
     suspend fun load(fallbacks: WishFallbacks) = reading.withLock {
-        if (state.phase == WishFormPhase.Ready) return@withLock
+        if (state.names != null) return@withLock
         try {
             withContext(Dispatchers.Default) {
-                val record = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                val deleted = record?.isDeleted() == true
-                val stored = record != null && !deleted
-                if (deleted || (!stored && !subject.isNew)) {
-                    update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
-                    return@withContext
-                }
-                val loader = WishScreenLoader(store, space, zone)
-                val data = loader.load(language, fallbacks)
-                val edit = data.edit(role, if (stored) subject.id else null)
-                if (edit == null) {
-                    update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
-                    return@withContext
-                }
-                update {
-                    it.copy(
-                        phase = WishFormPhase.Ready,
-                        start = edit.form,
-                        isNew = edit.isNew,
-                        got = edit.got,
-                        photoIds = edit.photos,
-                        plants = data.plants,
-                    )
-                }
+                if (state.phase != WishFormPhase.Ready && !readWish(fallbacks)) return@withContext
                 // The names are only a help, so the form is there before them, and also without them
-                val names = (data.plants + data.batches).map { NameInUse(it.form.genus, it.form.species, it.form.cultivar) }
-                val suggester = NameSuggester(dictionary(), names)
+                val suggester = NameSuggester(dictionary(), namesInUse)
                 update { it.copy(names = suggester) }
             }
         } catch (e: CancellationException) {
@@ -142,12 +124,35 @@ internal class WishFormSession(
         }
     }
 
+    /** False when the wish isn't there. */
+    private suspend fun readWish(fallbacks: WishFallbacks): Boolean {
+        val record = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
+        val stored = record != null && !record.isDeleted()
+        val data = if (!stored && (record != null || !subject.isNew)) null
+            else WishScreenLoader(store, space, zone).load(language, fallbacks)
+        // The form is also read for someone who lost the right to change it while it was open, so what is typed can
+        // still be seen. The save asks for the role.
+        val edit = data?.edit(CollectionRole.Editor, if (stored) subject.id else null)
+        if (data == null || edit == null) {
+            update { it.copy(phase = WishFormPhase.Gone, trouble = WishFormTrouble.Gone) }
+            return false
+        }
+        namesInUse = (data.plants + data.batches).map { NameInUse(it.form.genus, it.form.species, it.form.cultivar) }
+        update {
+            it.copy(phase = WishFormPhase.Ready, start = edit.form, isNew = edit.isNew, got = edit.got,
+                photoIds = edit.photos, plants = data.plants, trouble = null)
+        }
+        return true
+    }
+
     /**
-     * Saves [form] as the records are now, under the lock the pulls take. The wish, the new photos' records and the
-     * removed photos' deletes are written in one saveLocal. While that runs, and once it went through, another tap
-     * does nothing. A failed save keeps everything typed.
+     * Saves [draft] as the records are now, under the lock the pulls take. Of a stored wish only what was changed since
+     * the form opened is written. The wish, the new photos' records and the removed photos' deletes are written in one
+     * saveLocal. While that runs, and once it went through, another tap does nothing. A failed save keeps everything
+     * typed.
      */
-    suspend fun save(form: WishForm, removedPhotoIds: List<String>) {
+    suspend fun save(draft: WishFormDraft) {
+        require(draft.id == subject.id && (subject.isNew || !draft.isNew))
         synchronized(this) {
             if (state.busy || state.saved) return
             state = state.copy(busy = true, errors = emptyList(), trouble = null)
@@ -158,17 +163,23 @@ internal class WishFormSession(
         try {
             if (!active.canEdit) trouble = WishFormTrouble.NotAllowed
             else {
-                errors = WishScreenRules.errors(form)
+                errors = errors(draft, draft.toForm())
                 if (errors.isEmpty()) withContext(Dispatchers.Default) {
                     write { store, waiting ->
                         // Always look the id up, also for a new wish: it can have been stored since the form opened
                         val existing = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                        if (existing != null && existing.isDeleted()) {
+                        if (existing?.isDeleted() ?: !draft.isNew) {
                             trouble = WishFormTrouble.Gone
                             return@write emptyList()
                         }
                         check(isCurrent()) { "The collection was closed." }
-                        // A new wish gets subject.id, the id its photos wait for
+                        val opened = draft.opened
+                        // One an earlier try stored is this form's own, and gets everything in it
+                        val form = if (existing == null || draft.isNew || opened == null) draft.toForm()
+                            else WishScreenActions.merged(existing, opened.toForm(), draft.toForm())
+                        errors = errors(draft, form)
+                        if (errors.isNotEmpty()) return@write emptyList()
+                        // A new wish gets subject.id, so another try can't make it twice
                         val context = if (existing == null)
                             WriteContext(space, clock.now(), zone, active.personId) { subject.id }
                         else context()
@@ -183,7 +194,7 @@ internal class WishFormSession(
                         if (waiting.isNotEmpty()) {
                             writes.addAll(PhotoWrites(context, role).add(wishRecord, waiting))
                         }
-                        for (id in removedPhotoIds) {
+                        for (id in draft.removedPhotoIds) {
                             val photo = store.find(RecordKey(space, RecordKinds.photos.name, id))
                             if (photo != null && !photo.isDeleted()) {
                                 writes.add(WishWrites.removePhoto(photo, context, role))
@@ -200,7 +211,7 @@ internal class WishFormSession(
                         }
                         changed.values.toList()
                     }
-                    if (trouble == null) saved()
+                    if (trouble == null && errors.isEmpty()) saved()
                 }
             }
         } catch (e: CancellationException) {
@@ -212,10 +223,13 @@ internal class WishFormSession(
         }
         val went = trouble == null && errors.isEmpty()
         update {
-            it.copy(busy = false, errors = errors, trouble = trouble,
+            it.copy(busy = false, errors = errors, refused = draft.takeIf { errors.isNotEmpty() }, trouble = trouble,
                 tries = it.tries + if (went) 0 else 1, saved = went)
         }
     }
+
+    private fun errors(draft: WishFormDraft, form: WishForm) =
+        WishScreenRules.errors(form) + listOfNotNull(WishError.PriceNotNumber.takeIf { draft.priceWrong })
 
     /** Deletes the wish with its live photos in one saveLocal, and then drops the photos that wait. */
     suspend fun delete() {
@@ -264,7 +278,7 @@ internal class WishFormSession(
             trouble = WishFormTrouble.Gone
         } catch (e: Exception) {
             failed(e)
-            trouble = WishFormTrouble.NotSaved
+            trouble = WishFormTrouble.NotDeleted
         }
         val went = trouble == null
         update {

@@ -3,23 +3,14 @@ package app.stikling.plantform
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import androidx.compose.runtime.saveable.SaveableStateRegistry
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
@@ -319,7 +310,7 @@ class PlantFormScreenTest {
     @Test
     fun whatIsTypedComesBackWhenAndroidEndedTheAppAndIsHeldAgainstTheFormAsItOpened() {
         seed(fern)
-        val restart = Restart()
+        val restart = Restart(ui)
         restart.show(app, listOf("plant:${id(1)}", "edit:${id(1)}|form"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Nickname", "Fred")
@@ -339,7 +330,7 @@ class PlantFormScreenTest {
     @Test
     fun aNewPlantSavedJustBeforeTheAppEndedIsNotMadeTwice() {
         seed()
-        val restart = Restart()
+        val restart = Restart(ui)
         restart.show(app, listOf("new:|${id(2)}"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Genus", "Hoya")
@@ -376,7 +367,7 @@ class PlantFormScreenTest {
     @Test
     fun theDayFromAPhotoStaysWhenTheAppEndedDuringTheSaveAndThePhotosAreReadFirst() {
         seed()
-        val restart = Restart()
+        val restart = Restart(ui)
         restart.show(app, listOf("new:|${id(2)}"))
         await(hasSetTextAction() and hasText("Genus"))
         type("Genus", "Hoya")
@@ -430,7 +421,7 @@ class PlantFormScreenTest {
         val more = hasContentDescription("More about this plant")
         fun show(plant: String) {
             seed(plant)
-            Restart().show(app, listOf("plant:${id(1)}"))
+            Restart(ui).show(app, listOf("plant:${id(1)}"))
             await("About this plant")
         }
         for (out in listOf(""","pottedWithPlantId":"${id(3)}"}""", ""","livesElsewhere":true}""")) {
@@ -495,7 +486,7 @@ class PlantFormScreenTest {
     @Test
     fun aPhotoStillOnItsWayInGoesWhenTheFormIsLeft() {
         seed()
-        Restart().show(app, listOf("new:|${id(2)}"))
+        Restart(ui).show(app, listOf("new:|${id(2)}"))
         await(hasSetTextAction() and hasText("Genus"))
         val gate = CountDownLatch(1)
         val address = Uri.parse("content://gallery.test/slow")
@@ -546,50 +537,5 @@ class PlantFormScreenTest {
         tap("Tilføj plante")
         await(hasSetTextAction() and hasText("Slægt"))
         ui.onNode(hasText("Tilføj plante") and hasClickAction()).assertIsDisplayed()
-    }
-
-    /** The app as it is after Android ended it: only what was saved with the screen is left, and no view models. */
-    private inner class Restart {
-        private var running by mutableStateOf(true)
-        private var registry by mutableStateOf(SaveableStateRegistry(null) { true })
-        private var owner by mutableStateOf(owner())
-
-        private fun owner() = object : ViewModelStoreOwner {
-            override val viewModelStore = ViewModelStore()
-        }
-
-        fun show(app: StiklingApplication, first: List<String>) = ui.activityRule.scenario.onActivity {
-            it.setContent {
-                if (running) {
-                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry, LocalViewModelStoreOwner provides owner) {
-                        StiklingTheme {
-                            var pages by rememberSaveable { mutableStateOf(first) }
-                            OpenPages(app, CollectionView(), pages, R.string.plants_back) { next -> pages = next }
-                        }
-                    }
-                }
-            }
-        }
-
-        private var kept: Map<String, List<Any?>> = emptyMap()
-
-        fun now() {
-            stop()
-            start()
-        }
-
-        fun stop() {
-            kept = ui.runOnIdle { registry.performSave() }
-            ui.runOnIdle { running = false }
-            ui.runOnIdle { owner.viewModelStore.clear() }
-        }
-
-        fun start() {
-            ui.runOnIdle {
-                registry = SaveableStateRegistry(kept) { true }
-                owner = owner()
-                running = true
-            }
-        }
     }
 }

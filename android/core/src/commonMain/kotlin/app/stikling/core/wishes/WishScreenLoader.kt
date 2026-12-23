@@ -52,11 +52,6 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
             fun live(kind: String) = rows[kind].orEmpty().filter { it.text("deletedAt") == null }
             fun stamp(o: JsonObject, key: String) = o.text(key)?.let { requireNotNull(timestamp(it,zone)) } ?: MIN_INSTANT
             fun id(o: JsonObject) = requireNotNull(o.idAt("id"))
-            fun form(o: JsonObject, subject: Boolean): WishForm = WishForm(
-                o.text("genus"),o.text("species"),o.text("cultivar"),nullableEnum(o.webField("nameQualifier"),NameQualifier.entries)?.name,
-                if (subject) null else nullableEnum(o.webField("priority"),WishPriority.entries)?.name,o.text("nameNote"),
-                o.text(if (subject) "nickname" else "name"),if (subject) null else o.text("foundAt"),if (subject) null else o.text("notes"),
-                if (subject) null else o.webField("mostToPay")?.takeUnless { it == JsonNull }?.also { storedDecimal(it) })
             fun subject(o: JsonObject, plant: Boolean): WishSubject {
                 val f = form(o,true)
                 val status = if (plant) strict(o,"status",PlantStatus.entries,PlantStatus.Active) else null
@@ -105,6 +100,13 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
     }
 }
 
+/** The fields of the form as a wish has them, or with [subject] the names of a plant or propagation. */
+private fun form(o: JsonObject, subject: Boolean): WishForm = WishForm(
+    o.text("genus"),o.text("species"),o.text("cultivar"),nullableEnum(o.webField("nameQualifier"),NameQualifier.entries)?.name,
+    if (subject) null else nullableEnum(o.webField("priority"),WishPriority.entries)?.name,o.text("nameNote"),
+    o.text(if (subject) "nickname" else "name"),if (subject) null else o.text("foundAt"),if (subject) null else o.text("notes"),
+    if (subject) null else o.webField("mostToPay")?.takeUnless { it == JsonNull }?.also { storedDecimal(it) })
+
 private enum class GetAgainChoice { Yes, Maybe, No }
 private fun <E: Enum<E>> nullableEnum(value: JsonElement?, choices: List<E>): E? =
     (value as? JsonPrimitive)?.takeIf { it.isString }?.let { DotNetEnum.parse(it.content,choices) }
@@ -126,6 +128,14 @@ private fun sellerId(name: String): String {
 
 /** Writes stay with their existing owners. Only commit staged photo records after saving the wish succeeds. */
 object WishScreenActions {
+    /** Only what differs between how the form [opened] and the [typed] one, worked into the wish as it is [stored] now. */
+    fun merged(stored: RawRecord, opened: WishForm, typed: WishForm): WishForm {
+        val now = form(stored.data,false)
+        fun <T> pick(field: (WishForm) -> T) = field(if (field(typed) != field(opened)) typed else now)
+        return WishForm(pick { it.genus },pick { it.species },pick { it.cultivar },pick { it.nameQualifier },pick { it.priority },
+            pick { it.nameNote },pick { it.name },pick { it.foundAt },pick { it.notes },pick { it.mostToPay })
+    }
+
     fun save(existing: RawRecord?, form: WishForm, ctx: WriteContext, role: CollectionRole): RecordWrite {
         require(WishScreenRules.errors(form).isEmpty())
         val number = storedDecimal(form.mostToPay)

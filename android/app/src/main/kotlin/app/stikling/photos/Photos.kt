@@ -41,7 +41,8 @@ import kotlinx.serialization.json.JsonNull
 /**
  * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is a plant or a
  * wish that isn't saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish is always a draft
- * here, also when it is already stored, since its new photos wait until the form's Save.
+ * here, also when it is already stored, since its new photos wait until the form's Save. Its [id] is then the opening of
+ * the form's and not the wish's.
  */
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
@@ -134,7 +135,7 @@ internal class Photos(
     private val coming = ConcurrentHashMap<String, PhotoRound>()
     /** Rounds that couldn't go on in this process, by their id. The next start tries them again. */
     private val stuck = ConcurrentHashMap<String, MissingPhotos>()
-    /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
+    /** New plants, and forms for a wish, that were left without saving. A photo that was still on its way to one goes too. */
     private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
     /** Whether this process has gone on with what the last one left. Only used with the [turn]. */
@@ -513,6 +514,8 @@ internal class Photos(
             return PhotoResult(target)
         }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
+        // A wish's photos are of a plant someone else has, so their day doesn't matter
+        if (target?.type == SubjectType.Wish) return result
         if (target?.draft == true) {
             val now = clock.now()
             return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })

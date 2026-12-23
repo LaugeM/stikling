@@ -188,7 +188,7 @@ internal fun NameBoxes(
             NameField.Cultivar -> null
         }?.let { focus.getValue(it).requestFocus() }
     }
-    Column(modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for ((field, key, words) in listOf(
             Triple(NameField.Genus, "genus", genusLabel to genusExample),
             Triple(NameField.Species, "species", speciesLabel to speciesExample),

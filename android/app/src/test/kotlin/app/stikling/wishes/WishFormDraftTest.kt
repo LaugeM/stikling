@@ -1,0 +1,50 @@
+package app.stikling.wishes
+
+import app.stikling.core.wishes.WishForm
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WishFormDraftTest {
+    private fun draft(form: WishForm, isNew: Boolean = false, danish: Boolean = false) = WishFormDraft.fromForm("id", isNew, form, danish)
+
+    @Test
+    fun aStoredPriceHasACommaInDanishAndIsNotAChange() {
+        val price = Json.parseToJsonElement("12.5")
+        val danish = draft(WishForm(genus = "Hoya", mostToPay = price), danish = true)
+        assertEquals("12,5", danish.priceText)
+        assertEquals("12.5", draft(WishForm(mostToPay = price)).priceText)
+        assertFalse(danish.changed)
+        assertEquals(price, danish.toForm().mostToPay)
+        assertTrue(danish.copy(priceText = "13,5").changed)
+    }
+
+    @Test
+    fun aStoredPriceTheFormCannotReadStopsNothing() {
+        val odd = draft(WishForm(genus = "Hoya", mostToPay = JsonPrimitive("1e2")))
+        assertFalse(odd.priceWrong)
+        assertTrue(odd.copy(priceText = "1e3").priceWrong)
+    }
+
+    @Test
+    fun aNewWishThatWasSavedAsTheAppEndedGoesOnFromWhatIsStored() {
+        val sent = draft(WishForm(), isNew = true).copy(genus = "Hoya", notes = "White leaves")
+        val stored = draft(WishForm(genus = "Hoya", notes = "White leaves", foundAt = "Added elsewhere"))
+
+        val next = sent.copy(notes = null, name = "The big one").continued(stored, sent)
+
+        assertFalse(next.isNew)
+        assertEquals(WishForm(genus = "Hoya", name = "The big one", foundAt = "Added elsewhere"), next.toForm())
+        assertEquals(stored.toForm(), next.opened!!.toForm())
+        assertFalse(sent.continued(stored, sent).changed)
+    }
+
+    @Test
+    fun itIsTheSameAfterItWasSavedWithTheScreen() {
+        val typed = draft(WishForm(genus = "Hoya")).copy(name = "Mine", removedPhotoIds = listOf("photo"))
+        assertEquals(typed, Json.decodeFromString<WishFormDraft>(Json.encodeToString(typed)))
+    }
+}

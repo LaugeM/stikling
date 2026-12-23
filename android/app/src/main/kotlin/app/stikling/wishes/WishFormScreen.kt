@@ -1,10 +1,7 @@
 package app.stikling.wishes
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,19 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
@@ -49,12 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -63,7 +50,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -79,14 +65,11 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.plants.PlantPicture
-import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.wishes.WishError
 import app.stikling.core.wishes.WishFallbacks
-import app.stikling.core.wishes.WishForm
 import app.stikling.core.wishes.WishPriority
 import app.stikling.core.wishes.WishScreenRules
-import app.stikling.core.wishes.WishSubject
 import app.stikling.lowScreen
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.WaitingPhoto
@@ -104,95 +87,8 @@ import app.stikling.plants.LocalPhoto
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.PickChip
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-
-/** What is typed in the form, saved with the screen. The price is kept as text, comma or point. */
-@Serializable
-internal data class WishFormDraft(
-    val id: String,
-    val isNew: Boolean,
-    val genus: String? = null,
-    val species: String? = null,
-    val cultivar: String? = null,
-    val nameQualifier: String? = null,
-    val priority: String? = null,
-    val nameNote: String? = null,
-    val name: String? = null,
-    val foundAt: String? = null,
-    val notes: String? = null,
-    val priceText: String = "",
-    val removedPhotoIds: List<String> = emptyList(),
-    val openedJson: String = "",
-) {
-    @kotlinx.serialization.Transient
-    private val units = PlantFormUnits()
-
-    fun toForm(): WishForm {
-        val price = priceText.trim().takeIf { it.isNotEmpty() }?.let { text ->
-            units.read("pricePaid", text)
-        }
-        return WishForm(genus, species, cultivar, nameQualifier, priority, nameNote, name, foundAt, notes, price)
-    }
-
-    /** The price as it is shown in its box, with a comma for the decimals in Danish. */
-    fun shownPrice(danish: Boolean): String {
-        val shown = units.shown("pricePaid", toForm().mostToPay)
-        return if (danish) shown.replace('.', ',') else shown
-    }
-
-    val priceWrong: Boolean get() {
-        val text = priceText.trim()
-        if (text.isEmpty()) return false
-        return units.read("pricePaid", text) == null
-    }
-
-    val priceNegative: Boolean get() {
-        val price = toForm().mostToPay
-        return price != null && price != JsonNull && price.toString().startsWith("-")
-    }
-
-    val changed: Boolean get() {
-        if (removedPhotoIds.isNotEmpty()) return true
-        if (openedJson.isEmpty()) return true
-        val opened = runCatching { Json.decodeFromString<WishFormDraft>(openedJson) }.getOrNull() ?: return true
-        return genus != opened.genus || species != opened.species || cultivar != opened.cultivar ||
-            nameQualifier != opened.nameQualifier || priority != opened.priority ||
-            nameNote != opened.nameNote || name != opened.name || foundAt != opened.foundAt ||
-            notes != opened.notes || priceText != opened.priceText
-    }
-
-    fun applyChanges(changes: Map<String, String>): WishFormDraft {
-        var next = this
-        for ((key, value) in changes) {
-            next = when (key) {
-                "genus" -> next.copy(genus = value.ifEmpty { null })
-                "species" -> next.copy(species = value.ifEmpty { null })
-                "cultivar" -> next.copy(cultivar = value.ifEmpty { null })
-                else -> next
-            }
-        }
-        return next
-    }
-
-    companion object {
-        fun fromForm(id: String, isNew: Boolean, form: WishForm): WishFormDraft {
-            val priceText = (form.mostToPay as? JsonPrimitive)
-                ?.takeIf { it != JsonNull }?.contentOrNull ?: ""
-            val draft = WishFormDraft(
-                id, isNew, form.genus, form.species, form.cultivar, form.nameQualifier,
-                form.priority, form.nameNote, form.name, form.foundAt, form.notes, priceText,
-            )
-            return draft.copy(openedJson = Json.encodeToString(draft.copy(openedJson = "")))
-        }
-    }
-}
 
 private val draftSaver = Saver<WishFormDraft?, String>(
     save = { it?.let { draft -> Json.encodeToString(draft) } },
@@ -222,10 +118,11 @@ internal fun WishFormRoute(
 ) {
     val language = stringResource(R.string.today_language)
     val resources = LocalResources.current
+    val danish = language == "da"
     val fallbacks = remember(resources) { wishFallbacks(resources) }
     val model: WishFormViewModel = viewModel(
         key = "wish-form|$formId|${active.space.id}|${active.hashCode()}|$language",
-        factory = viewModelFactory { initializer { WishFormViewModel(app, subject, active, language, fallbacks) } },
+        factory = viewModelFactory { initializer { WishFormViewModel(app, subject, formId, active, language, fallbacks) } },
     )
     LifecycleStartEffect(model, revision) {
         model.refresh()
@@ -233,9 +130,12 @@ internal fun WishFormRoute(
     }
     val state by model.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
+    // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
+    var sent by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<WishFormDraft?>(null) }
     LaunchedEffect(state.start) {
-        val start = state.start ?: return@LaunchedEffect
-        if (draft == null) draft = WishFormDraft.fromForm(subject.id, state.isNew, start)
+        val start = state.start?.let { WishFormDraft.fromForm(subject.id, state.isNew, it, danish) } ?: return@LaunchedEffect
+        val typed = draft
+        draft = if (typed == null) start else if (typed.isNew && !start.isNew) typed.continued(start, sent) else typed
     }
     LaunchedEffect(state.saved) { if (state.saved) saved() }
 
@@ -254,14 +154,17 @@ internal fun WishFormRoute(
         storedPhotoIds = state.photoIds,
         photosBusy = target in photos.busy,
         suggester = state.names,
-        danish = language == "da",
+        danish = danish,
         app = app,
         space = active.space,
-        update = { change -> if (!state.busy && !state.saved) draft = draft?.let(change) },
+        // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
+        update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = model::refresh,
         save = {
-            val d = draft
-            if (d != null && !d.priceWrong) model.save(d.toForm(), d.removedPhotoIds)
+            draft?.let {
+                sent = it
+                model.save(it)
+            }
         },
         delete = model::delete,
         leave = {
@@ -269,11 +172,8 @@ internal fun WishFormRoute(
             leave()
         },
         removePhoto = { id ->
-            if (state.photoIds.contains(id)) {
-                draft = draft?.copy(removedPhotoIds = (draft?.removedPhotoIds ?: emptyList()) + id)
-            } else {
-                app.photos.drop(target, listOf(id))
-            }
+            if (id in state.photoIds) draft = draft?.let { it.copy(removedPhotoIds = it.removedPhotoIds + id) }
+            else app.photos.drop(target, listOf(id))
         },
     ) {
         if (activity != null) AddPhotoButton(
@@ -281,7 +181,9 @@ internal fun WishFormRoute(
             result = photos.button?.takeIf { it.target == target },
             onTake = { activity.photoLaunchers.takePhoto(target) },
             onChoose = { activity.photoLaunchers.chooseFromGallery(target) },
-            enabled = !state.busy && !state.saved,
+            enabled = active.canEdit && !state.busy && !state.saved,
+            missing = photos.missingFor(target),
+            onMissingSeen = app.photos::missingSeen,
         )
     }
 }
@@ -346,7 +248,8 @@ internal fun WishFormScreen(
             }
         }
         when {
-            draft != null && state.phase == WishFormPhase.Ready -> WishFormBody(
+            // Also when it can't be saved any more, so what was typed can still be read and copied
+            draft != null && (state.phase == WishFormPhase.Ready || state.phase == WishFormPhase.Gone) -> WishFormBody(
                 state = state,
                 draft = draft,
                 canEdit = canEdit,
@@ -354,7 +257,7 @@ internal fun WishFormScreen(
                 storedPhotoIds = storedPhotoIds,
                 photosBusy = photosBusy,
                 suggester = suggester,
-                danish = danish,
+                language = if (danish) "da" else "en",
                 app = app,
                 space = space,
                 update = update,
@@ -397,9 +300,9 @@ private fun WishFormBody(
     storedPhotoIds: List<String>,
     photosBusy: Boolean,
     suggester: NameSuggester?,
-    danish: Boolean,
+    language: String,
     app: StiklingApplication,
-    space: app.stikling.core.storage.RecordSpace,
+    space: RecordSpace,
     update: ((WishFormDraft) -> WishFormDraft) -> Unit,
     save: (() -> Unit)?,
     delete: () -> Unit,
@@ -418,16 +321,17 @@ private fun WishFormBody(
     var seen by rememberSaveable { mutableIntStateOf(state.tries) }
 
     // The warnings are worked out from what is typed now, for a new wish only
-    val warnings = remember(draft, state.plants, state.isNew) {
-        if (!state.isNew) emptyList()
-        else WishScreenRules.warnings(true, draft.toForm(), state.plants, if (danish) "da" else "en")
-    }
+    val warnings = remember(draft, state.plants) { WishScreenRules.warnings(draft.isNew, draft.toForm(), state.plants, language) }
 
-    // The price as it is shown, and what is wrong with it
-    val priceShown = remember(draft.priceText, danish) { draft.shownPrice(danish) }
+    // What the last try to save said about a box, while what it was about is unchanged
+    fun refused(error: WishError, about: (WishFormDraft) -> Any?) =
+        error in state.errors && state.refused?.let(about) == about(draft)
+    val needsName = refused(WishError.NeedsName) { listOf(it.genus, it.name, it.nameQualifier) }
+    val needsSpecies = refused(WishError.QualifierNeedsSpecies) { listOf(it.species, it.nameQualifier) }
+    val needsGenus = refused(WishError.QualifierNeedsGenus) { listOf(it.genus, it.nameQualifier) }
     val priceError = when {
-        draft.priceWrong -> stringResource(R.string.plant_form_err_not_number)
-        state.errors.contains(WishError.NegativePrice) -> stringResource(R.string.wishes_wish_price_negative)
+        draft.priceWrong -> R.string.plant_form_err_not_number
+        refused(WishError.NegativePrice) { it.priceText } -> R.string.wishes_wish_price_negative
         else -> null
     }
 
@@ -449,28 +353,22 @@ private fun WishFormBody(
                     .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (!canEdit) Notice(stringResource(R.string.plant_form_not_allowed), Modifier)
-                val errorLines = buildList {
-                    for (error in state.errors) {
-                        add(stringResource(when (error) {
+                if (!canEdit) Notice(stringResource(R.string.wishes_form_not_allowed), Modifier)
+                if (state.errors.isNotEmpty()) {
+                    val lines = state.errors.map { error ->
+                        stringResource(when (error) {
                             WishError.NeedsName -> R.string.wishes_wish_needs_name
                             WishError.QualifierNeedsSpecies -> R.string.wishes_err_qualifier_needs_species
                             WishError.QualifierNeedsGenus -> R.string.wishes_err_qualifier_needs_genus
                             WishError.NegativePrice -> R.string.wishes_wish_price_negative
-                        }))
+                            WishError.PriceNotNumber -> R.string.plant_form_err_not_number
+                        })
                     }
-                    if (draft.priceWrong) add(stringResource(R.string.plant_form_err_not_number))
-                }.distinct()
-                if (errorLines.isNotEmpty()) {
-                    Notice(stringResource(R.string.plant_form_errors),
-                        Modifier.focusRequester(errorsFocus).focusable(), errorLines)
+                    Notice(stringResource(R.string.plant_form_errors), Modifier.focusRequester(errorsFocus).focusable(), lines)
                 }
 
                 // Which plant
                 Group(R.string.wishes_wish_edit_which_plant) {
-                    val hasNeedsName = state.errors.contains(WishError.NeedsName)
-                    val hasNeedsSpecies = state.errors.contains(WishError.QualifierNeedsSpecies)
-                    val hasNeedsGenus = state.errors.contains(WishError.QualifierNeedsGenus)
                     val needsNameText = stringResource(R.string.wishes_wish_needs_name)
                     val needsSpeciesText = stringResource(R.string.wishes_err_qualifier_needs_species)
                     val needsGenusText = stringResource(R.string.wishes_err_qualifier_needs_genus)
@@ -483,11 +381,11 @@ private fun WishFormBody(
                         errorAt = { key ->
                             when (key) {
                                 "genus" -> when {
-                                    hasNeedsName -> needsNameText
-                                    hasNeedsGenus -> needsGenusText
+                                    needsName -> needsNameText
+                                    needsGenus -> needsGenusText
                                     else -> null
                                 }
-                                "species" -> if (hasNeedsSpecies) needsSpeciesText else null
+                                "species" -> if (needsSpecies) needsSpeciesText else null
                                 else -> null
                             }
                         },
@@ -501,9 +399,7 @@ private fun WishFormBody(
                         suggestedLabel = R.string.wishes_name_suggested,
                         nowLabel = R.string.wishes_name_now,
                     )
-                    if (openSure || state.errors.any {
-                        it == WishError.QualifierNeedsSpecies || it == WishError.QualifierNeedsGenus
-                    }) {
+                    if (openSure || needsSpecies || needsGenus) {
                         Dropdown(
                             label = stringResource(R.string.wishes_name_how_sure),
                             picked = draft.nameQualifier,
@@ -578,7 +474,7 @@ private fun WishFormBody(
                         value = draft.priceText,
                         change = { text -> update { it.copy(priceText = text) } },
                         label = stringResource(R.string.wishes_wish_edit_most_to_pay),
-                        error = priceError,
+                        error = priceError?.let { stringResource(it) },
                         keyboard = KeyboardType.Decimal,
                     )
                     TextBox(
@@ -621,7 +517,7 @@ private fun WishFormBody(
                 }
 
                 // Delete at the bottom when the wish is stored
-                if (!draft.isNew) {
+                if (!draft.isNew && canEdit && state.phase == WishFormPhase.Ready) {
                     HorizontalDivider()
                     if (confirmDelete) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -653,9 +549,10 @@ private fun WishFormBody(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val trouble = when (state.trouble) {
-                    WishFormTrouble.NotAllowed -> R.string.plant_form_not_allowed
-                    WishFormTrouble.Gone -> R.string.wishes_wish_edit_not_found
+                    WishFormTrouble.NotAllowed -> R.string.wishes_form_not_allowed
+                    WishFormTrouble.Gone -> R.string.wishes_form_gone
                     WishFormTrouble.NotSaved -> R.string.plant_form_not_saved
+                    WishFormTrouble.NotDeleted -> R.string.wishes_form_not_deleted
                     null -> null
                 }
                 if (trouble != null) key(state.tries) {
