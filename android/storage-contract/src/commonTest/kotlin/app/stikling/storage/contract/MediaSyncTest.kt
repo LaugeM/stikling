@@ -5,8 +5,10 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.FileSyncResult
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.PhotoSize
@@ -51,6 +53,8 @@ class MediaSyncTest {
 
     private fun sync(store: MediaStore = media, recordStore: RecordStore = records) =
         MediaSync(recordStore, store, server, TimeZone.UTC, refusals = refusals) { time }
+
+    private fun sweep(recordStore: RecordStore = records) = DeletedMedia(recordStore, media, TimeZone.UTC)
 
     private suspend fun upload(role: CollectionRole = CollectionRole.Editor) = sync().syncPhotos(COLLECTION, ME, role)
 
@@ -374,7 +378,7 @@ class MediaSyncTest {
         assertEquals(listOf(record("files", 7).key, record("photos", 3).key, record("photos", 4).key), notes())
 
         delete("photos", 4)
-        sync().freeDeleted(home, time + 1000.minutes)
+        sweep().freeDeleted(home, time + 1000.minutes)
         assertEquals(listOf(record("files", 7).key, record("photos", 3).key), notes())
     }
 
@@ -736,7 +740,7 @@ class MediaSyncTest {
                 records.list(space, kind).also { if (kind == "photos") putBack(1) }
         }
 
-        sync(recordStore = puttingBack).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        sweep(puttingBack).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
 
         assertTrue(media.hasPhoto(home, id(1), PhotoSize.Full))
         assertEquals(listOf(id(1)), listedPhotos())
@@ -833,15 +837,30 @@ class MediaSyncTest {
         )
         addedFile(5)
         addedFile(6)
-        records.saveLocal(listOf(record("files", 5, "2026-12-01T09:59:00Z")))
+        addedFile(7)
+        records.saveLocal(listOf(record("files", 5, "2026-12-01T09:59:00Z"), record("files", 7, "not a date")))
 
-        sync().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+        sweep().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
 
         assertEquals(listOf(false, true, true, true), (1..4).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
         assertFalse(media.hasFile(home, id(5)))
         assertTrue(media.hasFile(home, id(6)))
+        assertTrue(media.hasFile(home, id(7)))
         assertEquals(4, records.list(home, "photos").size)
-        assertEquals(2, records.list(home, "files").size)
+        assertEquals(3, records.list(home, "files").size)
+    }
+
+    @Test
+    fun theSweepLeavesWhatAnotherCollectionHasUnderTheSameId() = runTest {
+        val other = RecordSpace(RecordOwner.Collection, "other")
+        takenPhoto(1)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z")))
+        media.putPhoto(other, id(1), full, thumb)
+
+        sweep().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+
+        assertFalse(media.hasPhoto(home, id(1), PhotoSize.Full))
+        assertTrue(media.hasPhoto(other, id(1), PhotoSize.Full))
     }
 
     @Test

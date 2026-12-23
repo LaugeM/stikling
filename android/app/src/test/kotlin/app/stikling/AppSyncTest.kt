@@ -24,6 +24,7 @@ import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.tidy.RecentlyRemoved
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundSession
 import app.stikling.storage.FileMediaStore
@@ -41,8 +42,11 @@ import io.ktor.http.HttpStatusCode
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +60,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
@@ -112,6 +117,7 @@ class AppSyncTest {
     private val jobs = CopyOnWriteArrayList<String>()
     private var every = 5.minutes
     private var alarms = 0
+    private val freeFailures = CopyOnWriteArrayList<Exception>()
     private val widgetClears = CopyOnWriteArrayList<Boolean>()
     private var homeRole = "editor"
     private var settings: String? = null
@@ -176,6 +182,7 @@ class AppSyncTest {
                 },
                 refreshWidgets = { widgetClears += it },
                 every = every,
+                freeFailed = { freeFailures += it },
                 forget = { choices.remove(it.id) },
             )
             try {
@@ -295,6 +302,93 @@ class AppSyncTest {
         shown()
         assertEquals(own, finished().active?.space)
         assertNull(choices[person])
+    }
+
+    /** A photo deleted this long before the last moment it can be put back, or live with no [age]. */
+    private suspend fun keptPhoto(n: Int, space: RecordSpace, age: Duration? = null) {
+        val deleted = age?.let {
+            val at = Instant.fromEpochSeconds((Clock.System.now() - RecentlyRemoved.window - it).epochSeconds)
+            ""","deletedAt":"$at""""
+        }.orEmpty()
+        store.saveLocal(listOf(record("photos", """{"id":"${id(n)}","updatedAt":"2026-01-02T00:00:00Z"$deleted}""", space)))
+        media.putPhoto(space, id(n), byteArrayOf(1), byteArrayOf(2), queue = false)
+    }
+
+    private suspend fun hasImages(n: Int, space: RecordSpace) =
+        media.hasPhoto(space, id(n), PhotoSize.Full) || media.hasPhoto(space, id(n), PhotoSize.Thumbnail)
+
+    private suspend fun until(done: suspend () -> Boolean) {
+        while (!done()) delay(10.milliseconds)
+    }
+
+    /** Waits for anything that has asked to run between the runs. */
+    private suspend fun AppSync.idle() {
+        yield()
+        betweenRuns(10.seconds) {}
+    }
+
+    @Test
+    fun oldDeletedPhotosAndFilesAreFreedWithNoSignInOnceNothingElseRuns() = exercise {
+        tokens.saved = null
+        val space = MainSpaces.collection
+        keptPhoto(1, space, age = 1.minutes)
+        keptPhoto(2, space, age = (-1).minutes)
+        keptPhoto(3, space)
+        store.saveLocal(listOf(record("files", raw.replace(id(7), id(4)).replace("}}", """},"deletedAt":"2026-01-02T00:00:00Z"}"""))))
+        media.putFile(space, id(4), byteArrayOf(1))
+        cachedActive()
+
+        // A backup, a restore or a removal holds the same lock.
+        betweenRuns(10.seconds) {
+            shown()
+            delay(100.milliseconds)
+            assertTrue(hasImages(1, space))
+        }
+        idle()
+
+        assertFalse(hasImages(1, space))
+        assertNull(media.file(space, id(4)))
+        assertTrue(hasImages(2, space))
+        assertTrue(hasImages(3, space))
+        assertEquals(3, store.list(space, "photos").size)
+        assertTrue(requests.isEmpty())
+        assertTrue(freeFailures.isEmpty())
+    }
+
+    @Test
+    fun eachCollectionThatIsOpenedIsFreedOnceAStart() = exercise {
+        val work = collectionSpace(person, shared)
+        keptPhoto(1, own, age = 1.minutes)
+        keptPhoto(1, work, age = 1.minutes)
+        shown()
+        val first = checkNotNull(finished().active)
+        until { !hasImages(1, own) }
+        idle()
+        assertTrue(hasImages(1, work))
+
+        choose(first, shared)
+        until { !hasImages(1, work) }
+        keptPhoto(2, own, age = 1.minutes)
+        choose(active(), home)
+        hidden()
+        shown()
+        idle()
+
+        assertTrue(hasImages(2, own))
+    }
+
+    @Test
+    fun aFailureToFreeIsOnlyNotedAndTheSyncGoesOn() = exercise {
+        files = object : MediaStore by media {
+            override suspend fun removePhoto(space: RecordSpace, id: String) = throw IOException()
+        }
+        keptPhoto(1, own, age = 1.minutes)
+        shown()
+        assertFalse(finished().failed)
+        until { freeFailures.isNotEmpty() }
+        assertFalse(refreshed().failed)
+        assertEquals(1, freeFailures.size)
+        assertTrue(hasImages(1, own))
     }
 
     @Test
