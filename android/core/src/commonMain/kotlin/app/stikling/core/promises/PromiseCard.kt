@@ -72,9 +72,8 @@ object PromiseCardLoader {
         asksCount: Boolean = true, showWhenEmpty: Boolean = true): PromiseCard {
         val subject = requireNotNull(guid(subjectId))
         val reader = RecordReader(zone)
-        val fields = listOf("id","of","subjectId","to","count","state","madeOn","createdAt","updatedAt","deletedAt","stateSince","price","note")
         val pairs = records.mapNotNull { raw ->
-            val copy = JsonObject(raw.entries.associate { (k,v) -> (fields.firstOrNull { it.equals(k,true) } ?: k) to v })
+            val copy = promiseFieldNames(raw)
             reader.decode<Promise>(copy)?.let { it to copy }
         }
         val original = pairs.associate { it.first.id to it.second }

@@ -90,6 +90,107 @@ class PromiseWritesTest {
         }
     }
 
+    // Other apps and older versions can have spelled a field with another letter case, and the card reads any of them.
+
+    private fun storedPromise(of: String, more: String) = record("promises",
+        """{"id":"$promiseId","of":"$of","subjectId":"$target","to":"Anna","madeOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00",$more}""")
+
+    private fun subject(kind: String, more: String) = record(kind,
+        """{"id":"$target","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null,$more}""")
+
+    private fun writer(promises: List<RawRecord>, subjects: List<RawRecord>, settings: RawRecord? = null) =
+        PromiseWrites(context(), CollectionRole.Editor, PromiseRecords(promises, subjects, settings))
+
+    private fun opened(promise: RawRecord) = promiseFieldNames(promise.data)
+
+    private fun after(stored: RawRecord, writes: List<RecordWrite>) =
+        writes.filterIsInstance<RecordWrite.Edit>().filter { it.key == stored.key }
+            .fold(stored) { row, write -> row.edit(write.edits) }.data
+
+    private fun create(subjects: List<RawRecord>, of: String, count: Int, settings: RawRecord? = null) =
+        writer(emptyList(), subjects, settings).create(buildJsonObject {
+            put("of", of); put("subjectId", target); put("to", "Anna"); put("count", count)
+            put("state", "Reserved"); put("madeOn", "2026-12-01")
+        })
+
+    @Test
+    fun aSaleKeepsThePriceStoredInAnotherLetterCase() {
+        val promise = storedPromise("Plant", """"state":"Reserved","Price":150,"deletedAt":null""")
+        val plant = subject("plants", """"nickname":"Fern","status":"Active"""")
+
+        val result = writer(listOf(promise), listOf(plant)).handOver(opened(promise), sold = true)
+
+        assertEquals("150", after(plant, result.writes).getValue("soldPrice").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aNoteStoredInAnotherLetterCaseCanBeCleared() {
+        val promise = storedPromise("Plant", """"state":"Reserved","Note":"Old","deletedAt":null""")
+        val plant = subject("plants", """"nickname":"Fern","status":"Active"""")
+
+        val writes = writer(listOf(promise), listOf(plant))
+            .edit(JsonObject(opened(promise) + ("note" to JsonNull)))
+
+        val saved = after(promise, writes)
+        assertEquals(JsonNull, saved["Note"])
+        assertEquals(JsonNull, saved["note"])
+    }
+
+    @Test
+    fun aStateStoredInAnotherLetterCaseIsReadAndChangedInBoth() {
+        val promise = storedPromise("Plant", """"State":"Asked","deletedAt":null""")
+        val plant = subject("plants", """"nickname":"Fern","status":"Active"""")
+
+        val writes = writer(listOf(promise), listOf(plant)).setState(opened(promise), PromiseState.Dropped)
+
+        val saved = after(promise, writes)
+        assertEquals("Dropped", saved.getValue("State").jsonPrimitive.content)
+        assertEquals("Dropped", saved.getValue("state").jsonPrimitive.content)
+    }
+
+    @Test
+    fun deletingChangesEverySpellingOfTheDay() {
+        val promise = storedPromise("Plant", """"state":"Reserved","DeletedAt":null""")
+
+        val saved = after(promise, writer(listOf(promise), emptyList()).delete(promiseId))
+
+        assertNotEquals(JsonNull, saved.getValue("DeletedAt"))
+        assertEquals(saved["DeletedAt"], saved["deletedAt"])
+    }
+
+    @Test
+    fun aBatchFieldStoredInAnotherLetterCaseIsChangedToo() {
+        val promise = storedPromise("Propagation", """"state":"Reserved","count":2,"deletedAt":null""")
+        val batch = subject("propagations",
+            """"nickname":"Cuttings","stage":"Rooted","initialCount":5,"pottedUpCount":0,"failedCount":0,"givenAwayCount":0,"remainingCount":5,"startedOn":"2026-12-01","SpareCount":4""")
+
+        val result = writer(listOf(promise), listOf(batch)).handOver(opened(promise), sold = false)
+
+        assertEquals("2", after(batch, result.writes).getValue("SpareCount").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aUsedUpDayStoredInAnotherLetterCaseCounts() {
+        val lot = subject("seedLots", """"UsedUpOn":"2026-12-10"""")
+        assertFailsWith<PromiseRefused.UsedUp> { create(listOf(lot), "SeedLot", 1) }
+    }
+
+    @Test
+    fun anAmountStoredInAnotherLetterCaseLimitsAReservation() {
+        val lot = subject("seedLots", """"Amount":2,"AmountUnit":"Seeds"""")
+        assertFailsWith<PromiseRefused.TooMany> { create(listOf(lot), "SeedLot", 3) }
+    }
+
+    @Test
+    fun promisesOnTodayTurnedOffInAnotherLetterCaseStaysOff() {
+        val settings = record("settings",
+            """{"id":"$SETTINGS_ID","PromisesOnToday":false,"createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00"}""",
+            RecordSpace(RecordOwner.Person, person))
+        val plant = subject("plants", """"nickname":"Fern","status":"Active"""")
+
+        assertEquals(1, create(listOf(plant), "Plant", 1, settings).size)
+    }
+
     private fun record(kind: String, data: String, scope: RecordSpace = space) = RawRecord.read(scope, kind, data)
     private fun context() = WriteContext(space, Instant.parse("2026-12-18T07:15:42Z"), TimeZone.UTC, person) { promiseId }
     private fun form() = buildJsonObject {

@@ -1,5 +1,6 @@
 package app.stikling.core.promises
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.plantform.*
 import app.stikling.core.storage.*
@@ -68,7 +69,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         require(HelperSync.maySend("promises", "{}", context.createdBy.orEmpty(), role)) { "This role cannot write promises." }
     }
 
-    private fun read(raw: JsonObject): Promise = requireNotNull(reader.decode<Promise>(raw))
+    private fun read(raw: JsonObject): Promise = requireNotNull(reader.decode<Promise>(promiseFieldNames(raw)))
     private fun live(id: String): RawRecord? = promises[requireNotNull(guid(id))]?.takeUnless { deleted(it.data) }
     private fun deleted(data: JsonObject): Boolean = data.stamp(data.seedFieldName("deletedAt"), context) != null
     private fun current(record: RawRecord, copy: JsonObject, matchState: Boolean): Promise {
@@ -125,7 +126,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             val draftCreated = draft.stamp("createdAt", context)
             if (draftCreated != null && draftCreated != MIN_INSTANT && draftCreated != record.data.stamp("createdAt", context)) {
                 next["createdAt"] = draft.getValue("createdAt")
-                previous["createdAt"] = record.data["createdAt"] ?: JsonNull
+                previous["createdAt"] = record.data.webField("createdAt") ?: JsonNull
             }
             // The deletion may have been stripped of what a newer version wrote, so the form's copy brings that back too.
             val known = next.keys + stamps
@@ -207,13 +208,14 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         permit()
         val record = live(id) ?: return emptyList()
         val time = stamp(record)
-        return listOf(RecordWrite.Edit(record.key, listOf(set("updatedAt", time), set("deletedAt", time))))
+        return listOf(RecordWrite.Edit(record.key,
+            record.data.setEdits("updatedAt", time) + record.data.setEdits("deletedAt", time)))
     }
 
     private fun stateWrite(record: RawRecord, changed: Promise): RecordWrite.Edit {
         normalized(record.data, changed, trim = false)
         return saved(record, mapOf("state" to JsonPrimitive(changed.state?.name), "stateSince" to JsonPrimitive(today.toString())),
-            mapOf("state" to JsonPrimitive(read(record.data).state?.name), "stateSince" to record.data["stateSince"]))
+            mapOf("state" to JsonPrimitive(read(record.data).state?.name), "stateSince" to record.data.webField("stateSince")))
     }
 
     private fun normalized(data: JsonObject, form: Promise, trim: Boolean, validate: Boolean = true): JsonObject {
@@ -271,8 +273,8 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
     }
 
     private fun seedCount(row: JsonObject): Int? {
-        val about = row["amountIsAbout"]?.let { require(it is JsonPrimitive && !it.isString); it.boolean } ?: false
-        if (about || (row["amountUnit"] as? JsonPrimitive)?.takeIf { it.isString }
+        val about = row.webField("amountIsAbout")?.let { require(it is JsonPrimitive && !it.isString); it.boolean } ?: false
+        if (about || (row.webField("amountUnit") as? JsonPrimitive)?.takeIf { it.isString }
                 ?.let { DotNetEnum.parse(it.content, SeedUnit.entries) } == SeedUnit.Grams) return null
         val amount = row.number("amount")?.let { decimalPlain(it.content) } ?: return null
         if (amount.startsWith('-')) return null
@@ -290,23 +292,24 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 
     private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>,
                       stampSource: JsonObject = record.data): RecordWrite.Edit {
-        val edits = next.mapNotNull { (key, value) ->
+        val edits = next.flatMap { (key, value) ->
             val old = previous[key] ?: JsonNull
             val equal = old == value || key == "price" && old is JsonPrimitive && old != JsonNull &&
                 value is JsonPrimitive && value != JsonNull && decimalPlain(old.content) == decimalPlain(value.content)
-            if (equal) null else set(key, value)
+            if (equal) emptyList() else record.data.setEdits(key, value)
         }.toMutableList()
-        if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT)) edits.add(set("createdAt", JsonPrimitive(now)))
+        if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT))
+            edits.addAll(record.data.setEdits("createdAt", JsonPrimitive(now)))
         // A restored row has to win over its deletion, also when that came from a clock that is ahead.
         val latest = listOf(stampSource, record.data).maxBy { it.stamp("updatedAt", context) ?: MIN_INSTANT }
-        edits.add(set("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
+        edits.addAll(record.data.setEdits("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
         return RecordWrite.Edit(record.key, edits)
     }
 
     private fun firstPreference(): RecordWrite? {
         val pref = stored.settings
         if (pref != null && !deleted(pref.data)) {
-            val value = pref.data["promisesOnToday"]
+            val value = pref.data.webField("promisesOnToday")
             if (value != null && value != JsonNull) {
                 require(value is JsonPrimitive && !value.isString && value.booleanOrNull != null)
                 return null
@@ -329,8 +332,15 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 }
 
 internal fun set(key: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(key)), value)
+/** A promise's known fields under the names they are decoded by, whatever letter case they were stored in. */
+internal fun promiseFieldNames(raw: JsonObject) =
+    JsonObject(raw.entries.associate { (key, value) -> (promiseFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+
+private val promiseFields = listOf("id", "of", "subjectId", "to", "count", "state", "madeOn", "createdAt", "updatedAt",
+    "deletedAt", "stateSince", "price", "note")
+
 internal fun JsonObject.text(name: String): String? {
-    val value = this[name] ?: return null
+    val value = webField(name) ?: return null
     if (value == JsonNull) return null
     require(value is JsonPrimitive && value.isString) { "Unreadable field: $name" }
     return value.content
@@ -340,7 +350,7 @@ internal fun JsonObject.stamp(key: String, context: WriteContext) =
     text(key)?.let { requireNotNull(timestamp(it, context.zone)) { "Unreadable timestamp: $key" } }
 
 internal fun JsonObject.number(name: String): JsonPrimitive? {
-    val value = this[name] ?: return null
+    val value = webField(name) ?: return null
     if (value == JsonNull) return null
     require(value is JsonPrimitive)
     val plain = decimalPlain(value.content)
