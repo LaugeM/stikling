@@ -95,6 +95,7 @@ internal fun PropagationRoute(
             add?.invoke()
             onStarted()
         }
+        val doing = rememberBatchDoing(app, selected ?: start, active, view.revision, deleted = back)
         if (pages.isNotEmpty()) {
             OpenPages(app, view, pages, R.string.back) { pages = it }
         } else {
@@ -104,6 +105,7 @@ internal fun PropagationRoute(
                 onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
             }
             PropagationSheets(actions, view, text)
+            doing?.let { BatchMenuSheets(it) }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
@@ -124,7 +126,8 @@ internal fun PropagationRoute(
                 }
                 if (list.isEmpty) {
                     LaunchedEffect(Unit) { selected = null }
-                    empty(add)
+                    // The last one was deleted on a page that is about to be left
+                    if (doing?.isDeleting != true) empty(add)
                     return@Load
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
@@ -150,10 +153,12 @@ internal fun PropagationRoute(
                             if (split) VerticalDivider()
                             key(selected) {
                                 Column(Modifier.weight(1.2f)) {
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                                        TextButton(onClick = back, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
-                                            // After a split it goes back to the propagation it came from
-                                            Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.weight(1f)) {
+                                            TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
+                                                // After a split it goes back to the propagation it came from
+                                                Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
+                                            }
                                         }
                                         if (batch != null && active?.canEdit == true) IconButton({
                                             if (edit != null) edit(batch.id) else pages = listOf("editbatch:${batch.id}|${Uuid.random()}")
@@ -161,9 +166,10 @@ internal fun PropagationRoute(
                                             Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.batch_form_edit),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
+                                        if (batch != null) doing?.let { BatchMenuButton(it) }
                                     }
                                     if (batch == null) {
-                                        Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
+                                        BatchMissing(doing)
                                     } else {
                                         Load(loader, { loader.history(batch) }) { history ->
                                             BatchProfile(batch, history, text, photos, ProfileActions(
@@ -176,6 +182,7 @@ internal fun PropagationRoute(
                                                 addPhoto = {
                                                     AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
                                                 },
+                                                doing = doing,
                                             ))
                                         }
                                     }

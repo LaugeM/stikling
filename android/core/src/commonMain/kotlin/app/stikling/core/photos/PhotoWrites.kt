@@ -32,23 +32,25 @@ data class StoredPhoto(
 }
 
 /**
- * The records the web saves for photos added to a plant or a propagation: `PhotoService.RecordAsync`,
- * `TimelineService.AddPhotosAsync` and the cover. The first photo of something becomes its cover, which only an editor
- * can change. A helper's photos go on notes, since that is the only history entry a helper can send.
+ * The records the web saves for photos added to a plant, a propagation or a wish: `PhotoService.RecordAsync`,
+ * `TimelineService.AddPhotosAsync` and the cover. The first photo of a plant or propagation becomes its cover, which
+ * only an editor can change. A helper's photos go on notes, since that is the only history entry a helper can send.
+ * A wish gets only the photo records, as `PhotoService.RecordSavedAsync` writes them: no history entry and no cover.
  */
 class PhotoWrites(private val context: WriteContext, private val role: CollectionRole) {
     init { require(context.space.owner == RecordOwner.Collection) }
 
-    /** [subject] is the plant or propagation as it is stored now. A [day] picked by hand dates all the photos. */
+    /** [subject] is the plant, propagation or wish as it is stored now. A [day] picked by hand dates all the photos. */
     fun add(subject: RawRecord, photos: List<StoredPhoto>, note: String? = null, day: LocalDate? = null): List<RecordWrite> {
         require(subject.key.space == context.space)
         val type = when (subject.key.kind) {
             RecordKinds.plants.name -> SubjectType.Plant
             RecordKinds.propagations.name -> SubjectType.Propagation
-            else -> throw IllegalArgumentException("Photos are added to a plant or a propagation.")
+            RecordKinds.wishes.name -> SubjectType.Wish
+            else -> throw IllegalArgumentException("Photos are added to a plant, a propagation or a wish.")
         }
         val data = subject.data
-        require(!data.hasValue("deletedAt")) { "The plant or propagation is deleted." }
+        require(!data.hasValue("deletedAt")) { "The plant, propagation or wish is deleted." }
         require(day == null || day <= context.now.toLocalDateTime(context.zone).date) { "A photo can't be from a day to come." }
         val person = context.createdBy?.let { requireNotNull(guid(it)) }
         val mine = buildJsonObject { put("createdBy", person) }
@@ -80,6 +82,8 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
             }
             RecordWrite.New(RawRecord.read(context.space, RecordKinds.photos.name, body.toString()))
         }
+        // A wish gets only the photo records, as Photos.RecordSavedAsync does on the web
+        if (type == SubjectType.Wish) return records
         val entries = PlantLogWrites(context, role).addPhotos(subject.key.id, dated, note, subjectType = type)
         val chosen = data.webField("coverPhotoId")
         val cover = if (role != CollectionRole.Editor || (chosen != null && chosen != JsonNull)) null else {

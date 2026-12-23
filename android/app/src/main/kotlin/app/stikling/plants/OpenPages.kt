@@ -23,6 +23,8 @@ import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
 import app.stikling.propagations.PropagationRoute
 import app.stikling.rooms.RoomsScreen
+import app.stikling.wishes.WishFormRoute
+import app.stikling.wishes.WishFormSubject
 import kotlin.uuid.Uuid
 
 /** The page for adding a plant. */
@@ -102,6 +104,16 @@ internal fun OpenPages(
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
+            // "wish-edit" with the wish, or "wish-new" for a new one with the id its photos wait for
+            "wish-edit", "wish-new" -> {
+                val (about, formId) = id.split('|', limit = 2)
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                val isNew = page.startsWith("wish-new:")
+                val subject = if (isNew) WishFormSubject(formId, true) else WishFormSubject(about, false)
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else WishFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = { close() })
+            }
             else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }, edit = { form("editbatch", it) }) {
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }

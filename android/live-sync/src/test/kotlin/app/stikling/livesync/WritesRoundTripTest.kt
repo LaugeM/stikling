@@ -30,6 +30,10 @@ import app.stikling.core.promises.PromiseWrites
 import app.stikling.core.propagations.BatchFormDraft
 import app.stikling.core.propagations.BatchFormRequest
 import app.stikling.core.propagations.BatchFormSave
+import app.stikling.core.plantform.PlantFlag
+import app.stikling.core.plantform.PlantVerdict
+import app.stikling.core.propagations.BatchAction
+import app.stikling.core.propagations.BatchActionPlan
 import app.stikling.core.propagations.PotUpRequest
 import app.stikling.core.propagations.PotUpWrites
 import app.stikling.core.propagations.PropagationCareWrites
@@ -37,11 +41,14 @@ import app.stikling.core.propagations.PropagationWrites
 import app.stikling.core.rooms.PlaceWrites
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
+import app.stikling.core.stock.PurchaseDetails
+import app.stikling.core.stock.ShoppingLine
 import app.stikling.core.stock.StockKind
 import app.stikling.core.stock.StockMark
 import app.stikling.core.stock.StockUnit
 import app.stikling.core.stock.StockWrites
 import app.stikling.core.stock.SupplyForm
+import app.stikling.core.stock.SupplyScreenActions
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
@@ -56,7 +63,10 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.RoundWrites
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishForm
+import app.stikling.core.wishes.WishScreenActions
+import app.stikling.core.wishes.WishScreenLoader
 import app.stikling.core.wishes.WishWrites
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -285,6 +295,48 @@ class WritesRoundTripTest : LiveTest() {
     }
 
     @Test
+    fun `what the menu of a propagation does reaches a second device, and it is deleted there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Parent plant"))
+        val day = context(space, person.personId()).day()
+        val batchKey = first.create(space, "propagations", batch(newId(), plantKey.id, day.addDays(-10)))
+        val touched = mutableListOf(plantKey, batchKey)
+        suspend fun act(device: Device, vararg actions: BatchAction) = actions.forEach { action ->
+            val writes = requireNotNull(BatchActionPlan.plan(action, device.store.find(batchKey)!!, CollectionRole.Editor, context(space, person.personId()))) { "$action" }
+            device.write(writes)
+            touched += keys(writes)
+        }
+
+        val flag = PlantFlag("Look closer", day.addDays(20).toString())
+        act(first, BatchAction.Flag(null, flag), BatchAction.Verdict(PlantVerdict(), PlantVerdict("Keep", "Dark leaves", 4)),
+            BatchAction.Spares(0, 2), BatchAction.Hide(true), BatchAction.Rest(day))
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, touched, space)
+
+        act(second, BatchAction.Flag(flag, PlantFlag("Change the water"), day), BatchAction.WakeUp, BatchAction.Spares(2, 0))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, touched, space)
+
+        act(first, BatchAction.ClearFlag(day, "Change the water"))
+        first.sync()
+        second.sync()
+        assertAgree(first, second, touched, space)
+
+        act(second, BatchAction.Delete)
+        second.sync()
+        first.sync()
+        assertDeleted(first, batchKey)
+        assertDeleted(second, batchKey)
+        // Its parent and its history stay as they were
+        assertAgree(first, second, touched, space)
+    }
+
+    @Test
     fun `a propagation is started in the form on one device and edited in it on the other`() = runBlocking<Unit> {
         val person = person()
         val space = collectionSpace(person.ownCollection())
@@ -450,6 +502,42 @@ class WritesRoundTripTest : LiveTest() {
     }
 
     @Test
+    fun `a shopping line is ticked off here and gets its price and seller on a second device`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val stock = StockWrites(context(space, person.personId()), CollectionRole.Editor)
+
+        val added = stock.addLine("Sticky traps")
+        first.write(added)
+        val lineKey = keys(added).single()
+        first.write(listOf(stock.tick(first.store.find(lineKey)!!)))
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(lineKey), space)
+
+        val ctx = context(space, person.personId())
+        val seller = SellerWrites(emptyList(), ctx, CollectionRole.Editor).choose("Plant shop", SellerKind.Shop)
+        val line = ShoppingLine("Sticky traps", null, second.store.find(lineKey)!!, null)
+        val details = PurchaseDetails(ctx.day(), JsonPrimitive(4), JsonPrimitive(30), seller.sellerId)
+        val priced = seller.writes +
+            SupplyScreenActions(StockWrites(ctx, CollectionRole.Editor), ctx).details(line, details, pot = null)
+        second.write(priced)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(priced), space)
+        assertEquals(JsonPrimitive(seller.sellerId), first.store.find(lineKey)!!.data["sellerId"])
+
+        val removed = StockWrites(context(space, person.personId()), CollectionRole.Editor).deleteLine(first.store.find(lineKey))
+        first.write(removed)
+        first.sync()
+        second.sync()
+        assertDeleted(first, lineKey)
+        assertDeleted(second, lineKey)
+    }
+
+    @Test
     fun `an order with a wish reaches a second device and the line is marked there`() = runBlocking<Unit> {
         val person = person()
         val space = collectionSpace(person.ownCollection())
@@ -487,6 +575,47 @@ class WritesRoundTripTest : LiveTest() {
         second.sync()
         first.sync()
         assertAgree(first, second, listOf(wishKey, orderKey, itemKey) + keys(marked), space)
+    }
+
+    @Test
+    fun `a wish from the form is changed on both devices and deleted`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        suspend fun form(device: Device, id: String) =
+            WishScreenLoader(device.store, space, TimeZone.UTC).load("en", WishFallbacks("Unnamed", "Unknown"))
+                .edit(CollectionRole.Editor, id)!!.form
+        val typed = WishForm(genus = "Hoya", species = "carnosa", mostToPay = JsonPrimitive(149.5))
+        val saved = WishScreenActions.save(null, typed, context(space, person.personId()), CollectionRole.Editor)
+        first.write(listOf(saved))
+        val wishKey = keys(listOf(saved)).single()
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(wishKey), space)
+
+        // The form is open on the first device while the second changes another box
+        val opened = form(first, wishKey.id)
+        val there = second.store.find(wishKey)!!
+        second.write(listOf(WishScreenActions.save(there, form(second, wishKey.id).copy(notes = "Look at the fair"),
+            context(space, person.personId()), CollectionRole.Editor)))
+        second.sync()
+        first.sync()
+        val here = first.store.find(wishKey)!!
+        val merged = WishScreenActions.merged(here, opened, opened.copy(name = "Wax plant"))
+        first.write(listOf(WishScreenActions.save(here, merged, context(space, person.personId()), CollectionRole.Editor)))
+        first.sync()
+        second.sync()
+        assertAgree(first, second, listOf(wishKey), space)
+        assertEquals(typed.copy(name = "Wax plant", notes = "Look at the fair"), form(second, wishKey.id))
+
+        val deleted = WishScreenActions.delete(second.store.find(wishKey)!!, emptyList(),
+            context(space, person.personId()), CollectionRole.Editor)
+        second.write(deleted.writes)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, listOf(wishKey), space)
+        assertDeleted(first, wishKey)
     }
 
     @Test

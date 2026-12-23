@@ -178,7 +178,7 @@
     <string name="plant_form_swap_none">Ikke tilbudt</string>
     <string name="plant_form_swap_cuttings">Stiklinger til overs</string>
     <string name="plant_form_swap_plant">Til bytte</string>
-    <string name="plant_form_swap_help">Vises på siden \"Til bytte\", som du kan dele som tekst.</string>
+    <string name="plant_form_swap_help">Vises på siden \"Tilgængelig til bytte\", som du kan dele som tekst.</string>
     <string name="plant_form_tags">Tags</string>
     <string name="plant_form_tag_new">+ Nyt tag</string>
     <string name="plant_form_tag_new_label">Nyt tag</string>

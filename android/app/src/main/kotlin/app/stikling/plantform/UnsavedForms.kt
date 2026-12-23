@@ -29,7 +29,7 @@ internal enum class FormPlace { Today, Plants, Propagate, More, Search, Problems
 @Serializable
 internal data class UnsavedForm(
     val id: String, val place: FormPlace, val space: String,
-    /** What a new one makes, since its photos wait until it is saved. Null for an edit. */
+    /** What its photos are for, when they wait until it is saved: a new plant or propagation, and any wish. Null for the rest. */
     val makes: SubjectType?,
     val photos: Boolean,
 ) {

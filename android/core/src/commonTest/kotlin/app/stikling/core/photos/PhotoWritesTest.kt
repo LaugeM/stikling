@@ -112,4 +112,20 @@ class PhotoWritesTest {
     fun wordsAreFoldedAsOnTheWeb() {
         assertEquals("aeblerod cafe a", folded("ÆBLERØD Café Å"))
     }
+
+    @Test
+    fun aWishGetsOnlyPhotoRecordsNoHistoryAndNoCover() {
+        val wish = RawRecord.read(space, "wishes", """{"id":"abcdef00-1234-4567-89ab-000000000001","genus":"Monstera","deletedAt":null}""")
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), vectorZone, null) { "abcdef00-1234-4567-89ab-000000000099" }
+        val photos = listOf(
+            StoredPhoto("abcdef00-1234-4567-89ab-000000000010", 400, 200, null, null, Instant.parse("2026-12-17T10:00:00Z")),
+        )
+        val writes = PhotoWrites(context, CollectionRole.Editor).add(wish, photos)
+        // Only the photo record, no timeline entry and no cover edit
+        assertEquals(1, writes.size)
+        val record = (writes.single() as RecordWrite.New).record
+        assertEquals("photos", record.key.kind)
+        assertEquals("Wish", record.data["subjectType"]?.jsonPrimitive?.content)
+        assertEquals("abcdef00-1234-4567-89ab-000000000001", record.data["subjectId"]?.jsonPrimitive?.content)
+    }
 }

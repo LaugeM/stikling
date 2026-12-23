@@ -1,6 +1,7 @@
 package app.stikling.plantform
 
 import app.stikling.ActiveRecords
+import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
@@ -82,6 +83,8 @@ internal abstract class FormSession<D : FormDraft<D>>(
     private val changed: () -> Unit,
     private val failed: (Exception) -> Unit,
     private val newId: () -> String,
+    /** What the search box looks through. The app has one for all forms. */
+    private val searchIndex: suspend (PlantDictionary) -> NameSearchIndex,
     /** The kinds it reads on top of what [PlantFormRecords] always does, for showing the form and for saving it. */
     private val shows: List<RecordKind> = emptyList(),
     private val saves: List<RecordKind> = emptyList(),
@@ -134,7 +137,7 @@ internal abstract class FormSession<D : FormDraft<D>>(
                 }
                 // The names are only a help, so the form is there before them, and also without them
                 val known = dictionary()
-                val names = NameSuggester(known, choices.names)
+                val names = NameSuggester(known, choices.names, searchIndex(known))
                 update { it.copy(dictionary = known, names = names) }
             }
         } catch (e: CancellationException) {

@@ -28,39 +28,47 @@ import kotlinx.datetime.daysUntil
 internal class PlantLeaving(val gone: (PlantStatus) -> Unit, val back: () -> Unit)
 
 /** The things to do with a plant that aren't needed every day. A part of the menu opens in the same sheet. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLeaving?) {
+    val standing = doing.standing
+    MenuSheet(part, when (part) {
+        "menu:health" -> R.string.plant_actions_health
+        "menu:pot" -> R.string.plant_actions_pot
+        "menu:swap" -> R.string.plant_form_swap
+        "menu:marks" -> R.string.plant_actions_marks
+        "menu:gone" -> R.string.plant_form_gone_menu
+        else -> R.string.plant_form_actions
+    }, doing) {
+        when {
+            standing == null -> {
+                doing.links.propagate?.takeIf { doing.page.row.plant.inCollection }?.let { PropagateRow(doing, it) }
+                doing.links.young?.takeIf { doing.page.row.plant.inCollection }?.let { YoungRow(doing, it) }
+                Hint(stringResource(R.string.plant_actions_unreadable), Modifier.padding(horizontal = 20.dp))
+            }
+            !standing.inCollection -> Away(doing, standing, leaving)
+            part == "menu:health" -> Health(doing, standing)
+            part == "menu:pot" -> Pot(doing, standing)
+            part == "menu:swap" -> Swap(doing, standing)
+            part == "menu:marks" -> Marks(doing, standing)
+            part == "menu:gone" -> Leave(doing, leaving)
+            else -> Top(doing, standing)
+        }
+    }
+}
+
+/** The sheet of a menu. [part] is "menu", or a part of it with a way back to the rest. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MenuSheet(part: String, title: Int, doing: PageDoing<*>, rows: @Composable () -> Unit) {
     ModalBottomSheet(doing.close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface) {
-        val standing = doing.standing
         // Each part starts at its top
         key(part) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-                Text(stringResource(when (part) {
-                    "menu:health" -> R.string.plant_actions_health
-                    "menu:pot" -> R.string.plant_actions_pot
-                    "menu:swap" -> R.string.plant_form_swap
-                    "menu:marks" -> R.string.plant_actions_marks
-                    "menu:gone" -> R.string.plant_form_gone_menu
-                    else -> R.string.plant_form_actions
-                }), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                doing.state.problem?.let { ProblemLine(stringResource(it.inMenu), Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+                Text(stringResource(title), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                doing.problem?.let { ProblemLine(stringResource(it.inMenu), Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
                 if (part != "menu") MenuRow(R.drawable.ic_chevron_left, stringResource(R.string.plant_actions_back), null, true) { doing.open("menu") }
-                when {
-                    standing == null -> {
-                        doing.links.propagate?.takeIf { doing.page.row.plant.inCollection }?.let { PropagateRow(doing, it) }
-                        doing.links.young?.takeIf { doing.page.row.plant.inCollection }?.let { YoungRow(doing, it) }
-                        Hint(stringResource(R.string.plant_actions_unreadable), Modifier.padding(horizontal = 20.dp))
-                    }
-                    !standing.inCollection -> Away(doing, standing, leaving)
-                    part == "menu:health" -> Health(doing, standing)
-                    part == "menu:pot" -> Pot(doing, standing)
-                    part == "menu:swap" -> Swap(doing, standing)
-                    part == "menu:marks" -> Marks(doing, standing)
-                    part == "menu:gone" -> Leave(doing, leaving)
-                    else -> Top(doing, standing)
-                }
+                rows()
             }
         }
     }
@@ -89,9 +97,7 @@ private fun Health(doing: PlantDoing, standing: PlantStanding) {
     Item(R.drawable.ic_flag, if (standing.flag == null) R.string.plant_actions_flag else R.string.plant_actions_flag_change,
         standing.flag?.reason ?: stringResource(R.string.plant_actions_flag_hint)) { doing.openFlag() }
     if (standing.asksVerdict) Item(R.drawable.ic_checklist, R.string.plant_actions_verdict,
-        verdictLine(standing.verdict) ?: stringResource(R.string.plant_actions_verdict_hint)) {
-        doing.open("act:verdict", ActionDraft(wasVerdict = standing.verdict, verdict = standing.verdict))
-    }
+        verdictLine(standing.verdict) ?: stringResource(R.string.plant_actions_verdict_hint)) { doing.openVerdict() }
     val day = standing.quarantineDay(doing.today)
     if (day == null) Item(R.drawable.ic_quarantine, R.string.plants_quarantine, stringResource(R.string.plant_actions_quarantine_hint)) { doing.open("act:quarantine") }
     else Item(R.drawable.ic_check, R.string.plant_actions_quarantine_end, stringResource(R.string.plant_actions_quarantine_for, doing.text.days(day)), !doing.busy) {
@@ -145,7 +151,7 @@ private fun Marks(doing: PlantDoing, standing: PlantStanding) {
     // Only an account can have a public page, and the phone can't see whether there is one
     if (doing.state.signedIn) Column(Modifier.padding(horizontal = 20.dp)) {
         SwitchRow(stringResource(R.string.plant_actions_public), !standing.hidden, stringResource(R.string.plant_actions_public_note)) { on ->
-            if (!doing.busy) doing.actions.act(PlantAction.Hide(!on))
+            if (!doing.busy) doing.act(PlantAction.Hide(!on))
         }
     }
 }
@@ -177,7 +183,7 @@ private fun Item(icon: Int, title: Int, note: String?, enabled: Boolean = true, 
     MenuRow(icon, stringResource(title), note, enabled, more, open = open)
 
 @Composable
-private fun MenuRow(icon: Int, title: String, note: String?, enabled: Boolean, more: Boolean = false, danger: Boolean = false, open: () -> Unit) {
+internal fun MenuRow(icon: Int, title: String, note: String?, enabled: Boolean, more: Boolean = false, danger: Boolean = false, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(enabled, role = Role.Button, onClick = open).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

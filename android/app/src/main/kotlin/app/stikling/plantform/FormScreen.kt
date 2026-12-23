@@ -70,11 +70,14 @@ internal class FormWords(
 /** A form as it is on screen: what is typed, how far it is, and what can be done with it. */
 internal class FormView<D : FormDraft<D>>(
     val state: FormState<D>, val draft: D?, val canEdit: Boolean, val photos: List<WaitingPhoto>, val photosBusy: Boolean,
+    /** One hung and is tried again at the next start, unless the form is left. */
+    val photoLater: Boolean,
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
     /** Null when it takes no photos. */
     val addPhoto: (@Composable () -> Unit)?,
 ) {
-    val unsaved get() = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
+    val hasPhotos get() = photos.isNotEmpty() || photosBusy || photoLater
+    val unsaved get() = draft != null && (draft.changed || hasPhotos)
 }
 
 /** What is typed is saved with the screen, and nothing but the person changes it. */
@@ -119,7 +122,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     }
     val activity = LocalActivity.current as? MainActivity
     val form = FormView(
-        state, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null,
+        state, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = model::refresh, save = {
@@ -131,7 +134,7 @@ internal fun <D : FormDraft<D>> FormRoute(
         leave = {
             guard?.forget(formId)
             // Also with none here yet, since one can still be on its way in
-            if (target != null) app.photos.drop(target)
+            if (target != null && !model.state.value.saved) app.photos.drop(target)
             leave()
         },
         removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) },
@@ -144,7 +147,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     // Before the photos are read, a form that came back doesn't know whether it has some
     val known = draft != null && (target == null || photos.waiting != null)
     GuardForm(formId, active.space.id, target?.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
-        form.photos.isNotEmpty() || form.photosBusy, form.leave)
+        form.hasPhotos, form.leave)
     screen(form)
 }
 
@@ -171,7 +174,7 @@ internal fun <D : FormDraft<D>> FormFrame(
                 Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            if (low && body != null) SaveButton(state, R.string.plant_form_save, form.canEdit && !form.photosBusy, form.save, Modifier.heightIn(min = 48.dp))
+            if (low && body != null) SaveButton(state.busy, state.saved, R.string.plant_form_save, form.canEdit && !form.photosBusy, form.save, Modifier.heightIn(min = 48.dp))
         }
         when {
             body != null -> body(form.save.takeUnless { low }, Modifier.weight(1f))
@@ -184,17 +187,17 @@ internal fun <D : FormDraft<D>> FormFrame(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(form.photos.isNotEmpty() || form.photosBusy, stay = { asking = false }) {
+    if (asking) LeaveDialog(form.hasPhotos, stay = { asking = false }) {
         asking = false
         leave()
     }
 }
 
 @Composable
-private fun SaveButton(state: FormState<*>, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
+internal fun SaveButton(busy: Boolean, saved: Boolean, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
     val focus = LocalFocusManager.current
-    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !state.busy && !state.saved, shape = ControlShape) {
-        Text(stringResource(if (state.busy) R.string.plant_form_saving else label))
+    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !busy && !saved, shape = ControlShape) {
+        Text(stringResource(if (busy) R.string.plant_form_saving else label))
     }
 }
 
@@ -273,7 +276,7 @@ internal fun <D : FormDraft<D>> FormBody(
                 }
                 if (form.photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (save != null) SaveButton(state, if (form.draft?.isNew == true) words.add else R.string.plant_form_save,
+                if (save != null) SaveButton(state.busy, state.saved, if (form.draft?.isNew == true) words.add else R.string.plant_form_save,
                     form.canEdit && !form.photosBusy, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
             }
         }
@@ -287,7 +290,7 @@ internal fun <D : FormDraft<D>> PhotosGroup(form: FormView<D>, words: FormWords)
     Group(R.string.plant_form_photos) {
         if (form.photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (photo in form.photos) key(photo.id) {
-                PhotoTile(photo, words.photoOfNew, !form.state.busy && !form.photosBusy) { form.removePhoto(photo.id) }
+                WaitingPhotoTile(photo, !form.state.busy && !form.photosBusy, { form.removePhoto(photo.id) }, words.photoOfNew)
             }
         }
         add()
@@ -305,7 +308,7 @@ internal fun <F> MutableState<Set<F>>.toggle(fold: F) { value = if (fold in valu
 
 /** Something that has to be put right, on top of the form. */
 @Composable
-private fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
+internal fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(12.dp), color = colors.errorContainer, contentColor = colors.onErrorContainer) {
@@ -319,19 +322,28 @@ private fun Notice(title: String, modifier: Modifier, lines: List<String> = empt
     }
 }
 
+/** The chrome of a photo tile in a form: the picture's space and a button that removes it. */
 @Composable
-private fun PhotoTile(photo: WaitingPhoto, of: Int, enabled: Boolean, remove: () -> Unit) {
-    val image by produceState<ImageBitmap?>(null, photo.id) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
-    }
+internal fun PhotoTile(enabled: Boolean, remove: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(104.dp)) {
         Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.primaryContainer)) {
-            image?.let { Image(it, stringResource(of), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            picture()
         }
         IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.plant_form_photo_remove),
                 Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(5.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
         }
+    }
+}
+
+/** A photo that waits to be saved, with its thumbnail in the tile. */
+@Composable
+internal fun WaitingPhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit, alt: Int) {
+    val image by produceState<ImageBitmap?>(null, photo.id) {
+        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
+    }
+    PhotoTile(enabled, remove) {
+        image?.let { Image(it, stringResource(alt), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }

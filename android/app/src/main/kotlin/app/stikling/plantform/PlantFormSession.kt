@@ -1,6 +1,7 @@
 package app.stikling.plantform
 
 import app.stikling.ActiveRecords
+import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.plantform.PlantFormDraft
@@ -24,7 +25,8 @@ internal class PlantFormSession(
     dictionary: suspend () -> PlantDictionary = { PlantDictionary.Empty },
     write: FormWrite? = null, changed: () -> Unit = {}, failed: (Exception) -> Unit = {},
     newId: () -> String = { Uuid.random().toString() },
-) : FormSession<PlantFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId) {
+    searchIndex: suspend (PlantDictionary) -> NameSearchIndex = { NameSearchIndex(it, emptyList(), language) },
+) : FormSession<PlantFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId, searchIndex) {
     override fun isStored(records: PlantFormRecords) = records.isStored(subject.id)
 
     override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant): Opened<PlantFormDraft> =

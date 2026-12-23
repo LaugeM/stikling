@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
+import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.plantform.FormDraft
@@ -15,24 +16,21 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.potName
-import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.SerializationException
 
 /** What a form's session needs from the app around it. */
 internal class FormTools(
     val store: RecordStore, val clock: Clock, val zone: TimeZone, val isCurrent: () -> Boolean, val saved: () -> Unit,
-    val potName: (PotChoice) -> String, val dictionary: suspend () -> PlantDictionary, val write: FormWrite?,
+    val potName: (PotChoice) -> String, val dictionary: suspend () -> PlantDictionary,
+    val searchIndex: suspend (PlantDictionary) -> NameSearchIndex, val write: FormWrite?,
     val changed: () -> Unit, val failed: (Exception) -> Unit,
 )
 
@@ -42,6 +40,7 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     subject: PlantFormSubject,
     private val active: ActiveRecords,
     type: SubjectType,
+    private val language: String,
 ) : ViewModel() {
     private val clock: Clock = Clock.System
     private val zone = TimeZone.currentSystemDefault()
@@ -53,7 +52,6 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
 
     private var session: FormSession<D>? = null
     private var loading: Job? = null
-    private var dictionary: PlantDictionary? = null
 
     protected abstract fun session(tools: FormTools): FormSession<D>
 
@@ -81,24 +79,13 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     private suspend fun session(): FormSession<D> {
         session?.let { return it }
         val tools = FormTools(app.records.open(), clock, zone, { app.sync.state.value.active == active }, { app.sync.localWrite(active) },
-            { pot -> potName(pot, inches = false, app.resources) }, ::names, if (photos == null) null else ::saveWithPhotos, ::publish, ::log)
+            { pot -> potName(pot, inches = false, app.resources) }, app.names::dictionary, { app.names.searchIndex(language) },
+            if (photos == null) null else ::saveWithPhotos, ::publish, ::log)
         return session(tools).also { session = it }
     }
 
     private suspend fun saveWithPhotos(plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) =
         app.photos.saveWith(checkNotNull(photos), active, plan)
-
-    private suspend fun names(): PlantDictionary = dictionary ?: withContext(Dispatchers.IO) {
-        try {
-            PlantDictionary.read(app.assets.open("plant-names.json").bufferedReader().use { it.readText() })
-        } catch (e: IOException) {
-            log(e)
-            PlantDictionary.Empty
-        } catch (e: SerializationException) {
-            log(e)
-            PlantDictionary.Empty
-        }
-    }.also { dictionary = it }
 
     // Changes come from the thread that made them, so the newest state is set one at a time
     @Synchronized
@@ -113,8 +100,9 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
 }
 
 internal class PlantFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, private val active: ActiveRecords, private val language: String) :
-    FormViewModel<PlantFormDraft>(app, subject, active, SubjectType.Plant) {
+    FormViewModel<PlantFormDraft>(app, subject, active, SubjectType.Plant, language) {
     override fun session(tools: FormTools) = with(tools) {
-        PlantFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed)
+        PlantFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed,
+            searchIndex = searchIndex)
     }
 }

@@ -104,7 +104,7 @@ data class PlantFormDraft(
 
     /** A number as it is typed. It stays as typed, and the value follows when it can be read. */
     fun number(key: String, text: String, units: PlantFormUnits): PlantFormDraft {
-        if (text.trim().replace(',', '.') == units.shown(key, opened[key])) return copy(typed = typed - key, values = JsonObject(values + (key to (opened[key] ?: JsonNull))))
+        if (text.trim() == units.boxed(key, opened[key])) return copy(typed = typed - key, values = JsonObject(values + (key to (opened[key] ?: JsonNull))))
         val value = units.read(key, text)
         return copy(typed = typed + (key to text), values = if (value == null) values else JsonObject(values + (key to value)))
     }

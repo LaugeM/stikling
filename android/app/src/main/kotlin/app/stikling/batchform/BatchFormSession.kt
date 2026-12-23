@@ -3,6 +3,7 @@ package app.stikling.batchform
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
+import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.plantform.PlantFormRecords
@@ -32,7 +33,8 @@ internal class BatchFormSession(
     dictionary: suspend () -> PlantDictionary = { PlantDictionary.Empty },
     write: FormWrite? = null, changed: () -> Unit = {}, failed: (Exception) -> Unit = {},
     newId: () -> String = { Uuid.random().toString() },
-) : FormSession<BatchFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId,
+    searchIndex: suspend (PlantDictionary) -> NameSearchIndex = { NameSearchIndex(it, emptyList(), language) },
+) : FormSession<BatchFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId, searchIndex,
     shows = BatchFormSave.kinds, saves = BatchFormSave.kindsToSave) {
     override fun isStored(records: PlantFormRecords) = records.isBatchStored(subject.id)
 
@@ -47,8 +49,9 @@ internal class BatchFormSession(
 }
 
 internal class BatchFormViewModel(app: StiklingApplication, private val subject: PlantFormSubject, private val active: ActiveRecords, private val language: String) :
-    FormViewModel<BatchFormDraft>(app, subject, active, SubjectType.Propagation) {
+    FormViewModel<BatchFormDraft>(app, subject, active, SubjectType.Propagation, language) {
     override fun session(tools: FormTools) = with(tools) {
-        BatchFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed)
+        BatchFormSession(store, clock, zone, language, subject, active, isCurrent, saved, potName, dictionary, write, changed, failed,
+            searchIndex = searchIndex)
     }
 }

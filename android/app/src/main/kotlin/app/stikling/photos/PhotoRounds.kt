@@ -53,8 +53,8 @@ internal class PhotoRounds(
     private val mine = mutableSetOf<String>()
     /** The notes on the phone, read the first time they are needed. */
     private var known: MutableMap<String, PhotoRound>? = null
-    /** A note couldn't be read now, so nobody knows which photos it needs. */
-    private var unread = false
+    /** Notes that couldn't be read now, by the id of their round. Nobody knows which photos they need. */
+    private val unread = mutableSetOf<String>()
 
     @Synchronized
     fun isNoted(id: String) = note(id).exists()
@@ -99,7 +99,7 @@ internal class PhotoRounds(
     @Synchronized
     fun releaseUnused() {
         val needed = all().flatMapTo(HashSet()) { round -> round.photos.map { it.uri } }
-        if (unread) return
+        if (unread.isNotEmpty()) return
         val held = try {
             resolver.persistedUriPermissions.map { it.uri }
         } catch (_: RuntimeException) {
@@ -115,6 +115,14 @@ internal class PhotoRounds(
     @Synchronized
     fun mayRead(round: PhotoRound, photo: RoundPhoto) =
         stopsInARow(log(round.id)) < STOPS && mayTry(round, "$READ ${photo.id}")
+
+    /** Whether [photo] can be left for the next start: it has a try left, it is noted, and Stikling may still read it then. */
+    @Synchronized
+    fun isTriedAgain(round: PhotoRound, photo: RoundPhoto) = (tries(round)[photo.id] ?: 0) < TRIES && isNoted(round.id) && try {
+        resolver.persistedUriPermissions.any { it.uri == photo.uri && it.isReadPermission }
+    } catch (_: RuntimeException) {
+        false
+    }
 
     /** How many times each photo has been tried, by its id. */
     @Synchronized
@@ -139,16 +147,20 @@ internal class PhotoRounds(
         return if (reading) stops + 1 else stops
     }
 
-    /** The same for adding the photos of [round] to their plant. */
+    /** The same for adding the photos of [round] to their plant. One that ended doesn't count, however it went. */
     @Synchronized
     fun mayPlace(round: PhotoRound) = try {
-        mayTry(round, PLACE)
+        mayTry(round, PLACE, log(round.id).takeLastWhile { it != PLACED })
     } catch (_: IOException) {
         true
     }
 
-    private fun mayTry(round: PhotoRound, what: String): Boolean {
-        if (log(round.id).count { it == what } >= TRIES) return false
+    /** Adding photos of [round] didn't stop the app, and more of them come later. */
+    @Synchronized
+    fun placeDone(round: PhotoRound) = tell(round, PLACED)
+
+    private fun mayTry(round: PhotoRound, what: String, lines: List<String> = log(round.id)): Boolean {
+        if (lines.count { it == what } >= TRIES) return false
         if (isNoted(round.id)) write(round.id, what)
         return true
     }
@@ -177,21 +189,30 @@ internal class PhotoRounds(
     private fun letGo(photos: List<RoundPhoto>, round: PhotoRound) {
         val needed = all().filter { it.id != round.id }.flatMapTo(HashSet()) { other -> other.photos.map { it.uri } }
         // The next start lets go of what is left over
-        if (!unread) photos.map { it.uri }.distinct().filter { it !in needed }.forEach(::release)
+        if (unread.isEmpty()) photos.map { it.uri }.distinct().filter { it !in needed }.forEach(::release)
     }
 
-    /** These photos were added, taken off or discarded, so they must not come back from a note. */
+    /**
+     * These photos were added, taken off or discarded, so they must not come back from a note. One of them can be in a
+     * note that couldn't be read now, so they are written beside that too.
+     */
     @Synchronized
     fun settle(ids: Collection<String>) {
         for (round in all()) {
             val settled = settled(round)
             for (photo in round.photos) if (photo.id in ids && photo.id !in settled) write(round.id, "$SETTLED ${photo.id}")
         }
+        for (round in unread) {
+            val settled = settled(round)
+            for (id in ids) if (id !in settled) write(round, "$SETTLED $id")
+        }
     }
 
     @Synchronized
-    fun settled(round: PhotoRound): Set<String> =
-        log(round.id).filter { it.startsWith("$SETTLED ") }.mapTo(HashSet()) { it.substringAfter(' ') }
+    fun settled(round: PhotoRound): Set<String> = settled(round.id)
+
+    private fun settled(round: String): Set<String> =
+        log(round).filter { it.startsWith("$SETTLED ") }.mapTo(HashSet()) { it.substringAfter(' ') }
 
     /** The form of the new plant or propagation [draft] was left, so none of its photos are kept. */
     @Synchronized
@@ -201,11 +222,15 @@ internal class PhotoRounds(
         } catch (_: IOException) {
             forget(round.id)
         }
+        for (round in unread) try {
+            write(round, "$LEFT $draft")
+        } catch (_: IOException) {
+        }
         for (missing in missing()) if (missing.target?.draftId == draft) lost(missing.round).delete()
     }
 
     @Synchronized
-    fun isLeft(round: PhotoRound) = LEFT in log(round.id)
+    fun isLeft(round: PhotoRound) = log(round.id).let { LEFT in it || "$LEFT ${round.target?.draftId}" in it }
 
     /**
      * Forgets [round]. The photos that are [missing], and why those that are [waiting] weren't added, are written down
@@ -213,11 +238,7 @@ internal class PhotoRounds(
      */
     @Synchronized
     fun end(round: PhotoRound, missing: Int = 0, failure: PhotoFailure? = null, waiting: List<String> = emptyList()) {
-        if (missing > 0 || failure != null) save(
-            JSONObject().put("target", round.target?.toJson()).put("count", missing)
-                .put("failure", failure?.name).put("waiting", JSONArray(waiting)),
-            lost(round.id),
-        )
+        if (missing > 0 || failure != null) tellMissing(round, missing, failure, waiting)
         if (round.target == null) try {
             save(JSONObject().put("rounds", JSONArray((finishedIds() - round.id + round.id).takeLast(REMEMBERED))), finished)
         } catch (_: IOException) {
@@ -225,6 +246,16 @@ internal class PhotoRounds(
         letGo(round.photos, round)
         forget(round.id)
     }
+
+    /** Writes down why the photos of [round] that are [waiting] weren't added, while others of it come later. */
+    @Synchronized
+    fun notAdded(round: PhotoRound, failure: PhotoFailure, waiting: List<String>) = tellMissing(round, 0, failure, waiting)
+
+    private fun tellMissing(round: PhotoRound, missing: Int, failure: PhotoFailure?, waiting: List<String>) = save(
+        JSONObject().put("target", round.target?.toJson()).put("count", missing)
+            .put("failure", failure?.name).put("waiting", JSONArray(waiting)),
+        lost(round.id),
+    )
 
     /**
      * What the person hasn't closed yet. With the ids of the photos that are [waiting], it isn't said any more that some
@@ -273,7 +304,7 @@ internal class PhotoRounds(
     }
 
     private fun readNotes(): List<PhotoRound> = notes.notes().mapNotNull { file ->
-        readOrPutAside(file, notNow = { unread = true }) { about ->
+        readOrPutAside(file, notNow = { unread += file.nameWithoutExtension }) { about ->
             val photos = about.getJSONArray("photos")
             PhotoRound(file.nameWithoutExtension, about.target(), about.getLong("at"), List(photos.length()) {
                 val photo = photos.getJSONObject(it)
@@ -337,6 +368,7 @@ internal class PhotoRounds(
         const val IN = "in"
         const val FAILED = "failed"
         const val PLACE = "place"
+        const val PLACED = "placed"
         const val SETTLED = "settled"
         const val LEFT = "left"
         const val SEEN = "seen"

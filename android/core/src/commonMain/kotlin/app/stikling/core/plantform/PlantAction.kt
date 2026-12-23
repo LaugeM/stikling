@@ -10,6 +10,7 @@ import app.stikling.core.sync.hasValue
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -19,19 +20,24 @@ import kotlinx.serialization.json.JsonPrimitive
 sealed interface PlantAction {
     /** A move, its tags or what it needs a hand with. They are changed as the plant's form changes them. */
     data class Form(val draft: PlantFormDraft) : PlantAction
-    data class Quarantine(val since: LocalDate, val days: Int) : PlantAction
+    /**
+     * [was] is the day the sheet showed it in quarantine since, and [wasDays] the length. A new day keeps the length it
+     * has. With the same day it is the length that is replaced.
+     */
+    data class Quarantine(val since: LocalDate, val days: Int, val was: LocalDate? = null, val wasDays: Int? = null) : PlantAction
     data object EndQuarantine : PlantAction
     data class StartMove(val since: LocalDate, val to: String, val checkWeeks: Int) : PlantAction
     /** Ticks a step of the move that started on [move], gives it another day, or unticks it with a null [on]. */
     data class SetStep(val move: LocalDate, val step: MoveStep, val was: LocalDate?, val on: LocalDate?) : PlantAction
     data class StopMove(val move: LocalDate) : PlantAction
-    data class Rest(val since: LocalDate) : PlantAction
+    /** [was] is the day the sheet showed it as dormant since. */
+    data class Rest(val since: LocalDate, val was: LocalDate? = null) : PlantAction
     data object WakeUp : PlantAction
     data class Verdict(val was: PlantVerdict, val now: PlantVerdict) : PlantAction
     /** Changes the flag that was raised on [since], or raises one when [was] is null. */
     data class Flag(val was: PlantFlag?, val now: PlantFlag, val since: LocalDate? = null) : PlantAction
-    /** Takes the flag that was raised on [since] away. */
-    data class ClearFlag(val since: LocalDate?) : PlantAction
+    /** Takes away the flag that was raised on [since] and said [reason]. */
+    data class ClearFlag(val since: LocalDate?, val reason: String) : PlantAction
     data class Favourite(val on: Boolean) : PlantAction
     data class Hide(val on: Boolean) : PlantAction
     data class Spare(val mark: String?) : PlantAction
@@ -84,10 +90,19 @@ object PlantActionPlan {
 
         return when (action) {
             is PlantAction.Form -> error("Handled above.")
-            is PlantAction.Quarantine -> if (row.day("quarantinedSince") != null) changed else {
-                // The rule keeps a length that is stored already, and here the length was just chosen
-                val days = RecordWrite.Edit(plant.key, listOf(JsonEdit.Set(listOf(JsonStep.Field("quarantineDays")), JsonPrimitive(action.days))))
-                save(listOf(days) + PlantActionWrites.setQuarantine(plant.edit(days.edits), action.since, action.days, lookups, role, ctx))
+            is PlantAction.Quarantine -> {
+                val stored = row.day("quarantinedSince")
+                val length = row.whole("quarantineDays")
+                val sameDay = stored != null && stored == action.was && stored == action.since
+                if (stored != action.was && (stored != action.since || length != action.days)) changed
+                else if (sameDay && length != action.wasDays && length != action.days) changed
+                else if (sameDay) save(PlantActionWrites.setQuarantineDays(plant, action.days, lookups, role, ctx))
+                else if (stored != null) save(PlantActionWrites.setQuarantine(plant, action.since, action.days, lookups, role, ctx))
+                else {
+                    // The rule keeps a length that is stored already, and here the length was just chosen
+                    val days = RecordWrite.Edit(plant.key, listOf(JsonEdit.Set(listOf(JsonStep.Field("quarantineDays")), JsonPrimitive(action.days))))
+                    save(listOf(days) + PlantActionWrites.setQuarantine(plant.edit(days.edits), action.since, action.days, lookups, role, ctx))
+                }
             }
             PlantAction.EndQuarantine -> save(PlantActionWrites.setQuarantine(plant, null, null, lookups, role, ctx))
             is PlantAction.StartMove -> if (move != null && !row.transitionSettled) changed
@@ -99,36 +114,19 @@ object PlantActionPlan {
             }
             is PlantAction.StopMove -> if (move != action.move || row.transitionSettled) changed
                 else save(PlantActionWrites.stopTransition(plant, lookups, role, ctx))
-            is PlantAction.Rest -> if (row.day("dormantSince") != null) changed
+            is PlantAction.Rest -> if (!MarkChanges.rests(action.was, action.since, row.day("dormantSince"))) changed
                 else save(PlantActionWrites.setDormant(plant, action.since, lookups, role, ctx))
             PlantAction.WakeUp -> save(PlantActionWrites.setDormant(plant, null, lookups, role, ctx))
-            is PlantAction.Verdict -> {
-                val stored = standing(plant, ctx).verdict
-                // What was typed belongs to the answer it was typed for
-                val answers = listOf(action.was.verdict, action.now.verdict)
-                val now = PlantVerdict(pick(action.was.verdict, action.now.verdict, stored.verdict),
-                    pick(formText(action.was.reason), formText(action.now.reason), stored.reason), pick(action.was.rating, action.now.rating, stored.rating))
-                // Taking the answer away takes its reason too, whatever that says
-                val reworded = action.now.verdict != null && bothChanged(formText(action.was.reason), formText(action.now.reason), formText(stored.reason))
-                if (stored.verdict !in answers || reworded) changed
-                else save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
-            }
-            is PlantAction.Flag -> {
-                val standing = standing(plant, ctx)
-                val stored = standing.flag
-                val was = action.was
-                val reason = pick(was?.reason?.let(::formText), formText(action.now.reason), stored?.reason)
-                val from = pick(was?.from, action.now.from, stored?.from)
-                // The flag that was changed is gone, or another device raised another one since
-                val another = (was == null) != (stored == null) || was != null && standing.flagSince != action.since
-                val reworded = was != null && bothChanged(formText(was.reason), formText(action.now.reason), formText(stored?.reason))
-                if (reason == null || another || reworded) changed
-                else save(PlantActionWrites.setAttention(plant, reason, from, role, ctx))
-            }
+            is PlantAction.Verdict -> MarkChanges.verdict(action.was, action.now, standing(plant, ctx).verdict)?.let { now ->
+                save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
+            } ?: changed
+            is PlantAction.Flag -> MarkChanges.flag(action.was, action.now, action.since, StoredFlag(plant.data), ctx.now.toLocalDateTime(ctx.zone).date)?.let { now ->
+                save(PlantActionWrites.setAttention(plant, now.reason, now.from, role, ctx))
+            } ?: changed
             is PlantAction.ClearFlag -> {
-                val stored = standing(plant, ctx)
+                val stored = StoredFlag(plant.data)
                 if (stored.flag == null) save(emptyList())
-                else if (stored.flagSince != action.since) changed
+                else if (!MarkChanges.isShown(action.since, action.reason, stored)) changed
                 else save(PlantActionWrites.setAttention(plant, null, null, role, ctx))
             }
             is PlantAction.Favourite -> save(PlantActionWrites.setFavourite(plant, action.on, role, ctx))
@@ -152,12 +150,6 @@ object PlantActionPlan {
     }
 
     private fun standing(plant: RawRecord, ctx: WriteContext) = checkNotNull(PlantStanding.read(plant, emptyList(), ctx.zone))
-
-    /** What the person changed it to, or what is stored when they left it. */
-    private fun <T> pick(was: T, now: T, stored: T) = if (now == was) stored else now
-
-    /** Changed both here and on another device since it was opened, and not to the same. */
-    private fun <T> bothChanged(was: T, now: T, stored: T) = now != was && stored != was && now != stored
 
     private fun form(draft: PlantFormDraft, plantId: String, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext, danish: Boolean,
                      potName: (PotChoice) -> String): PlantActionOutcome {

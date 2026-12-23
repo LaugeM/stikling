@@ -80,6 +80,8 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.Gone -> R.string.plant_page_problem_gone
     SaveProblem.Changed -> R.string.plant_actions_changed
     SaveProblem.PlantGone -> R.string.one_plant_note_gone
+    SaveProblem.BatchChanged -> R.string.batch_end_changed
+    SaveProblem.BatchGone -> R.string.prop_det_not_found
 }
 
 @Composable
@@ -179,7 +181,8 @@ private fun ColumnScope.CareFields(form: CareForm, page: PlantPage, today: Local
             val pieces = stringResource(R.string.plant_page_pieces)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 NumberField(form.harvest, { change(form.copy(harvest = it)) }, form.harvestWrong, Modifier.weight(1f),
-                    stringResource(R.string.plant_page_harvest_amount, if (form.harvestUnit == HarvestUnit.Grams) grams else pieces))
+                    form.harvestUnit?.let { stringResource(R.string.plant_page_harvest_amount, if (it == HarvestUnit.Grams) grams else pieces) }
+                        ?: stringResource(R.string.plant_page_harvest_amount_only))
                 Units(R.string.plant_page_harvest_unit) {
                     Choice(form.harvestUnit == HarvestUnit.Grams, grams) { change(form.unit(HarvestUnit.Grams)) }
                     Choice(form.harvestUnit == HarvestUnit.Pieces, pieces) { change(form.unit(HarvestUnit.Pieces)) }
@@ -352,7 +355,7 @@ internal fun DeleteDialog(entry: DiaryEntry, busy: Boolean, problem: SaveProblem
     }, dismissButton = { TextButton(close, enabled = !busy) { Text(stringResource(R.string.plant_page_keep)) } },
         title = { Text(stringResource(R.string.plant_page_delete), style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(when {
                     entry is DiaryCare -> R.string.plant_page_delete_confirm_care
                     entry is DiaryNote && entry.photos.isNotEmpty() -> R.string.plant_page_delete_confirm_photos

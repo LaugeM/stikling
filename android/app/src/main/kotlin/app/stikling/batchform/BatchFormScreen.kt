@@ -280,7 +280,7 @@ private fun FromGroup(batch: BatchUi) {
             batch.draft.otherParent?.let { Triple(it.id, it.name, it.livesWith) }) { id -> batch.update { it.pickParent(id, batch.data, ui.records.places) } }
         LinkButton(stringResource(R.string.batch_form_parent_not_mine), { adding = true })
         if (batch.shows.seller) {
-            if (seller) SellerBox(ui, stringResource(R.string.batch_form_seller_example))
+            if (seller) SellerBox(ui, R.string.batch_form_seller_example)
             else LinkButton(stringResource(R.string.batch_form_bought), { seller = true })
         }
     }

@@ -36,6 +36,8 @@ internal class ProfileActions(
     val openPlant: (String) -> Unit,
     val dismissNotice: () -> Unit,
     val addPhoto: @Composable () -> Unit = {},
+    /** What the menu behind the three dots has marked, and how its last save went. */
+    val doing: BatchDoing? = null,
 )
 
 @Composable
@@ -53,6 +55,7 @@ internal fun BatchProfile(
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
         if (batch.cover != null) item { Gallery(batch, photos, text) }
         item { Identity(batch, text, Modifier.fillMaxWidth(), compact = false) }
+        actions.doing?.takeIf { it.hasMarks }?.let { item(key = "marks") { BatchMarks(it) } }
         if (actions.canLog) item { actions.addPhoto() }
         batch.notes?.let { item { Text(it) } }
         if (latest != null) item {
@@ -80,6 +83,7 @@ internal fun BatchProfile(
             }
         }
     }
+    actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)
 }
 
