@@ -214,7 +214,7 @@ internal fun CareIntervalsScreen(
     val closeForm = { if (writer.busy) Unit else if (changed) asking = true else leaveForm() }
     GuardFormPlace(FormPlace.More)
     if (openEdit != null) GuardForm("care-interval|${active.space.id}", active.space.id, makes = null,
-        unsaved = if (form == null) null else changed || writer.busy, photos = false, leave = leaveForm)
+        unsaved = if (form == null) null else changed || writer.busy, photos = false, leave = leaveForm, saving = writer.busy)
     BackHandler { if (openEdit != null) closeForm() else onBack() }
 
     if (openEdit != null && active.canEdit) {
