@@ -31,16 +31,16 @@ internal class StoredFlag(data: JsonObject) {
  * when the other device's has to be shown before it is replaced. Plants and propagations both follow it.
  */
 internal object MarkChanges {
+    /** An answer, its reason and its rating belong together, so they are followed or replaced as one. */
     fun verdict(was: PlantVerdict, now: PlantVerdict, stored: PlantVerdict): PlantVerdict? {
-        // What was typed belongs to the answer it was typed for
-        val answers = listOf(was.verdict, now.verdict)
-        // Taking the answer away takes its reason too, whatever that says
-        val reworded = now.verdict != null && (bothChanged(formText(was.reason), formText(now.reason), formText(stored.reason)) ||
-            bothChanged(was.rating, now.rating, stored.rating))
-        if (stored.verdict !in answers || reworded) return null
-        return PlantVerdict(pick(was.verdict, now.verdict, stored.verdict),
-            pick(formText(was.reason), formText(now.reason), stored.reason), pick(was.rating, now.rating, stored.rating))
+        val before = whole(was)
+        val after = whole(now)
+        return if (after == before) stored else after.takeIf { whole(stored) == before || whole(stored) == after }
     }
+
+    /** A reason and a rating say nothing without an answer. */
+    private fun whole(verdict: PlantVerdict) =
+        if (verdict.verdict == null) PlantVerdict() else verdict.copy(reason = formText(verdict.reason))
 
     /** [since] is the day the flag that was changed had been raised. */
     fun flag(was: PlantFlag?, now: PlantFlag, since: LocalDate?, stored: StoredFlag, today: LocalDate): PlantFlag? {

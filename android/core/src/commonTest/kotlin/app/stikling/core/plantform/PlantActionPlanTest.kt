@@ -168,23 +168,24 @@ class PlantActionPlanTest {
     }
 
     @Test
-    fun aVerdictKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
+    fun aVerdictsAnswerReasonAndRatingAreFollowedOrReplacedTogether() {
         val stored = records(fern(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2"""))
+        val shown = PlantVerdict("Keep", "Weak roots", 2)
         val was = PlantVerdict("Keep", "Dark leaves", 4)
-        val rated = after(PlantAction.Verdict(was.copy(rating = 2), was.copy(rating = 5)), stored)
-        assertEquals(listOf("Keep", "Weak roots", "5"), listOf("verdict", "verdictReason", "verdictRating").map { rated.text(it) })
-        val cleared = after(PlantAction.Verdict(was, PlantVerdict()), stored)
-        assertEquals(listOf(null, null, null), listOf("verdict", "verdictReason", "verdictRating").map { cleared.text(it) })
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), records(fern())))
-        // Both changed the rating or the reason, so the other device's is shown before it is replaced
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), stored))
-        assertEquals("2", after(PlantAction.Verdict(was, was.copy(rating = 2)), stored).text("verdictRating"))
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), stored))
-        assertEquals("Lovely leaves", after(PlantAction.Verdict(was.copy(reason = "Weak roots"), was.copy(reason = "Lovely leaves")), stored).text("verdictReason"))
-        // A reason for keeping it isn't put on another device's Pass
-        val passed = records(fern(""","verdict":"Pass""""))
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), passed))
-        assertEquals("Pass", after(PlantAction.Verdict(was, was.copy(verdict = "Pass")), passed).text("verdict"))
+        fun verdict(row: JsonObject) = listOf("verdict", "verdictReason", "verdictRating").map { row.text(it) }
+
+        // Nothing was changed here, so what is stored stays
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Verdict(was, was), stored))
+        // Whichever was changed here, the other device's is shown first, and then all three are saved as the sheet has them
+        for (now in listOf(was.copy(verdict = "Pass"), was.copy(reason = "Lovely leaves"), was.copy(rating = 5), PlantVerdict())) {
+            assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, now), stored), "$now")
+            assertEquals(listOf(now.verdict, now.reason, now.rating?.toString()), verdict(after(PlantAction.Verdict(shown, now), stored)))
+        }
+        // Another device cleared it, or gave the opposite answer
+        val edited = was.copy(reason = "Lovely leaves")
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, edited), records(fern())))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, edited), records(fern(""","verdict":"Pass""""))))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Verdict(was, shown), stored))
     }
 
     @Test

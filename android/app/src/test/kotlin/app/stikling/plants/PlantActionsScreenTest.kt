@@ -750,13 +750,13 @@ class PlantActionsScreenTest {
 
         restart()
         says("It now says: Kept · 4 of 5.")
-        // Only the reason was typed here, so the answer and the rating are the other device's
+        // The reason was typed for the answer the sheet has, so it isn't put on the other device's
         save()
-        assertEquals(listOf("Keep", "Weak roots", "4"), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
+        assertEquals(listOf("Undecided", "Weak roots", null), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
     }
 
     @Test
-    fun anAnswerPickedHereLeavesTheRatingFromElsewhere() {
+    fun anAnswerPickedHereIsSavedWithTheRestOfTheSheet() {
         show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
         menu("Health", "Keep or pass")
         tap("Undecided")
@@ -764,7 +764,7 @@ class PlantActionsScreenTest {
         save()
         says("It now says: Passed")
         save()
-        assertEquals(listOf("Undecided", "2"), listOf("verdict", "verdictRating").map { plant().text(it) })
+        assertEquals(listOf("Undecided", "Dark leaves", "4"), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
     }
 
     @Test
@@ -781,6 +781,40 @@ class PlantActionsScreenTest {
         tappable("Save").assertIsNotEnabled()
         tap("Untick")
         assertNull(plant().text("rootsWashedOn"))
+    }
+
+    @Test
+    fun whatAnotherDeviceRemovedIsSaidBeforeItIsPutBack() {
+        show(""","verdict":"Keep","verdictRating":4,"attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Keep or pass")
+        tap("5")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Look closer","since":"${day(-3)}"}}""")
+        save()
+        says("Another device has removed it in the meantime.")
+        assertNull(plant().text("verdict"))
+        restart()
+        says("Another device has removed it in the meantime.")
+        save()
+        assertEquals(listOf("Keep", "5"), listOf("verdict", "verdictRating").map { plant().text(it) })
+
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        save()
+        says("Another device has removed it in the meantime.")
+        assertNull(plant()["attention"])
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun aDayAnotherDeviceRemovedIsKnownAsRemoved() {
+        fun removed(draft: ActionDraft) = draft.after(StoredMarks(), day(0)).removed
+        assertTrue(removed(ActionDraft(sheet = "act:step", step = MoveStep.RootsWashed, day = day(-1), was = day(-3))))
+        assertTrue(removed(ActionDraft(sheet = "act:dormant", wasResting = day(-3))))
+        assertTrue(removed(ActionDraft(sheet = "act:quarantine", wasQuarantined = day(-3))))
+        assertFalse(removed(ActionDraft(sheet = "act:dormant")))
+        assertFalse(ActionDraft(sheet = "act:dormant", wasResting = day(-3)).after(StoredMarks(restingSince = day(-4)), day(0)).removed)
     }
 
     @Test
@@ -885,7 +919,7 @@ class PlantActionsScreenTest {
     }
 
     @Test
-    fun aRatingFromElsewhereIsShownAndOnlyWhatWasPickedHereReplacesIt() {
+    fun aRatingPickedHereIsSavedWithTheReasonOnTheSheet() {
         show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
         menu("Health", "Keep or pass")
         tap("5")
@@ -894,7 +928,7 @@ class PlantActionsScreenTest {
         says("It now says: Kept · 2 of 5")
         assertEquals("2", plant().text("verdictRating"))
         save()
-        assertEquals(listOf("Weak roots", "5"), listOf("verdictReason", "verdictRating").map { plant().text(it) })
+        assertEquals(listOf("Dark leaves", "5"), listOf("verdictReason", "verdictRating").map { plant().text(it) })
     }
 
     @Test

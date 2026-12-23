@@ -209,7 +209,7 @@ class BatchMenuTest {
     }
 
     @Test
-    fun aRatingFromElsewhereIsShownAndOnlyWhatWasPickedHereReplacesIt() {
+    fun aRatingPickedHereIsSavedWithTheReasonOnTheSheet() {
         show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
         menu("Keep or pass")
         tap("5")
@@ -219,7 +219,21 @@ class BatchMenuTest {
         assertEquals("2", batch().text("verdictRating"))
         save()
         says("It's saved.")
-        assertEquals(listOf("Weak roots", "5"), listOf("verdictReason", "verdictRating").map { batch().text(it) })
+        assertEquals(listOf("Dark leaves", "5"), listOf("verdictReason", "verdictRating").map { batch().text(it) })
+    }
+
+    @Test
+    fun whatAnotherDeviceRemovedIsSaidBeforeItIsPutBack() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("New roots")
+        put()
+        save()
+        says("Another device has removed it in the meantime.")
+        assertNull(batch()["attention"])
+        save("Flag it")
+        says("It's saved.")
+        assertEquals("New roots", batch()["attention"]!!.jsonObject.text("reason"))
     }
 
     @Test

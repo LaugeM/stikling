@@ -103,10 +103,10 @@ private fun ColumnScope.WithOffers(doing: PlantDoing, fields: @Composable Column
 /** What another device wrote while the sheet was open, so it isn't replaced unseen. */
 @Composable
 internal fun Replaces(draft: ActionDraft, stored: String?) {
-    if (!draft.replaces || stored == null) return
+    if (!draft.replaces || stored == null && !draft.removed) return
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(stored) { requester.bringIntoView() }
-    Text(stringResource(R.string.plant_actions_replaces, stored),
+    Text(if (stored == null) stringResource(R.string.plant_actions_removed_elsewhere) else stringResource(R.string.plant_actions_replaces, stored),
         Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite })
 }
 

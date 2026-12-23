@@ -35,6 +35,8 @@ internal data class ActionDraft(
     val wasFlag: PlantFlag? = null,
     /** Another device changed it while the sheet was open, so saving replaces what is said on the sheet. */
     val replaces: Boolean = false,
+    /** Another device took away what the sheet showed, so saving puts it back. */
+    val removed: Boolean = false,
     /** The day the flag was raised, which tells it from one another device raised since. */
     val flagSince: LocalDate? = null,
     val later: Boolean = false,
@@ -74,17 +76,24 @@ internal data class ActionDraft(
                 if (text == wasFlag.reason) next = next.copy(text = flag.reason)
                 if (later == (wasFlag.from != null) && (!later || from == wasFlag.from)) next = next.copy(later = flag.from != null, from = flag.from, pickDay = false)
             }
-            // With no answer there is no reason either, so one that was typed keeps the answer it was typed for
-            if (verdict.verdict == wasVerdict.verdict && stored.verdict.verdict != null) next = next.copy(verdict = next.verdict.copy(verdict = stored.verdict.verdict))
-            if (verdict.reason == wasVerdict.reason) next = next.copy(verdict = next.verdict.copy(reason = stored.verdict.reason))
-            if (verdict.rating == wasVerdict.rating) next = next.copy(verdict = next.verdict.copy(rating = stored.verdict.rating))
+            // A reason belongs to the answer it was written for, so the three of them follow together or not at all
+            if (verdict == wasVerdict) next = next.copy(verdict = stored.verdict)
             val shownDay = day ?: today
             if (step != null && shownDay == was) next = next.copy(day = steppedOn)
             if (sheet == "act:dormant" && shownDay == wasResting) next = next.copy(day = stored.restingSince)
             if (sheet == "act:quarantine" && shownDay == wasQuarantined) next = next.copy(day = stored.quarantinedSince)
             return next
         }
-        return follow(this).copy(opened = opened?.let(::follow), wasVerdict = stored.verdict, wasFlag = stored.flag, flagSince = stored.flagSince,
+        val gone = when (sheet) {
+            "act:flag" -> wasFlag != null && stored.flag == null
+            "act:verdict" -> wasVerdict.verdict != null && stored.verdict.verdict == null
+            "act:step" -> was != null && steppedOn == null
+            "act:dormant" -> wasResting != null && stored.restingSince == null
+            "act:quarantine" -> wasQuarantined != null && stored.quarantinedSince == null
+            else -> false
+        }
+        return follow(this).copy(opened = opened?.let(::follow)?.copy(verdict = stored.verdict), removed = gone,
+            wasVerdict = stored.verdict, wasFlag = stored.flag, flagSince = stored.flagSince,
             wasResting = stored.restingSince, wasQuarantined = stored.quarantinedSince, move = stored.move?.since, was = steppedOn, wasCount = stored.count, replaces = true)
     }
 }

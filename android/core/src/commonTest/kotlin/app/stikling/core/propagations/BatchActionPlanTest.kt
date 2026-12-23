@@ -88,15 +88,18 @@ class BatchActionPlanTest {
     }
 
     @Test
-    fun aVerdictKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
-        val stored = batch(""","verdict":"Undecided","verdictReason":"Weak roots","verdictRating":2""")
-        val was = PlantVerdict("Undecided", "Small", 2)
-        val kept = after(BatchAction.Verdict(was, was.copy(verdict = "Keep")), stored)
-        assertEquals(listOf("Keep", "Weak roots", "2"), listOf("verdict", "verdictReason", "verdictRating").map { kept.text(it) })
-        assertNull(plan(BatchAction.Verdict(was, was.copy(reason = "Dark leaves")), stored))
-        // The other device gave another answer
-        assertNull(plan(BatchAction.Verdict(PlantVerdict("Keep"), PlantVerdict("Pass")), stored))
-        assertEquals(null, after(BatchAction.Verdict(was, PlantVerdict()), stored).text("verdict"))
+    fun aVerdictsAnswerReasonAndRatingAreFollowedOrReplacedTogether() {
+        val stored = batch(""","verdict":"Pass","verdictReason":"Weak roots","verdictRating":2""")
+        val shown = PlantVerdict("Pass", "Weak roots", 2)
+        val was = PlantVerdict("Keep", "Dark leaves", 4)
+        assertEquals(emptyList(), plan(BatchAction.Verdict(was, was), stored))
+        for (now in listOf(was.copy(verdict = "Undecided"), was.copy(reason = "New roots"), was.copy(rating = 5), PlantVerdict())) {
+            assertNull(plan(BatchAction.Verdict(was, now), stored), "$now")
+            val saved = after(BatchAction.Verdict(shown, now), stored)
+            assertEquals(listOf(now.verdict, now.reason, now.rating?.toString()), listOf("verdict", "verdictReason", "verdictRating").map { saved.text(it) })
+        }
+        assertNull(plan(BatchAction.Verdict(was, was.copy(rating = 5)), batch()))
+        assertEquals(emptyList(), plan(BatchAction.Verdict(was, shown), stored))
     }
 
     @Test
@@ -113,17 +116,6 @@ class BatchActionPlanTest {
         // The sheet shows a flag whose day has come as one that doesn't wait
         assertEquals("2027-03", after(flag(null, "2027-03"), waiting("2026-12-15")).from())
         assertNull(plan(flag("2027-01", "2027-03"), waiting("2026-12-15")))
-    }
-
-    @Test
-    fun aRatingThatBothChangedIsShownBeforeItIsReplaced() {
-        val stored = batch(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2""")
-        val was = PlantVerdict("Keep", "Weak roots", 4)
-        assertNull(plan(BatchAction.Verdict(was, was.copy(rating = 5)), stored))
-        assertEquals("5", after(BatchAction.Verdict(was.copy(rating = 2), was.copy(rating = 5)), stored).text("verdictRating"))
-        assertEquals(emptyList(), plan(BatchAction.Verdict(was, was.copy(rating = 2)), stored))
-        // One that wasn't touched here follows what is stored
-        assertEquals("2", after(BatchAction.Verdict(was, was.copy(verdict = "Pass")), stored).text("verdictRating"))
     }
 
     @Test
