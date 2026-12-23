@@ -266,7 +266,7 @@ class MainActivity : ComponentActivity() {
                         },
                         backup = { back ->
                             if (active == null) CollectionUnavailable(sync)
-                            else key(active) {
+                            else RecordsPage(active) {
                                 val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.name
                                 BackupSettings(app, active, name, back)
                             }
@@ -275,7 +275,7 @@ class MainActivity : ComponentActivity() {
                         if (!sync.settingsReady) {
                             if (sync.failed) Text(stringResource(sync.failureMessage))
                             else Loading()
-                        } else if (notifications != null) key(active) {
+                        } else if (notifications != null) RecordsPage(active) {
                             val state = notifications.state.collectAsStateWithLifecycle().value
                             if (state != null) NotificationSettings(
                                 state, allowed,
