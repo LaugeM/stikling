@@ -25,6 +25,17 @@ class PlantListTest {
     }
 
     @Test
+    fun aProblemClosedUnderAnotherSpellingIsNoLongerShown() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""
+            {"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001"}],
+             "problems":[{"id":"abcdef00-1234-4567-89ab-000000000002",
+               "subjectId":"abcdef00-1234-4567-89ab-000000000001","ClosedOn":"2026-12-10"}]}
+        """).jsonObject)
+
+        assertFalse(PlantReader(store, store.space, TimeZone.UTC).load("en").rows.single().problem)
+    }
+
+    @Test
     fun photosBelongToThisPlantOnly() = runTest {
         fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
         val store = TodayStore(Json.parseToJsonElement("""

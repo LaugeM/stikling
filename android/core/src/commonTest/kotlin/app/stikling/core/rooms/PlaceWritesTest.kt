@@ -51,6 +51,30 @@ class PlaceWritesTest {
     }
 
     @Test
+    fun aPlaceWithAnImportedLinkToARoomStillHoldsIt() {
+        val spot = place(2, "Sill", ""","RoomId":"${id(1).uppercase()}" """)
+        val merged = place(3, "Study", ""","MergedIntoId":"${id(1)}","deletedAt":"2026-10-01T12:00:00+00:00" """)
+        for (linked in listOf(spot, merged)) {
+            val plant = record("plants", """{"id":"${id(11)}","placeId":"${linked.key.id}"}""")
+
+            val refusal = assertFailsWith<PlaceRefused> {
+                writes(listOf(place(1, "Office"), linked)).remove(id(1), listOf(plant), emptyList())
+            }
+
+            assertEquals(PlaceRefusal.NotEmpty, refusal.reason)
+        }
+    }
+
+    @Test
+    fun aMergeLinkIsWrittenWhereItIsRead() {
+        val places = listOf(place(1, "Office"), place(2, "Study", ""","mergedIntoId":null,"MergedIntoId":null"""))
+
+        val merged = writes(places).rename(id(2), "Office").single { it.key.id == id(2) }
+
+        assertEquals(JsonPrimitive(id(1)), merged.data["MergedIntoId"])
+    }
+
+    @Test
     fun aDeletedPropagationWithAnImportedDeletionDateDoesNotHoldItsRoom() {
         val cutting = record("propagations", """{"id":"${id(12)}","placeId":"${id(1)}","DeletedAt":"2026-10-12T12:00:00Z"}""")
         val removed = writes(listOf(place(1, "Office"))).remove(id(1), emptyList(), listOf(cutting))

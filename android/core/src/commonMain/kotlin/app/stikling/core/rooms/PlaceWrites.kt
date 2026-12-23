@@ -10,6 +10,7 @@ import app.stikling.core.plantform.formTextKey
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.spelling
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
@@ -258,8 +259,11 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
     }
 
     private fun edit(id: String, changes: List<Pair<String, JsonElement>>) {
-        working[id] = working.getValue(id).edit(changes.map { (field, value) ->
-            JsonEdit.Set(listOf(JsonStep.Field(field)), value)
+        val record = working.getValue(id)
+        working[id] = record.edit(changes.flatMap { (field, value) ->
+            // A merge link is read from its last spelling, so that one is written too
+            val names = listOfNotNull(field, record.data.spelling(field).takeIf { field == "mergedIntoId" }).distinct()
+            names.map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
         })
         written += id
     }

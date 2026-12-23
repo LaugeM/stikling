@@ -45,10 +45,39 @@ internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     },
 )
 
+private val placeLinks = listOf("roomId", "mergedIntoId")
+
+/** [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. */
+private fun JsonObject.inAnyCase(names: List<String>) = JsonObject(
+    buildMap {
+        for ((key, value) in this@inAnyCase) put(names.firstOrNull { it.equals(key, ignoreCase = true) } ?: key, value)
+    },
+)
+
+/** The record with the names [T] reads, for the kinds whose fields the app takes in any letter case. */
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
+    CareInterval::class -> careIntervalFields(stored)
+    Place::class -> linksInAnyCase(stored)
+    Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
+        fieldsInAnyCase(stored, serializer<T>().descriptor)
+    else -> stored
+}
+
+@PublishedApi
+internal fun linksInAnyCase(stored: JsonObject): JsonObject = stored.inAnyCase(placeLinks)
+
+// The id stays as it is, since the record is kept under it
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal fun fieldsInAnyCase(stored: JsonObject, type: SerialDescriptor): JsonObject =
+    stored.inAnyCase((0 until type.elementsCount).map(type::getElementName) - "id")
+
 /** Decode only live records, except for the links left by a merge. */
 class RecordReader(private val zone: TimeZone) {
     inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
-        val fields = if (T::class == CareInterval::class) careIntervalFields(stored) else stored
+        val fields = asRead<T>(stored)
         if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
         return records.decodeFromJsonElement<T>(normalize(fields))
     }

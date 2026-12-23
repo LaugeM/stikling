@@ -39,9 +39,11 @@ class PlantPage internal constructor(
         day.entries.asSequence().filterIsInstance<DiaryCare>().filter(matches).maxWithOrNull(compareBy { it.createdAt })
     }
 
-    val lastWatering = latestCare { it.isWatering }
+    // Unlike [DiaryCare.isWatering], an own kind that counts as watering is one here
+    val lastWatering = latestCare { it.kind == CareKind.Watered || it.kind == CareKind.ToppedUp }
     val lastReading = latestCare { it.kind == CareKind.MoistureReading && it.moisture != null }
-    val lastHarvestUnit = latestCare { it.kind == CareKind.Harvested && it.harvestUnit != null }?.harvestUnit ?: HarvestUnit.Grams
+    val lastHarvestUnit = latestCare { it.kind == CareKind.Harvested && it.storedHarvestUnit != null }?.storedHarvestUnit
+        ?: HarvestUnit.Grams
 }
 
 /** Everything the care form can offer. */
@@ -116,11 +118,13 @@ data class DiaryCare(
     val ec: String?,
     val ph: String?,
     val harvestAmount: String?,
-    /** Null for a unit from a newer version. An amount stored without one is in grams, as on the web. */
+    /** Null for a unit from a newer version. An amount stored without one is shown in grams. */
     val harvestUnit: HarvestUnit?,
     val notes: String?,
     override val canChange: Boolean,
     val createdAt: Instant? = null,
+    /** The unit in the record itself. Only this one decides what the next harvest starts with. */
+    val storedHarvestUnit: HarvestUnit? = null,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
     val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
@@ -266,6 +270,8 @@ private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): Dia
         is JsonPrimitive -> value.contentOrNull?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
         else -> null
     }
+    val stored = data.webField("harvestUnit")?.takeUnless { it == JsonNull }
+    val unit = stored?.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) }
     return DiaryCare(
         id = record.key.id, at = at, day = day,
         kind = kind,
@@ -273,11 +279,8 @@ private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): Dia
         moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),
         doses = (data["products"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(CareDose::of).filter { it.name.isNotEmpty() },
         waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
-        harvestUnit = when (val unit = data.webField("harvestUnit")) {
-            null, JsonNull -> HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") }
-            else -> unit.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) }
-        },
-        notes = data.text("notes"), canChange = canChange, createdAt = created,
+        harvestUnit = if (stored != null) unit else HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") },
+        notes = data.text("notes"), canChange = canChange, createdAt = created, storedHarvestUnit = unit,
     )
 }
 

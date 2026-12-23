@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestCaseStatus
@@ -10,6 +11,7 @@ import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.spelling
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.SyncRules
@@ -242,7 +244,7 @@ object CaseWrites {
             "notes" to ProblemWrites.str(form.notes?.takeIf { it.isNotEmpty() }),
         )
         // A field that was never written is the same as one that holds nothing
-        val changed = values.filter { (name, value) -> (parent[name] ?: missing(value)) != value } +
+        val changed = values.filter { (name, value) -> (parent.webField(name) ?: missing(value)) != value } +
             statusChanged(read, read.status, form.status, context, treatments)
         val writes = mutableListOf<RecordWrite>()
         if (changed.isNotEmpty()) writes += edit(case, context, changed)
@@ -342,14 +344,18 @@ object CaseWrites {
 
     private fun delete(record: RawRecord, context: WriteContext): RecordWrite {
         val stamp = JsonPrimitive(touched(record.data, context))
-        return RecordWrite.Edit(record.key, listOf(set("deletedAt", stamp), set("updatedAt", stamp)))
+        return RecordWrite.Edit(record.key, listOf(set(record, "deletedAt", stamp), set(record, "updatedAt", stamp)))
     }
 
     private fun edit(record: RawRecord, context: WriteContext, fields: List<Pair<String, JsonElement>>): RecordWrite =
-        RecordWrite.Edit(record.key, fields.map { set(it.first, it.second) } +
-            set("updatedAt", JsonPrimitive(touched(record.data, context))))
+        RecordWrite.Edit(record.key, fields.map { set(record, it.first, it.second) } +
+            set(record, "updatedAt", JsonPrimitive(touched(record.data, context))))
 
-    private fun set(name: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(name)), value)
+    // Cases and treatments are read by the last spelling of a field. The history's lines are read by exact names.
+    private fun set(record: RawRecord, name: String, value: JsonElement): JsonEdit {
+        val spelled = record.data.spelling(name).takeUnless { record.key.kind == RecordKinds.timeline.name }
+        return JsonEdit.Set(listOf(JsonStep.Field(spelled ?: name)), value)
+    }
 
     internal fun touched(record: JsonObject, context: WriteContext): String {
         val previous = timestamp(ProblemWrites.run { record.string("updatedAt") }, TimeZone.UTC)
@@ -376,7 +382,7 @@ object CaseWrites {
         data.present("planStartedOn") && !data.present("planStoppedOn") && (data.string("status") ?: "Active") == "Active"
 
     internal fun steps(data: JsonObject, name: String = "planSteps") =
-        (data[name] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+        (data.webField(name) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
     private fun today(context: WriteContext) = context.now.toLocalDateTime(context.zone).date
 
@@ -398,7 +404,7 @@ object CaseWrites {
     private fun JsonObject.string(key: String) = ProblemWrites.run { string(key) }
     private fun JsonObject.present(key: String) = ProblemWrites.run { present(key) }
     private fun JsonObject.day(key: String) = string(key)?.let(LocalDate::parse)
-    private fun JsonObject.number(key: String) = (get(key) as? JsonPrimitive)?.content?.toIntOrNull()
+    private fun JsonObject.number(key: String) = (webField(key) as? JsonPrimitive)?.content?.toIntOrNull()
     private fun JsonObject.strings(key: String) =
-        (get(key) as? JsonArray).orEmpty().filterIsInstance<JsonPrimitive>().filter { it.isString }.map { it.content }
+        (webField(key) as? JsonArray).orEmpty().filterIsInstance<JsonPrimitive>().filter { it.isString }.map { it.content }
 }

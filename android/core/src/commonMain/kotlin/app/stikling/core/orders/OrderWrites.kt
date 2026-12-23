@@ -43,9 +43,6 @@ private val whiteSpace = charArrayOf('\t', '\n', '\u000b', '\u000c', '\r', ' ', 
 
 // The web serializer matches entity property names without regard to case. If aliases coexist,
 // its last matching property supplies the value. Keep the original spelling on edits.
-private fun JsonObject.spelling(key: String) = keys.lastOrNull {
-    it == key || DotNetText.ignoreCaseKey(it) == DotNetText.ignoreCaseKey(key)
-}
 private fun JsonObject.value(key: String) = spelling(key)?.let(::get)
 private fun JsonObject.known(keys: Collection<String>) =
     keys.mapNotNull { name -> value(name)?.let { name to it } }.toMap()

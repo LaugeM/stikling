@@ -107,6 +107,29 @@ class PlantPageTest {
     }
 
     @Test
+    fun anOwnKindThatCountsAsWateringIsTheLastWatering() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-10", """"kind":"Watered"""")
+        care(3, "2026-12-12", """"kind":"Watered","ownKindId":"${id(60)}","ownKindName":"Bottom watered"""")
+        care(4, "2026-12-13", """"kind":"Rotated","ownKindId":"${id(61)}","ownKindName":"Misted"""")
+
+        val last = page()!!.lastWatering!!
+        assertEquals(id(3), last.id)
+        assertFalse(last.isWatering)
+    }
+
+    @Test
+    fun aHarvestWithoutAUnitDoesNotChooseTheNextOne() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-10", """"kind":"Harvested","harvestAmount":2,"harvestUnit":"Pieces"""")
+        care(3, "2026-12-12", """"kind":"Harvested","harvestAmount":5""")
+
+        val page = page()!!
+        assertEquals(HarvestUnit.Pieces, page.lastHarvestUnit)
+        assertEquals(HarvestUnit.Grams, (page.diary.first().entries.single() as DiaryCare).harvestUnit)
+    }
+
+    @Test
     fun theDiaryGathersNotesPhotosCareAndHistoryByDate() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         put("photos", 30, """"subjectType":"Plant","subjectId":"${id(1)}","takenAt":"2026-12-10T09:00:00Z"""")

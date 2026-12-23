@@ -3,6 +3,8 @@ package app.stikling.core.today
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.FeedWithWatering
+import app.stikling.core.measurements.webField
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.EMPTY_ID
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.model.RecordReader
@@ -169,8 +171,10 @@ class PlantCareWrites(
     fun update(logId: String, changes: PlantCareEntry): RecordWrite.Edit {
         permit()
         val row = requireNotNull(logs[id(logId)])
-        val keepsUnit = changes.harvestAmount != null && changes.harvestUnit == null && row.data.hasValue("harvestUnit") &&
-            HarvestUnit.entries.none { it.name.equals(row.data["harvestUnit"].string?.trim(), true) }
+        val stored = row.data.webField("harvestUnit")?.takeUnless { it == JsonNull }
+        // Unknown as the page and Core read it, so another letter case is unknown too
+        val keepsUnit = changes.harvestAmount != null && changes.harvestUnit == null && stored != null &&
+            stored.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) } == null
         val fields = changes.corrections()
         return saveEdit(row, if (keepsUnit) JsonObject(fields - "harvestUnit") else fields, keepsUnit)
     }

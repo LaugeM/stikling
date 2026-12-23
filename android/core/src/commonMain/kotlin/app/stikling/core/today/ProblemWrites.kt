@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.*
@@ -33,9 +34,10 @@ object ProblemWrites {
     internal fun clean(text: String?) = text?.let(DotNetText::trim)?.takeIf { it.isNotEmpty() }
     internal fun str(text: String?): JsonElement = text?.let(::JsonPrimitive) ?: JsonNull
     internal fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
-    internal fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+    // Read as the pages read them, so what is checked and what is written is what they show
+    internal fun JsonObject.string(key: String) = (webField(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
     internal fun JsonObject.date(key: String) = string(key)?.let(LocalDate::parse)
-    internal fun JsonObject.present(key: String) = get(key)?.let { it != JsonNull } == true
+    internal fun JsonObject.present(key: String) = webField(key)?.let { it != JsonNull } == true
 
     private fun open(
         source: RawRecord, context: WriteContext, role: CollectionRole, parentKind: String, writtenKind: String,
@@ -91,12 +93,12 @@ object ProblemWrites {
             require(CaseWrites.planRunning(parent)) { "The case is not following a plan." }
             require(CaseWrites.steps(parent).any { it.string("id").equals(step, ignoreCase = true) })
         }
-        val interval = (parent["intervalDays"] as? JsonPrimitive)?.intOrNull ?: 4
+        val interval = (parent.webField("intervalDays") as? JsonPrimitive)?.intOrNull ?: 4
         val explicitDue = nextDueOn?.takeUnless { step != null || day.daysUntil(it) == interval }
         return newRecord(context, RecordKinds.pestTreatments.name) {
             put("caseId", source.key.id); put("planRound", if (step != null) round else 0); put("plantId", JsonNull)
             put("kind", kind.name); put("occurredOn", day.toString()); put("what", str(used))
-            put("recipeId", str(recipe?.key?.id)); put("ingredients", saved?.get("ingredients") as? JsonArray ?: empty)
+            put("recipeId", str(recipe?.key?.id)); put("ingredients", saved?.webField("ingredients") as? JsonArray ?: empty)
             put("method", str(clean(saved?.string("method")))); put("notes", str(clean(note))); put("mentions", JsonNull)
             put("nextDueOn", str(explicitDue?.toString())); put("onTrap", JsonNull); put("newTrap", false)
             put("planStepId", str(step?.lowercase())); put("isRelease", release); put("skipped", false)
@@ -171,7 +173,8 @@ object ProblemWrites {
         require(!parent.present("deletedAt") && parent.present("closedOn")) { "The problem is not over." }
         val today = context.now.toLocalDateTime(context.zone).date
         val entry = timeline(parent, context, today, listOf(Line("ProblemReopened", "The problem came back")), emptyList())
-        fun change(field: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(field)), value)
+        fun change(field: String, value: JsonElement) =
+            JsonEdit.Set(listOf(JsonStep.Field(parent.spelling(field) ?: field)), value)
         return listOf(entry, RecordWrite.Edit(source.key, listOf(
             change("closedOn", JsonNull), change("outcome", JsonNull), change("closedTimelineEntryId", JsonNull),
             change("reopenedOn", JsonPrimitive(today.toString())), change("reopenedAt", JsonPrimitive(stamp(context.now))),
@@ -233,14 +236,15 @@ object ProblemWrites {
         val parent = open(source, context, role, RecordKinds.problems.name, RecordKinds.problems.name)
         val start = parent.date("startedOn") ?: LocalDate(1, 1, 1)
         require(day >= start && day <= context.now.toLocalDateTime(context.zone).date)
-        require((parent["signs"] as? JsonArray)?.isNotEmpty() == true)
+        require((parent.webField("signs") as? JsonArray)?.isNotEmpty() == true)
         require(parent.date("lookAgainOn")?.let { it >= start } != false)
         val previous = timestamp(parent.string("updatedAt"), context.zone) ?: Instant.parse("0001-01-01T00:00:00Z")
         val updated = stamp(SyncRules.nextUpdatedAt(previous, context.now))
         val line = Line("ProblemClosed", "Problem over: " + outcome.english.replaceFirstChar { it.lowercaseChar() },
             listOf(arg(enum = "ProblemOutcome." + outcome.name)))
         val entry = timeline(parent, context, day, listOf(line), emptyList())
-        fun change(field: String, value: String) = JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
+        fun change(field: String, value: String) =
+            JsonEdit.Set(listOf(JsonStep.Field(parent.spelling(field) ?: field)), JsonPrimitive(value))
         return listOf(entry, RecordWrite.Edit(source.key, listOf(change("closedOn", day.toString()), change("outcome", outcome.name),
             change("closedTimelineEntryId", entry.record.key.id), change("updatedAt", updated))))
     }

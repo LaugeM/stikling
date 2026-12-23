@@ -1,5 +1,6 @@
 package app.stikling.core.storage
 
+import app.stikling.core.model.DotNetText
 import app.stikling.core.sync.guid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -79,6 +80,11 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
             return RawRecord(RecordKey(space, kind, id), json, data)
         }
     }
+}
+
+/** The spelling of [key] that is read, since Core takes any letter case and the last one wins. Null when there is none. */
+internal fun JsonObject.spelling(key: String) = keys.lastOrNull {
+    it == key || DotNetText.ignoreCaseKey(it) == DotNetText.ignoreCaseKey(key)
 }
 
 /** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */

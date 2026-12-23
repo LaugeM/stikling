@@ -1,5 +1,6 @@
 package app.stikling.core.plants
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -114,7 +115,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     suspend fun load(language: String): PlantList {
         val places = places()
         val problems = live(RecordKinds.problems) { _, data ->
-            data.plantId()?.takeUnless { data.hasValue("closedOn") }
+            data.plantId()?.takeUnless { data.isOver() }
         }.toSet()
         val photos = live(RecordKinds.photos) { id, data ->
             if (data.flag("isReference")) return@live null
@@ -136,7 +137,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         if (data.hasValue("deletedAt")) return null
         val places = places()
         val hasProblem = live(RecordKinds.problems) { _, item ->
-            item.plantId()?.takeIf { it == target && !item.hasValue("closedOn") }
+            item.plantId()?.takeIf { it == target && !item.isOver() }
         }.isNotEmpty()
         val pictures = live(RecordKinds.photos) { photoId, item ->
             if (item.flag("isReference") || item.plantId() != target) return@live null
@@ -168,6 +169,9 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         )
     }
 }
+
+// Read as the problem pages read it, so a problem closed there is closed here too
+private fun JsonObject.isOver() = webField("closedOn").let { it != null && it !== JsonNull }
 
 internal fun JsonObject.text(name: String) = this[name].string?.trim()?.ifEmpty { null }
 internal fun JsonObject.plantId() = guid(text("subjectId"))?.takeIf {

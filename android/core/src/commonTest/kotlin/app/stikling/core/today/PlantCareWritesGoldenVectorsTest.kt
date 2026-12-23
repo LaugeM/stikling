@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.care.CareKind
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -81,6 +82,22 @@ class PlantCareWritesGoldenVectorsTest {
                 assertEquals(wanted.toString(), saved.toString(), label)
             }
         }
+    }
+
+    @Test
+    fun aUnitInAnotherLetterCaseIsKeptWhenOnlyTheNoteChanges() {
+        val log = "abcdef00-1234-4567-89ab-000000000001"
+        val row = RawRecord.read(space, "careLogs", """{"id":"$log","plantId":"abcdef00-1234-4567-89ab-000000000002",
+            "occurredOn":"2026-12-01","kind":"Harvested","harvestAmount":2,"harvestUnit":"pieces",
+            "createdAt":"2026-12-01T10:00:00+00:00","updatedAt":"2026-12-01T10:00:00+00:00"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-02T10:00:00Z"), zone, null) { error("Nothing is new.") }
+        val writer = PlantCareWrites(context, CollectionRole.Editor, listOf(row))
+
+        val edit = writer.update(log, PlantCareEntry(LocalDate(2026, 12, 1), CareKind.Harvested, harvestAmount = "2", notes = "Sweet"))
+
+        val after = row.edit(edit.edits).data
+        assertEquals(JsonPrimitive("pieces"), after["harvestUnit"])
+        assertEquals(JsonPrimitive("Sweet"), after["notes"])
     }
 
     @Test

@@ -188,8 +188,8 @@ class ProblemReader(
     )
 
     private fun ingredient(fields: JsonObject) = IngredientRead(
-        fields.string("name").orEmpty(), (fields["amount"] as? JsonPrimitive)?.takeIf { it.content != "null" }?.content,
-        fields.string("unit") ?: "Millilitres", (fields["per"] as? JsonPrimitive)?.content ?: "1",
+        fields.string("name").orEmpty(), (fields.webField("amount") as? JsonPrimitive)?.takeIf { it.content != "null" }?.content,
+        fields.string("unit") ?: "Millilitres", (fields.webField("per") as? JsonPrimitive)?.content ?: "1",
         fields.string("perUnit") ?: "Litres",
     )
 }
@@ -203,8 +203,8 @@ private class ProblemBookRows(private val store: RecordStore) : RecordStore by s
 }
 
 internal fun JsonObject.string(key: String) = (webField(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
-internal fun JsonObject.number(key: String) = (get(key) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-internal fun JsonObject.flag(key: String) = (get(key) as? JsonPrimitive)?.booleanOrNull == true
+internal fun JsonObject.number(key: String) = (webField(key) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+internal fun JsonObject.flag(key: String) = (webField(key) as? JsonPrimitive)?.booleanOrNull == true
 internal fun JsonObject.day(key: String) = string(key)?.let(LocalDate::parse)
 internal fun JsonObject.items(key: String): List<JsonElement> = (webField(key) as? JsonArray).orEmpty()
 internal fun JsonObject.objects(key: String) = items(key).filterIsInstance<JsonObject>()
