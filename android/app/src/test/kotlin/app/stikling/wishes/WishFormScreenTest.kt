@@ -293,7 +293,10 @@ class WishFormScreenTest {
         restart.now()
         await("Genus")
         box("Your own name for it").assertTextContains("Mine")
-        ui.onNodeWithContentDescription("Photo of the wish").performScrollTo().assertExists()
+        // The photo is read from its file after the form is shown
+        ui.waitUntil("Shows the photo", 10_000) {
+            ui.onAllNodesWithContentDescription("Photo of the wish").fetchSemanticsNodes().isNotEmpty()
+        }
         PhotoInbox(app).rounds.end(PhotoRound("round", PhotoTarget(space, SubjectType.Wish, id(50), draft = true), 1, emptyList()), missing = 2)
         runBlocking { app.photos.load().join() }
         await("2 photos didn’t come along. Choose them again.")
