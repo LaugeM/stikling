@@ -177,7 +177,7 @@ class UnsavedFormsTest {
             typeAWish()
             choosePhoto()
             openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
-            await("Chosen for a wish that wasn't saved")
+            await(hasContentDescription("Chosen for a wish that wasn't saved"))
             ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
             await(hasSetTextAction() and hasText("Genus"))
             box("Genus").assertTextContains("Monstera")
