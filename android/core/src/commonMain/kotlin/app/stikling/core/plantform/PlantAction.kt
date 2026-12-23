@@ -108,7 +108,9 @@ object PlantActionPlan {
                 val answers = listOf(action.was.verdict, action.now.verdict)
                 val now = PlantVerdict(pick(action.was.verdict, action.now.verdict, stored.verdict),
                     pick(formText(action.was.reason), formText(action.now.reason), stored.reason), pick(action.was.rating, action.now.rating, stored.rating))
-                if (stored.verdict !in answers) changed
+                // Taking the answer away takes its reason too, whatever that says
+                val reworded = action.now.verdict != null && bothChanged(formText(action.was.reason), formText(action.now.reason), formText(stored.reason))
+                if (stored.verdict !in answers || reworded) changed
                 else save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
             }
             is PlantAction.Flag -> {
@@ -118,7 +120,9 @@ object PlantActionPlan {
                 val reason = pick(was?.reason?.let(::formText), formText(action.now.reason), stored?.reason)
                 val from = pick(was?.from, action.now.from, stored?.from)
                 // The flag that was changed is gone, or another device raised another one since
-                if (reason == null || (was == null) != (stored == null) || was != null && standing.flagSince != action.since) changed
+                val another = (was == null) != (stored == null) || was != null && standing.flagSince != action.since
+                val reworded = was != null && bothChanged(formText(was.reason), formText(action.now.reason), formText(stored?.reason))
+                if (reason == null || another || reworded) changed
                 else save(PlantActionWrites.setAttention(plant, reason, from, role, ctx))
             }
             is PlantAction.ClearFlag -> {
@@ -151,6 +155,9 @@ object PlantActionPlan {
 
     /** What the person changed it to, or what is stored when they left it. */
     private fun <T> pick(was: T, now: T, stored: T) = if (now == was) stored else now
+
+    /** Changed both here and on another device since it was opened, and not to the same. */
+    private fun <T> bothChanged(was: T, now: T, stored: T) = now != was && stored != was && now != stored
 
     private fun form(draft: PlantFormDraft, plantId: String, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext, danish: Boolean,
                      potName: (PotChoice) -> String): PlantActionOutcome {
