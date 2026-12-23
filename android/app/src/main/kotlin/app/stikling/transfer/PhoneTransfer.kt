@@ -36,6 +36,8 @@ internal class PhoneTransfer(
     /** What is being received, until all of it is here. */
     private val coming = File(this.files, "$TRANSFER/next")
     private val whole = File(coming, COMPLETE)
+    /** There when a file of what is being received was lost. It is an empty file, which a full disk has room for. */
+    private val lacking = File(coming, "lacking")
     private val arriving = File(this.files, "$TRANSFER/in")
     /** The one that waited before, while the next one takes its place. */
     private val earlier = File(this.files, "$TRANSFER/earlier")
@@ -162,6 +164,11 @@ internal class PhoneTransfer(
             if (file != null && !kept) {
                 file.delete()
                 missing = true
+                try {
+                    lacking.createNewFile()
+                } catch (_: IOException) {
+                    // It is still known until this process ends.
+                }
             }
         }
         copy {}
@@ -172,7 +179,7 @@ internal class PhoneTransfer(
         synchronized(lock) {
             if (refused) return
             val records = File(coming, RECORDS)
-            if (!records.exists() || complete.exists() && !isBetter(records)) {
+            if (!records.exists() || complete.exists() && !isBetter()) {
                 coming.deleteRecursively()
                 return
             }
@@ -186,13 +193,13 @@ internal class PhoneTransfer(
     }
 
     /**
-     * A file that is missing costs only that file, but never a transfer that waits and can be used. Records from a
+     * A file that is missing costs only that file, but never a transfer that waits and holds something. Records from a
      * newer version wait until the app is updated.
      */
-    private fun isBetter(records: File): Boolean {
-        val waits = versionOf(arrived) ?: return true
-        val comes = versionOf(records) ?: return false
-        return !missing && (comes in versions || waits !in versions)
+    private fun isBetter(): Boolean {
+        val waits = versionOf(arriving, photosCount = true) ?: return true
+        val comes = versionOf(coming, photosCount = false) ?: return false
+        return !missing && !lacking.exists() && (comes in versions || waits !in versions)
     }
 
     /** Lets a transfer that is whole take the place of one that waits. It can be repeated. */
@@ -317,11 +324,20 @@ internal class PhoneTransfer(
         false
     }
 
-    /** The version of a database that is whole and holds something. */
-    private fun versionOf(file: File): Int? = if (!file.exists() || !isUsed(file)) null else try {
-        opened(file) { db -> db.version.takeIf { it > 0 && isWhole(db) } }
-    } catch (_: SQLiteException) {
-        null
+    /**
+     * The version of the records in [folder], or null when they are damaged or it holds nothing. With [photosCount] a
+     * photo that waits to be given to a plant is something too.
+     */
+    private fun versionOf(folder: File, photosCount: Boolean): Int? {
+        val file = File(folder, RECORDS)
+        if (!file.exists()) return null
+        val photos = photosCount && File(folder, INBOX).walkTopDown().any { it.name == "photo.json" }
+        if (!photos && !isUsed(file)) return null
+        return try {
+            opened(file) { db -> db.version.takeIf { it > 0 && isWhole(db) } }
+        } catch (_: SQLiteException) {
+            null
+        }
     }
 
     private fun isWhole(db: SQLiteDatabase) =

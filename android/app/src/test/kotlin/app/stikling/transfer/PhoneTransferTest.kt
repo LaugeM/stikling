@@ -238,6 +238,37 @@ class PhoneTransferTest {
     }
 
     @Test
+    fun aFileThatWasLostIsRememberedWhenAndroidStartsTheAgentAgain() = runBlocking {
+        val old = Phone("old-again").also { it.fill() }
+        val second = Phone("old-again-more").also {
+            it.fill()
+            it.records { store -> store.saveLocal(listOf(plant(900))) }
+        }
+        val new = Phone("new-again")
+        send(old, new)
+        send(second, new, finish = false) { path ->
+            if (path.startsWith("media")) File(new.files, "transfer/next/$path").mkdirs()
+        }
+        new.transfer().received()
+        checkArrived(new)
+    }
+
+    @Test
+    fun photosThatWaitForAPlantAreSomethingToKeep() = runBlocking {
+        val photos = Phone("only-photos").also { phone ->
+            assertTrue(phone.plants().isEmpty())
+            for (name in listOf("placing.json", "waiting/${id(8)}/full", "waiting/${id(8)}/photo.json")) {
+                File(phone.files, "photo-inbox/$name").apply { parentFile!!.mkdirs() }.writeText(name)
+            }
+        }
+        val new = Phone("new-photos")
+        send(photos, new)
+        send(Phone("no-photos").also { assertTrue(it.plants().isEmpty()) }, new)
+        assertTrue(new.plants().isEmpty())
+        assertEquals(3, new.files("photo-inbox").size)
+    }
+
+    @Test
     fun aSecondTransferThatCannotBeUsedLeavesTheFirstOne() = runBlocking {
         val old = Phone("old-usable").also { it.fill() }
         val empty = Phone("old-empty").also { assertTrue(it.plants().isEmpty()) }
