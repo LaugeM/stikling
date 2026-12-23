@@ -77,7 +77,10 @@ class MovingRoundTripTest : LiveTest() {
         assertTrue(parse(requireNotNull(device.json(key)))["deletedAt"]?.let { it != JsonNull } == true, "$key is not deleted")
     }
 
-    /** Adds a field from a newer version to each record, as a newer app would have left it. */
+    /**
+     * Adds a field from a newer version to each record, as a newer app would have left it. It leaves
+     * updatedAt alone, so the field only reaches the server with a rule that changes the record.
+     */
     private suspend fun markLater(device: Device, keys: List<RecordKey>) {
         for (key in keys.distinct()) {
             device.edit(key, "laterField" to "kept")
@@ -149,8 +152,10 @@ class MovingRoundTripTest : LiveTest() {
         second.sync()
         first.sync()
         assertAgree(first, second, movedKeys + keys(reopened) + plantKeys + listOf(kitchenKey, livingKey, bedroomKey), space)
-        assertLaterKept(first, movedKeys)
-        assertLaterKept(second, movedKeys)
+        val changedAgain = keys(reopened).intersect(movedKeys.toSet()).toList()
+        assertTrue(changedAgain.isNotEmpty(), "Reopening changes a room the move changed")
+        assertLaterKept(first, changedAgain)
+        assertLaterKept(second, changedAgain)
     }
 
     @Test
@@ -197,8 +202,9 @@ class MovingRoundTripTest : LiveTest() {
         second.sync()
         first.sync()
         assertAgree(first, second, placedKeys + keys(replaced.writes) + plantKeys + listOf(oldRoomKey, newRoomKey, otherRoomKey), space)
-        assertLaterKept(first, placedKeys + plantKeys)
-        assertLaterKept(second, placedKeys + plantKeys)
+        assertTrue(keys(replaced.writes).containsAll(plantKeys), "Placing again changes every plant")
+        assertLaterKept(first, plantKeys)
+        assertLaterKept(second, plantKeys)
     }
 
     @Test
