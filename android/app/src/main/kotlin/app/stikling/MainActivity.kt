@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
@@ -57,10 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -93,11 +88,9 @@ import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
-import app.stikling.round.OnePlantScreen
-import app.stikling.round.OnePlantViewModel
+import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
-import app.stikling.round.RoundScreen
-import app.stikling.round.RoundViewModel
+import app.stikling.round.RoundRoute
 import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
@@ -316,26 +309,6 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
     Plants(R.string.plants, R.drawable.ic_plants, R.string.plants_title, R.string.plants_text),
     Propagate(R.string.propagate, R.drawable.ic_propagate, R.string.propagate_title, R.string.propagate_text),
     More(R.string.more, R.drawable.ic_more),
-}
-
-@Composable
-private fun RoundRoute(
-    key: String, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
-) {
-    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request, active))
-    val state by round.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant)
-    }
-}
-
-@Composable
-private fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Unit) {
-    val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
-    val state by one.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        OnePlantScreen(state, one, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

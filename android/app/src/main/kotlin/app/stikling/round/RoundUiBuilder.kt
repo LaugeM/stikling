@@ -87,7 +87,8 @@ internal class RoundUiBuilder(
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.pos == 0 },
             onePlant = snapshot.pos == 0,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
-            card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today),
+            card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today)
+                .copy(photoId = snapshot.covers[card.subject.id]),
             busy = snapshot.busy,
             status = snapshot.failure?.let { text(R.string.round_save_failed) },
         )

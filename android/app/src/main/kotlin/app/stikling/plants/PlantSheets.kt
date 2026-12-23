@@ -27,34 +27,47 @@ import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.plants.*
 import app.stikling.core.today.HarvestUnit
+import app.stikling.lowScreen
 import kotlin.time.Instant
 import kotlinx.datetime.*
 
 /** The corners of buttons and fields. */
 internal val ControlShape = RoundedCornerShape(10.dp)
 
-/** A sheet with a title, its fields, what went wrong, and one button that saves. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * A sheet with a title, its fields, what went wrong, and one button that saves. The button stays in place while the
+ * fields scroll. On a phone on its side the keyboard leaves no room for that, so there it scrolls along.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
+    val low = lowScreen()
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface) {
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
             .padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             // The title takes the focus when the sheet opens. Otherwise the first text field would, and bring up the keyboard.
             Text(title, Modifier.focusable().semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             fields()
+            if (low) SaveRow(save, ready && !busy, problem, submit)
         }
-        // The button stays in place while the fields scroll under the keyboard
-        if (scroll.canScrollForward) HorizontalDivider()
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            problem?.let { ProblemLine(stringResource(it.inForm)) }
-            Button(submit, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready && !busy, shape = ControlShape) { Text(save) }
+        if (!low) {
+            if (scroll.canScrollForward) HorizontalDivider()
+            SaveRow(save, ready && !busy, problem, submit, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp))
         }
+    }
+}
+
+@Composable
+private fun SaveRow(save: String, enabled: Boolean, problem: SaveProblem?, submit: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        problem?.let { ProblemLine(stringResource(it.inForm)) }
+        Button(submit, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = ControlShape) { Text(save) }
     }
 }
 
@@ -62,6 +75,7 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.Failed -> R.string.plant_page_problem_failed
     SaveProblem.Refused -> R.string.plant_page_problem_refused
     SaveProblem.Gone -> R.string.plant_page_problem_gone
+    SaveProblem.PlantGone -> R.string.one_plant_note_gone
 }
 
 @Composable

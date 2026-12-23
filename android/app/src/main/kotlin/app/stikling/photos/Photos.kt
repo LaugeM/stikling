@@ -102,6 +102,8 @@ internal class Photos(
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** Waits until it is known who is signed in. A photo can come back from the camera to an app that just started. */
+    private val signInRead: suspend () -> Unit = {},
 ) {
     private val current = MutableStateFlow(PhotosState())
     val state = current.asStateFlow()
@@ -330,6 +332,7 @@ internal class Photos(
     private suspend fun place(
         ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, result: PhotoResult,
     ): PhotoResult {
+        signInRead()
         val who = active()
         if (who == null || who.space != target.space) return result.copy(failure = PhotoFailure.OtherCollection)
         if (!who.canLog) return result.copy(failure = PhotoFailure.NotAllowed)

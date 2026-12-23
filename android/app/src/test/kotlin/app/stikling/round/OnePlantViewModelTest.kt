@@ -1,11 +1,14 @@
 package app.stikling.round
 
+import android.os.Bundle
 import android.os.Looper
+import androidx.lifecycle.SavedStateHandle
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plants.SaveProblem
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
@@ -113,5 +116,55 @@ class OnePlantViewModelTest {
         val empty = viewModel.waitFor { it is OnePlantUi.Empty } as OnePlantUi.Empty
 
         assertEquals("You're away, so there's nothing to look at.", empty.message)
+    }
+
+    @Test
+    fun aNoteIsSavedOnceAndWhatWasTypedSurvivesAndroidStoppingTheApp() {
+        runBlocking {
+            app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Fern"}""", """{"id":"${id(2)}","nickname":"Ivy"}""")
+        }
+        val before = SavedStateHandle()
+        val first = OnePlantViewModel(app, clock, savedState = before)
+        first.waitFor { it is OnePlantUi.Showing }
+        first.oneMore()
+        first.waitFor { it is OnePlantUi.Showing && it.name == "Ivy" && !it.busy }
+        first.draft.start(id(2))
+        first.draft.note = first.draft.note!!.copy(text = "New leaf")
+
+        @Suppress("RestrictedApi")
+        val stopped: Bundle = before.savedStateProvider().saveState()
+        @Suppress("RestrictedApi")
+        val second = OnePlantViewModel(app, clock, savedState = SavedStateHandle.createHandle(stopped, null))
+        assertEquals("New leaf", second.draft.of(id(2))?.text)
+        assertTrue(second.draft.open)
+        second.waitFor { it is OnePlantUi.Showing && it.name == "Ivy" }
+
+        val note = second.draft.note!!
+        second.addNote(note)
+        second.addNote(note)
+        second.waitFor { it is OnePlantUi.Showing && it.noted && !it.busy }
+        second.waitFor { second.draft.note == null }
+
+        assertEquals(null, second.draft.note)
+        assertEquals(false, second.draft.open)
+        assertEquals(1, runBlocking { app.records.open().list(MainSpaces.collection, "timeline") }.size)
+    }
+
+    @Test
+    fun aNoteThatIsNotSavedKeepsWhatWasTyped() {
+        runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Fern"}""") }
+        val viewModel = OnePlantViewModel(app, clock)
+        viewModel.waitFor { it is OnePlantUi.Showing }
+        viewModel.draft.start(id(1))
+        viewModel.draft.note = viewModel.draft.note!!.copy(text = "New leaf")
+        runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Fern","deletedAt":"${TodayRecords.now}"}""") }
+
+        viewModel.addNote(viewModel.draft.note!!)
+        val shown = viewModel.waitFor { it is OnePlantUi.Showing && it.noteProblem != null && !it.busy } as OnePlantUi.Showing
+
+        assertEquals(SaveProblem.PlantGone, shown.noteProblem)
+        assertEquals(null, shown.status)
+        assertEquals("New leaf", viewModel.draft.of(id(1))?.text)
+        assertTrue(viewModel.draft.open)
     }
 }
