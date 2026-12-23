@@ -44,10 +44,9 @@ internal fun MorePage(
         HelpRow(R.string.rooms_title, onOpenRooms)
         HelpRow(R.string.wishes_wishlist_title, onOpenWishlist)
         HelpRow(R.string.ci_title, onOpenCareIntervals)
+        HelpRow(R.string.away_title, onOpenAway)
         photos()
         HelpRow(R.string.settings, onOpenSettings)
-        // Below Settings, so that no row above it moves on a small screen
-        HelpRow(R.string.away_title, onOpenAway)
         MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }
 }
