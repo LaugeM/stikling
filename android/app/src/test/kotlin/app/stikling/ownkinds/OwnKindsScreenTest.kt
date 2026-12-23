@@ -119,11 +119,11 @@ class OwnKindsScreenTest {
         waitFor("Edit kind of care")
 
         // No box yet: countsAs hasn't changed
-        app.onNodeWithText("Also change the 1 entry already logged", substring = true).assertDoesNotExist()
+        app.onNodeWithText("Also change the entry already logged", substring = true).assertDoesNotExist()
 
         // Pick Watering: the box appears
         app.onNodeWithText("Watering").performClick()
-        waitFor("Also change the 1 entry already logged")
+        waitFor("Also change the entry already logged")
     }
 
     @Test
