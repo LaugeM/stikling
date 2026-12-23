@@ -15,6 +15,7 @@ import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
+import app.stikling.core.today.careLogFields
 import app.stikling.core.today.displayName
 import kotlin.time.Clock
 import kotlin.time.Instant
