@@ -292,7 +292,8 @@ class WritesRoundTripTest : LiveTest() {
         val plantKey = first.create(space, "plants", plant(newId(), "Parent plant"))
         val ctx = context(space, person.personId())
 
-        suspend fun Device.records(ctx: WriteContext) = PlantFormRecords.read(store, space, personSpace(checkNotNull(ctx.personId)), ctx.zone, BatchFormSave.kindsToSave)
+        val settings = personSpace(person.personId())
+        suspend fun Device.records(ctx: WriteContext) = PlantFormRecords.read(store, space, settings, ctx.zone, BatchFormSave.kindsToSave)
         suspend fun Device.save(draft: BatchFormDraft, ctx: WriteContext): List<RecordKey> {
             val outcome = BatchFormSave.plan(draft, records(ctx), emptyList(), CollectionRole.Editor, ctx, { "" })
             assertTrue(outcome is PlantFormOutcome.Save, "$outcome")

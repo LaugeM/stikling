@@ -149,7 +149,7 @@ class PlantFormHelpersTest {
             val ctx = WriteContext(space, now, zone, null) { "abcdef00-1234-4567-89ab-000000000${next++}" }
             val outcome = PlantFormSave.plan(draft, all, emptyList(), CollectionRole.Editor, ctx, false) { it.name ?: "" }
             if ("errors" in expected) {
-                assertEquals(expected.getValue("errors").texts().sorted(), assertIs<PlantFormOutcome.Refused>(outcome, case.name).errors.map { it.problem.name }.sorted(), case.name)
+                assertEquals(expected.getValue("errors").texts().sorted(), assertIs<PlantFormOutcome.Refused>(outcome, case.name).errors.map { it.problem.toString() }.sorted(), case.name)
                 continue
             }
             val saved = assertIs<PlantFormOutcome.Save>(outcome, case.name).records
