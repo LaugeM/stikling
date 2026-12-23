@@ -49,6 +49,10 @@ public static class GuideBook
     private static readonly GuideSource Cornell = new("cornell", "Fischer and Fox, Propagation of House Plants, 1969, reprinted 2025", "Cornell Cooperative Extension Suffolk County", "https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/75540/Propagation_Of_Houseplants.pdf");
     private static readonly GuideSource Pavlis = new("pavlis", "Pavlis, Wick Watering: How It Works & Common Myths", "Garden Myths", "https://www.gardenmyths.com/wick-watering-how-it-works-common-myths/");
     private static readonly GuideSource Costa = new("costa", "Wick & Grow", "Costa Farms, the maker of a wick pot", "https://help.costafarms.com/en/knowledge/wick-grow");
+    private static readonly GuideSource RhsLeaf = new("rhs-leaf", "Leaf cuttings", "Royal Horticultural Society", "https://www.rhs.org.uk/propagation/leaf-cuttings");
+    private static readonly GuideSource IastateTip = new("iastate-tip", "Steil, How to Propagate Houseplants by Stem Tip Cuttings, reviewed 2025", "Iowa State University Extension and Outreach", "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-stem-tip-cuttings");
+    private static readonly GuideSource IastatePetiole = new("iastate-petiole", "Steil, How to Propagate Houseplants by Leaf Petiole Cuttings, reviewed 2026", "Iowa State University Extension and Outreach", "https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-leaf-petiole-cuttings");
+    private static readonly GuideSource UfLeaf = new("uf-leaf", "Leaf Cuttings, 2023", "University of Florida, UF/IFAS", "https://propg.ifas.ufl.edu/05-cuttings/02-types/05-cuttingtypes-leaf.html");
     private static readonly GuideSource UfSphagnum = new("uf-sphagnum", "Hildinger, Rooting Spider Plants in Sphagnum Moss, 2024", "UF/IFAS Therapeutic Horticulture Activity Database", "https://hos.ifas.ufl.edu/media/hosifasufledu/therapeutic-horticulture-activities-database/pdfs/Rooting-Spider-Plants-in-Sphagnum.pdf");
 
     private static readonly GuideSource Uc = new("ucipm", "Pest Notes: Houseplant Problems, UC ANR Publication 74172, updated 2020", "University of California", "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/");
@@ -143,14 +147,22 @@ public static class GuideBook
                     new GuideText("Cutting_SphagnumGloves"),
                     new GuideField("FieldWatch", "Cutting_SphagnumWatch")),
             ]),
+            Section("Cutting_NoRootsTitle",
+                new GuideText("Cutting_NoRootsLead"),
+                Items("Cutting_NoRootsNode", "Cutting_NoRootsPlace", "Cutting_NoRootsDry", "Cutting_NoRootsRot", "Cutting_NoRootsWater")),
             Section("Cutting_PotTitle",
                 new GuideText("Cutting_PotLead"),
                 Items("Cutting_PotEarly", "Cutting_PotLater"),
                 new GuideText("Cutting_PotHow"),
                 new GuideSeeAlso("SeeAlso", Mixing)),
+            Section("Cutting_LeafTitle",
+                new GuideText("Cutting_LeafLead"),
+                Items("Cutting_LeafCan", "Cutting_LeafHoya", "Cutting_LeafBud", "Cutting_LeafDisagree"),
+                new GuideSeeAlso("Cutting_LeafSucculents", Succulents),
+                new GuideSeeAlso("Cutting_LeafBegonias", Begonias)),
             Section("InStikling", new GuideText("Cutting_InApp")),
         ],
-        [RhsCuttings, Illinois, Unr, Cornell, UfSphagnum]),
+        [RhsCuttings, Illinois, Unr, Cornell, UfSphagnum, IastateTip, RhsLeaf, UfLeaf, IastatePetiole, IastateHoya]),
 
         new(SemiHydro, GrowingMedia, "TitleSemiHydro", "RowSemiHydro", "SemiHydro_Lead", "SemiHydro_Where", "LinkSemiHydro",
         [
