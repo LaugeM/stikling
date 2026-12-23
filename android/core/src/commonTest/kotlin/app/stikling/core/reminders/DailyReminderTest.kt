@@ -217,6 +217,28 @@ class DailyReminderTest {
     }
 
     @Test
+    fun aTimeMovedLaterWhileReadingTodayDoesNotHandleTheOldAlarm() = runTest {
+        val records = ReminderStore()
+        fun setTime(text: String) = records.put(person, "settings", buildJsonObject {
+            put("id", SETTINGS_ID)
+            put("notifyAt", text)
+        })
+        setTime("08:00:00")
+        var settingsReads = 0
+        val changing = object : RecordStore by records {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (space == person && kind == "settings" && ++settingsReads == 2) setTime("09:00:00")
+                return records.list(space, kind)
+            }
+        }
+        val reminders = DailyReminders(changing, person, collection)
+        val oldAlarm = Instant.parse("2026-11-02T08:05:00Z")
+        assertNull(reminders.due(oldAlarm, utc, null, "en"))
+        assertEquals(Instant.parse("2026-11-02T09:00:00Z"), reminders.nextAt(oldAlarm, utc, null))
+        assertEquals(day, reminders.due(Instant.parse("2026-11-02T09:00:00Z"), utc, null, "en")?.day)
+    }
+
+    @Test
     fun nothingDueMeansNoText() = runTest {
         val store = ReminderStore()
         val reminders = DailyReminders(store, person, collection)

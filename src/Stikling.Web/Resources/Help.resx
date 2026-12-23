@@ -2129,12 +2129,12 @@
     <comment>Answer to "What is the light check?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WinterLightQ" xml:space="preserve">
-    <value>Why does Today say short days are ahead?</value>
+    <value>Why does Today say the days are short?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="WinterLightA1" xml:space="preserve">
     <value>From 15 October to the end of February, or 15 April to 31 August if you are in the southern hemisphere, Today lists the plants in your collection that you have set to like bright indirect light or direct sun and that have no grow light, when they aren't outdoors. It is a reminder to move them closer to a window or add a grow light on their room's page. It never changes a plant. &lt;em&gt;Not this winter&lt;/em&gt; hides it until the season is over. If you have set where you are in Settings, it starts and ends by the day length instead: when days are shorter than 10 h 30 where you live. Where the days never get that short, it keeps the fixed dates.</value>
-    <comment>Answer to "Why does Today say short days are ahead?" on the Help page. Keep the HTML tags where they are.</comment>
+    <comment>Answer to "Why does Today say the days are short?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="LabelQrQ" xml:space="preserve">
     <value>Can a label open the plant when I scan it?</value>

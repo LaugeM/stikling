@@ -175,7 +175,7 @@ private fun BatchList(
         item {
             OutlinedTextField(search, { onFilter(it, progress) }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.prop_list_search_label)) }, singleLine = true)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (value in Progress.entries) {
                     FilterChip(progress == value, { onFilter(search, value) }, modifier = Modifier.heightIn(min = 48.dp),
                         label = { Text(stringResource(when (value) {
