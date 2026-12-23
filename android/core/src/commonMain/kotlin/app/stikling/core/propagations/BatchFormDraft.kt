@@ -55,7 +55,7 @@ data class BatchFormDraft(
 ) : FormDraft<BatchFormDraft> {
     override val id get() = form.id
     override val isNew get() = form.isNew
-    override val changed get() = form.changed || formText(container) != formText(openedContainer) || dryWrong || otherParent != null
+    override val changed get() = form.changed || container != openedContainer || dryWrong || otherParent != null
 
     private val dryTime get() = dryAmount.trim().toIntOrNull()?.takeIf { it in 1..999 }
     /** It dried first, but for how long can't be read. */

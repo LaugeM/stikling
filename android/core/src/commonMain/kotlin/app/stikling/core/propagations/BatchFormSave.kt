@@ -109,8 +109,8 @@ object BatchFormSave {
                 if (form.isNew || text != formText(form.opened.batchText(key))) put(key, JsonPrimitive(text))
             } else if (form.isNew || value != form.opened[key]) put(key, when {
                 key !in PlantFormSave.lists -> value
-                form.isNew -> PlantFormSave.words(form.names(key))
-                else -> PlantFormSave.merged(PlantRow(form.opened).texts(key), form.names(key), PlantRow(stored).texts(key))
+                form.isNew -> PlantFormSave.listElements(key, PlantRow(form.values).elements(key))
+                else -> PlantFormSave.merged(key, PlantRow(form.opened).elements(key), PlantRow(form.values).elements(key), PlantRow(stored).elements(key))
             })
         }
         // A batch of soil belongs to its mix
@@ -132,7 +132,7 @@ object BatchFormSave {
     private fun chooseContainer(draft: BatchFormDraft, checked: JsonObject, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext,
                                 changes: MutableMap<String, JsonElement>): List<RecordWrite> {
         val current = checked.batchId("containerPotId")
-        val typed = draft.isNew && current == null || formText(draft.container) != formText(draft.openedContainer)
+        val typed = draft.isNew && current == null || draft.container != draft.openedContainer
         if (!typed && current != null) return emptyList()
         val choice = PotWrites.chooseContainer(if (typed) draft.container else checked.batchText("container"), current, now.raw(RecordKinds.pots), ctx, role)
         if (!typed && (choice.potId == null || choice.writes.isNotEmpty())) return emptyList()

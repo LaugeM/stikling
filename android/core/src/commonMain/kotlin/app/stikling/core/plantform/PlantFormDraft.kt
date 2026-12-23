@@ -66,7 +66,7 @@ data class PlantFormDraft(
     /** A picked value, or null when there is none. */
     fun choice(key: String) = row.text(key)
     fun flag(key: String) = row.flag(key)
-    fun names(key: String) = row.texts(key)
+    fun names(key: String) = row.formTexts(key)
     fun whole(key: String) = row.whole(key)
     fun day(key: String) = row.day(key)
     fun shown(key: String, units: PlantFormUnits) = typed[key] ?: units.shown(key, values[key])
@@ -90,7 +90,16 @@ data class PlantFormDraft(
     fun write(key: String, text: String) = with(key to if (text.isEmpty()) JsonNull else JsonPrimitive(text))
     fun pick(key: String, name: String?) = with(key to JsonPrimitive(name))
     fun set(key: String, on: Boolean) = with(key to JsonPrimitive(on))
-    fun list(key: String, names: List<String>) = with(key to JsonArray(names.map(::JsonPrimitive)))
+    fun list(key: String, names: List<String>): PlantFormDraft {
+        val wanted = names.map { PlantFormSave.listKey(key, JsonPrimitive(it)) }.toSet()
+        val kept = row.elements(key).filter { element ->
+            val primitive = element as? JsonPrimitive
+            (primitive == null || !primitive.isString) && PlantFormSave.listKey(key, element) in wanted
+        }
+        val keptKeys = kept.map { PlantFormSave.listKey(key, it) }.toSet()
+        val added = names.filter { PlantFormSave.listKey(key, JsonPrimitive(it)) !in keptKeys }.map(::JsonPrimitive)
+        return with(key to PlantFormSave.listElements(key, kept + added))
+    }
     fun date(key: String, day: LocalDate?) = with(key to JsonPrimitive(day?.toString()))
 
     /** A number as it is typed. It stays as typed, and the value follows when it can be read. */
@@ -121,7 +130,7 @@ data class PlantFormDraft(
         val base = sent ?: copy(values = opened, seller = openedSeller, newRoom = null, newSpot = null, typed = emptyMap(), ownFields = emptyMap())
         val next = values.filter { (key, value) -> value != base.values[key] }.mapValues { (key, value) ->
             when (key) {
-                in PlantFormSave.lists -> PlantFormSave.merged(base.names(key), names(key), stored.names(key))
+                in PlantFormSave.lists -> PlantFormSave.merged(key, PlantRow(base.values).elements(key), PlantRow(values).elements(key), PlantRow(stored.values).elements(key))
                 "goodMonths" -> GoodMonthKind.entries.fold(stored.values[key] ?: JsonNull) { map: JsonElement, kind ->
                     if (goodMonths(kind) == base.goodMonths(kind)) map else withMonths(map, kind.name, goodMonths(kind))
                 }
@@ -141,10 +150,11 @@ data class PlantFormDraft(
 
     /** Adds a word to a list of them, or takes it off, whatever letters it was written in. */
     fun toggle(key: String, name: String): PlantFormDraft {
-        val now = names(key)
-        val word = PlantRecordRules.labelKey(name)
-        val rest = now.filter { PlantRecordRules.labelKey(it) != word }
-        return list(key, if (rest.size < now.size) rest else PlantRecordRules.labels(now + name))
+        val now = row.elements(key)
+        val word = PlantFormSave.listKey(key, JsonPrimitive(name))
+        val rest = now.filter { PlantFormSave.listKey(key, it) != word }
+        val next = if (rest.size < now.size) rest else now + JsonPrimitive(name)
+        return with(key to PlantFormSave.listElements(key, next))
     }
 
     /** `PlantForm.OriginChanged`: a new plant from outside starts in quarantine when the setting is on, until the person has chosen. */

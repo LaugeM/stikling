@@ -175,6 +175,10 @@ class BatchFormSaveTest {
         assertEquals(listOf(PlantFormError(BatchFormProblem.CountBelowUsed, "initialCount", 2)), problems(few, from))
         val none = edit(from).edit { it.number("pottedUpCount", "0", units) }
         assertEquals(listOf(PlantFormError(BatchFormProblem.PottedUpBelowPlants, "pottedUpCount", 1)), problems(none, from))
+        val failed = edit(from).edit { it.number("failedCount", "-1", units) }
+        assertEquals(listOf(PlantFormError(BatchFormProblem.CountsNegative, "failedCount")), problems(failed, from))
+        val given = edit(from).edit { it.number("givenAwayCount", "-1", units) }
+        assertEquals(listOf(PlantFormError(BatchFormProblem.CountsNegative, "givenAwayCount")), problems(given, from))
     }
 
     @Test
@@ -208,6 +212,40 @@ class BatchFormSaveTest {
         assertEquals(24, same.driedForHours)
         assertTrue(same.dryInDays)
         assertNull(same.lastTime(opened))
+    }
+
+    @Test
+    fun emptyingAContainerFromLastTimeClearsBothContainerFields() {
+        val from = records(
+            row("propagations", 1, "$cutting,\"genus\":\"Podus\",\"container\":\"Jam jar\",\"containerPotId\":\"${id(7)}\""),
+            row("pots", 7, "\"name\":\"Jam jar\",\"forPropagation\":true"))
+        val opened = data(from, BatchFormRequest())
+        val draft = new(from).edit { it.write("genus", "podus") }
+        val used = draft.useLastTime(assertNotNull(draft.lastTime(opened)), opened)
+
+        val kept = saved(used, from).batch
+        assertEquals(id(7), kept.batchId("containerPotId"))
+        assertEquals("Jam jar", kept.batchText("container"))
+        val cleared = saved(used.copy(container = ""), from).batch
+        assertNull(cleared.batchId("containerPotId"))
+        assertNull(cleared.batchText("container"))
+    }
+
+    @Test
+    fun numericRootingAidsSurviveAnotherAidBeingTicked() {
+        for (stored in listOf("[4]", "[\"Cinnamon\",99]")) {
+            val from = records(row("propagations", 1, "$cutting,\"rootingAids\":$stored"))
+            val draft = edit(from).edit { it.toggle("rootingAids", "HeatMat") }
+            val aids = saved(draft, from).batch.getValue("rootingAids").jsonArray
+            assertTrue(aids.contains(JsonPrimitive("HeatMat")), stored)
+            if (stored == "[4]") assertTrue(aids.contains(JsonPrimitive("HumidityDome")), stored)
+            else {
+                assertTrue(aids.contains(JsonPrimitive("Cinnamon")), stored)
+                assertTrue(aids.contains(JsonPrimitive(99)), stored)
+            }
+            val untouched = saved(edit(from).edit { it.write("notes", "Mine") }, from).batch
+            assertEquals(Json.parseToJsonElement(stored), untouched["rootingAids"], stored)
+        }
     }
 
     @Test

@@ -1,6 +1,11 @@
 package app.stikling.batchform
 
+import android.app.Activity
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -9,14 +14,20 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.MainSpaces
+import app.stikling.plants.DiaryText
 import app.stikling.plants.OpenPages
+import app.stikling.photos.TestPhotos
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -24,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -60,6 +72,24 @@ class BatchFormScreenTest {
     private fun pick(field: String, now: String, choice: String) {
         ui.onNodeWithContentDescription("$field: $now").performScrollTo().performClick()
         tap(choice)
+    }
+
+    private fun choosePhoto() {
+        ui.onNode(hasText("Add a photo") and hasClickAction()).performScrollTo().performClick()
+        tap("Choose from gallery")
+        lateinit var request: org.robolectric.shadows.ShadowActivity.IntentForResult
+        ui.activityRule.scenario.onActivity { request = shadowOf(it).nextStartedActivityForResult }
+        val address = Uri.parse("content://gallery.test/covered")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        val result = Intent().apply {
+            data = address
+            clipData = ClipData.newRawUri(null, address)
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(address))
+        }
+        ui.activityRule.scenario.onActivity {
+            it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, result)
+        }
+        ui.waitUntil(10_000) { app.photos.state.value.waiting.orEmpty().isNotEmpty() }
     }
 
     private fun show(page: String) = ui.activityRule.scenario.onActivity {
@@ -188,6 +218,72 @@ class BatchFormScreenTest {
         await(hasSetTextAction() and hasText("Genus"))
         box("Nickname").assertTextContains("Cuttings")
         box("How long it dried").assertTextContains("2")
+    }
+
+    @Test
+    fun aCoveredPropagationFormAsksBeforeATabDropsIt() {
+        tap("Propagate")
+        await("Start a propagation")
+        tap("Start a propagation")
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Cuttings")
+        choosePhoto()
+        pick("Type", "Cutting", "Offset / pup")
+        find("Add it as a plant").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Young")
+
+        tap("Plants")
+        await("Leave without saving?")
+        tap("Leave")
+        await("Add plant")
+        assertEquals(1, app.photos.state.value.waiting.orEmpty().size)
+
+        tap("Propagate")
+        await("Leave without saving?")
+        tap("Leave")
+        await("Start a propagation")
+        ui.waitUntil(10_000) { app.photos.state.value.waiting.orEmpty().isEmpty() }
+    }
+
+    @Test
+    fun aNegativeCountIsShownAtItsOwnBoxAndClearsWhenCorrected() {
+        seed(batch = cuttings.replace("\"initialCount\":3", "\"initialCount\":5,\"pottedUpCount\":1,\"failedCount\":1,\"givenAwayCount\":1"))
+        tap("Propagate")
+        await("Cuttings")
+        ui.onNodeWithText("Cuttings").performClick()
+        await(hasContentDescription("Edit propagation"))
+        ui.onNodeWithContentDescription("Edit propagation").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Failed", "-1")
+        tap("Save")
+
+        await("Look at these before you save")
+        val wrong = SemanticsMatcher.expectValue(SemanticsProperties.Error,
+            "The number potted up, given away or failed can't be negative.")
+        ui.onNode(hasText("Failed") and wrong).assertExists()
+        ui.onNode(hasText("Potted up") and wrong).assertDoesNotExist()
+        type("Failed", "1")
+        ui.onAllNodes(wrong).assertCountEquals(0)
+    }
+
+    private fun lastTimeText(danish: Boolean): String {
+        val resources = ui.activity.resources
+        val language = if (danish) "da" else "en"
+        val text = BatchFormText(resources, danish, PlantFormUnits(), DiaryText(resources, language))
+        val row = Json.parseToJsonElement("""{"type":3,"medium":6,"rootingAids":[4,2]}""").jsonObject
+        return text.lastTime(row, null)
+    }
+
+    @Test
+    fun lastTimeReadsEnumNumbersAndListsAidsInEnumOrderInEnglish() {
+        assertEquals("seed in water, cinnamon, humidity dome or bag", lastTimeText(false))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun lastTimeReadsEnumNumbersAndListsAidsInEnumOrderInDanish() {
+        assertEquals("frø i vand, kanel, fugtighedskuppel eller pose", lastTimeText(true))
     }
 
     @Test

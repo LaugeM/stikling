@@ -73,6 +73,8 @@ internal class FormView<D : FormDraft<D>>(
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
     /** Null when it takes no photos. */
     val addPhoto: (@Composable () -> Unit)?,
+    /** The route that owns this form, also while another page covers it. */
+    val owner: Any,
 ) {
     val unsaved get() = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
 }
@@ -88,6 +90,7 @@ internal fun <D : FormDraft<D>> FormRoute(
         onStopOrDispose {}
     }
     val state by model.state.collectAsStateWithLifecycle()
+    val outside = LocalUnsavedForm.current
     var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
     var sent by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
@@ -96,7 +99,12 @@ internal fun <D : FormDraft<D>> FormRoute(
         val typed = draft
         draft = if (typed == null) start else if (typed.isNew && !start.isNew) typed.continued(start, sent) else typed
     }
-    LaunchedEffect(state.saved) { if (state.saved) saved() }
+    LaunchedEffect(state.saved) {
+        if (state.saved) {
+            outside?.remove(model)
+            saved()
+        }
+    }
 
     val target = model.photos
     val photos by app.photos.state.collectAsStateWithLifecycle()
@@ -123,6 +131,7 @@ internal fun <D : FormDraft<D>> FormRoute(
             }
         },
         leave = {
+            outside?.remove(model)
             // Also with none here yet, since one can still be on its way in
             if (target != null) app.photos.drop(target)
             leave()
@@ -133,6 +142,7 @@ internal fun <D : FormDraft<D>> FormRoute(
                 { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
                 missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
         }),
+        owner = model,
     ))
 }
 
@@ -147,14 +157,13 @@ internal fun <D : FormDraft<D>> FormFrame(
     val unsaved = form.unsaved
     val leave = form.leave
     var asking by rememberSaveable { mutableStateOf(false) }
-    // Where a tap outside the form was headed, when that is what asked
-    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val back = { if (state.busy) Unit else if (unsaved && !state.saved) { headed = null; asking = true } else leave() }
-    val hold by rememberUpdatedState { go: () -> Unit -> if (!state.busy) { headed = go; asking = true } }
+    val back = { if (state.busy) Unit else if (unsaved && !state.saved) asking = true else leave() }
     val outside = LocalUnsavedForm.current
-    if (outside != null && !state.saved && (unsaved || state.busy)) DisposableEffect(outside) {
-        outside.ask = { hold(it) }
-        onDispose { outside.ask = null }
+    if (outside != null) {
+        outside.update(form.owner, !state.saved && (unsaved || state.busy), form.photos.isNotEmpty() || form.photosBusy, leave, LocalFormGroup.current)
+        DisposableEffect(form.owner, outside) {
+            onDispose { outside.cover(form.owner) }
+        }
     }
     BackHandler(enabled = unsaved || state.busy, onBack = back)
 
@@ -183,7 +192,6 @@ internal fun <D : FormDraft<D>> FormFrame(
     if (asking) LeaveDialog(form.photos.isNotEmpty() || form.photosBusy, stay = { asking = false }) {
         asking = false
         leave()
-        headed?.invoke()
     }
 }
 

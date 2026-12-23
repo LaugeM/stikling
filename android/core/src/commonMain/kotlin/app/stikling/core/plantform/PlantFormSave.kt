@@ -2,6 +2,7 @@ package app.stikling.core.plantform
 
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.propagations.BatchFormRules
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -110,7 +111,7 @@ object PlantFormSave {
             }
             if (!draft.isNew && value == draft.opened[key]) continue
             put(key, when (key) {
-                in lists -> if (draft.isNew) words(values.texts(key)) else merged(opened.texts(key), values.texts(key), PlantRow(stored).texts(key))
+                in lists -> if (draft.isNew) listElements(key, values.elements(key)) else merged(key, opened.elements(key), values.elements(key), PlantRow(stored).elements(key))
                 "goodMonths" -> GoodMonthKind.entries.fold(if (draft.isNew) value else stored[key] ?: JsonNull) { map: JsonElement, kind ->
                     val months = draft.goodMonths(kind)
                     if (months == PlantFormDraft.months(draft.opened, kind.name)) map else PlantFormDraft.withMonths(map, kind.name, months)
@@ -131,11 +132,55 @@ object PlantFormSave {
     }
 
     /** The stored words without the ones taken off in the form, and with the ones put on. */
-    internal fun merged(opened: List<String>, now: List<String>, stored: List<String>): JsonArray {
-        fun keys(names: List<String>) = names.map(PlantRecordRules::labelKey).toSet()
+    internal fun merged(opened: List<String>, now: List<String>, stored: List<String>): JsonArray =
+        merged("", opened.map(::JsonPrimitive), now.map(::JsonPrimitive), stored.map(::JsonPrimitive))
+
+    private val enumLists = mapOf(
+        "arrivalProblems" to ArrivalProblemName.entries.map { it.name },
+        "rootingAids" to BatchFormRules.rootingAids,
+    )
+
+    /** A known enum number reads as its name. An unknown value stays exactly as it was stored. */
+    private fun listElement(key: String, value: JsonElement): JsonElement {
+        val primitive = value as? JsonPrimitive ?: return value
+        val names = enumLists[key] ?: return value
+        val number = if (primitive.isString) primitive.content.trim().toIntOrNull() else primitive.intOrNull
+        if (number != null) return names.getOrNull(number)?.let(::JsonPrimitive) ?: value
+        if (primitive.isString) {
+            val name = names.firstOrNull { it.equals(primitive.content, ignoreCase = key == "rootingAids") }
+            if (name != null) return JsonPrimitive(name)
+        }
+        return value
+    }
+
+    /** The identity used when a form list is compared with the list it opened with. */
+    internal fun listKey(key: String, value: JsonElement): String {
+        val normalized = listElement(key, value)
+        val primitive = normalized as? JsonPrimitive ?: return "json:$normalized"
+        return PlantRecordRules.labelKey(primitive.contentOrNull ?: normalized.toString())
+    }
+
+    /** Tidies text entries as before, but does not discard a non-text entry from a newer version. */
+    internal fun listElements(key: String, values: List<JsonElement>): JsonArray {
+        val result = mutableListOf<JsonElement>()
+        val strings = mutableSetOf<String>()
+        for (raw in values) {
+            val value = listElement(key, raw)
+            val primitive = value as? JsonPrimitive
+            if (primitive?.isString == true) {
+                val text = PlantRecordRules.labels(listOf(primitive.content)).firstOrNull() ?: continue
+                if (strings.add(PlantRecordRules.labelKey(text))) result += JsonPrimitive(text)
+            } else result += value
+        }
+        return JsonArray(result)
+    }
+
+    /** The stored entries without the ones taken off in the form, and with the ones put on. */
+    internal fun merged(key: String, opened: List<JsonElement>, now: List<JsonElement>, stored: List<JsonElement>): JsonArray {
+        fun keys(values: List<JsonElement>) = values.map { listKey(key, it) }.toSet()
         val off = keys(opened) - keys(now)
-        val on = now.filter { PlantRecordRules.labelKey(it) !in keys(opened) }
-        return words(stored.filter { PlantRecordRules.labelKey(it) !in off } + on)
+        val on = now.filter { listKey(key, it) !in keys(opened) }
+        return listElements(key, stored.filter { listKey(key, it) !in off } + on)
     }
 
     /** Tidied as the web's `TagPicker` does it, for the traits too, which the saved plant's own rules leave alone. */

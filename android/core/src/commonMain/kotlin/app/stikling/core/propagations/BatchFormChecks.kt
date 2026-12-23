@@ -27,7 +27,7 @@ object BatchFormChecks {
     fun problems(fields: JsonObject, today: LocalDate, dryInvalid: Boolean, editing: Boolean, plantsFromIt: Int): List<PlantFormError> = buildList {
         fun problem(what: BatchFormProblem, field: String? = null, number: Int? = null) { add(PlantFormError(what,field,number)) }
         val type = fields.batchText("type") ?: "Cutting"
-        val stageFields = listOf("pottedUpCount","failedCount","givenAwayCount","splitOffCount").map { fields.batchCount(it) ?: 0 }
+        val stageFields = listOf("pottedUpCount","failedCount","givenAwayCount","splitOffCount").map { it to (fields.batchCount(it) ?: 0) }
         val initial = fields.batchCount("initialCount") ?: 1
         val qualifier = fields.batchText("nameQualifier")
         val genus = fields.batchText("genus")
@@ -36,9 +36,9 @@ object BatchFormChecks {
         if (qualifier == "Sp" && genus.isNullOrBlank()) problem(BatchFormProblem.QualifierNeedsGenus, "nameQualifier")
         val code = PlantRecordRules.collectionNumber(fields.batchText("collectionNumber"))
         if (code != null && (code.length > 24 || !shape.matches(code))) problem(BatchFormProblem.NumberNotValid, "collectionNumber")
-        if (stageFields.any { it < 0 }) problem(BatchFormProblem.CountsNegative, "pottedUpCount")
+        stageFields.firstOrNull { it.second < 0 }?.let { problem(BatchFormProblem.CountsNegative, it.first) }
         if (initial < 1) problem(BatchFormProblem.StartWithOne, "initialCount")
-        else if (initial < stageFields.sum()) problem(BatchFormProblem.CountBelowUsed, "initialCount",stageFields.sum())
+        else if (initial < stageFields.sumOf { it.second }) problem(BatchFormProblem.CountBelowUsed, "initialCount",stageFields.sumOf { it.second })
         fun date(key: String) = fields.batchText(key)?.let(LocalDate::parse)
         val start = date("startedOn") ?: LocalDate(1,1,1)
         if (date("rootedOn")?.let { it < start } == true) problem(BatchFormProblem.RootedBeforeStart, "rootedOn")
@@ -61,7 +61,7 @@ object BatchFormChecks {
         val days = fields.batchCount("waterChangeDays")
         if (days != null && days !in 1..60 && (fields.batchText("medium") ?: "Water") in listOf("Water","CormRiser")) problem(BatchFormProblem.WaterChangeDays, "waterChangeDays",60)
         if (dryInvalid) problem(BatchFormProblem.DryTime, "driedForHours")
-        if (editing && stageFields.first() < plantsFromIt) problem(BatchFormProblem.PottedUpBelowPlants, "pottedUpCount",plantsFromIt)
+        if (editing && stageFields.first().second < plantsFromIt) problem(BatchFormProblem.PottedUpBelowPlants, "pottedUpCount",plantsFromIt)
     }
 
     private val shape = Regex("[0-9]{1,6}(?:[a-z]+[0-9]*)?(?:-[a-z]+[0-9]*)*")

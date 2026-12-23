@@ -44,6 +44,10 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
     fun day(key: String) = text(key)?.let(::isoDay)
     fun looseStart(key: String) = text(key)?.let(::looseStart)
     fun texts(key: String) = (value(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.orEmpty()
+    /** Every entry in a form list, including values a newer version wrote. */
+    fun elements(key: String) = (value(key) as? JsonArray).orEmpty()
+    /** The scalar entries as text for the form, without dropping numbers written for an enum. */
+    fun formTexts(key: String) = elements(key).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
     /** A tolerant enum, read as `Enum.TryParse` reads it. */
     fun <T : Enum<T>> tolerant(key: String, entries: List<T>) = text(key)?.let { DotNetEnum.parse(it, entries) }

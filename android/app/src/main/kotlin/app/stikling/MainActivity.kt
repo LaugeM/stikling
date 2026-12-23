@@ -86,8 +86,10 @@ import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
+import app.stikling.plantform.LocalFormGroup
 import app.stikling.plantform.LocalUnsavedForm
 import app.stikling.plantform.UnsavedForm
+import app.stikling.plantform.UnsavedFormDialog
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
@@ -369,20 +371,24 @@ internal fun StiklingApp(
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
     val unsaved = remember { UnsavedForm() }
+    UnsavedFormDialog(unsaved)
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun selectTab(tab: Tab) {
         // Picked in the menu, a tab starts over. One that is on screen keeps its page.
-        if (tab != current || searchOpen || problems != null) covered.removeState(tab.name)
-        searchOpen = false
-        help = null
-        roomsOpen = false
-        careIntervalsOpen = false
-        wishlistOpen = false
-        backupOpen = false
-        settingsOpen = false
-        problems = null
-        todayPages = emptyList()
-        current = tab
+        val change = {
+            if (tab != current || searchOpen || problems != null) covered.removeState(tab.name)
+            searchOpen = false
+            help = null
+            roomsOpen = false
+            careIntervalsOpen = false
+            wishlistOpen = false
+            backupOpen = false
+            settingsOpen = false
+            problems = null
+            todayPages = emptyList()
+            current = tab
+        }
+        if (tab != current || searchOpen || problems != null) unsaved.leave(tab.name, change) else change()
     }
     LaunchedEffect(openToday) {
         // Coming back from a page that covered the tabs is not another tap
@@ -463,6 +469,7 @@ internal fun StiklingApp(
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
                 LocalUnsavedForm provides unsaved,
+                LocalFormGroup provides current.name,
                 LocalOpenProblem provides ::openProblems,
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {

@@ -297,6 +297,21 @@ class PlantFormHelpersTest {
     }
 
     @Test
+    fun aContinuedPlantFormKeepsRawEntriesInEveryChangedList() {
+        for (key in PlantFormSave.lists) {
+            val opened = JsonObject(mapOf(key to JsonArray(listOf(JsonPrimitive("Old")))))
+            val sent = PlantFormDraft(plantId, true, opened, opened)
+            val storedValues = JsonObject(mapOf(key to JsonArray(listOf(JsonPrimitive("Old"), JsonPrimitive("Synced"), JsonPrimitive(99)))))
+            val stored = PlantFormDraft(plantId, false, storedValues, storedValues)
+
+            val continued = sent.toggle(key, "Mine").continued(stored, sent)
+
+            assertEquals(JsonArray(listOf(JsonPrimitive("Old"), JsonPrimitive("Synced"), JsonPrimitive(99), JsonPrimitive("Mine"))),
+                continued.values[key], key)
+        }
+    }
+
+    @Test
     fun aRecordThisVersionCannotReadIsLeftOutOfTheChoicesAndNotEdited() {
         val broken = all(plant(""""nickname":"Fern","medium":"Cloud""""))
         assertFailsWith<IllegalArgumentException> { broken.edit(plantId) }

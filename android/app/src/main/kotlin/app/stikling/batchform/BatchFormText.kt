@@ -7,6 +7,7 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.plantform.FormProblem
 import app.stikling.core.plantform.PlantFormUnits
+import app.stikling.core.propagations.BatchFormChoices
 import app.stikling.core.propagations.BatchFormDraft
 import app.stikling.core.propagations.BatchFormProblem
 import app.stikling.core.propagations.BatchFormRules
@@ -47,13 +48,15 @@ internal class BatchFormText(resources: Resources, danish: Boolean, units: Plant
 
     /** How a propagation was set up, on one line. */
     fun lastTime(row: JsonObject, container: String?): String {
-        fun word(key: String) = (row[key] as? JsonPrimitive)?.contentOrNull
-        fun number(key: String) = (row[key] as? JsonPrimitive)?.intOrNull
+        val read = BatchFormChoices.useLastTime(JsonObject(emptyMap()), row)
+        fun word(key: String) = (read[key] as? JsonPrimitive)?.contentOrNull
+        fun number(key: String) = (read[key] as? JsonPrimitive)?.intOrNull
         val medium = word("medium") ?: "Water"
+        val aids = (read["rootingAids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            .sortedBy { name -> BatchFormRules.rootingAids.indexOf(name).let { if (it < 0) Int.MAX_VALUE else it } }
         return listOfNotNull(
             text(R.string.batch_form_like_last_in, lower(type(word("type") ?: "Cutting")), lower(medium(medium))), container?.trim()?.ifEmpty { null },
-            (row["rootingAids"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-                .joinToString(", ") { lower(aid(it)) }.ifEmpty { null },
+            aids.joinToString(", ") { lower(aid(it)) }.ifEmpty { null },
             number("driedForHours")?.let(::dried),
             number("waterChangeDays")?.takeIf { takesWater(medium) }?.let { count(R.plurals.batch_form_water_change_summary, it) },
         ).joinToString(", ")
