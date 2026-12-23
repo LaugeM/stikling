@@ -72,6 +72,12 @@ public sealed class NutrientAmount
     public Nutrient Nutrient { get; set; }
 
     public decimal Percent { get; set; }
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+
+    public NutrientAmount Copy() => (NutrientAmount)MemberwiseClone();
 }
 
 /// <summary>
@@ -145,9 +151,21 @@ public sealed class Product : Entity
     public Product Copy()
     {
         var copy = (Product)MemberwiseClone();
-        copy.nutrients = [.. Nutrients.Select(n => new NutrientAmount { Nutrient = n.Nutrient, Percent = n.Percent })];
+        copy.nutrients = [.. Nutrients.Select(n => n.Copy())];
         return copy;
     }
+
+    /// <summary>
+    /// Replaces the list with these, in this order. A nutrient that is also in <paramref name="opened"/>,
+    /// the list the form was opened with, keeps the fields this version doesn't know.
+    /// </summary>
+    public void SetNutrients(IEnumerable<(Nutrient Nutrient, decimal Percent)> typed, IReadOnlyList<NutrientAmount> opened) =>
+        Nutrients = [.. typed.Select(t =>
+        {
+            var amount = opened.FirstOrDefault(n => n.Nutrient == t.Nutrient)?.Copy() ?? new NutrientAmount { Nutrient = t.Nutrient };
+            amount.Percent = t.Percent;
+            return amount;
+        })];
 
     public IReadOnlyList<string> Validate()
     {
