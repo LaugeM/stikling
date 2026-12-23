@@ -156,9 +156,10 @@ class WishFormScreenTest {
         showPage(listOf("wish-new:|${id(2)}"))
         await("Genus")
 
-        // Nothing typed: back leaves without asking
+        // Nothing typed: back leaves without asking, and the form closes
         goBack()
         ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        box("Genus").assertDoesNotExist()
     }
 
     @Test
@@ -181,6 +182,36 @@ class WishFormScreenTest {
         // The next box has the focus now, with the species of the plant in the collection first
         tapSuggestion("deliciosa")
         box("Species").assertTextContains("deliciosa")
+    }
+
+    @Test
+    fun theSpeciesBoxIsHiddenForSpAndALostNameAndWhatWasTypedComesBack() {
+        showPage(listOf("wish-new:|${id(2)}"))
+        await("Genus")
+        type("Genus", "Monstera")
+        type("Species", "deliciosa")
+        tap("Not sure of the name?")
+        ui.onNodeWithContentDescription("How sure: Sure").performClick()
+        ui.onNodeWithText("sp. (species not known)").performClick()
+        box("Species").assertDoesNotExist()
+        box("Genus").assertTextContains("Monstera")
+
+        ui.onNodeWithContentDescription("How sure: sp. (species not known)").performClick()
+        ui.onNodeWithText("Name lost").performClick()
+        box("Species").assertDoesNotExist()
+
+        ui.onNodeWithContentDescription("How sure: Name lost").performClick()
+        ui.onNodeWithText("cf. (looks like this species)").performClick()
+        box("Species").assertTextContains("deliciosa")
+    }
+
+    @Test
+    fun theEverydayNameIsShownUnderTheNameBoxes() {
+        showPage(listOf("wish-new:|${id(2)}"))
+        await("Genus")
+        type("Genus", "Monstera")
+        type("Species", "deliciosa")
+        await("Everyday name: Swiss cheese plant")
     }
 
     @Test
@@ -372,5 +403,26 @@ class WishFormScreenTest {
         await("Got (1)")
         ui.onNodeWithText("Monstera").performClick()
         await("Edit wish")
+    }
+
+    @Test
+    fun theDeleteLinkAndButtonSayDelete() {
+        showPage(listOf("wish-edit:${id(1)}|${id(50)}"), monstera)
+        await("Genus")
+        ui.onNode(hasText("Delete") and hasClickAction()).performScrollTo().performClick()
+        await("Delete this wish?")
+        ui.onNodeWithText("Delete account").assertDoesNotExist()
+        ui.onNode(hasText("Delete") and hasClickAction()).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun theDeleteLinkAndButtonSaySletInDanish() {
+        showPage(listOf("wish-edit:${id(1)}|${id(50)}"), monstera)
+        await("Slægt")
+        ui.onNode(hasText("Slet") and hasClickAction()).performScrollTo().performClick()
+        await("Slet dette ønske?")
+        ui.onNodeWithText("Slet konto").assertDoesNotExist()
+        ui.onNode(hasText("Slet") and hasClickAction()).assertExists()
     }
 }

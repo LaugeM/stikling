@@ -130,6 +130,31 @@ class AddPhotosScreenTest {
     }
 
     @Test
+    fun photosChosenForAWishThatWasNotSavedAreSaidToBeForAWish() {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)
+        runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
+        openWith(gallery("a", "2026:05:04 10:20:30"))
+        waitForHeading("Chosen for a wish that wasn't saved")
+        waitFor("They can go to a plant or a propagation, or be removed.")
+        compose.onNodeWithText("Chosen for a plant you haven't saved yet").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun photosChosenForAWishAreSaidToBeForAWishInDanish() {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)
+        runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
+        runBlocking { app.photos.add(listOf(gallery("a", "2026:05:04 10:20:30")), null)!!.join() }
+        waitFor("Mere")
+        compose.onNodeWithText("Mere").performClick()
+        waitFor("Tilføj billeder")
+        compose.onNodeWithText("Tilføj billeder").performScrollTo().performClick()
+        waitForHeading("Valgt til et ønske der ikke blev gemt")
+        waitFor("De kan gå til en plante eller en stikling, eller fjernes.")
+        compose.onNodeWithText("Valgt til en plante du ikke har gemt endnu").assertDoesNotExist()
+    }
+
+    @Test
     fun waitingPhotosGoToThePickedPropagationWithTheNoteAlsoAfterTurningThePhone() {
         put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         put("propagations", """{"id":"${id(2)}","genus":"monstera","type":"Cutting"}""")

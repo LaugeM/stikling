@@ -3,6 +3,7 @@ package app.stikling.wishes
 import app.stikling.core.wishes.WishForm
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,6 +41,15 @@ class WishFormDraftTest {
         assertEquals(WishForm(genus = "Hoya", name = "The big one", foundAt = "Added elsewhere"), next.toForm())
         assertEquals(stored.toForm(), next.opened!!.toForm())
         assertFalse(sent.continued(stored, sent).changed)
+    }
+
+    @Test
+    fun aPriceReadsThousandsInTheFormsOwnLanguage() {
+        val danish = draft(WishForm(genus = "Hoya"), danish = true).copy(priceText = "1.500")
+        assertEquals(1500.0, (danish.toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
+        val english = draft(WishForm(genus = "Hoya")).copy(priceText = "1,500")
+        assertEquals(1500.0, (english.toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
+        assertEquals(1.5, (danish.copy(priceText = "1.5").toForm().mostToPay as? JsonPrimitive)?.doubleOrNull)
     }
 
     @Test

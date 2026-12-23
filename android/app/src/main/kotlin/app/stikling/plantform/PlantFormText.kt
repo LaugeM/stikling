@@ -20,7 +20,9 @@ import java.time.Month
 import java.time.format.TextStyle
 
 /** The words on the plant form for what a record has as a name. */
-internal class PlantFormText(private val resources: Resources, val danish: Boolean, val units: PlantFormUnits) {
+internal class PlantFormText(private val resources: Resources, val danish: Boolean, units: PlantFormUnits) {
+    /** The units as the person types them, with the language's marks for a price. */
+    val units = units.copy(danish = danish)
     private val locale = resources.configuration.locales[0]
     private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
     private val propagations = PropagationText(resources)

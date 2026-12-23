@@ -16,6 +16,7 @@ import app.stikling.core.today.WriteContext
 import app.stikling.core.wishes.WishError
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishForm
+import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishScreenActions
 import app.stikling.core.wishes.WishScreenLoader
 import app.stikling.core.wishes.WishScreenRules
@@ -52,6 +53,8 @@ internal data class WishFormState(
     val plants: List<WishSubject> = emptyList(),
     /** The names to suggest while a name is typed in. Null until the form is ready. */
     val names: NameSuggester? = null,
+    /** The catalog with the everyday names, for the line under the name boxes. Null until the form is ready. */
+    val catalog: WishNames? = null,
     val busy: Boolean = false,
     val errors: List<WishError> = emptyList(),
     /** The form the errors are about, so one goes away when its box is changed. */
@@ -78,6 +81,8 @@ internal class WishFormSession(
     private val saved: () -> Unit,
     /** The plant names to suggest, read once when the form is ready. */
     private val dictionary: suspend () -> PlantDictionary = { PlantDictionary.Empty },
+    /** The catalog with the everyday names, read once when the form is ready. */
+    private val catalog: suspend () -> WishNames = { WishNames.None },
     /** Saves the records a plan gives, with the photos that wait for the wish. */
     private val write: suspend (plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) -> Unit,
     /** Drops the photos that wait for the wish, after a delete or when the form is left. */
@@ -114,7 +119,8 @@ internal class WishFormSession(
                 if (state.phase != WishFormPhase.Ready && !readWish(fallbacks)) return@withContext
                 // The names are only a help, so the form is there before them, and also without them
                 val suggester = NameSuggester(dictionary(), namesInUse)
-                update { it.copy(names = suggester) }
+                val book = catalog()
+                update { it.copy(names = suggester, catalog = book) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -196,7 +202,9 @@ internal class WishFormSession(
                         }
                         for (id in draft.removedPhotoIds) {
                             val photo = store.find(RecordKey(space, RecordKinds.photos.name, id))
-                            if (photo != null && !photo.isDeleted()) {
+                            // Another device may have moved the photo to a plant since the form opened, so only one
+                            // that still belongs to this wish is deleted
+                            if (photo != null && !photo.isDeleted() && photo.text("subjectId") == subject.id) {
                                 writes.add(WishWrites.removePhoto(photo, context, role))
                             }
                         }
@@ -245,8 +253,10 @@ internal class WishFormSession(
                 store.withPullLock {
                     check(isCurrent()) { "The collection was closed." }
                     val wish = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                        ?: throw WishGoneException()
-                    if (wish.isDeleted()) throw WishGoneException()
+                    if (wish == null || wish.isDeleted()) {
+                        // Another device has deleted the wish already, so there is nothing left here to delete
+                        return@withPullLock
+                    }
                     val photos = store.list(space, RecordKinds.photos.name)
                         .filter { it.text("subjectId") == subject.id && !it.isDeleted() }
                     val result = WishScreenActions.delete(wish, photos, context(), role)

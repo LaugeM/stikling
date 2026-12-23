@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
+import app.stikling.core.care.SubjectType
 import app.stikling.core.photos.StoredPhoto
 import java.io.File
 import java.io.FileNotFoundException
@@ -29,6 +30,8 @@ internal data class WaitingPhoto(
     val taken: Boolean,
     /** The new plant whose form the photo was chosen in, while that isn't saved. */
     val draft: String? = null,
+    /** What the form the photo waits for is for, so a wish is said to be a wish. */
+    val draftType: SubjectType? = null,
 ) {
     val id = photo.id
     val full = File(folder, "full")
@@ -71,7 +74,7 @@ internal class PhotoInbox(
     /** A copy of a photo from another app, before it is an image Stikling can keep. */
     class Fetched(val copy: File, val name: String?, val date: Instant)
 
-    fun add(id: String, uri: Uri, draft: String? = null) = add(id, fetch(id, uri), draft)
+    fun add(id: String, uri: Uri, draft: String? = null, draftType: SubjectType? = null) = add(id, fetch(id, uri), draft, draftType)
 
     /**
      * Copies the photo behind [uri] first, since the right to read it can end at any moment. This can take as long as the
@@ -101,8 +104,8 @@ internal class PhotoInbox(
         return Fetched(copy, about.first, about.second)
     }
 
-    fun add(id: String, fetched: Fetched, draft: String? = null) = try {
-        add(id, fetched.copy, fetched.name, fetched.date, taken = false, draft)
+    fun add(id: String, fetched: Fetched, draft: String? = null, draftType: SubjectType? = null) = try {
+        add(id, fetched.copy, fetched.name, fetched.date, taken = false, draft, draftType)
     } finally {
         fetched.copy.delete()
     }
@@ -116,13 +119,13 @@ internal class PhotoInbox(
     }
 
     /** Takes in a photo from Stikling's own camera button. The camera's file stays until the photo is safe here. */
-    fun addTaken(id: String, file: File, draft: String? = null) {
+    fun addTaken(id: String, file: File, draft: String? = null, draftType: SubjectType? = null) {
         val date = file.lastModified().takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds) ?: clock.now()
-        add(id, file, name = null, date, taken = true, draft)
+        add(id, file, name = null, date, taken = true, draft, draftType)
         file.delete()
     }
 
-    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean, draft: String?) {
+    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean, draft: String?, draftType: SubjectType?) {
         val made = PhotoConverter.convert(source)
         val folder = File(tmp, id)
         try {
@@ -134,7 +137,7 @@ internal class PhotoInbox(
                 .put("width", made.width).put("height", made.height)
                 .put("cameraDate", made.cameraDate).put("fileName", name).put("fileDate", date.toString())
                 .put("addedAt", clock.now().toEpochMilliseconds()).put("taken", taken)
-                .put("draft", draft)
+                .put("draft", draft).put("draftType", draftType?.name)
             write(File(folder, ABOUT), about.toString().toByteArray())
             folder(waiting)
             move(folder, File(waiting, id))
@@ -179,6 +182,7 @@ internal class PhotoInbox(
             StoredPhoto(folder.name, about.getInt("width"), about.getInt("height"), text("cameraDate"), text("fileName"),
                 Instant.parse(about.getString("fileDate"))),
             folder, about.getLong("addedAt"), about.getBoolean("taken"), text("draft"),
+            SubjectType.entries.firstOrNull { it.name == text("draftType") },
         )
     } catch (_: JSONException) {
         null

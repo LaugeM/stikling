@@ -11,7 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
 /** The units a person types in. A record always has centimetres, grams and degrees Celsius. */
-data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean = false) {
+data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean = false, val danish: Boolean = false) {
     /** What a stored number looks like in its box, with a point for the decimals: `Lengths`, `Weights` and `Climate`. */
     fun shown(key: String, value: JsonElement?): String {
         val number = (value as? JsonPrimitive)?.takeIf { it != JsonNull } ?: return ""
@@ -28,7 +28,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
     fun read(key: String, typed: String): JsonElement? {
         val text = typed.trim().ifEmpty { return JsonNull }
         if (key in whole) return text.toIntOrNull()?.takeIf { text.all { c -> c in '0'..'9' || c == '-' } }?.let(::JsonPrimitive)
-        val plain = plain(text, thousands = key in weights) ?: return null
+        val plain = (if (key == PRICE) pricePlain(text) else plain(text, thousands = key in weights)) ?: return null
         val at = plain.toDouble()
         return when {
             key in weights -> rounded(if (inches) rounded(at * GRAMS_PER_OUNCE, 1) else at, 0)
@@ -39,9 +39,29 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
         }
     }
 
+    /**
+     * A price in the person's own marks: a group of exactly three digits after the language's thousands mark is
+     * thousands, so Danish "1.500" and English "1,500" are 1500 and "1.500,50" and "1,500.50" are 1500.50, while
+     * "1.5" and "1,5" still mean one and a half. The rest goes by the plain rule, and a mix that can't be read is
+     * null, as now.
+     */
+    private fun pricePlain(text: String): String? {
+        val thousands = if (danish) '.' else ','
+        val decimal = if (danish) ',' else '.'
+        val grouped = Regex("([-+]?)([1-9][0-9]{0,2})((?:${Regex.escape(thousands.toString())}[0-9]{3})+)" +
+            "(?:${Regex.escape(decimal.toString())}([0-9]+))?")
+        val match = grouped.matchEntire(text) ?: return plain(text, thousands = false)
+        val (sign, first, groups, fraction) = match.destructured
+        val whole = first + groups.replace(thousands.toString(), "")
+        if (whole.length + fraction.length > 15) return null
+        return (if (sign == "-") "-" else "") + whole + if (fraction.isEmpty()) "" else ".$fraction"
+    }
+
     private companion object {
         const val CM_PER_INCH = 2.54
         const val GRAMS_PER_OUNCE = 28.349523125
+        /** The key a price is read under, in the wish form and the plant form alike. */
+        const val PRICE = "pricePaid"
         val weights = setOf("dryWeightGrams", "wateredWeightGrams")
         val whole = setOf("count", "waterAt", "quarantineDays")
         val shape = Regex("([-+]?)([0-9]*)(?:[.,]([0-9]*))?")

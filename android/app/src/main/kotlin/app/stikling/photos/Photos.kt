@@ -235,7 +235,7 @@ internal class Photos(
 
     fun taken(file: File, target: PhotoTarget?): Job = work(target) {
         val id = file.nameWithoutExtension
-        val problem = takeIn(file, id, target?.draftId)
+        val problem = takeIn(file, id, target?.draftId, target?.type)
         finish(target, if (problem == null) listOf(id) else emptyList(), listOfNotNull(problem),
             keptByCamera = problem == PhotoProblem.Full)
     }
@@ -496,7 +496,7 @@ internal class Photos(
             read = true
             val fetched = inbox.fetch(photo.id, photo.uri)
             inTurn {
-                inbox.add(photo.id, fetched, round.target?.draftId)
+                inbox.add(photo.id, fetched, round.target?.draftId, round.target?.type)
                 if (round.target == null) show()
             }
         }
@@ -524,8 +524,8 @@ internal class Photos(
     }
 
     // The camera's file is only kept when there was no room, since then it can still become a photo.
-    private fun takeIn(file: File, id: String, draft: String? = null): PhotoProblem? =
-        attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft) }
+    private fun takeIn(file: File, id: String, draft: String? = null, draftType: SubjectType? = null): PhotoProblem? =
+        attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft, draftType) }
         .also { if (it != PhotoProblem.Full || isLeft(draft)) file.delete() }
 
     private fun isLeft(draft: String?) = draft != null && draft in left

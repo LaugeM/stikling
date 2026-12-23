@@ -137,7 +137,7 @@ private fun BotanicalBoxes(ui: FormUi) {
         genus = draft.text("genus"),
         species = draft.text("species"),
         cultivar = draft.text("cultivar"),
-        nameQualifier = draft.choice("nameQualifier"),
+        showSpecies = PlantNames.showSpecies(draft.choice("nameQualifier")),
         suggester = ui.suggester,
         errorAt = { key -> ui.error(key) },
         change = { changes -> ui.update { current -> changes.entries.fold(current) { d, (k, v) -> d.write(k, v) } } },
@@ -147,14 +147,17 @@ private fun BotanicalBoxes(ui: FormUi) {
 /**
  * Genus, species and cultivar, each with names to tap while it is typed in. It knows no [FormUi]: the texts, how sure
  * the name is, the suggester, and what to do with an error or a change are given in. [change] gets a map of field name
- * to new text, from a box that was typed in or a suggestion that was tapped.
+ * to new text, from a box that was typed in or a suggestion that was tapped. The species box is left out when
+ * [showSpecies] is false, as when sp. or a lost name is chosen, and [everyday] is the line with the everyday name
+ * shown under the cultivar box.
  */
 @Composable
 internal fun NameBoxes(
     genus: String,
     species: String,
     cultivar: String,
-    nameQualifier: String?,
+    showSpecies: Boolean = true,
+    everyday: String? = null,
     suggester: NameSuggester?,
     errorAt: (String) -> String?,
     change: (Map<String, String>) -> Unit,
@@ -183,17 +186,17 @@ internal fun NameBoxes(
             if (field == NameField.Cultivar) put("cultivar", name.cultivar.orEmpty())
         })
         when (field) {
-            NameField.Genus -> if (nameQualifier == "Sp" || nameQualifier == "Unknown") NameField.Cultivar else NameField.Species
+            NameField.Genus -> if (showSpecies) NameField.Species else NameField.Cultivar
             NameField.Species -> NameField.Cultivar
             NameField.Cultivar -> null
         }?.let { focus.getValue(it).requestFocus() }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        for ((field, key, words) in listOf(
-            Triple(NameField.Genus, "genus", genusLabel to genusExample),
-            Triple(NameField.Species, "species", speciesLabel to speciesExample),
-            Triple(NameField.Cultivar, "cultivar", cultivarLabel to cultivarExample),
-        )) {
+        for ((field, key, words) in buildList {
+            add(Triple(NameField.Genus, "genus", genusLabel to genusExample))
+            if (showSpecies) add(Triple(NameField.Species, "species", speciesLabel to speciesExample))
+            add(Triple(NameField.Cultivar, "cultivar", cultivarLabel to cultivarExample))
+        }) {
             val view = remember { BringIntoViewRequester() }
             val shown = if (typing == field) found else emptyList()
             LaunchedEffect(shown.isEmpty()) { if (shown.isNotEmpty()) view.bringIntoView() }
@@ -220,6 +223,10 @@ internal fun NameBoxes(
                     FlowRow(Modifier.padding(top = 4.dp).semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (name in shown) NameChip(field, name, genus, species, nowLabel) { pick(field, name) }
                     }
+                }
+                if (field == NameField.Cultivar && everyday != null) {
+                    Text(everyday, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

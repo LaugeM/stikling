@@ -19,6 +19,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -158,6 +159,28 @@ class WishFormSessionTest {
     }
 
     @Test
+    fun aRemovedPhotoThatAnotherDeviceMovedToAPlantIsNotDeleted() = runBlocking {
+        memory.saveLocal(listOf(
+            formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
+            formRecord("photos", """{"id":"${formId(10)}","subjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}"""),
+            formRecord("plants", """{"id":"${formId(20)}","nickname":"Fern","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}"""),
+        ))
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        // Another device moved the photo to a plant, and a sync brought the change
+        memory.saveLocal(listOf(
+            formRecord("photos", """{"id":"${formId(10)}","subjectId":"${formId(20)}","subjectType":"Plant","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-02-01T00:00:00Z","deletedAt":null}"""),
+        ))
+
+        form.save(WishForm(genus = "Monstera"), listOf(formId(10)))
+
+        assertTrue(form.state.saved)
+        assertNull(photos().single().text("deletedAt"))
+        assertEquals(formId(20), photos().single().text("subjectId"))
+    }
+
+    @Test
     fun aFailedSaveSavesNothingAndCanBeTriedAgain() = runBlocking {
         val form = session()
         form.load(formFallbacks)
@@ -238,16 +261,38 @@ class WishFormSessionTest {
     }
 
     @Test
-    fun aSecondTapAfterSavedDoesNothing() = runBlocking {
-        val form = session()
+    fun aSecondTapWhileTheFirstSaveIsRunningStoresOneWish() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val form = WishFormSession(store, clock, TimeZone.UTC, "en", WishFormSubject(formId(2), isNew = true), ActiveRecords(),
+            isCurrent = { current },
+            saved = { sent++ },
+            write = { plan ->
+                gate.await()
+                store.withPullLock {
+                    val records = plan(store, emptyList())
+                    if (records.isNotEmpty()) store.saveLocal(records)
+                }
+            },
+        )
         form.load(formFallbacks)
 
-        form.save(WishForm(genus = "Monstera"), emptyList())
-        assertTrue(form.state.saved)
-        val count = wishes().size
+        val first = launch { form.save(WishFormDraft.fromForm(formId(2), true, WishForm(genus = "Monstera"), danish = false)) }
+        while (!form.state.busy) kotlinx.coroutines.yield()
+        // The second tap comes while the first save is still running, and does nothing
+        val second = launch { form.save(WishFormDraft.fromForm(formId(2), true, WishForm(genus = "Hoya"), danish = false)) }
+        kotlinx.coroutines.yield()
+        gate.complete(Unit)
+        first.join()
+        second.join()
 
-        form.save(WishForm(genus = "Hoya"), emptyList())
-        assertEquals(count, wishes().size)
+        assertTrue(form.state.saved)
+        assertEquals(1, wishes().size)
+        assertEquals("Monstera", wishes().single().text("genus"))
+        assertEquals(1, sent)
+
+        // And a tap once the save is through does nothing either
+        form.save(WishFormDraft.fromForm(formId(2), true, WishForm(genus = "Hoya"), danish = false))
+        assertEquals(1, wishes().size)
     }
 
     @Test
@@ -325,6 +370,24 @@ class WishFormSessionTest {
     }
 
     @Test
+    fun aWishDeletedOnAnotherDeviceGoesBackToTheListWhenDeleted() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        // Another device deletes the wish; a sync brings the delete
+        stored(1, """"genus":"Monstera","deletedAt":"2026-12-17T11:00:00Z"""", "2026-12-17T11:00:00Z")
+
+        form.delete()
+
+        assertTrue(form.state.saved)
+        assertNull(form.state.trouble)
+        assertEquals(1, sent)
+        assertNotNull(wishes().single().text("deletedAt"))
+    }
+
+    @Test
     fun aFailingDropPhotosAfterDeleteStillEndsAsSaved() = runBlocking {
         memory.saveLocal(listOf(
             formWish(1, """"genus":"Monstera","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z""""),
@@ -354,6 +417,36 @@ class WishFormSessionTest {
         assertTrue(form.state.saved)
         val saved = wishes().single()
         assertEquals("12.50", saved["mostToPay"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun aClearedPriceTheFormCannotReadIsRemoved() = runBlocking {
+        stored(1, """"genus":"Monstera","mostToPay":1e2""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        assertEquals(WishFormPhase.Ready, form.state.phase)
+
+        // The stored price reads as a decimal but not as the form reads a price
+        val start = WishFormDraft.fromForm(formId(1), false, form.state.start!!, danish = false)
+        assertEquals("1e2", start.priceText)
+
+        form.save(start.copy(priceText = ""))
+
+        assertTrue(form.state.saved)
+        assertEquals(JsonNull, wishes().single()["mostToPay"])
+    }
+
+    @Test
+    fun aPriceTheFormCannotReadIsKeptWhenTheBoxIsLeftAlone() = runBlocking {
+        stored(1, """"genus":"Monstera","mostToPay":1e2""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+
+        val start = WishFormDraft.fromForm(formId(1), false, form.state.start!!, danish = false)
+        form.save(start)
+
+        assertTrue(form.state.saved)
+        assertEquals("1e2", wishes().single()["mostToPay"]?.jsonPrimitive?.contentOrNull)
     }
 
     @Test

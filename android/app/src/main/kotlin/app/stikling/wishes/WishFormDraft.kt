@@ -3,6 +3,7 @@ package app.stikling.wishes
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.wishes.WishForm
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -25,9 +26,20 @@ internal data class WishFormDraft(
     val removedPhotoIds: List<String> = emptyList(),
     /** The form as it opened, to know what was changed. */
     val opened: WishFormDraft? = null,
+    /** The language the price is read in, as the form opened. */
+    val danish: Boolean = false,
 ) {
-    fun toForm() = WishForm(genus, species, cultivar, nameQualifier, priority, nameNote, name, foundAt, notes,
-        priceText.trim().ifEmpty { null }?.let { units.read(PRICE, it) })
+    fun toForm() = WishForm(genus, species, cultivar, nameQualifier, priority, nameNote, name, foundAt, notes, price())
+
+    /**
+     * The price as a number, or null when the text can't be read. An emptied box says JsonNull rather than null when
+     * the form opened with a price, so a merge sees the clearing even when neither text reads as a number.
+     */
+    private fun price(): JsonElement? {
+        val text = priceText.trim()
+        if (text.isNotEmpty()) return units.read(PRICE, text)
+        return if (opened?.priceText?.isNotBlank() == true) JsonNull else null
+    }
 
     /** A price that is stored already is never wrong, whatever it looks like. */
     val priceWrong: Boolean
@@ -61,8 +73,9 @@ internal data class WishFormDraft(
         }
     }
 
+    private val units get() = PlantFormUnits(danish = danish)
+
     companion object {
-        private val units = PlantFormUnits()
         private const val PRICE = "pricePaid"
 
         /** The form as it opens, with a comma for the decimals of the price in Danish. */
@@ -70,7 +83,7 @@ internal data class WishFormDraft(
             val price = (form.mostToPay as? JsonPrimitive)?.takeIf { it != JsonNull }?.contentOrNull.orEmpty()
             val draft = WishFormDraft(
                 id, isNew, form.genus, form.species, form.cultivar, form.nameQualifier, form.priority, form.nameNote,
-                form.name, form.foundAt, form.notes, if (danish) price.replace('.', ',') else price,
+                form.name, form.foundAt, form.notes, if (danish) price.replace('.', ',') else price, danish = danish,
             )
             return draft.copy(opened = draft)
         }

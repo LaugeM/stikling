@@ -75,6 +75,7 @@ internal class WishFormViewModel(
             store, clock, zone, language, subject, active, isCurrent,
             { app.sync.localWrite(active) },
             dictionary = app.names::dictionary,
+            catalog = { app.names.forWishes(language) },
             write = { plan -> app.photos.saveWith(photos, active, plan) },
             dropPhotos = { app.photos.drop(photos) },
             changed = ::publish, failed = ::log,

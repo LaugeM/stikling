@@ -135,6 +135,12 @@ object PlantNames {
     fun genus(text: String?) = clean(text)?.let { DotNetText.lower(it).replaceFirstChar(Char::uppercaseChar) }
     fun species(text: String?) = clean(text)?.let(DotNetText::lower)
     fun cultivar(text: String?) = clean(text)?.trim('\'', '"')?.ifEmpty { null }
+
+    /** False while sp. or a lost name hides the species box, as the web's form does. */
+    fun showSpecies(qualifier: String?) = qualifier != "Sp" && qualifier != "Unknown"
+
+    /** The species to look a name up by: none while sp. or a lost name hides it, as the web's `SpeciesToLookUp`. */
+    fun speciesToLookUp(species: String?, qualifier: String?) = species.takeIf { showSpecies(qualifier) }
 }
 
 private const val ignored = "×'‘’\"“”-"

@@ -58,7 +58,8 @@ object PlantFormSave {
 
         val errors = mutableListOf<PlantFormError>()
         // A box that isn't shown can't be put right. Its last value that could be read is kept, as on the web.
-        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        val units = settings.units.copy(danish = danish)
+        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
         val base = stored?.data ?: JsonObject(emptyMap())
         val changes = changes(draft, base, today).toMutableMap()
         ownFields(draft, now, base, danish, errors)?.let { changes["ownFields"] = it }

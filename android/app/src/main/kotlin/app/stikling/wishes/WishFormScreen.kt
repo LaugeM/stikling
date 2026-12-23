@@ -64,10 +64,12 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.names.NameSuggester
+import app.stikling.core.names.PlantNames
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.wishes.WishError
 import app.stikling.core.wishes.WishFallbacks
+import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishPriority
 import app.stikling.core.wishes.WishScreenRules
 import app.stikling.lowScreen
@@ -154,6 +156,7 @@ internal fun WishFormRoute(
         storedPhotoIds = state.photoIds,
         photosBusy = target in photos.busy,
         suggester = state.names,
+        catalog = state.catalog,
         danish = danish,
         app = app,
         space = active.space,
@@ -198,6 +201,7 @@ internal fun WishFormScreen(
     storedPhotoIds: List<String>,
     photosBusy: Boolean,
     suggester: NameSuggester?,
+    catalog: WishNames?,
     danish: Boolean,
     app: StiklingApplication,
     space: RecordSpace,
@@ -257,6 +261,7 @@ internal fun WishFormScreen(
                 storedPhotoIds = storedPhotoIds,
                 photosBusy = photosBusy,
                 suggester = suggester,
+                catalog = catalog,
                 language = if (danish) "da" else "en",
                 app = app,
                 space = space,
@@ -300,6 +305,7 @@ private fun WishFormBody(
     storedPhotoIds: List<String>,
     photosBusy: Boolean,
     suggester: NameSuggester?,
+    catalog: WishNames?,
     language: String,
     app: StiklingApplication,
     space: RecordSpace,
@@ -372,11 +378,16 @@ private fun WishFormBody(
                     val needsNameText = stringResource(R.string.wishes_wish_needs_name)
                     val needsSpeciesText = stringResource(R.string.wishes_err_qualifier_needs_species)
                     val needsGenusText = stringResource(R.string.wishes_err_qualifier_needs_genus)
+                    // The everyday name under the name boxes, as the web's form shows it
+                    val everyday = catalog?.everyday(draft.genus,
+                        PlantNames.speciesToLookUp(draft.species, draft.nameQualifier), draft.cultivar)
+                        ?.let { stringResource(R.string.wishes_name_everyday, it) }
                     NameBoxes(
                         genus = draft.genus.orEmpty(),
                         species = draft.species.orEmpty(),
                         cultivar = draft.cultivar.orEmpty(),
-                        nameQualifier = draft.nameQualifier,
+                        showSpecies = PlantNames.showSpecies(draft.nameQualifier),
+                        everyday = everyday,
                         suggester = suggester,
                         errorAt = { key ->
                             when (key) {
@@ -530,14 +541,14 @@ private fun WishFormBody(
                                     shape = ControlShape,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.error),
-                                ) { Text(stringResource(R.string.more_delete)) }
+                                ) { Text(stringResource(R.string.wishes_wish_edit_delete)) }
                                 TextButton(onClick = { setConfirmDelete(false) }) {
                                     Text(stringResource(R.string.cancel))
                                 }
                             }
                         }
                     } else {
-                        LinkButton(stringResource(R.string.more_delete), { setConfirmDelete(true) })
+                        LinkButton(stringResource(R.string.wishes_wish_edit_delete), { setConfirmDelete(true) })
                     }
                 }
             }
