@@ -1,6 +1,7 @@
 package app.stikling.propagations
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -81,6 +82,11 @@ internal fun PropagationRoute(
         if (pages.isNotEmpty()) {
             OpenPages(app, view, pages, R.string.back) { pages = it }
         } else {
+            // A split whose propagation wasn't shown before this page was left doesn't open it later. It is in the list.
+            val activity = LocalActivity.current
+            DisposableEffect(activity) {
+                onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
+            }
             PropagationSheets(actions, view, text)
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
@@ -129,7 +135,8 @@ internal fun PropagationRoute(
                             key(selected) {
                                 Column(Modifier.weight(1.2f)) {
                                     TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        Text(stringResource(backLabel))
+                                        // After a split it goes back to the propagation it came from
+                                        Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
                                     }
                                     if (batch == null) {
                                         Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))

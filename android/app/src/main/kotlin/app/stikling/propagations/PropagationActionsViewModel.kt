@@ -198,6 +198,7 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
         if (busy) return
         val owner = app.sync.state.value.active?.takeIf { it.space == space } ?: return
         notice = null
+        createdBatch = null
         val opened = SheetState(kind, batchId, owner)
         sheet = opened
         load(opened)
