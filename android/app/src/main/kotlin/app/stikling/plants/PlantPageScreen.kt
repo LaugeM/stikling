@@ -57,6 +57,7 @@ import app.stikling.core.today.WateringForms
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.PropagationText
+import app.stikling.settings.LocalUnits
 import app.stikling.today.SubjectNames
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
@@ -131,7 +132,8 @@ private fun Ready(
     addPhoto: @Composable (Modifier) -> Unit,
 ) {
     val resources = LocalResources.current
-    val text = remember(resources, language) { DiaryText(resources, language) }
+    val inches = LocalUnits.current.inches
+    val text = remember(resources, language, inches) { DiaryText(resources, language, inches) }
     val names = remember(resources, language) { SubjectNames(resources) }
     val name = names.plant(page.row.plant).text
     val today = state.today

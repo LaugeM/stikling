@@ -58,6 +58,36 @@ class DiaryTextTest {
     }
 
     @Test
+    fun lengthsAreInInchesForSomeoneWhoReadsInches() {
+        val resources = RuntimeEnvironment.getApplication().resources
+        val height = """{"key":"Measured","args":[{"enum":"MeasureKind.Height"},{"number":34.5},{"enum":"MeasureUnit.Length"}]}"""
+        val corm = """{"key":"CormSize","args":[{"number":12}]}"""
+        val both = line("Measured: 34.5 cm tall\nCorm size: 12 mm", height, corm)
+        assertEquals("Målt: 13,6 tommer høj\nKnoldstørrelse: 0,47 tommer", DiaryText(resources, "da", inches = true).body(both))
+        assertEquals("Målt: 34,5 cm høj\nKnoldstørrelse: 12 mm", text().body(both))
+        assertEquals("Knoldstørrelse: 0,47 tommer", PropagationText(resources, inches = true)
+            .lines("Corm size: 12 mm", listOf(Json.parseToJsonElement(corm).jsonObject)))
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB")
+    fun englishHistoryIsOnlyWrittenAgainForInches() {
+        val height = """{"key":"Measured","args":[{"enum":"MeasureKind.Height"},{"number":25.4},{"enum":"MeasureUnit.Length"}]}"""
+        val measured = line("Measured: 25.4 cm tall", height)
+        val inches = DiaryText(RuntimeEnvironment.getApplication().resources, "en", inches = true)
+        assertEquals("Measured: 25.4 cm tall", text("en").body(measured))
+        assertEquals("Measured: 10 in tall", inches.body(measured))
+        // What C# writes: rounded to two decimals and then to one
+        fun tall(cm: String) = line("Measured: $cm cm tall", height.replace("25.4", cm))
+        assertEquals("Measured: 13.6 in tall", inches.body(tall("34.5")))
+        assertEquals("Measured: 3.2 in tall", inches.body(tall("8")))
+        assertEquals("Corm size: 0.31 in", inches.body(line("Corm size: 8 mm", """{"key":"CormSize","args":[{"number":8}]}""")))
+        // With a line this version doesn't know the saved text is shown whole
+        assertEquals("Measured: 25.4 cm tall\nTaught to dance",
+            inches.body(line("Measured: 25.4 cm tall\nTaught to dance", height, """{"key":"Danced","args":[]}""")))
+    }
+
+    @Test
     fun careSaysWhatWasTyped() {
         val care = DiaryCare("1", TodayRecords.now, day(0), CareKind.Fertilised, null, null, null, null, "Mix",
             listOf(CareDose("Silica", "0.5", "Millilitres", "1", "Litres"), CareDose("Grøn", "5", "Drops", "4", "Litres"), CareDose("Kalk", null, "Grams", "1", "Litres")),

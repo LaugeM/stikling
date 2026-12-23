@@ -90,6 +90,12 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `propagation-outcome-wire.json` | The same actions on records with other spellings, old milestones and decimal limits, and with what a helper may delete. |
 | `propagation-outcome-review.json` | Delete and split batches whose history entries or names are unusual, and defer reminders. Compare every write in order. |
 | `settings-writes.json` | Run each setter of the settings on the stored settings, or on none. Compare the refusals and the whole saved record. Only the setting's own field and the time change, and unknown fields stay. The web saves every field in a first record. Android saves only the changed one, so there the missing fields are compared with their defaults. |
+| `settings-page.json` | Read the stored settings, promises and care logs as the Settings page and Water plants do. Compare what each control shows, or that the records are refused. `waterCheck` is null when the picked way has no name in this version. A round day with no name isn't shown, and a frost date that can't be read is no date. |
+| `settings-round-days.json` | Tap `day` on the round days stored. Compare the days saved, in order. A number with no name stays. |
+| `settings-pot-warning.json` | Show the pot warning in the box in `unit`, then leave the box with `typed` in it. Compare the text shown and the centimetres saved. Null means nothing is saved. Android also saves the number that is already shown when nothing is stored, since typing it is a choice. |
+| `settings-frost-dates.json` | Pick `month` or `day` over the frost date `stored`. Compare the date saved. A shorter month takes its last day, and a month of null is no date. |
+| `settings-cities.json` | The cities to pick a latitude from, in order, with their latitudes. |
+| `pot-size-change.json` | Compare whether the pot `to` is wider than `from` by more than `limit`, in exact decimals. |
 | `own-care-kind-writes.json` | Run `add`, `rename`, `history`, `counts` or `remove` for an own kind of care. Compare the kind and the care logs that change with it. |
 | `history-actions.json` | Set, finish or move the date a history entry comes back, show or hide its photos, clean up emptied entries, and save marks on a photo. Compare the result, the refusals and every write in order. |
 | `pest-service-writes.json` | Run `mark`, `unmark`, `resume`, `save`, `treatmentPhotos` or `foundPhotos` for pests found on plants, at UTC+01:00 with the supplied ids. Compare the refusals and every case and history entry written in order. |

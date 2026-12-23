@@ -3,10 +3,12 @@ package app.stikling
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -57,8 +59,8 @@ class NotificationSettingsTest {
         assertTrue(ReminderPreferences(app.activity).on)
         app.onNodeWithText("Pick days").performScrollTo().performClick()
         app.waitUntilExactlyOneExists(hasText("With no day picked, nothing is sent."), 5_000)
-        // Round days isn't offered before there are round days
-        app.onNodeWithText("Round days").assertDoesNotExist()
+        // Round days isn't offered before there are round days, so only the setting itself is there
+        app.onAllNodesWithText("Round days").assertCountEquals(1)
         setting.performScrollTo().performClick()
         app.waitUntilDoesNotExist(hasText("Pick days"), 5_000)
         setting.assertIsOff()
