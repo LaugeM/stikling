@@ -423,6 +423,8 @@ class PromisesCardTest {
         tap(R.string.promises_sellers_promises_hand_over)
         waitFor("The promise to Anna is marked handed over")
         waitForGone("Hand it over to Anna?")
+        // The warning made the card longer, so its button is below the screen now
+        app.onNode(button(R.string.promises_sellers_promises_add)).performScrollTo()
         openForm()
         type(R.string.promises_sellers_promises_to, "Ben")
         app.waitForIdle()
