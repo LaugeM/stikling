@@ -96,7 +96,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         if (!restoring) require(before.of == form.of && before.subjectId == form.subjectId)
         if (restoring || before.state != form.state || before.count != form.count) checkSubject(form, false, id)
         val next = normalized(draft, form, trim = true).toMutableMap()
-        val previous = normalized(record.data, before, trim = false, validate = false).toMutableMap()
+        val previous: MutableMap<String, JsonElement?> = normalized(record.data, before, trim = false, validate = false).toMutableMap()
         if (restoring) {
             require(!deleted(draft)) { "Only a live form can restore a deleted promise." }
             val key = record.data.seedFieldName("deletedAt")
@@ -106,6 +106,12 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             if (draftCreated != null && draftCreated != MIN_INSTANT && draftCreated != record.data.stamp("createdAt", context)) {
                 next["createdAt"] = draft.getValue("createdAt")
                 previous["createdAt"] = record.data["createdAt"] ?: JsonNull
+            }
+            // The deletion may have been stripped of what a newer version wrote, so the form's copy brings that back too.
+            val known = next.keys + stamps
+            for ((name, value) in draft) if (known.none { it.equals(name, ignoreCase = true) }) {
+                next[name] = value
+                previous[name] = record.data[name]
             }
         } else if (before.state != form.state) next["stateSince"] = JsonPrimitive(today.toString())
         return buildList {
@@ -267,9 +273,9 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
             if (equal) null else set(key, value)
         }.toMutableList()
         if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT)) edits.add(set("createdAt", JsonPrimitive(now)))
-        // A restoring open form carries its original timestamp, not that of the unseen tombstone.
-        stampSource.stamp("updatedAt", context)
-        edits.add(set("updatedAt", JsonPrimitive(formUpdated(stampSource.text("updatedAt"), context))))
+        // A restored row has to win over its deletion, also when that came from a clock that is ahead.
+        val latest = listOf(stampSource, record.data).maxBy { it.stamp("updatedAt", context) ?: MIN_INSTANT }
+        edits.add(set("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
         return RecordWrite.Edit(record.key, edits)
     }
 

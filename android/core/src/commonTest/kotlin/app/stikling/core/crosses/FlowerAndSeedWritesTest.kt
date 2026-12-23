@@ -102,6 +102,19 @@ class FlowerAndSeedWritesTest {
     }
 
     @Test
+    fun aRestoredLotIsStampedPastADeletionFromAClockThatIsAhead() {
+        val cross = RawRecord.read(space, "crosses", """{"id":"abcdef00-1234-4567-89ab-000000000805"}""")
+        val gone = "2026-12-18T07:18:00Z"
+        val id = CrossWrites.lotFromCross(cross, emptyList(), emptyList()).id
+        val lot = RawRecord.read(space, "seedLots", """{"id":"$id","updatedAt":"$gone","deletedAt":"$gone"}""")
+        val form = CrossWrites.lotFromCross(cross, listOf(lot), emptyList())
+        val write = CrossWrites.saveLotFromCross(form, buildJsonObject {}, ctx, CollectionRole.Editor) as RecordWrite.Edit
+        val row = lot.edit(write.edits).data
+        assertEquals(JsonNull, row["deletedAt"])
+        assertTrue(Instant.parse(row["updatedAt"].string!!) > Instant.parse(gone))
+    }
+
+    @Test
     fun aNanosecondClockChoosesUtcRatherThanTheOldOffset() {
         val row = RawRecord.read(space, "pollen",
             """{"id":"abcdef00-1234-4567-89ab-000000000800","fromName":"X","updatedAt":"2026-12-17T10:00:00+03:00"}""")

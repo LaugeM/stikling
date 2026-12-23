@@ -106,6 +106,18 @@ class PromiseWritesTest {
     }
 
     @Test
+    fun aRestoredPromiseIsStampedPastADeletionFromAClockThatIsAhead() {
+        val gone = "2026-12-18T07:18:00Z"
+        val lot = record("seedLots", """{"id":"$target","amount":8}""")
+        val old = record("promises", """{"id":"$promiseId","updatedAt":"$gone","deletedAt":"$gone"}""")
+        val draft = JsonObject(form() + mapOf("id" to JsonPrimitive(promiseId), "updatedAt" to JsonPrimitive("2026-12-17T07:00:00Z")))
+        val write = PromiseWrites(context(), CollectionRole.Editor, PromiseRecords(listOf(old), listOf(lot))).edit(draft).first()
+        val row = old.edit((write as RecordWrite.Edit).edits).data
+        assertEquals(JsonNull, row["deletedAt"])
+        assertTrue(Instant.parse(row.getValue("updatedAt").jsonPrimitive.content) > Instant.parse(gone))
+    }
+
+    @Test
     fun roundingRetainsDecimalDigitsOnBothSidesOfHalfASeed() {
         for ((amount, fits) in listOf("2.4999999999999999999999999" to false, "2.5" to false,
             "2.5000000000000000000000001" to true, "3.5" to true)) {
