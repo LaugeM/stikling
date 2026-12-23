@@ -71,13 +71,39 @@ public partial class GoldenVectors
                 var items = new[] { new ShoppingItem { Id = Id(8), Text = "Tray", CreatedAt = at }, new ShoppingItem {
                     Id = Id(9), Text = "Twine", CreatedAt = at, BoughtAt = at }, new ShoppingItem { Id = Id(10), Text = "Old", DeletedAt = at } };
                 var products = new[] { new Product { Id = Id(11), Name = "Bottle" } };
-                var stock = StockView.Build(supplies, entries, items, products, [], t => DateOnly.FromDateTime(t.UtcDateTime), day, gone);
-                var use = UseUpSoon.Build(stock.Supplies, [], [], [], day);
-                cases.Add(new Case($"stock {scenario}", new { day, supplies, entries, items, products, gone },
-                    new { rows = stock.Supplies.Select(s => new { s.Name, s.Level, s.Amount, s.CountedOn }), toBuy = stock.ToBuy.Select(r => r.Name),
-                        boughtToday = stock.BoughtToday.Select(r => r.Name), due = use.Select(l => new { l.Name, l.Day, l.IsPast }) }));
+                cases.Add(Case($"stock {scenario}", day, supplies, entries, items, products, gone));
+            }
+            // Nothing left of what was counted, and then a purchase that may not say how much
+            (string Name, (SupplyEntryKind Kind, decimal? Amount)[] History)[] histories =
+            [
+                ("counted none, bought", [(SupplyEntryKind.Counted, 0), (SupplyEntryKind.Bought, null)]),
+                ("used up, bought", [(SupplyEntryKind.Counted, 5), (SupplyEntryKind.Used, 5), (SupplyEntryKind.Bought, null)]),
+                ("counted none, bought an amount", [(SupplyEntryKind.Counted, 0), (SupplyEntryKind.Bought, 2.5m)]),
+                ("bought, running low", [(SupplyEntryKind.Counted, 0), (SupplyEntryKind.Bought, null), (SupplyEntryKind.RunningLow, null)]),
+                ("bought, out", [(SupplyEntryKind.Counted, 0), (SupplyEntryKind.Bought, null), (SupplyEntryKind.Out, null)]),
+                ("one of two amounts covers the use", [(SupplyEntryKind.Counted, 5), (SupplyEntryKind.Bought, null),
+                    (SupplyEntryKind.Bought, 2), (SupplyEntryKind.Used, 6)]),
+                ("one of two amounts doesn't", [(SupplyEntryKind.Counted, 5), (SupplyEntryKind.Bought, null),
+                    (SupplyEntryKind.Bought, 2), (SupplyEntryKind.Used, 8)])
+            ];
+            foreach (var (name, history) in histories)
+            {
+                var supplies = new[] { new Supply { Id = Id(1), Name = "Perlite", Kind = SupplyKind.Mixing } };
+                var entries = history.Select((h, i) => new SupplyEntry { Id = Id(200 + i), SupplyId = Id(1), Kind = h.Kind,
+                    Amount = h.Amount, At = at.AddHours(i - 10), CreatedAt = at.AddMinutes(i) }).ToList();
+                cases.Add(Case(name, day, supplies, entries, [], [], []));
             }
             return cases;
+        }
+
+        private static Case Case(string name, DateOnly day, Supply[] supplies, List<SupplyEntry> entries,
+            ShoppingItem[] items, Product[] products, HashSet<Guid> gone)
+        {
+            var stock = StockView.Build(supplies, entries, items, products, [], t => DateOnly.FromDateTime(t.UtcDateTime), day, gone);
+            var use = UseUpSoon.Build(stock.Supplies, [], [], [], day);
+            return new Case(name, new { day, supplies, entries, items, products, gone },
+                new { rows = stock.Supplies.Select(s => new { s.Name, s.Level, s.Amount, s.CountedOn }), toBuy = stock.ToBuy.Select(r => r.Name),
+                    boughtToday = stock.BoughtToday.Select(r => r.Name), due = use.Select(l => new { l.Name, l.Day, l.IsPast }) });
         }
     }
 }

@@ -15,7 +15,10 @@ public sealed record LastBought(Guid EntryId, DateOnly Day, decimal? Amount, dec
 
 /// <summary>A supply with its level and amount worked out from its entries.</summary>
 /// <param name="Name">The product's name while the product exists, otherwise the supply's own.</param>
-/// <param name="Amount">Only known after a count: the counted amount plus what was bought since. Otherwise null.</param>
+/// <param name="Amount">
+/// Only known after a count: the counted amount plus what was bought since. Otherwise null, and also when that comes
+/// to nothing and something was bought since without an amount.
+/// </param>
 /// <param name="CountedOn">The day of the count the amount is based on.</param>
 public sealed record SupplyStatus(
     Supply Supply,
@@ -170,13 +173,22 @@ public sealed class StockView
             var after = known.Skip(countIndex + 1).ToList();
             amount = count.Amount + after.Where(e => e.Kind == SupplyEntryKind.Bought).Sum(e => e.Amount ?? 0)
                      - after.Where(e => e.Kind == SupplyEntryKind.Used).Sum(e => e.Amount ?? 0);
-            // Used up what was counted: nothing is left, whatever was said last
+            countedOn = dayOf(count.At);
             if (amount <= 0)
             {
-                amount = 0;
-                level = SupplyLevel.Out;
+                // Bought since without saying how much, so nobody knows what is there. What was said last stands.
+                if (after.Any(e => e is { Kind: SupplyEntryKind.Bought, Amount: null }))
+                {
+                    amount = null;
+                    countedOn = null;
+                }
+                // Used up what was counted: nothing is left, whatever was said last
+                else
+                {
+                    amount = 0;
+                    level = SupplyLevel.Out;
+                }
             }
-            countedOn = dayOf(count.At);
         }
 
         LastBought? last = null;

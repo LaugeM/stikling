@@ -90,14 +90,18 @@ object ShelfReader {
             }
             val i = known.indexOfLast { it.mark() == StockMark.Counted || it.mark() == StockMark.Out }
             val count = known.getOrNull(i)?.takeIf { it.mark() == StockMark.Counted && it.amount() != null }
+            var countedOn = count?.time("at", zone)?.toLocalDateTime(zone)?.date
             val amount = count?.let {
                 val after = known.drop(i + 1)
                 fun sum(mark: StockMark) = after.filter { e -> e.mark() == mark }.fold("0") { s, e -> plusAmount(s, e.amount() ?: "0") }
                 val used = sum(StockMark.Used)
                 val difference = plusAmount(plusAmount(it.amount()!!, sum(StockMark.Bought)), if (used.startsWith('-')) used.drop(1) else "-$used")
-                if (difference == "0" || difference.startsWith('-')) { level = ShelfLevel.Out; "0" } else difference
+                if (difference != "0" && !difference.startsWith('-')) difference
+                // Bought since without saying how much, so nobody knows what is there. What was said last stands.
+                else if (after.any { e -> e.mark() == StockMark.Bought && e.amount() == null }) { countedOn = null; null }
+                else { level = ShelfLevel.Out; "0" }
             }
-            ShelfRow(supply, name, form, level, amount, count?.time("at", zone)?.toLocalDateTime(zone)?.date,
+            ShelfRow(supply, name, form, level, amount, countedOn,
                 known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths))
         }.sortedWith(compareBy({ it.name.shelfOrder(language) }, { it.raw.key.id }))
         val byId = statuses.associateBy { it.raw.key.id }

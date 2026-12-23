@@ -21,7 +21,7 @@ class SupplyScreenTest {
 
     @Test fun shelfAndShoppingMatchCore() {
         val cases = wireJson.parseToJsonElement(goldenVectors("stock-screen")).jsonObject.getValue("cases").jsonArray
-        assertEquals(5,cases.size)
+        assertEquals(12,cases.size)
         for (c in cases.map { it.jsonObject }) {
             val input = c.getValue("input").jsonObject
             val expected = c.getValue("expected").jsonObject

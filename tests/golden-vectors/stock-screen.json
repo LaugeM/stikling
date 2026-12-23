@@ -928,6 +928,572 @@
           }
         ]
       }
+    },
+    {
+      "name": "counted none, bought",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Bought",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Have",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [],
+        "boughtToday": [
+          "Perlite"
+        ],
+        "due": []
+      }
+    },
+    {
+      "name": "used up, bought",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 5,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Used",
+            "amount": 5,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T04:00:00+00:00",
+            "kind": "Bought",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Have",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [],
+        "boughtToday": [
+          "Perlite"
+        ],
+        "due": []
+      }
+    },
+    {
+      "name": "counted none, bought an amount",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Bought",
+            "amount": 2.5,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Have",
+            "amount": 2.5,
+            "countedOn": "2026-12-21"
+          }
+        ],
+        "toBuy": [],
+        "boughtToday": [
+          "Perlite"
+        ],
+        "due": []
+      }
+    },
+    {
+      "name": "bought, running low",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Bought",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T04:00:00+00:00",
+            "kind": "RunningLow",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Low",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Perlite"
+        ],
+        "boughtToday": [
+          "Perlite"
+        ],
+        "due": []
+      }
+    },
+    {
+      "name": "bought, out",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Bought",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T04:00:00+00:00",
+            "kind": "Out",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Out",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Perlite"
+        ],
+        "boughtToday": [
+          "Perlite"
+        ],
+        "due": []
+      }
+    },
+    {
+      "name": "one of two amounts covers the use",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 5,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Bought",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T04:00:00+00:00",
+            "kind": "Bought",
+            "amount": 2,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T05:00:00+00:00",
+            "kind": "Used",
+            "amount": 6,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Have",
+            "amount": 1,
+            "countedOn": "2026-12-21"
+          }
+        ],
+        "toBuy": [],
+        "boughtToday": [
+          "Perlite",
+          "Perlite"
+        ],
+        "due": []
+      }
+    },
+    {
+      "name": "one of two amounts doesn't",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": "Perlite",
+            "kind": "Mixing",
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": null,
+            "keepsMonths": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T02:00:00+00:00",
+            "kind": "Counted",
+            "amount": 5,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000200",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T03:00:00+00:00",
+            "kind": "Bought",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T04:00:00+00:00",
+            "kind": "Bought",
+            "amount": 2,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T05:00:00+00:00",
+            "kind": "Used",
+            "amount": 8,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [],
+        "products": [],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Perlite",
+            "level": "Have",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [],
+        "boughtToday": [
+          "Perlite",
+          "Perlite"
+        ],
+        "due": []
+      }
     }
   ]
 }
