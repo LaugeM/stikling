@@ -67,7 +67,8 @@ internal class BatchMenuViewModel(
     }
 
     fun act(action: BatchAction) {
-        if (state.value.busy) return
+        // After it was deleted the page is only waiting to be left
+        if (state.value.busy || state.value.saved == BatchAction.Delete) return
         loading?.cancel()
         mutableState.update { it.copy(busy = true, saved = null, problem = null) }
         viewModelScope.launch {
@@ -95,7 +96,8 @@ internal class BatchMenuViewModel(
         }
     }
 
-    fun messageSeen() = mutableState.update { it.copy(saved = null, problem = null) }
+    /** That it was deleted is not forgotten, since the page is left because of it. */
+    fun messageSeen() = mutableState.update { it.copy(saved = it.saved.takeIf { saved -> saved == BatchAction.Delete }, problem = null) }
 
     /** The page was left. When it was deleted here, that is forgotten, or the page would close again if it came back. */
     fun left() {

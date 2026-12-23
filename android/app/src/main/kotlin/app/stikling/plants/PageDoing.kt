@@ -35,6 +35,7 @@ internal abstract class PageDoing<A>(
     abstract val flagSince: LocalDate?
     /** The month or the day the flag waits for, or null when it counts already. */
     abstract val flagWaits: String?
+    abstract val restingSince: LocalDate?
     abstract val verdict: PlantVerdict
 
     /** The flag as the sheet shows it. One that no longer waits has no day. */
@@ -65,7 +66,7 @@ internal abstract class PageDoing<A>(
     fun openVerdict() = open("act:verdict", ActionDraft(wasVerdict = verdict, verdict = verdict))
 
     /** After a change that came in the meantime, saving again is about what is there now. */
-    fun after(draft: ActionDraft) = draft.copy(wasVerdict = verdict, wasFlag = shownFlag, flagSince = flagSince, replaces = true)
+    fun after(draft: ActionDraft) = draft.copy(wasVerdict = verdict, wasFlag = shownFlag, flagSince = flagSince, wasResting = restingSince, replaces = true)
 }
 
 /** How the last save went, with something to do about it. That it is saved goes away by itself, and what went wrong stays. */

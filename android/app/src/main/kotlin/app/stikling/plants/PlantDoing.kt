@@ -43,6 +43,8 @@ internal data class ActionDraft(
     val step: MoveStep? = null,
     val move: LocalDate? = null,
     val was: LocalDate? = null,
+    /** The day it was dormant since when the sheet opened. */
+    val wasResting: LocalDate? = null,
     /** How many the plant stood for. */
     val wasCount: Int? = null,
     /** The plant's form, for the sheets that change it the same way. Null until it is read. */
@@ -73,6 +75,7 @@ internal class PlantDoing(
     override val flag get() = standing?.flag
     override val flagSince get() = standing?.flagSince
     override val flagWaits get() = standing?.waitsFor(today)
+    override val restingSince get() = standing?.dormantSince
     override val verdict get() = standing?.verdict ?: PlantVerdict()
 
     fun openStep(step: MoveStep, on: LocalDate) =

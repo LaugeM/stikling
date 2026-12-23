@@ -311,7 +311,7 @@ class WritesRoundTripTest : LiveTest() {
         first.sync()
         assertAgree(first, second, touched, space)
 
-        act(first, BatchAction.ClearFlag(day))
+        act(first, BatchAction.ClearFlag(day, "Change the water"))
         first.sync()
         second.sync()
         assertAgree(first, second, touched, space)

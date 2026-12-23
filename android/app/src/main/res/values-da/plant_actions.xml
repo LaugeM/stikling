@@ -83,7 +83,7 @@
     <string name="plant_actions_some_died">Nogle døde</string>
     <string name="plant_actions_some_given">Gav nogle væk</string>
     <string name="plant_actions_swap_hint">Tilbyd stiklinger eller selve planten</string>
-    <string name="plant_actions_swap_note">Vises på siden \"Til bytte\" på stikling.app. En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
+    <string name="plant_actions_swap_note">Vises på siden \"Tilgængelig til bytte\" på stikling.app. En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
     <string name="plant_actions_marks">Tags og mærker</string>
     <string name="plant_actions_marks_hint">Tags, kræver en ekstra hånd</string>
     <string name="plant_actions_add_note">Tilføj %1$s til navnet</string>

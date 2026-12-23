@@ -25,13 +25,14 @@ sealed interface PlantAction {
     /** Ticks a step of the move that started on [move], gives it another day, or unticks it with a null [on]. */
     data class SetStep(val move: LocalDate, val step: MoveStep, val was: LocalDate?, val on: LocalDate?) : PlantAction
     data class StopMove(val move: LocalDate) : PlantAction
-    data class Rest(val since: LocalDate) : PlantAction
+    /** [was] is the day the sheet showed it as dormant since. */
+    data class Rest(val since: LocalDate, val was: LocalDate? = null) : PlantAction
     data object WakeUp : PlantAction
     data class Verdict(val was: PlantVerdict, val now: PlantVerdict) : PlantAction
     /** Changes the flag that was raised on [since], or raises one when [was] is null. */
     data class Flag(val was: PlantFlag?, val now: PlantFlag, val since: LocalDate? = null) : PlantAction
-    /** Takes the flag that was raised on [since] away. */
-    data class ClearFlag(val since: LocalDate?) : PlantAction
+    /** Takes away the flag that was raised on [since] and said [reason]. */
+    data class ClearFlag(val since: LocalDate?, val reason: String) : PlantAction
     data class Favourite(val on: Boolean) : PlantAction
     data class Hide(val on: Boolean) : PlantAction
     data class Spare(val mark: String?) : PlantAction
@@ -99,7 +100,7 @@ object PlantActionPlan {
             }
             is PlantAction.StopMove -> if (move != action.move || row.transitionSettled) changed
                 else save(PlantActionWrites.stopTransition(plant, lookups, role, ctx))
-            is PlantAction.Rest -> if (row.day("dormantSince") != null) changed
+            is PlantAction.Rest -> if (!MarkChanges.rests(action.was, action.since, row.day("dormantSince"))) changed
                 else save(PlantActionWrites.setDormant(plant, action.since, lookups, role, ctx))
             PlantAction.WakeUp -> save(PlantActionWrites.setDormant(plant, null, lookups, role, ctx))
             is PlantAction.Verdict -> MarkChanges.verdict(action.was, action.now, standing(plant, ctx).verdict)?.let { now ->
@@ -109,9 +110,9 @@ object PlantActionPlan {
                 save(PlantActionWrites.setAttention(plant, now.reason, now.from, role, ctx))
             } ?: changed
             is PlantAction.ClearFlag -> {
-                val stored = standing(plant, ctx)
+                val stored = StoredFlag(plant.data)
                 if (stored.flag == null) save(emptyList())
-                else if (stored.flagSince != action.since) changed
+                else if (!MarkChanges.isShown(action.since, action.reason, stored)) changed
                 else save(PlantActionWrites.setAttention(plant, null, null, role, ctx))
             }
             is PlantAction.Favourite -> save(PlantActionWrites.setFavourite(plant, action.on, role, ctx))

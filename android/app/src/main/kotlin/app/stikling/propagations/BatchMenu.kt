@@ -45,7 +45,7 @@ internal class BatchDoing(
     override val verdict get() = standing?.verdict ?: PlantVerdict()
 
     val offered get() = standing?.data?.spare ?: 0
-    val restingSince get() = standing?.takeIf { it.isActive }?.data?.batch?.dormantSince
+    override val restingSince get() = standing?.takeIf { it.isActive }?.data?.batch?.dormantSince
     /** A finished one has nothing left to do, so its flag isn't shown. */
     val raised get() = standing?.takeIf { it.isActive }?.flag
     val hasMarks get() = raised != null || restingSince != null || offered > 0 || verdict.verdict != null
@@ -118,6 +118,12 @@ internal fun BatchMenuButton(doing: BatchDoing) {
     if (doing.canEdit) IconButton({ doing.open("menu") }) {
         Icon(painterResource(R.drawable.ic_dots), stringResource(R.string.batch_end_propagations_det_more_label), tint = MaterialTheme.colorScheme.primary)
     }
+}
+
+/** In place of a propagation that isn't in the collection. One that is being deleted here is about to be left, so nothing is said. */
+@Composable
+internal fun BatchMissing(doing: BatchDoing?) {
+    if (doing?.isDeleting != true) Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
 }
 
 @Composable
@@ -196,7 +202,7 @@ private fun ActionSheets(which: String, doing: BatchDoing) {
             standing.data.reminder.nextRound, true, { was, now, since -> BatchAction.Flag(was, now, since) })
         "act:verdict" -> VerdictSheet(doing, null) { was, now -> BatchAction.Verdict(was, now) }
         "act:spare" -> SpareSheet(doing, standing)
-        "act:dormant" -> RestSheet(doing, R.string.batch_end_propagations_det_dormant_help) { BatchAction.Rest(it) }
+        "act:dormant" -> RestSheet(doing, R.string.batch_end_propagations_det_dormant_help) { since, was -> BatchAction.Rest(since, was) }
         "act:delete" -> DeleteQuestion(doing, BatchAction.Delete, R.string.batch_end_delete_title,
             stringResource(R.string.batch_end_propagations_det_confirm_delete, standing.data.displayName(doing.language)))
         else -> LaunchedEffect(which) { doing.leave() }
@@ -219,7 +225,7 @@ private fun SpareSheet(doing: BatchDoing, standing: BatchStanding) {
 @Composable
 internal fun BatchMarks(doing: BatchDoing) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        doing.raised?.let { flag -> FoldCard { FlagRow(doing, flag, BatchAction.ClearFlag(doing.flagSince)) } }
+        doing.raised?.let { flag -> FoldCard { FlagRow(doing, flag, BatchAction.ClearFlag(doing.flagSince, flag.reason)) } }
         doing.restingSince?.let { Meta(stringResource(R.string.plants_dormant) + " · " + dormantLine(it, doing.today, doing.text)) }
         if (doing.offered > 0) Meta(stringResource(R.string.plant_form_swap) + " · " + offered(doing.offered))
         verdictLine(doing.verdict)?.let { Meta(it) }

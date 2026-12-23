@@ -513,7 +513,7 @@ private fun Status(page: PlantPage, today: LocalDate, text: DiaryText, doing: Pl
     val rows = buildList<@Composable () -> Unit> {
         val standing = doing.standing
         val raised = standing?.flag
-        if (standing != null && raised != null) add { FlagRow(doing, raised, PlantAction.ClearFlag(standing.flagSince)) }
+        if (standing != null && raised != null) add { FlagRow(doing, raised, PlantAction.ClearFlag(standing.flagSince, raised.reason)) }
         else page.attention?.let { flag ->
             add { StatusRow(R.drawable.ic_alert, stringResource(R.string.today_needs_attention), flag.reason, colors.onSurface) }
         }

@@ -110,7 +110,8 @@ internal fun PropagationRoute(
                 }
                 if (list.isEmpty) {
                     LaunchedEffect(Unit) { selected = null }
-                    empty()
+                    // The last one was deleted on a page that is about to be left
+                    if (doing?.isDeleting != true) empty()
                     return@Load
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
@@ -146,8 +147,7 @@ internal fun PropagationRoute(
                                         if (batch != null) doing?.let { BatchMenuButton(it) }
                                     }
                                     if (batch == null) {
-                                        // One that is being deleted here is about to be left
-                                        if (doing?.isDeleting != true) Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
+                                        BatchMissing(doing)
                                     } else {
                                         Load(loader, { loader.history(batch) }) { history ->
                                             BatchProfile(batch, history, text, photos, ProfileActions(

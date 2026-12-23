@@ -76,8 +76,8 @@
     <string name="batch_end_propagations_det_split_off">Del fra</string>
     <string name="batch_end_propagations_det_split_stage">Hvor langt er de nået?</string>
     <plurals name="batch_end_propagations_det_swap_hint">
-        <item quantity="one">Op til %1$d, så mange som der er tilbage. De vises på siden \"Til bytte\" på stikling.app, og når du giver nogle væk, bliver de trukket fra her først.</item>
-        <item quantity="other">Op til %1$d, så mange som der er tilbage. De vises på siden \"Til bytte\" på stikling.app, og når du giver nogle væk, bliver de trukket fra her først.</item>
+        <item quantity="one">Op til %1$d, så mange som der er tilbage. De vises på siden \"Tilgængelig til bytte\" på stikling.app, og når du giver nogle væk, bliver de trukket fra her først.</item>
+        <item quantity="other">Op til %1$d, så mange som der er tilbage. De vises på siden \"Tilgængelig til bytte\" på stikling.app, og når du giver nogle væk, bliver de trukket fra her først.</item>
     </plurals>
     <string name="batch_end_propagations_det_who_got">Hvem fik den?</string>
     <string name="batch_end_propagations_det_why">Hvorfor?</string>

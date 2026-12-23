@@ -56,8 +56,12 @@ class BatchActionPlanTest {
     @Test
     fun whatIsAlreadySoIsNotDoneTwice() {
         assertNull(plan(BatchAction.Rest(today), batch(""","dormantSince":"2026-12-05"""")))
+        // Once the day from elsewhere was shown it can be replaced, and the same day needs nothing
+        val resting = batch(""","dormantSince":"2026-12-05"""")
+        assertEquals("$today", after(BatchAction.Rest(today, LocalDate(2026, 12, 5)), resting).text("dormantSince"))
+        assertEquals(emptyList(), plan(BatchAction.Rest(LocalDate(2026, 12, 5)), resting))
         assertEquals(emptyList(), plan(BatchAction.WakeUp, batch()))
-        assertEquals(emptyList(), plan(BatchAction.ClearFlag(today), batch()))
+        assertEquals(emptyList(), plan(BatchAction.ClearFlag(today, "Look closer"), batch()))
         assertEquals(emptyList(), plan(BatchAction.Hide(false), batch()))
         assertEquals(emptyList(), plan(BatchAction.Spares(2, 2), batch(""","spareCount":2""")))
         assertFailsWith<IllegalArgumentException> { plan(BatchAction.Rest(LocalDate(2026, 12, 18)), batch()) }
@@ -77,8 +81,10 @@ class BatchActionPlanTest {
         assertNull(plan(BatchAction.Flag(PlantFlag("New roots"), PlantFlag("Spots"), LocalDate(2026, 12, 9)), both))
         assertNull(plan(BatchAction.Flag(null, PlantFlag("Spots")), both))
         assertNull(plan(BatchAction.Flag(PlantFlag("New roots"), PlantFlag("Spots"), LocalDate(2026, 12, 10)), batch()))
-        assertNull(plan(BatchAction.ClearFlag(LocalDate(2026, 12, 9)), both))
-        assertEquals(JsonNull, after(BatchAction.ClearFlag(LocalDate(2026, 12, 10)), both)["attention"])
+        assertNull(plan(BatchAction.ClearFlag(LocalDate(2026, 12, 9), "New roots"), both))
+        // Another device reworded it before Done was tapped here
+        assertNull(plan(BatchAction.ClearFlag(LocalDate(2026, 12, 10), "Look closer"), both))
+        assertEquals(JsonNull, after(BatchAction.ClearFlag(LocalDate(2026, 12, 10), "New roots"), both)["attention"])
     }
 
     @Test
@@ -116,7 +122,7 @@ class BatchActionPlanTest {
     @Test
     fun onlySomeoneWhoCanChangePropagationsMayUseThem() {
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer))
-            for (action in listOf(BatchAction.Delete, BatchAction.WakeUp, BatchAction.ClearFlag(today)))
+            for (action in listOf(BatchAction.Delete, BatchAction.WakeUp, BatchAction.ClearFlag(today, "Look closer")))
                 assertFailsWith<IllegalArgumentException>("$role $action") { plan(action, batch(), role) }
     }
 

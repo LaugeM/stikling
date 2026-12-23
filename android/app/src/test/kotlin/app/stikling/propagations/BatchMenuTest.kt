@@ -6,11 +6,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
@@ -18,6 +20,7 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plants.OpenPages
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -25,6 +28,7 @@ import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
 import java.io.IOException
 import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 import org.junit.After
@@ -45,9 +49,16 @@ class BatchMenuTest {
     private val app get() = ui.activity.application as StiklingApplication
     private val memory = MemoryRecordStore()
     private var broken = false
+    /** Holds a save back until it is completed. */
+    private var held: CompletableDeferred<Unit>? = null
+    private var saves = 0
+    /** The page is there and the propagation isn't in the list. */
+    private var missing by mutableStateOf(false)
     private val store = object : RecordStore by memory {
         override suspend fun saveLocal(records: List<RawRecord>) {
+            held?.await()
             if (broken) throw IOException("The disk is full.")
+            saves++
             memory.saveLocal(records)
         }
     }
@@ -66,7 +77,7 @@ class BatchMenuTest {
     /** The menu and the marks of one propagation, with the real rules behind them. */
     private fun show(more: String = "") {
         // Nothing can be saved before the app knows whose collection it is
-        ui.waitUntil(10_000) { app.sync.state.value.active != null }
+        awaitState { app.sync.state.value.active != null }
         put(more)
         val model = BatchMenuViewModel(app, id(1), active, object : Clock { override fun now() = TodayRecords.now }) { store }
         ui.activityRule.scenario.onActivity {
@@ -77,13 +88,19 @@ class BatchMenuTest {
                         BatchMenuButton(doing)
                         if (doing.hasMarks) BatchMarks(doing)
                         BatchStatusLine(doing)
+                        if (missing) BatchMissing(doing)
                     }
                     BatchMenuSheets(doing)
                 }
             }
         }
-        ui.waitUntil(10_000) { model.state.value.reading != BatchReading.Loading }
+        awaitState { model.state.value.reading != BatchReading.Loading }
+    }
+
+    /** What was read is only known once the main thread has run. */
+    private fun awaitState(isSo: () -> Boolean) = ui.waitUntil(10_000) {
         ui.waitForIdle()
+        isSo()
     }
 
     private fun batch() = runBlocking { memory.list(active.space, "propagations") }.single().data
@@ -176,6 +193,97 @@ class BatchMenuTest {
     }
 
     @Test
+    fun aNumberFromElsewhereIsShownBeforeItIsReplaced() {
+        show()
+        menu("For swap")
+        ui.onNode(hasSetTextAction()).performTextReplacement("2")
+        put(""","spareCount":1""")
+        save()
+        says("It now says: 1 offered.")
+        says("because the propagation has changed")
+        assertEquals("1", batch().text("spareCount"))
+        ui.onNode(hasSetTextAction()).assertTextContains("2")
+        save()
+        says("It's saved.")
+        assertEquals("2", batch().text("spareCount"))
+    }
+
+    @Test
+    fun aRestFromElsewhereIsShownAndCanBeReplaced() {
+        show()
+        menu("Dormant")
+        put(""","dormantSince":"${day(-4)}"""")
+        save("Mark as dormant")
+        says("It now says: Dormant · Since")
+        assertEquals("${day(-4)}", batch().text("dormantSince"))
+        save("Mark as dormant")
+        says("It's saved.")
+        assertEquals("${day(0)}", batch().text("dormantSince"))
+    }
+
+    @Test
+    fun doneOnAFlagThatWasRewordedElsewhereLeavesIt() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        put(""","attention":{"reason":"Spots on a leaf","since":"${day(-3)}"}""")
+        tap("Done")
+        says("because the propagation has changed")
+        says("Spots on a leaf")
+        assertEquals("Spots on a leaf", batch()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun twoTapsOnDeleteDeleteItOnce() {
+        show()
+        menu("Delete propagation")
+        await(hasText("Delete the propagation?"))
+        ui.onNodeWithText("Delete").performSemanticsAction(SemanticsActions.OnClick) {
+            it()
+            it()
+        }
+        awaitState { left == 1 }
+        gone("Delete the propagation?")
+        assertEquals(1, saves)
+        assertNotNull(batch().text("deletedAt"))
+        ui.onNodeWithText("That propagation doesn't exist or was deleted.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDeleteThatFailedIsSaidAndTheQuestionStays() {
+        show()
+        menu("Delete propagation")
+        await(hasText("Delete the propagation?"))
+        broken = true
+        ui.onNodeWithText("Delete").performClick()
+        says("It couldn't be saved. Try again.")
+        ui.onNodeWithText("Delete the propagation?").assertExists()
+        assertNull(batch().text("deletedAt"))
+        assertEquals(0, left)
+        broken = false
+        ui.onNodeWithText("Delete").performClick()
+        awaitState { left == 1 }
+        assertNotNull(batch().text("deletedAt"))
+    }
+
+    @Test
+    fun aPageThatIsAboutToBeLeftDoesNotSayThePropagationIsMissing() {
+        val message = "That propagation doesn't exist or was deleted."
+        missing = true
+        show()
+        ui.onNodeWithText(message).assertExists()
+        menu("Delete propagation")
+        await(hasText("Delete the propagation?"))
+        val hold = CompletableDeferred<Unit>()
+        held = hold
+        ui.onNodeWithText("Delete").performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText(message).assertDoesNotExist()
+        assertEquals(0, left)
+        hold.complete(Unit)
+        awaitState { left == 1 }
+        ui.onNodeWithText(message).assertDoesNotExist()
+    }
+
+    @Test
     fun aSaveThatFailedIsSaidAndKeepsWhatWasTyped() {
         show()
         menu("Flag it")
@@ -229,7 +337,7 @@ class BatchMenuTest {
 
     @Test
     fun oneFromANewerVersionIsNotChanged() {
-        show(""","verdict":"SomethingNew"""")
+        show(""","type":"SomethingNew"""")
         ui.onNodeWithContentDescription("More for this propagation").performClick()
         says("This version of the app can't change this propagation.")
         ui.onNodeWithText("Delete propagation").assertDoesNotExist()
@@ -303,5 +411,46 @@ class BatchMenuTest {
         ui.onNodeWithText("That propagation doesn't exist or was deleted.").assertDoesNotExist()
         val stored = runBlocking { app.records.open().list(MainSpaces.collection, "propagations") }.first { it.key.id == id(1) }.data
         assertNotNull(stored.text("deletedAt"))
+    }
+
+    @Test
+    fun deletingTheOnlyOneFromAPlantsPageGoesBackToThePlant() {
+        var pages by mutableStateOf(listOf("plant:${id(3)}", "propagation:${id(1)}"))
+        awaitState { app.sync.state.value.active != null }
+        runBlocking {
+            app.records.open().saveLocal(listOf(record(""","parentPlantId":"${id(3)}""""),
+                RawRecord.read(MainSpaces.collection, "plants", """{"id":"${id(3)}","nickname":"Fern"}""")))
+        }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                val view by app.collectionView.collectAsState()
+                StiklingTheme { OpenPages(app, view, pages, R.string.plants_back) { next -> pages = next } }
+            }
+        }
+        await(hasContentDescription("More for this propagation"))
+        menu("Delete propagation")
+        await(hasText("Delete the propagation?"))
+        ui.onNodeWithText("Delete").performClick()
+        await(hasContentDescription("More about this plant"))
+        assertEquals(listOf("plant:${id(3)}"), pages)
+    }
+
+    @Test
+    fun deletingWhatWasJustSplitOffGoesBackToTheOneItCameFrom() {
+        openPage()
+        await(hasText("Rooting?"))
+        ui.onNodeWithText("Rooting?").performClick()
+        tap("Move some to a new batch")
+        says("One or more got ahead")
+        tap("Split off")
+        says("Split off from")
+        menu("Delete propagation")
+        await(hasText("Delete the propagation?"))
+        ui.onNodeWithText("Delete").performClick()
+        ui.waitUntil(15_000) { ui.onAllNodesWithText("Split off from", substring = true).fetchSemanticsNodes().isEmpty() }
+        await(hasContentDescription("More for this propagation"))
+        val stored = runBlocking { app.records.open().list(MainSpaces.collection, "propagations") }.map { it.data }
+        assertNotNull(stored.single { it.text("splitFromId") != null }.text("deletedAt"))
+        assertNull(stored.single { it.text("id") == id(1) }.text("deletedAt"))
     }
 }

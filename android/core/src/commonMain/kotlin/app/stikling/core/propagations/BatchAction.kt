@@ -20,13 +20,14 @@ import kotlinx.serialization.json.JsonObject
  * along, so only what the person changed is written over what is stored by then.
  */
 sealed interface BatchAction {
-    data class Rest(val since: LocalDate) : BatchAction
+    /** [was] is the day the sheet showed it as dormant since. */
+    data class Rest(val since: LocalDate, val was: LocalDate? = null) : BatchAction
     data object WakeUp : BatchAction
     data class Verdict(val was: PlantVerdict, val now: PlantVerdict) : BatchAction
     /** Changes the flag that was raised on [since], or raises one when [was] is null. */
     data class Flag(val was: PlantFlag?, val now: PlantFlag, val since: LocalDate? = null) : BatchAction
-    /** Takes the flag that was raised on [since] away. */
-    data class ClearFlag(val since: LocalDate?) : BatchAction
+    /** Takes away the flag that was raised on [since] and said [reason]. */
+    data class ClearFlag(val since: LocalDate?, val reason: String) : BatchAction
     /** [was] is how many were offered when the sheet opened. */
     data class Spares(val was: Int, val count: Int) : BatchAction
     data class Hide(val on: Boolean) : BatchAction
@@ -71,7 +72,7 @@ object BatchActionPlan {
         return when (action) {
             is BatchAction.Rest -> {
                 require(now.data.dormancyDateFits(action.since)) { "since" }
-                if (now.data.batch.isDormant) null else save(BatchEndChange.Rest(action.since))
+                if (!MarkChanges.rests(action.was, action.since, now.data.batch.dormantSince)) null else save(BatchEndChange.Rest(action.since))
             }
             BatchAction.WakeUp -> save(BatchEndChange.Rest(null))
             is BatchAction.Verdict -> MarkChanges.verdict(action.was, action.now, now.verdict)?.let {
@@ -82,7 +83,7 @@ object BatchActionPlan {
             }
             is BatchAction.ClearFlag -> when {
                 now.flag == null -> emptyList()
-                now.flagSince != action.since -> null
+                !MarkChanges.isShown(action.since, action.reason, StoredFlag(outcomeView(row.data))) -> null
                 else -> save(BatchEndChange.Attention(null, null))
             }
             is BatchAction.Spares -> {

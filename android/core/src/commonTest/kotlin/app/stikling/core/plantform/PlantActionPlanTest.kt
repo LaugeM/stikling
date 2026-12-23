@@ -83,6 +83,10 @@ class PlantActionPlanTest {
         val quarantined = records(fern(""","quarantinedSince":"2026-12-01","quarantineDays":14"""))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(today, 21), quarantined))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Rest(today), records(fern(""","dormantSince":"2026-12-01""""))))
+        // Once the day from elsewhere was shown it can be replaced, and the same day needs nothing
+        val resting = records(fern(""","dormantSince":"2026-12-01""""))
+        assertEquals("$today", after(PlantAction.Rest(today, LocalDate(2026, 12, 1)), resting).text("dormantSince"))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Rest(LocalDate(2026, 12, 1)), resting))
         val moving = records(fern(""","transitionSince":"2026-12-01","transitionTo":"Leca","rootsWashedOn":"2026-12-02""""))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.StartMove(today, "Pon", 6), moving))
         // A settled one is over, so the next can start
@@ -91,7 +95,7 @@ class PlantActionPlanTest {
         // Ending what has ended writes nothing
         assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.EndQuarantine, records(fern())))
         assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.WakeUp, records(fern())))
-        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.ClearFlag(today), records(fern())))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.ClearFlag(today, "Look closer"), records(fern())))
     }
 
     @Test
@@ -122,8 +126,10 @@ class PlantActionPlanTest {
         assertEquals("Needs a stake", onlyWhy["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-02", onlyWhy["attentionLater"]!!.jsonObject.text("from"))
         // Done was tapped on another flag
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(LocalDate(2026, 12, 1)), stored))
-        assertEquals(JsonNull, after(PlantAction.ClearFlag(LocalDate(2026, 12, 10)), stored)["attention"])
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(LocalDate(2026, 12, 1), "Look closer"), stored))
+        // Or on this one before another device reworded it
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(raised, "Repot soon"), stored))
+        assertEquals(JsonNull, after(PlantAction.ClearFlag(raised, " Look closer "), stored)["attention"])
         // It was marked done on another device while it was changed here
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake")), records(fern())))
         // It had none when the sheet opened here, and was flagged for later on another device

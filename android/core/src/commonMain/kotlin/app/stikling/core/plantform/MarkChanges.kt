@@ -52,6 +52,12 @@ internal object MarkChanges {
         return PlantFlag(reason, pick(was?.from, now.from, flag?.from))
     }
 
+    /** Whether the day it went dormant can be written: it is as the sheet showed it, or already what was picked. */
+    fun rests(was: LocalDate?, now: LocalDate, stored: LocalDate?) = stored == was || stored == now
+
+    /** Whether the flag that is stored is the one that was marked done, with the same words. */
+    fun isShown(since: LocalDate?, reason: String, stored: StoredFlag) = stored.since == since && formText(stored.flag?.reason) == formText(reason)
+
     /** What the person changed it to, or what is stored when they left it. */
     private fun <T> pick(was: T, now: T, stored: T) = if (now == was) stored else now
 

@@ -647,6 +647,28 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aRestFromElsewhereIsShownAndCanBeReplaced() {
+        show()
+        menu("Dormant")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","dormantSince":"${day(-4)}"}""")
+        save("Mark as dormant")
+        says("It now says: Dormant · Since")
+        assertEquals("${day(-4)}", plant().text("dormantSince"))
+        save("Mark as dormant")
+        assertEquals("${day(0)}", plant().text("dormantSince"))
+        shown("It's saved.")
+    }
+
+    @Test
+    fun doneOnAFlagThatWasRewordedElsewhereLeavesIt() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Spots on a leaf","since":"${day(-3)}"}}""")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Done"))
+        tap("Done")
+        assertEquals("Spots on a leaf", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
     fun aVerdictFromElsewhereIsShownBeforeItIsReplaced() {
         show(""","verdict":"Undecided"""")
         menu("Health", "Keep or pass")

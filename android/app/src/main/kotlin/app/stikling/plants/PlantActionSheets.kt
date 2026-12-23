@@ -64,7 +64,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
         "act:quarantine" -> QuarantineSheet(doing, standing)
         "act:semihydro" -> SemiHydroSheet(doing)
         "act:step" -> StepSheet(doing, standing)
-        "act:dormant" -> RestSheet(doing, R.string.plant_actions_dormant_note) { PlantAction.Rest(it) }
+        "act:dormant" -> RestSheet(doing, R.string.plant_actions_dormant_note) { since, was -> PlantAction.Rest(since, was) }
         "act:verdict" -> VerdictSheet(doing, R.string.plant_actions_verdict_leads) { was, now -> PlantAction.Verdict(was, now) }
         "act:flag" -> FlagSheet(doing, listOf(R.string.plant_actions_flag_repot, R.string.plant_actions_flag_look, R.string.plant_actions_flag_divide),
             stringResource(R.string.plant_actions_flag_example), doing.offers?.nextRoundDay, doing.offers != null,
@@ -127,8 +127,9 @@ internal fun NumberBox(doing: PageDoing<*>, label: String, shown: String, most: 
 internal fun number(typed: String, most: Int, least: Int = 1) = typed.trim().toIntOrNull()?.takeIf { it in least..most }
 
 @Composable
-internal fun <A> RestSheet(doing: PageDoing<A>, note: Int, action: (LocalDate) -> A) =
-    ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, true, { action(doing.day) }) {
+internal fun <A> RestSheet(doing: PageDoing<A>, note: Int, action: (LocalDate, LocalDate?) -> A) =
+    ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, true, { action(doing.day, doing.draft.wasResting) }) {
+        Replaces(doing.draft, doing.restingSince?.let { stringResource(R.string.plants_dormant) + " · " + dormantLine(it, doing.today, doing.text) })
         PastDay(doing, R.string.plant_actions_dormant_since)
         Hint(stringResource(note))
     }
