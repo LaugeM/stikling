@@ -6,6 +6,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishWrites
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -127,5 +128,21 @@ class PhotoWritesTest {
         assertEquals("photos", record.key.kind)
         assertEquals("Wish", record.data["subjectType"]?.jsonPrimitive?.content)
         assertEquals("abcdef00-1234-4567-89ab-000000000001", record.data["subjectId"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun aPhotoOfAGotWishIsAReferencePhotoOfWhatItBecame() {
+        val wish = RawRecord.read(space, "wishes",
+            """{"id":"abcdef00-1234-4567-89ab-000000000001","gotOn":"2026-12-16","plantId":"abcdef00-1234-4567-89ab-000000000002"}""")
+        val plant = RawRecord.read(space, "plants", """{"id":"abcdef00-1234-4567-89ab-000000000002"}""")
+        assertEquals(plant.key, WishWrites.became(wish))
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), vectorZone, null) { "abcdef00-1234-4567-89ab-000000000099" }
+        val photos = listOf(
+            StoredPhoto("abcdef00-1234-4567-89ab-000000000010", 400, 200, null, null, Instant.parse("2026-12-17T10:00:00Z")),
+        )
+        val record = (PhotoWrites(context, CollectionRole.Editor).add(wish, photos, became = plant).single() as RecordWrite.New).record
+        assertEquals("Plant", record.data["subjectType"]?.jsonPrimitive?.content)
+        assertEquals(plant.key.id, record.data["subjectId"]?.jsonPrimitive?.content)
+        assertEquals(true, record.data["isReference"]?.jsonPrimitive?.boolean)
     }
 }

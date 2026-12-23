@@ -36,12 +36,18 @@ data class StoredPhoto(
  * `TimelineService.AddPhotosAsync` and the cover. The first photo of a plant or propagation becomes its cover, which
  * only an editor can change. A helper's photos go on notes, since that is the only history entry a helper can send.
  * A wish gets only the photo records, as `PhotoService.RecordSavedAsync` writes them: no history entry and no cover.
+ * One that comes after its wish was marked as got goes to what the wish became, as `WishService.MarkGotAsync` moves them.
  */
 class PhotoWrites(private val context: WriteContext, private val role: CollectionRole) {
     init { require(context.space.owner == RecordOwner.Collection) }
 
-    /** [subject] is the plant, propagation or wish as it is stored now. A [day] picked by hand dates all the photos. */
-    fun add(subject: RawRecord, photos: List<StoredPhoto>, note: String? = null, day: LocalDate? = null): List<RecordWrite> {
+    /**
+     * [subject] is the plant, propagation or wish as it is stored now. A [day] picked by hand dates all the photos. With
+     * [became], the plant or propagation a got wish turned into, the wish's photos are its reference photos.
+     */
+    fun add(
+        subject: RawRecord, photos: List<StoredPhoto>, note: String? = null, day: LocalDate? = null, became: RawRecord? = null,
+    ): List<RecordWrite> {
         require(subject.key.space == context.space)
         val type = when (subject.key.kind) {
             RecordKinds.plants.name -> SubjectType.Plant
@@ -52,6 +58,15 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
         val data = subject.data
         require(!data.hasValue("deletedAt")) { "The plant, propagation or wish is deleted." }
         require(day == null || day <= context.now.toLocalDateTime(context.zone).date) { "A photo can't be from a day to come." }
+        val owner = became ?: subject
+        val ownerType = if (became == null) type else {
+            require(type == SubjectType.Wish && became.key.space == context.space && !became.data.hasValue("deletedAt"))
+            when (became.key.kind) {
+                RecordKinds.plants.name -> SubjectType.Plant
+                RecordKinds.propagations.name -> SubjectType.Propagation
+                else -> throw IllegalArgumentException("A wish becomes a plant or a propagation.")
+            }
+        }
         val person = context.createdBy?.let { requireNotNull(guid(it)) }
         val mine = buildJsonObject { put("createdBy", person) }
         require(HelperSync.maySend(RecordKinds.photos.name, mine.toString(), person.orEmpty(), role)) { "This role can't add photos." }
@@ -65,15 +80,15 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
         val records = photos.zip(dated) { photo, entry ->
             val body = buildJsonObject {
                 put("createdBy", person)
-                put("subjectType", type.name)
-                put("subjectId", subject.key.id)
+                put("subjectType", ownerType.name)
+                put("subjectId", owner.key.id)
                 put("takenAt", formStamp(entry.takenAt.instant, entry.takenAt.offset))
                 put("width", photo.width)
                 put("height", photo.height)
                 put("frame", JsonNull)
                 put("description", JsonNull)
                 put("receivedHistoryId", JsonNull)
-                put("isReference", false)
+                put("isReference", became != null)
                 put("hiddenFromPublicPage", false)
                 put("id", requireNotNull(guid(photo.id)))
                 put("createdAt", stamp)
