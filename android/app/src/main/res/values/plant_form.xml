@@ -130,6 +130,7 @@
     <string name="plant_form_outer_none">No outer pot</string>
     <string name="plant_form_outer_water">Keep water in the outer pot</string>
     <string name="plant_form_outer_water_info">The outer pot holds water on purpose. The pot can stand in it, or hang above it with a wick running down into the water. The plant takes it up either way, like a self-watering pot. Leave it off for an ordinary outer pot that you tip out after watering.</string>
+    <string name="plant_form_outer_water_topic">keeping water in the outer pot</string>
     <string name="plant_form_outer_how">How the plant gets the water</string>
     <string name="plant_form_outer_stands">Stands in the water</string>
     <string name="plant_form_outer_wick">With a wick</string>
@@ -330,7 +331,6 @@
     <string name="plant_form_fields_help">You can add, rename and remove fields on stikling.app, under Settings.</string>
     <string name="plant_form_optional">%1$s (optional)</string>
     <string name="plant_form_clear">Clear</string>
-    <string name="plant_form_about_info">What this means</string>
     <string name="plant_form_info">What is %1$s?</string>
     <string name="plant_form_gone_saved">What happened is saved.</string>
     <string name="plant_form_pot_cover">outer pot</string>

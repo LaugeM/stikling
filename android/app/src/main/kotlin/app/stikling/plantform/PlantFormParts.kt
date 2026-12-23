@@ -30,7 +30,6 @@ import app.stikling.PickedItem
 import app.stikling.R
 import app.stikling.plants.ControlShape
 import app.stikling.rooms.Hint
-import app.stikling.rooms.LinkButton
 import app.stikling.rooms.OutlineButton
 import app.stikling.rooms.PickChip
 
@@ -91,6 +90,7 @@ internal fun TextBox(
     value: String, change: (String) -> Unit, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null,
     error: String? = null, lines: Int = 1, keyboard: KeyboardType = KeyboardType.Text,
     capitals: KeyboardCapitalization = KeyboardCapitalization.Sentences, correct: Boolean = true, done: (() -> Unit)? = null,
+    showsError: Boolean = true,
 ) {
     // The field only makes room for a label of one line, so a longer one would cover what is above it
     var moreLines by remember { mutableIntStateOf(0) }
@@ -104,7 +104,7 @@ internal fun TextBox(
                 imeAction = if (lines > 1) ImeAction.Default else if (done != null) ImeAction.Done else ImeAction.Next),
             keyboardActions = if (done == null) KeyboardActions.Default else KeyboardActions(onDone = { done() }),
         )
-        Below(error, help)
+        Below(error.takeIf { showsError }, help)
     }
 }
 
@@ -272,9 +272,12 @@ internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (S
     OutlineButton(stringResource(R.string.plant_form_tag_add), finish, enabled = draft.isNotBlank())
 }
 
-/** A field with a small "i" beside it, which shows and hides what the field means. */
+/**
+ * A field with a small "i" beside it, which shows and hides what the field means. The [error] is shown here and not by the
+ * field, so the "i" stays level with the field.
+ */
 @Composable
-internal fun WithInfo(topic: Int, help: Int, field: @Composable () -> Unit) {
+internal fun WithInfo(topic: Int, help: Int, error: String? = null, field: @Composable () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val name = stringResource(R.string.plant_form_info, stringResource(topic))
     val color = MaterialTheme.colorScheme.secondary
@@ -292,16 +295,6 @@ internal fun WithInfo(topic: Int, help: Int, field: @Composable () -> Unit) {
                 }
             }
         }
-        if (open) Below(null, stringResource(help))
+        Below(error, if (open) stringResource(help) else null)
     }
-}
-
-/** A label with a small button that folds out what it means. */
-@Composable
-internal fun MeansWhat(text: String) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    LinkButton(stringResource(R.string.plant_form_about_info), { open = !open }, Modifier.semantics {
-        if (open) collapse { open = false; true } else expand { open = true; true }
-    })
-    if (open) Hint(text)
 }

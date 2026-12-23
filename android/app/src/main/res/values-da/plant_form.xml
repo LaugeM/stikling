@@ -130,6 +130,7 @@
     <string name="plant_form_outer_none">Ingen yderpotte</string>
     <string name="plant_form_outer_water">Hav vand i yderpotten</string>
     <string name="plant_form_outer_water_info">Yderpotten holder bevidst på vandet. Potten kan stå i det, eller hænge over det med en væge ned i vandet. Planten suger det op på begge måder, som i en selvvandende potte. Lad det være slået fra hvis det er en almindelig yderpotte du tømmer efter vanding.</string>
+    <string name="plant_form_outer_water_topic">at have vand i yderpotten</string>
     <string name="plant_form_outer_how">Hvordan planten får vandet</string>
     <string name="plant_form_outer_stands">Står i vandet</string>
     <string name="plant_form_outer_wick">Med væge</string>
@@ -330,7 +331,6 @@
     <string name="plant_form_fields_help">Du kan tilføje, omdøbe og fjerne felter på stikling.app under Indstillinger.</string>
     <string name="plant_form_optional">%1$s (valgfrit)</string>
     <string name="plant_form_clear">Ryd</string>
-    <string name="plant_form_about_info">Hvad betyder det?</string>
     <string name="plant_form_info">Hvad er %1$s?</string>
     <string name="plant_form_gone_saved">Det er gemt.</string>
     <string name="plant_form_pot_cover">yderpotte</string>

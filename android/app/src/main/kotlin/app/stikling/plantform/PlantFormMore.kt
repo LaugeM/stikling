@@ -166,8 +166,9 @@ private fun PotAndSoil(ui: FormUi) {
     PotSize(ui)
     PotBox(ui, outer = true)
     if (draft.choice("outerPotId") != null) {
-        Tick(stringResource(R.string.plant_form_outer_water), draft.flag("waterInOuterPot")) { on -> ui.update { it.set("waterInOuterPot", on) } }
-        MeansWhat(stringResource(R.string.plant_form_outer_water_info))
+        WithInfo(R.string.plant_form_outer_water_topic, R.string.plant_form_outer_water_info) {
+            Tick(stringResource(R.string.plant_form_outer_water), draft.flag("waterInOuterPot")) { on -> ui.update { it.set("waterInOuterPot", on) } }
+        }
         draft.outerWatering?.let { how ->
             ChipLabel(stringResource(R.string.plant_form_outer_how))
             Chips {
@@ -240,8 +241,8 @@ private fun Watering(ui: FormUi) {
     // A value stays when the plant gets its water another way, so it is back if that changes again
     if (ui.reservoir) NumberBox(ui, "reservoirFillCm", stringResource(R.string.plant_form_fill, ui.text.lengthUnit))
     if (ui.topWatered) {
-        WithInfo(R.string.plant_form_water_at_topic, R.string.plant_form_water_at_help) {
-            NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", whole = true)
+        WithInfo(R.string.plant_form_water_at_topic, R.string.plant_form_water_at_help, ui.error("waterAt")) {
+            NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", whole = true, showsError = false)
         }
         ChipLabel(stringResource(R.string.plant_form_water_by))
         for (method in listOf(null) + PlantFormDraft.waterMethods) RadioRow(

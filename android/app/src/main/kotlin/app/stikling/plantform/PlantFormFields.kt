@@ -88,9 +88,10 @@ internal class FormUi(
 
 /** A box for a number, which keeps what is typed also when it can't be read. */
 @Composable
-internal fun NumberBox(ui: FormUi, key: String, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null, whole: Boolean = false) {
+internal fun NumberBox(ui: FormUi, key: String, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null, whole: Boolean = false,
+    showsError: Boolean = true) {
     TextBox(ui.text.box(ui.draft, key), { typed -> ui.update { it.number(key, typed, ui.text.units) } }, label, modifier, example, help,
-        ui.error(key), keyboard = if (whole) KeyboardType.Number else KeyboardType.Decimal)
+        ui.error(key), keyboard = if (whole) KeyboardType.Number else KeyboardType.Decimal, showsError = showsError)
 }
 
 @Composable
