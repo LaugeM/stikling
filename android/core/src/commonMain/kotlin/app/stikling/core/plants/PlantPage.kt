@@ -275,7 +275,7 @@ private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): Dia
         waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
         harvestUnit = when (val unit = data.webField("harvestUnit")) {
             null, JsonNull -> HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") }
-            else -> unit.string?.let { DotNetEnum.parse(it, HarvestUnit.entries, ignoreCase = true) }
+            else -> unit.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) }
         },
         notes = data.text("notes"), canChange = canChange, createdAt = created,
     )
