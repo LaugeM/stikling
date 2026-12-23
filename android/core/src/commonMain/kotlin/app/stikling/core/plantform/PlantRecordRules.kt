@@ -158,7 +158,10 @@ internal object PlantRecordRules {
     private val tolerant = setOf("nameQualifier", "raisedAs", "arrivedIn", "waterType", "verdict", "leftBecause", "getAgain")
 
     /** `Plant.Validate`: true when the plant can be saved on [today]. */
-    fun valid(plant: PlantRow, id: String?, today: LocalDate): Boolean = with(plant) {
+    fun valid(plant: PlantRow, id: String?, today: LocalDate): Boolean = problems(plant, id, today).isEmpty()
+
+    /** `Plant.Validate`: why the plant can't be saved on [today], in the order the web lists it. */
+    fun problems(plant: PlantRow, id: String?, today: LocalDate): List<PlantFormProblem> = with(plant) {
         val sureness = tolerant("nameQualifier", SurenessName.entries)
         val number = collectionNumber(text("collectionNumber"))
         val since = day("transitionSince")
@@ -169,28 +172,39 @@ internal object PlantRecordRules {
         fun below(key: String, limit: Double, orEqual: Boolean = false) =
             number(key).let { it != null && (it < limit || orEqual && it == limit) }
         fun future(key: String) = day(key).let { it != null && it > today }
-        when {
-            blank(text("nickname")) && blank(text("genus")) && sureness != SurenessName.Unknown -> false
-            (sureness == SurenessName.Cf || sureness == SurenessName.Aff) && blank(text("species")) -> false
-            sureness == SurenessName.Sp && blank(text("genus")) -> false
-            id != null && (id("parentPlantId") == id || id("pottedWithPlantId") == id) -> false
-            number != null && (number.length > 24 || !numberShape.matches(number)) -> false
-            below("reservoirFillCm", 0.0, orEqual = true) -> false
-            below("pricePaid", 0.0) || below("soldPrice", 0.0) -> false
-            looseStart("acquiredOn").let { it != null && it > today } -> false
-            id("innerPotId") != null && id("innerPotId") == id("outerPotId") -> false
-            future("quarantinedSince") || future("dormantSince") || future("transitionSince") -> false
-            whole("quarantineDays").let { it != null && it < 1 } -> false
-            steps.any { it > today || since != null && it < since } -> false
-            outside("transitionCheckWeeks", 1..52) || outside("waterAt", 1..10) -> false
-            whole("count").let { it != null && it < 1 } -> false
-            outside("dryWeightGrams", 1..100000) || outside("wateredWeightGrams", 1..100000) -> false
-            dry != null && wet != null && dry >= wet -> false
-            potsTaken != "None" && !hasLeft -> false
-            below("lowestTemperature", -60.0) || number("lowestTemperature").let { it != null && it > 40.0 } -> false
-            else -> true
+        buildList {
+            fun refuse(wrong: Boolean, problem: PlantFormProblem) { if (wrong) add(problem) }
+            refuse(blank(text("nickname")) && blank(text("genus")) && sureness != SurenessName.Unknown, PlantFormProblem.NameNeeded)
+            refuse((sureness == SurenessName.Cf || sureness == SurenessName.Aff) && blank(text("species")),
+                PlantFormProblem.QualifierNeedsSpecies)
+            refuse(sureness == SurenessName.Sp && blank(text("genus")), PlantFormProblem.QualifierNeedsGenus)
+            refuse(id != null && id("parentPlantId") == id, PlantFormProblem.OwnParent)
+            refuse(number != null && !validNumber(number), PlantFormProblem.NumberNotValid)
+            refuse(below("reservoirFillCm", 0.0, orEqual = true), PlantFormProblem.ReservoirFill)
+            refuse(below("pricePaid", 0.0), PlantFormProblem.PriceNegative)
+            refuse(below("soldPrice", 0.0), PlantFormProblem.SoldPriceNegative)
+            refuse(looseStart("acquiredOn").let { it != null && it > today }, PlantFormProblem.AcquiredFuture)
+            refuse(id("innerPotId") != null && id("innerPotId") == id("outerPotId"), PlantFormProblem.SamePot)
+            refuse(future("quarantinedSince"), PlantFormProblem.QuarantineFuture)
+            refuse(whole("quarantineDays").let { it != null && it < 1 }, PlantFormProblem.QuarantineDays)
+            refuse(future("dormantSince"), PlantFormProblem.DormantFuture)
+            refuse(future("transitionSince"), PlantFormProblem.TransitionFuture)
+            refuse(steps.any { it > today }, PlantFormProblem.StepFuture)
+            refuse(since != null && steps.any { it < since }, PlantFormProblem.StepBeforeStart)
+            refuse(outside("transitionCheckWeeks", 1..52), PlantFormProblem.CheckWeeks)
+            refuse(outside("waterAt", 1..10), PlantFormProblem.WaterAt)
+            refuse(whole("count").let { it != null && it < 1 }, PlantFormProblem.Count)
+            refuse(id != null && id("pottedWithPlantId") == id, PlantFormProblem.PottedSelf)
+            refuse(outside("dryWeightGrams", 1..100000) || outside("wateredWeightGrams", 1..100000), PlantFormProblem.WeightRange)
+            refuse(dry != null && wet != null && dry >= wet, PlantFormProblem.DryBelowWatered)
+            refuse(potsTaken != "None" && !hasLeft, PlantFormProblem.PotsTaken)
+            refuse(below("lowestTemperature", -60.0) || number("lowestTemperature").let { it != null && it > 40.0 },
+                PlantFormProblem.LowestTemperature)
         }
     }
+
+    /** `CollectionNumbers.IsValid`, for a number that has been through [collectionNumber]. */
+    fun validNumber(number: String) = number.length <= 24 && numberShape.matches(number)
 
     private val numberShape = Regex("[0-9]{1,6}(?:[a-z]+[0-9]*)?(?:-[a-z]+[0-9]*)*")
 
@@ -208,6 +222,9 @@ internal object PlantRecordRules {
         .map { tag -> tag.split(' ').map(DotNetText::trim).filter { it.isNotEmpty() }.joinToString(" ") }
         .distinctBy(DotNetText::ignoreCaseKey)
 
+    /** The same for two spellings of one word: `PlantTags.Same`. */
+    fun labelKey(value: String): String = DotNetText.ignoreCaseKey(labels(listOf(value)).firstOrNull().orEmpty())
+
     /** `PlantService.Normalize` with `CareLikes.Normalize`, which every saved plant follows. */
     fun normalize(plant: MutableMap<String, JsonElement>, numberChanged: Boolean) {
         val row = PlantRow(plant)
@@ -219,6 +236,14 @@ internal object PlantRecordRules {
         plant["livesWith"] = JsonPrimitive(if (row.flag("livesElsewhere")) formText(row.text("livesWith")) else null)
         if (row.whole("count") == 1) plant["count"] = JsonNull
     }
+}
+
+/** Why a plant can't be saved. The first ones are `Plant.Validate`, and the last ones are what was typed in a field. */
+enum class PlantFormProblem {
+    NameNeeded, QualifierNeedsSpecies, QualifierNeedsGenus, OwnParent, NumberNotValid, ReservoirFill, PriceNegative,
+    SoldPriceNegative, AcquiredFuture, SamePot, QuarantineFuture, QuarantineDays, DormantFuture, TransitionFuture, StepFuture,
+    StepBeforeStart, CheckWeeks, WaterAt, Count, PottedSelf, WeightRange, DryBelowWatered, PotsTaken, LowestTemperature,
+    NotANumber, NotADate, TextTooLong, PlaceGone,
 }
 
 private val dayShape = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")

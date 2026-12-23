@@ -25,6 +25,7 @@ import app.stikling.today.TodayRecords.put
 import app.stikling.today.TodayRecords.record
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -56,6 +57,7 @@ class PlantPageScreenTest {
         override fun correctCare(logId: String, entry: PlantCareEntry) { asked += "correct $logId ${entry.notes}" }
         override fun correctNote(entryId: String, text: String?, day: LocalDate) { asked += "correct $entryId $text $day" }
         override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
+        override fun setStatus(changes: JsonObject) { asked += "status $changes" }
     }
 
     @After

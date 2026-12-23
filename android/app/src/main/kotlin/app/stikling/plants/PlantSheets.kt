@@ -34,7 +34,7 @@ internal val ControlShape = RoundedCornerShape(10.dp)
 /** A sheet with a title, its fields, what went wrong, and one button that saves. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(
+internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
@@ -212,7 +212,7 @@ private fun Products(form: CareForm, products: List<CareChoice>, words: DiaryTex
 }
 
 @Composable
-private fun Choices(label: Int, content: @Composable FlowRowScope.() -> Unit) {
+internal fun Choices(label: Int, content: @Composable FlowRowScope.() -> Unit) {
     Column {
         FieldLabel(label)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
@@ -232,7 +232,7 @@ private fun FieldLabel(label: Int) {
 }
 
 @Composable
-private fun Choice(picked: Boolean, label: String, pick: () -> Unit) {
+internal fun Choice(picked: Boolean, label: String, pick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     FilterChip(picked, pick, { Text(label, style = MaterialTheme.typography.labelLarge) }, Modifier.heightIn(min = 48.dp),
         leadingIcon = if (picked) { { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(iconSize(18))) } } else null,
@@ -270,27 +270,35 @@ private fun NumberField(
 }
 
 /** The day something happened, today or earlier. */
+@Composable
+private fun DayField(label: Int, day: LocalDate, today: LocalDate, words: DiaryText, pick: (LocalDate) -> Unit) =
+    DayField(stringResource(label), words.picked(day, today), day, today, today, pick)
+
+/** A button that shows a day and opens a calendar. With no [latest] a day to come can be picked too. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayField(label: Int, day: LocalDate, today: LocalDate, words: DiaryText, pick: (LocalDate) -> Unit) {
+internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalDate, latest: LocalDate?, pick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val name = stringResource(label)
     val change = stringResource(R.string.plant_page_change_date)
     OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { onClick(change, null) }, shape = ControlShape,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
         Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(iconSize(20)), tint = MaterialTheme.colorScheme.primary)
-        Text(name, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.weight(1f))
-        Text(words.picked(day, today), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge)
+        // With large text the day goes under the name instead of being squeezed beside it
+        FlowRow(Modifier.weight(1f).padding(start = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+            Text(shown, style = MaterialTheme.typography.labelLarge)
+        }
     }
     if (!open) return
     // The picker counts in whole days of UTC, whatever zone the phone is in
     fun LocalDate.millis() = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
-    val state = rememberDatePickerState(day.millis(), yearRange = minOf(day.year, today.year - 60)..today.year,
+    val lastYear = latest?.year ?: maxOf(day.year, today.year + 60)
+    val state = rememberDatePickerState(day.millis(), yearRange = minOf(day.year, today.year - 60)..lastYear,
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.millis()
-            override fun isSelectableYear(year: Int) = year <= today.year
+            override fun isSelectableDate(utcTimeMillis: Long) = latest == null || utcTimeMillis <= latest.millis()
+            override fun isSelectableYear(year: Int) = year <= lastYear
         })
     val colours = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface)
     DatePickerDialog({ open = false }, colors = colours, confirmButton = {
