@@ -13,12 +13,6 @@ import kotlin.uuid.Uuid
 
 enum class NoteLevel { Genus, Species, Cultivar }
 
-private fun nameKey(text: String?): String {
-    if (clean(text) == null) return ""
-    return text!!.split('İ').joinToString("İ",transform=DotNetText::lower)
-        .split(' ','×','\'','‘','’','"','“','”','-').filter(String::isNotEmpty).joinToString(" ")
-}
-
 /** The name dictionary follows one species or genus rename. A species rename takes precedence. */
 class CurrentNames(dictionaryEntries: List<Entry> = emptyList()) {
     data class Entry(val genus: String, val now: String? = null, val synonyms: Map<String,String> = emptyMap())
