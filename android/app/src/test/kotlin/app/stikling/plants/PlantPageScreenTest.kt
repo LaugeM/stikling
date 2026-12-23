@@ -13,7 +13,9 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.plants.DiaryNote
 import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
@@ -58,8 +60,15 @@ class PlantPageScreenTest {
         override fun addNote(text: String, day: LocalDate) { asked += "note $text $day" }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) { asked += "level $level" }
-        override fun correctCare(logId: String, entry: PlantCareEntry) { asked += "correct $logId ${entry.notes}" }
-        override fun correctNote(entryId: String, text: String?, day: LocalDate) { asked += "correct $entryId $text $day" }
+        override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) {
+            asked += "correct $logId ${correct(stored(logId).second as DiaryCare).notes}"
+        }
+        override fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) {
+            val (day, entry) = stored(entryId)
+            val (text, on) = correct(entry as DiaryNote, day)
+            asked += "correct $entryId $text $on"
+        }
+        private fun stored(id: String) = state.page!!.diary.firstNotNullOf { day -> day.entries.find { it.id == id }?.let { day.day to it } }
         override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
         override fun setStatus(changes: JsonObject) { asked += "status $changes" }
         override fun act(action: PlantAction) { asked += "act $action" }
@@ -202,6 +211,16 @@ class PlantPageScreenTest {
         state = state.copy(page = page(care = "Tap water"))
         button("Save").performClick()
         assertEquals(listOf("correct ${id(30)} Tap water"), asked)
+    }
+
+    @Test
+    fun aCorrectionThatWasPutBackFollowsWhatAnotherDeviceSaves() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        ui.onNode(hasSetTextAction()).performTextReplacement("New leaf")
+        state = state.copy(page = page(note = "Three leaves"))
+        ui.onNode(hasSetTextAction()).assertTextContains("Three leaves")
     }
 
     @Test

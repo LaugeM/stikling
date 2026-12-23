@@ -250,18 +250,24 @@ private fun Ready(
             }
         }
         which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> {
-            val stored = NoteDraft(entry.text.orEmpty(), page.dayOf(entry)?.toString())
-            val note = drafts.corrected(id, stored, NoteDraft.serializer())
+            val stored = NoteDraft.of(entry, page.dayOf(entry))
+            val changes = drafts.changes(id)
+            val note = changes.over(stored, NoteDraft.serializer())
             CorrectNoteSheet(entry, note.text, note.date ?: today, today, text, busy, state.problem,
                 { words, day -> drafts.correct(id, stored, NoteDraft(words, day.toString()), NoteDraft.serializer()) }, note != stored, close) {
-                send { actions.correctNote(entry.id, note.text, note.date ?: today) }
+                send {
+                    actions.correctNote(entry.id) { now, day ->
+                        changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
+                    }
+                }
             }
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
             val stored = CareForm.of(entry)
-            val form = drafts.corrected(id, stored, CareForm.serializer())
+            val changes = drafts.changes(id)
+            val form = changes.over(stored, CareForm.serializer())
             CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correct(id, stored, it, CareForm.serializer()) }, close) {
-                send { actions.correctCare(entry.id, form.entry(today)) }
+                send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now), CareForm.serializer()).entry(today) } }
             }
         }
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
@@ -292,12 +298,22 @@ private fun PlantPage.dayOf(entry: DiaryEntry) = diary.find { day -> day.entries
 private data class NoteDraft(val text: String = "", val day: String? = null) {
     /** Null is today, also when midnight passes while the note is written. */
     val date get() = day?.let(LocalDate::parse)
+
+    companion object {
+        fun of(entry: DiaryNote, day: LocalDate?) = NoteDraft(entry.text.orEmpty(), day?.toString())
+    }
 }
 
 private val every = Json { encodeDefaults = true }
 
 /** A number says nothing without its unit, so they are changed together. */
 private val inOneUnit = listOf(listOf("water", "millilitres"), listOf("harvest", "harvestUnit")).flatMap { pair -> pair.map { it to pair } }.toMap()
+
+private fun <T> fields(form: T, kind: KSerializer<T>) = every.encodeToJsonElement(kind, form).jsonObject
+
+/** The entry as it is [stored], with these changes in it. */
+private fun <T> JsonObject.over(stored: T, kind: KSerializer<T>): T =
+    if (isEmpty()) stored else every.decodeFromJsonElement(kind, JsonObject(fields(stored, kind) + this))
 
 /** What is typed. A note and care stay when the sheet is closed or the phone is turned, until they are saved. */
 private class Drafts(
@@ -332,18 +348,15 @@ private class Drafts(
     private fun read(saved: String): CareForm? = saved.ifEmpty { null }?.let { Json.decodeFromString(it) }
     private fun write(form: CareForm?) = form?.let { Json.encodeToString(it) }.orEmpty()
 
-    /** The entry as it is [stored] now, with what the person changed in it. */
-    fun <T> corrected(id: String, stored: T, kind: KSerializer<T>): T =
-        corrections[id]?.let { every.decodeFromJsonElement(kind, JsonObject(fields(stored, kind) + it)) } ?: stored
+    fun changes(id: String) = corrections[id] ?: JsonObject(emptyMap())
 
+    /** The entry is [stored] and the sheet shows it as [now]. A field that is as it is stored isn't changed, also when it was. */
     fun <T> correct(id: String, stored: T, now: T, kind: KSerializer<T>) {
-        val before = fields(corrected(id, stored, kind), kind)
+        val before = fields(stored, kind)
         val after = fields(now, kind)
         val changed = after.keys.filter { after[it] != before[it] }.flatMap { inOneUnit[it] ?: listOf(it) }
-        corrections += id to JsonObject(corrections[id].orEmpty() + changed.associateWith(after::getValue))
+        corrections += id to JsonObject(changed.associateWith(after::getValue))
     }
-
-    private fun <T> fields(form: T, kind: KSerializer<T>) = every.encodeToJsonElement(kind, form).jsonObject
 
     fun clear(sheet: String) {
         if (sheet == "note") note = NoteDraft()

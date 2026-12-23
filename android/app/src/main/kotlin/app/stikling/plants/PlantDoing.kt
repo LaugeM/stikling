@@ -63,21 +63,23 @@ internal data class ActionDraft(
     fun after(standing: PlantStanding, today: LocalDate): ActionDraft {
         val waits = standing.waitsFor(today)
         val flag = standing.flag?.let { PlantFlag(it.reason, waits) }
+        val steppedOn = step?.let { standing.move?.steps?.get(it) }
         fun follow(draft: ActionDraft): ActionDraft {
             var next = draft
             if (flag != null && wasFlag != null && standing.flagSince == flagSince) {
                 if (text == wasFlag.reason) next = next.copy(text = flag.reason)
                 if (later == (wasFlag.from != null) && (!later || from == wasFlag.from)) next = next.copy(later = waits != null, from = waits, pickDay = false)
             }
-            // A reason and a rating belong to the answer they were given for
-            if (verdict.verdict != null && verdict.verdict == standing.verdict.verdict) {
-                if (verdict.reason == wasVerdict.reason) next = next.copy(verdict = next.verdict.copy(reason = standing.verdict.reason))
-                if (verdict.rating == wasVerdict.rating) next = next.copy(verdict = next.verdict.copy(rating = standing.verdict.rating))
-            }
+            val stored = standing.verdict
+            // With no answer there is no reason either, so one that was typed keeps the answer it was typed for
+            if (verdict.verdict == wasVerdict.verdict && stored.verdict != null) next = next.copy(verdict = next.verdict.copy(verdict = stored.verdict))
+            if (verdict.reason == wasVerdict.reason) next = next.copy(verdict = next.verdict.copy(reason = stored.reason))
+            if (verdict.rating == wasVerdict.rating) next = next.copy(verdict = next.verdict.copy(rating = stored.rating))
+            if (step != null && (day ?: today) == was) next = next.copy(day = steppedOn)
             return next
         }
         return follow(this).copy(opened = opened?.let(::follow), wasVerdict = standing.verdict, wasFlag = flag, flagSince = standing.flagSince,
-            move = standing.move?.since, was = step?.let { standing.move?.steps?.get(it) }, wasCount = standing.count, replaces = true)
+            move = standing.move?.since, was = steppedOn, wasCount = standing.count, replaces = true)
     }
 }
 

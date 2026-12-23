@@ -197,6 +197,7 @@ private fun StepSheet(doing: PlantDoing, standing: PlantStanding) {
     val step = draft.step ?: return
     val move = draft.move ?: return
     ActionSheet(doing, step.label, R.string.plant_form_save, doing.day != draft.was, { PlantAction.SetStep(move, step, draft.was, doing.day) }) {
+        Replaces(draft, standing.move?.steps?.get(step)?.let { doing.text.date(it, doing.today) })
         // It can't have happened before the move began
         PastDay(doing, R.string.plant_actions_flag_day_label, standing.move?.since)
         OutlineButton(stringResource(R.string.plant_actions_untick), { doing.send(PlantAction.SetStep(move, step, draft.was, null)) }, enabled = !doing.busy)

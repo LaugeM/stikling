@@ -203,11 +203,16 @@ internal class PlantPageSession(
         careWrites(context).logReservoir(plantId, level, language == "da", day, notes) to JustSaved.Care
     }
 
-    suspend fun correctCare(logId: String, entry: PlantCareEntry) = write { context ->
-        listOf(careWrites(context).update(logId, entry)) to JustSaved.Correction
+    /** [correct] makes the correction from the entry as it is stored now. */
+    suspend fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = write { context ->
+        val (now) = stored<DiaryCare>(logId)
+        listOf(careWrites(context).update(logId, correct(now))) to JustSaved.Correction
     }
 
-    suspend fun correctNote(entryId: String, text: String?, day: LocalDate) = write { context ->
+    /** The same for a note and the day it is from. */
+    suspend fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = write { context ->
+        val (now, on) = stored<DiaryNote>(entryId)
+        val (text, day) = correct(now, on)
         PlantLogWrites(context, role).correctEntry(plantId, entry(entryId), text, day, photosAndMeasurements()) to JustSaved.Correction
     }
 
@@ -259,6 +264,12 @@ internal class PlantPageSession(
         val plant = store.find(RecordKey(space, RecordKinds.plants.name, plantId))
         val feeds = plant?.data?.get("wateringFeedId").let { it != null && it !is JsonNull }
         return if (feeds) list(RecordKinds.careLogs) else store.mentioning(space, RecordKinds.careLogs.name, plantId)
+    }
+
+    private suspend inline fun <reified T : DiaryEntry> stored(id: String): Pair<T, LocalDate> {
+        val page = reader.page(plantId, language, active.personId, role, today()) ?: throw RecordGoneException()
+        for (day in page.diary) for (entry in day.entries) if (entry.id == id && entry is T) return entry to day.day
+        throw RecordGoneException()
     }
 
     private suspend fun entry(id: String) =
