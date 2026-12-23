@@ -109,12 +109,14 @@ internal class TodayCareSession(
     }
 
     /**
-     * Forgets the Done rows whose entries are gone, as after an Undo elsewhere. Only rows noted before
-     * [liveLogIds] reads are looked at, since a tick made while it reads isn't in what it returns.
+     * Forgets the Done rows whose entries are gone, as after an Undo elsewhere. [live] gets the ids of
+     * those entries and answers with the ones that are left. Only rows noted before it reads are looked
+     * at, since a tick made while it reads isn't in what it returns.
      */
-    suspend fun pruneDeleted(liveLogIds: suspend () -> Set<String>) {
+    suspend fun pruneDeleted(live: suspend (ids: Set<String>) -> Set<String>) {
         val known = noted()
-        prune(known, liveLogIds())
+        val ids = known.flatMapTo(mutableSetOf()) { it.entryIds }
+        if (ids.isNotEmpty()) prune(known, live(ids))
     }
 
     @Synchronized

@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.select
 import app.stikling.core.storage.RecordOwner as SpaceOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -65,16 +66,19 @@ data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResul
  * time may use it, so start a new one with each sign-in rather than empty it.
  */
 class RefusedUploads {
-    private val marks = mutableSetOf<Triple<RecordSpace, String, String>>()
+    // A refused photo size must not hold back the other. A null size marks a refusal noted for the queue entry.
+    private data class Mark(val space: RecordSpace, val id: String, val mark: String, val size: PhotoSize?)
+    private val marks = mutableSetOf<Mark>()
 
-    internal fun add(space: RecordSpace, entry: MediaUpload) {
-        marks += Triple(space, entry.id, entry.mark)
+    internal fun add(space: RecordSpace, entry: MediaUpload, size: PhotoSize? = null) {
+        marks += Mark(space, entry.id, entry.mark, size)
     }
 
-    internal fun has(space: RecordSpace, entry: MediaUpload) = Triple(space, entry.id, entry.mark) in marks
+    internal fun has(space: RecordSpace, entry: MediaUpload, size: PhotoSize? = null) =
+        Mark(space, entry.id, entry.mark, size) in marks
 
     internal fun forget(space: RecordSpace, id: String) {
-        marks.removeAll { it.first == space && it.second == id }
+        marks.removeAll { it.space == space && it.id == id }
     }
 }
 
@@ -347,11 +351,6 @@ class MediaSync(
                     done += entry
                     continue
                 }
-                val complete = there?.thumbnail == true && there.full
-                if (!complete && refusals.has(space, entry)) {
-                    refused++
-                    continue
-                }
                 var keep = false
                 var sent = false
                 var turnedAway = false
@@ -360,6 +359,10 @@ class MediaSync(
                 for (size in listOf(PhotoSize.Thumbnail, PhotoSize.Full)) {
                     val isThere = if (size == PhotoSize.Thumbnail) there?.thumbnail else there?.full
                     if (isThere == true) continue
+                    if (refusals.has(space, entry, size)) {
+                        turnedAway = true
+                        continue
+                    }
 
                     val bytes = media.photo(space, id, size)
                     val outcome =
@@ -386,6 +389,7 @@ class MediaSync(
                         sent = true
                         if (size == PhotoSize.Full) whole += id
                     } else if (outcome == UploadOutcome.Refused) {
+                        refusals.add(space, entry, size)
                         turnedAway = true
                     }
                 }
@@ -393,7 +397,7 @@ class MediaSync(
                 if (turnedAway) {
                     refused++
                     // While the other size waits for the record, the photo is tried again next time.
-                    if (!keep) refuse(space, SyncKinds.PHOTOS, entry)
+                    if (!keep && !refusals.has(space, entry)) refuse(space, SyncKinds.PHOTOS, entry)
                 } else if (!keep) done += entry
                 if (sent) uploaded++
             }
@@ -428,9 +432,9 @@ class MediaSync(
     // have sent it. A few are fetched at a time, since a newly signed in device has them all to get.
     private suspend fun downloadThumbnails(collectionId: String, space: RecordSpace): Int {
         val here = media.photosWithThumbnail(space)
-        val wanted = records.list(space, SyncKinds.PHOTOS)
-            .filter { !it.data.hasValue("deletedAt") && it.key.id !in here }
-            .map { it.key.id }
+        val wanted = records.select(space, SyncKinds.PHOTOS) { photo ->
+            photo.key.id.takeIf { !photo.data.hasValue("deletedAt") && it !in here }
+        }
             .sorted()
 
         var downloaded = 0

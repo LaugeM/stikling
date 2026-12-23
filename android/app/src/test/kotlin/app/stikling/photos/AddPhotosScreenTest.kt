@@ -9,8 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -96,6 +100,32 @@ class AddPhotosScreenTest {
         compose.onNodeWithText("More").performClick()
         waitFor("Add photos")
         compose.onNodeWithText("Add photos").performScrollTo().performClick()
+    }
+
+    @Test
+    fun photosChosenForAPlantThatIsNotSavedAreLeftToItUnlessTheyAreTicked() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(9), draft = true)
+        runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
+        openWith(gallery("a", "2026:05:04 10:20:30"))
+        waitForHeading("1 photo waiting")
+        waitForHeading("Chosen for a plant you haven't saved yet")
+        val theirs = compose.onNodeWithContentDescription("Photo 2, taken on 3 May 2026")
+        theirs.assertIsOff()
+        compose.onNodeWithContentDescription("Photo 1, taken on 4 May 2026").assertIsOn()
+
+        waitFor("Fern")
+        scrollTo("Fern")
+        compose.onNodeWithText("Fern").performClick()
+        compose.onNodeWithText("Add 1 photo").performClick()
+        waitFor("1 photo added to Fern.")
+
+        assertEquals(listOf(id(9)), app.photos.state.value.waiting!!.map { it.draft })
+        assertEquals(1, all("photos").size)
+        // Someone who does want it here can tick it
+        scenario.recreate()
+        compose.onNodeWithContentDescription("Photo 1, taken on 3 May 2026").assertIsOff().performClick().assertIsOn()
+        waitFor("Add 1 photo")
     }
 
     @Test
@@ -240,5 +270,23 @@ class AddPhotosScreenTest {
             it.intent = own
         }
         waitForHeading("2 photos waiting")
+    }
+
+    @Test
+    fun searchingPutsTheFieldAtTheTopAndAChoiceEndsTheSearch() {
+        // Enough plants for the list to scroll
+        for (n in 1..15) put("plants", """{"id":"${id(n)}","nickname":"Plant $n"}""")
+        openWith(gallery("a"), gallery("b"))
+        val search = "Search your plants and propagations"
+        waitFor(search)
+        compose.onNodeWithText("Add a note (optional)").assertIsDisplayed()
+
+        compose.onNodeWithText(search).performClick()
+        compose.onNodeWithText(search).assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithText("Add a note (optional)").assertIsNotDisplayed()
+
+        compose.onNodeWithText("Plant 1").performClick()
+        compose.onNodeWithText(search).assertIsNotFocused()
+        compose.onNodeWithText("Add 2 photos").assertIsDisplayed().assertIsEnabled()
     }
 }

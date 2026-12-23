@@ -35,7 +35,10 @@ object SyncRules {
 
     /** Decide whether one pulled copy replaces the local one, after grouping by kind and id. */
     fun shouldApplyPull(incoming: String, current: String?, zone: TimeZone): Boolean {
-        val candidate = version(incoming, zone) ?: return false
+        return shouldApplyPull(version(incoming, zone) ?: return false, current, zone)
+    }
+
+    internal fun shouldApplyPull(candidate: SyncVersion, current: String?, zone: TimeZone): Boolean {
         val existing = current?.let { version(it, zone) } ?: return true
         val next = candidate.stamp
         val here = existing.stamp
@@ -78,14 +81,19 @@ object SyncRules {
 
     private fun String.elementText() = trim(' ', '\n', '\r', '\t')
 
-    private fun version(raw: String, zone: TimeZone): Version? {
-        val data = raw.recordObject() ?: return null
-        return Version(RecordStamp.read(data, zone) ?: return null, data)
-    }
+    private fun version(raw: String, zone: TimeZone): SyncVersion? =
+        raw.recordObject()?.let { SyncVersion.of(raw, it, zone) }
+}
 
-    private class Version(val stamp: RecordStamp, val data: JsonObject) {
-        fun replaces(other: Version): Boolean =
-            if (stamp.updatedAt != other.stamp.updatedAt) stamp.updatedAt > other.stamp.updatedAt
-            else canonical(data) > canonical(other.data)
+/** One version of a record, parsed once. [data] is what [json] says. */
+internal class SyncVersion private constructor(val json: String, val stamp: RecordStamp, val data: JsonObject) {
+    fun replaces(other: SyncVersion): Boolean =
+        if (stamp.updatedAt != other.stamp.updatedAt) stamp.updatedAt > other.stamp.updatedAt
+        else canonical(data) > canonical(other.data)
+
+    companion object {
+        /** Null for what isn't a record with an id and an updatedAt. */
+        fun of(json: String, data: JsonObject, zone: TimeZone): SyncVersion? =
+            RecordStamp.read(data, zone)?.let { SyncVersion(json, it, data) }
     }
 }

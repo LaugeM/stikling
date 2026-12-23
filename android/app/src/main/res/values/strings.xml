@@ -14,7 +14,9 @@
     </plurals>
 
     <string name="today_title">Start with a plant</string>
-    <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.\n\nEverything stays on this device. There is no account to make.</string>
+    <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.</string>
+    <string name="today_account">Everything stays on this device, and you don’t need an account. Sign in if you want your plants on your other devices too.</string>
+    <string name="today_empty">Nothing here yet. Nobody has added any plants.</string>
     <string name="today_failed">Today couldn\'t be read. What you have saved is still on this device.</string>
     <string name="today_days_unit">days</string>
     <string name="plants_title">No plants yet</string>
@@ -122,7 +124,7 @@
     <string name="today_bring_in_lowest">takes down to %1$s</string>
     <string name="today_put_out">Put out again</string>
     <string name="today_put_out_text">The last frost has usually passed by now. These plants were outdoors last summer.</string>
-    <string name="today_winter_light">Short days ahead. These like bright light and have no grow light.</string>
+    <string name="today_winter_light">The days are short now. These like bright light and have no grow light.</string>
     <string name="today_winter_advice">Move them closer to a window, or add a grow light on their room\'s page.</string>
     <string name="today_sun_never_sets">The sun doesn\'t set today.</string>
     <string name="today_sun_never_rises">The sun doesn\'t rise today.</string>

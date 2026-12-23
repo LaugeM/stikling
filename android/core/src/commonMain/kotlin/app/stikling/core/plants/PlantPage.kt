@@ -5,6 +5,9 @@ import app.stikling.core.model.*
 import app.stikling.core.propagations.Batch
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
 import kotlin.time.Duration.Companion.seconds
@@ -120,7 +123,21 @@ data class DiaryCare(
 data class DiaryLine(val id: String, val at: Instant, val event: TimelineEvent?, val saved: String?, val lines: List<JsonObject>)
 
 /** Null when the plant is no longer in the collection. [person] and [role] decide which entries can be changed. */
-suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? {
+suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? =
+    PlantReader(ListedOnce(store), space, zone).read(store, id, language, person, role, today)
+
+/** The page asks for the plants, places and photos in several places. This reads each kind once and lives for one page. */
+private class ListedOnce(private val all: RecordStore) : RecordStore by all {
+    private val lists = mutableMapOf<Pair<RecordSpace, String>, List<RawRecord>>()
+
+    override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
+        lists[space to kind] ?: all.list(space, kind).also { lists[space to kind] = it }
+}
+
+/** [all] is the store itself, which can find this plant's entries in the long lists. */
+private suspend fun PlantReader.read(
+    all: RecordStore, id: String, language: String, person: String?, role: CollectionRole, today: LocalDate,
+): PlantPage? {
     val rows = load(language).rows
     val row = rows.firstOrNull { it.plant.id == id } ?: loadOne(id) ?: return null
     val stored = store.list(space, RecordKinds.plants.name).filterNot { it.data.hasValue("deletedAt") }
@@ -138,7 +155,7 @@ suspend fun PlantReader.page(id: String, language: String, person: String?, role
     val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
-    val (diary, unreadable) = diary(row, person, role)
+    val (diary, unreadable) = diary(all, row, person, role)
     return PlantPage(
         row = row,
         attention = (fields["attention"] as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
@@ -187,7 +204,9 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
     )
 }
 
-private suspend fun PlantReader.diary(row: PlantRow, person: String?, role: CollectionRole): Pair<List<DiaryDay>, Int> {
+private suspend fun PlantReader.diary(
+    all: RecordStore, row: PlantRow, person: String?, role: CollectionRole,
+): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
     val days = mutableMapOf<LocalDate, MutableList<Any>>()
@@ -196,7 +215,7 @@ private suspend fun PlantReader.diary(row: PlantRow, person: String?, role: Coll
     fun allowed(record: RawRecord) = HelperSync.maySend(record.key.kind, record.json, person.orEmpty(), role)
 
     val careWritten = mutableListOf<Pair<Instant, String?>>()
-    for (record in store.list(space, RecordKinds.careLogs.name)) {
+    for (record in all.mentioning(space, RecordKinds.careLogs.name, id)) {
         val data = record.data
         if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
         val care = readable { readCare(record, allowed(record), zone) }
@@ -207,7 +226,7 @@ private suspend fun PlantReader.diary(row: PlantRow, person: String?, role: Coll
         timestamp(data.text("createdAt"), zone)?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
         add(care.day, care)
     }
-    for (record in store.list(space, RecordKinds.timeline.name)) {
+    for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
         val data = record.data
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
         val at = timestamp(data.text("occurredAt"), zone)

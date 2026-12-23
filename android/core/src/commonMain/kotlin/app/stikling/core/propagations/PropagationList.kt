@@ -5,6 +5,7 @@ import app.stikling.core.model.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.select
 import app.stikling.core.sync.*
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
@@ -93,9 +94,9 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
 
     suspend fun load(today: LocalDate, language: String): PropagationList {
         val reader = RecordReader(zone)
-        val batches = store.list(space, RecordKinds.propagations.name).mapNotNull { raw ->
+        val batches = store.select(space, RecordKinds.propagations.name) { raw ->
             val fields = raw.data
-            if (fields.hasValue("deletedAt")) return@mapNotNull null
+            if (fields.hasValue("deletedAt")) return@select null
             // A future stage stays visible with an unknown label. Never turn it into a finished batch.
             val safe = JsonObject(fields + mapOf(
                 "stage" to JsonPrimitive((fields.value("stage", PropagationStage.Started) ?: PropagationStage.Started).name),
@@ -110,10 +111,10 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         val names = if (parents.isEmpty()) emptyMap() else store.findMany(space, RecordKinds.plants.name, parents)
             .mapNotNull { reader.read<Plant>(it.data) }.associate { it.id to it.displayName(language) }
         val places = Places(store.list(space, RecordKinds.places.name).mapNotNull { reader.read<Place>(it.data, true) })
-        val photos = store.list(space, RecordKinds.photos.name).mapNotNull { raw ->
+        val photos = store.select(space, RecordKinds.photos.name) { raw ->
             val data = raw.data
-            val subject = data.id("subjectId") ?: return@mapNotNull null
-            if (subject !in ids || !data.ownEntry() || data.flag("isReference")) return@mapNotNull null
+            val subject = data.id("subjectId") ?: return@select null
+            if (subject !in ids || !data.ownEntry() || data.flag("isReference")) return@select null
             subject to BatchPhoto(raw.key.id, timestamp(data.text("takenAt"), zone), data.text("description"))
         }.groupBy({ it.first }, { it.second })
         return PropagationList(batches.map { (p, fields) ->

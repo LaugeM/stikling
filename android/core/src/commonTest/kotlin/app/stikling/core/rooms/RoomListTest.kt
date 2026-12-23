@@ -1,6 +1,11 @@
 package app.stikling.core.rooms
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.Place
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
+import app.stikling.core.model.RecordReader
+import app.stikling.core.today.Places
 import app.stikling.core.today.TodayStore
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -38,7 +43,8 @@ class RoomListTest {
             val asked = input.getValue("pages").jsonArray.map { it.jsonPrimitive.content }
             val expected = case.getValue("expected").jsonObject
 
-            val list = reader(collection).list("en")
+            // Room.List counts every record it is given, gone and finished ones included
+            val list = everyRecord(collection)
             assertEquals(expected.getValue("list"), buildJsonArray { list.forEach { add(roomJson(it)) } }, name)
             assertEquals(
                 expected.getValue("inUse"),
@@ -47,7 +53,38 @@ class RoomListTest {
             )
             val pages = asked.map { id -> pageJson(id, reader(collection).page(id, "en")) }
             assertEquals(expected.getValue("pages"), JsonArray(pages), name)
+
+            // The Rooms screen counts as the web's Rooms page does, and a spot as its own page does
+            val shown = reader(collection).list("en")
+            assertEquals(
+                expected.getValue("home"),
+                buildJsonArray {
+                    shown.sortedBy { it.id }.forEach {
+                        addJsonObject {
+                            put("id", it.id)
+                            put("plants", it.allPlants)
+                            put("propagations", it.allPropagations)
+                        }
+                    }
+                },
+                name,
+            )
+            for (spot in shown.flatMap { it.spots }) {
+                val page = reader(collection).page(spot.id, "en")!!
+                assertEquals(page.plants.size to page.propagations.size, spot.plants to spot.propagations, name)
+            }
         }
+    }
+
+    private fun everyRecord(collection: JsonObject): List<Room> {
+        val records = RecordReader(zone)
+        fun all(kind: String) = collection[kind]?.jsonArray.orEmpty().map { it.jsonObject }
+        return Room.list(
+            Places(all("places").mapNotNull { records.decode<Place>(it, keepMerges = true) }),
+            all("plants").mapNotNull { records.decode<Plant>(it) },
+            all("propagations").mapNotNull { records.decode<Propagation>(it) },
+            "en",
+        )
     }
 
     @Test

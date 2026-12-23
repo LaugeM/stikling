@@ -80,16 +80,23 @@ object DailyReminder {
     }
 
     /**
-     * A local time as a moment. A time that doesn't exist because the clocks jump forward moves on
-     * by the jump (an hour in Denmark). A time that comes twice when they go back is the second
-     * one, as .NET's TimeZoneInfo takes it on the server.
+     * A local time as a moment. A time that doesn't exist because the clocks jump forward is one hour
+     * later on the clock, as in NotificationRules.At. A time that comes twice when they go back is the
+     * second one, as .NET's TimeZoneInfo takes it on the server.
      */
     fun at(day: LocalDate, time: LocalTime, zone: TimeZone): Instant {
         val local = LocalDateTime(day, time)
         val first = local.toInstant(zone)
-        // The same time with the offset an hour on, which finds a change of any size up to an hour
-        val later = local.toInstant(zone.offsetAt(first + 1.hours))
-        return if (later.toLocalDateTime(zone) == local) later else first
+        if (first.toLocalDateTime(zone) != local) {
+            // Advance the clock face, not the instant. A half-hour gap still gets a full hour.
+            val shifted = (local.toInstant(TimeZone.UTC) + 1.hours).toLocalDateTime(TimeZone.UTC)
+            val candidate = shifted.toInstant(zone)
+            // If even the shifted time does not exist, keep the platform's gap resolution.
+            return if (candidate.toLocalDateTime(zone) == shifted) candidate else first
+        }
+        // Looking only an hour ahead misses the start of a two-hour overlap.
+        val later = local.toInstant(zone.offsetAt(first + 24.hours))
+        return if (later > first && later.toLocalDateTime(zone) == local) later else first
     }
 
     /**
@@ -179,9 +186,12 @@ class DailyReminders(
         val time = DailyReminder.time(settings())
         val day = DailyReminder.dueDay(now, zone, time, handledOn) ?: return null
         val data = TodayLoader(store, person).load(collection, day, zone)
+        // Sync can move the time between the cheap due check and loading Today's records.
+        val loadedTime = DailyReminder.time(data.settings)
+        if (time != loadedTime && DailyReminder.dueDay(now, zone, loadedTime, handledOn) != day) return null
         if (!DailyReminder.wanted(day, data.settings)) return ReminderDue(day, null)
         // After midnight the text is still the one for the day that was due
-        val on = if (day == now.toLocalDateTime(zone).date) now else DailyReminder.at(day, time, zone)
+        val on = if (day == now.toLocalDateTime(zone).date) now else DailyReminder.at(day, loadedTime, zone)
         val text = TodayNotice.days(data, on, zone, 1, language).firstOrNull()?.text
         return ReminderDue(day, text?.let(DailyReminder::fit))
     }

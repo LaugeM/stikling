@@ -205,7 +205,7 @@ else
             }
             else if (view.Case.PlanStoppedOn is { } stopped)
             {
-                <p class="plan-progress-note">@F(Strings.Pests.CasePlanStopped, Labels.Date(stopped))</p>
+                <p class="plan-progress-note">@F(view.Case.Status == PestCaseStatus.Resolved ? Strings.Pests.CasePlanStoppedClosed : Strings.Pests.CasePlanStopped, Labels.Date(stopped))</p>
             }
 
             @if (view.Case.PlanRunning && Access.CanEdit)

@@ -1,5 +1,6 @@
 package app.stikling.core.storage
 
+import app.stikling.core.sync.guid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -23,19 +24,21 @@ data class RecordKey(val space: RecordSpace, val kind: String, val id: String) {
     }
 }
 
-private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 private const val EMPTY_ID = "00000000-0000-0000-0000-000000000000"
 
 private fun recordId(value: String): String? =
-    value.lowercase().takeIf { it != EMPTY_ID && UUID.matches(it) }
+    guid(value)?.takeIf { it != EMPTY_ID }
 
 /**
- * A raw snapshot, not a decoded model. Unedited JSON is kept verbatim. Reading [data] gives
- * a detached view, and an edit copies the touched path instead of reflecting a typed model
- * back into JSON. This keeps fields the current client doesn't understand.
+ * A raw snapshot, not a decoded model. Unedited JSON is kept verbatim. [data] is the same JSON
+ * parsed, kept from when the record was read unless it is [textOnly]. An edit copies the touched
+ * path instead of reflecting a typed model back into JSON. This keeps fields the current client doesn't understand.
  */
-class RawRecord private constructor(val key: RecordKey, val json: String) {
-    val data: JsonObject get() = Json.parseToJsonElement(json) as JsonObject
+class RawRecord private constructor(val key: RecordKey, val json: String, private val parsed: JsonObject?) {
+    val data: JsonObject get() = parsed ?: Json.parseToJsonElement(json) as JsonObject
+
+    /** The same record without its parsed JSON, which takes several times the room, for holding a whole collection. */
+    internal fun textOnly(): RawRecord = if (parsed == null) this else RawRecord(key, json, null)
 
     override fun equals(other: Any?): Boolean =
         this === other || other is RawRecord && key == other.key && json == other.json
@@ -63,9 +66,14 @@ class RawRecord private constructor(val key: RecordKey, val json: String) {
         fun read(space: RecordSpace, kind: String, json: String): RawRecord {
             val data = Json.parseToJsonElement(json)
             require(data is JsonObject) { "A record must be a JSON object." }
+            return read(space, kind, json, data)
+        }
+
+        /** For JSON that is parsed already. [data] must be what [json] says. */
+        internal fun read(space: RecordSpace, kind: String, json: String, data: JsonObject): RawRecord {
             val id = (data["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(::recordId)
             require(id != null) { "A record needs a nonempty GUID id." }
-            return RawRecord(RecordKey(space, kind, id), json)
+            return RawRecord(RecordKey(space, kind, id), json, data)
         }
     }
 }

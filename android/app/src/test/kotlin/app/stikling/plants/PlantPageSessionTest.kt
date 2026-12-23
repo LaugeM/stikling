@@ -3,6 +3,8 @@ package app.stikling.plants
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.CareKind
+import app.stikling.core.model.PlantStatus
+import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.DiaryNote
@@ -110,6 +112,38 @@ class PlantPageSessionTest {
         assertTrue(live(rows("careLogs")).isEmpty())
         assertEquals(JustSaved.Undone, page.state.saved)
         assertNull(page.state.page!!.lastWatering)
+    }
+
+    @Test
+    fun aPlantThatLeftTakesTheOnesInItsPotAlongAndCanComeBack() = runBlocking {
+        store.put("plants", fern, """{"id":"${id(2)}","nickname":"Moss","pottedWithPlantId":"${id(1)}"}""", """{"id":"${id(3)}","nickname":"Mint"}""")
+        val page = page()
+        suspend fun status() = rows("plants").sortedBy { it.text("id") }.map { it.text("status") ?: "Active" }
+
+        val form = page.state.departure!!.to(PlantStatus.GivenAway).write("leftTo", "A neighbour")
+        assertTrue(page.setStatus(form.changes))
+
+        assertEquals(listOf("GivenAway", "GivenAway", "Active"), status())
+        val gone = rows("plants").single { it.text("id") == id(1) }
+        assertEquals("A neighbour", gone.text("leftTo"))
+        assertEquals("""{"kept":true}""", gone["future"].toString())
+        assertEquals(JustSaved.Status, page.state.saved)
+        assertTrue(rows("timeline").isNotEmpty())
+
+        assertTrue(page.setStatus(PlantDeparture.back))
+        assertEquals(listOf("Active", "Active", "Active"), status())
+        assertEquals(2, told)
+    }
+
+    @Test
+    fun aHelperCantMarkAPlantAsGone() = runBlocking {
+        store.saveLocal(listOf(record("plants", fern, helper.space)))
+        val page = page(active = helper)
+
+        assertFalse(page.setStatus(buildJsonObject { put("status", "Died") }))
+
+        assertEquals(SaveProblem.Refused, page.state.problem)
+        assertNull(rows("plants", helper.space).single().text("status"))
     }
 
     @Test

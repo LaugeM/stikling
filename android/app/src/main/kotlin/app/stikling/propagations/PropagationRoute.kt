@@ -88,7 +88,7 @@ internal fun PropagationRoute(
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
                 val batch = remember(list, selected) { list.filter(Progress.All).find { it.id == selected } }
                 val photos = remember { LocalPhotos(app.media, view.space, zone) { app.sync.fetchFullPhoto(view.space, it) } }
-                BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
+                BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize().imePadding()) {
                     val split = maxWidth >= 840.dp && selected != null && start == null
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
                         if (selected == null || split) {
@@ -175,7 +175,7 @@ private fun BatchList(
         item {
             OutlinedTextField(search, { onFilter(it, progress) }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.prop_list_search_label)) }, singleLine = true)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (value in Progress.entries) {
                     FilterChip(progress == value, { onFilter(search, value) }, modifier = Modifier.heightIn(min = 48.dp),
                         label = { Text(stringResource(when (value) {
