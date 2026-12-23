@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -187,17 +188,16 @@ class PlantFormScreenTest {
         ui.onNode(hasText("What it likes") and hasClickAction()).performScrollTo().performClick()
         val help = "Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier."
         val button = ui.onNodeWithContentDescription("What is the difference between low and high humidity?")
-        val state = androidx.compose.ui.semantics.SemanticsProperties.StateDescription
         ui.onNodeWithText(help).assertDoesNotExist()
-        button.assert(SemanticsMatcher.expectValue(state, "Collapsed"))
+        button.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
 
         button.performScrollTo().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
         ui.onNodeWithText(help).performScrollTo().assertIsDisplayed()
-        button.assert(SemanticsMatcher.expectValue(state, "Expanded"))
+        button.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
 
         button.performScrollTo().performClick()
         ui.onNodeWithText(help).assertDoesNotExist()
-        button.assert(SemanticsMatcher.expectValue(state, "Collapsed"))
+        button.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
     }
 
     @Test

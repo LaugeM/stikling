@@ -91,21 +91,14 @@ internal fun TextBox(
     value: String, change: (String) -> Unit, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null,
     error: String? = null, lines: Int = 1, keyboard: KeyboardType = KeyboardType.Text,
     capitals: KeyboardCapitalization = KeyboardCapitalization.Sentences, correct: Boolean = true, done: (() -> Unit)? = null,
-    labelVisible: Boolean = true,
 ) {
     // The field only makes room for a label of one line, so a longer one would cover what is above it
     var moreLines by remember { mutableIntStateOf(0) }
     val room = with(LocalDensity.current) { (MaterialTheme.typography.bodySmall.lineHeight * moreLines / 2).toDp() }
-    val fieldLabel: (@Composable () -> Unit)? = if (labelVisible) {
-        { Text(label, onTextLayout = { moreLines = it.lineCount - 1 }) }
-    } else null
     Column(modifier.fillMaxWidth().padding(top = room)) {
         OutlinedTextField(
-            value, change, Modifier.fillMaxWidth().semantics {
-                if (error != null) error(error)
-                if (!labelVisible) contentDescription = label
-            },
-            label = fieldLabel, placeholder = example?.let { { Text(it) } },
+            value, change, Modifier.fillMaxWidth().semantics { if (error != null) error(error) },
+            label = { Text(label, onTextLayout = { moreLines = it.lineCount - 1 }) }, placeholder = example?.let { { Text(it) } },
             isError = error != null, singleLine = lines == 1, minLines = lines, shape = ControlShape,
             keyboardOptions = KeyboardOptions(capitals, autoCorrectEnabled = correct, keyboardType = keyboard,
                 imeAction = if (lines > 1) ImeAction.Default else if (done != null) ImeAction.Done else ImeAction.Next),
@@ -117,8 +110,7 @@ internal fun TextBox(
 
 /** Looks like a text field and opens something to pick from. */
 @Composable
-internal fun PickField(label: String, value: String, modifier: Modifier = Modifier, error: String? = null, help: String? = null,
-    labelVisible: Boolean = true, open: () -> Unit) {
+internal fun PickField(label: String, value: String, modifier: Modifier = Modifier, error: String? = null, help: String? = null, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth()) {
         Surface(
@@ -132,7 +124,7 @@ internal fun PickField(label: String, value: String, modifier: Modifier = Modifi
             Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The button says both already
                 Column(Modifier.weight(1f).clearAndSetSemantics {}) {
-                    if (labelVisible) Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     Text(value, style = MaterialTheme.typography.bodyLarge)
                 }
                 Icon(painterResource(R.drawable.ic_chevron_down), null, Modifier.padding(start = 8.dp).size(20.dp), tint = colors.onSurfaceVariant)
@@ -146,14 +138,14 @@ internal fun PickField(label: String, value: String, modifier: Modifier = Modifi
 @Composable
 internal fun Dropdown(
     label: String, picked: String?, choices: List<Pair<String?, String>>, modifier: Modifier = Modifier, error: String? = null,
-    help: String? = null, labelVisible: Boolean = true, pick: (String?) -> Unit,
+    help: String? = null, pick: (String?) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         // A choice from a newer version of the app stays, and is shown as it is stored
         val shown = choices.firstOrNull { it.first == picked }?.second ?: picked.orEmpty()
         Box {
-            PickField(label, shown, error = error, labelVisible = labelVisible) { open = true }
+            PickField(label, shown, error = error) { open = true }
             DropdownMenu(open, { open = false }) {
                 for ((value, text) in choices) PickedItem(text, value == picked) {
                     pick(value)
@@ -280,27 +272,27 @@ internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (S
     OutlineButton(stringResource(R.string.plant_form_tag_add), finish, enabled = draft.isNotBlank())
 }
 
-/** A field label with a small i button that shows and hides its explanation. */
+/** A field with a small "i" beside it, which shows and hides what the field means. */
 @Composable
-internal fun InfoField(label: String, topic: String, help: String, content: @Composable () -> Unit) {
+internal fun WithInfo(topic: Int, help: Int, field: @Composable () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val description = stringResource(R.string.plant_form_info, topic)
-    val state = stringResource(if (open) R.string.plant_form_info_expanded else R.string.plant_form_info_collapsed)
+    val name = stringResource(R.string.plant_form_info, stringResource(topic))
+    val color = MaterialTheme.colorScheme.secondary
+    // Grows with the letter in it
+    val circle = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() } + 6.dp
     Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            IconButton({ open = !open }, Modifier.size(48.dp)
-                .border(1.dp, MaterialTheme.colorScheme.secondary, CircleShape).semantics {
-                    contentDescription = description
-                    stateDescription = state
-                    if (open) collapse { open = false; true } else expand { open = true; true }
-                }) {
-                Text("i", Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.secondary,
-                    style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { field() }
+            IconButton({ open = !open }, Modifier.size(48.dp).semantics {
+                contentDescription = name
+                if (open) collapse { open = false; true } else expand { open = true; true }
+            }) {
+                Box(Modifier.clearAndSetSemantics {}.size(circle).border(1.5.dp, color, CircleShape), Alignment.Center) {
+                    Text("i", color = color, style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
-        if (open) Hint(help, Modifier.padding(start = 4.dp))
-        content()
+        if (open) Below(null, stringResource(help))
     }
 }
 

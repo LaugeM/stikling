@@ -88,10 +88,9 @@ internal class FormUi(
 
 /** A box for a number, which keeps what is typed also when it can't be read. */
 @Composable
-internal fun NumberBox(ui: FormUi, key: String, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null,
-    whole: Boolean = false, labelVisible: Boolean = true) {
+internal fun NumberBox(ui: FormUi, key: String, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null, whole: Boolean = false) {
     TextBox(ui.text.box(ui.draft, key), { typed -> ui.update { it.number(key, typed, ui.text.units) } }, label, modifier, example, help,
-        ui.error(key), keyboard = if (whole) KeyboardType.Number else KeyboardType.Decimal, labelVisible = labelVisible)
+        ui.error(key), keyboard = if (whole) KeyboardType.Number else KeyboardType.Decimal)
 }
 
 @Composable
@@ -106,10 +105,9 @@ internal fun PlainBox(
 
 /** A menu for a choice the record has under [key]. */
 @Composable
-internal fun ChoiceBox(ui: FormUi, key: String, label: Int, names: List<String>, none: Int = R.string.plant_form_not_set, help: Int? = null,
-    labelVisible: Boolean = true) {
+internal fun ChoiceBox(ui: FormUi, key: String, label: Int, names: List<String>, none: Int = R.string.plant_form_not_set, help: Int? = null) {
     Dropdown(stringResource(label), ui.draft.choice(key), listOf(null to stringResource(none)) + names.map { it to ui.text.choice(key, it) },
-        error = ui.error(key), help = help?.let { stringResource(it) }, labelVisible = labelVisible) { picked -> ui.update { it.pick(key, picked) } }
+        error = ui.error(key), help = help?.let { stringResource(it) }) { picked -> ui.update { it.pick(key, picked) } }
 }
 
 @Composable

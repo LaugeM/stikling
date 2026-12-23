@@ -332,8 +332,6 @@
     <string name="plant_form_clear">Ryd</string>
     <string name="plant_form_about_info">Hvad betyder det?</string>
     <string name="plant_form_info">Hvad er %1$s?</string>
-    <string name="plant_form_info_expanded">Udvidet</string>
-    <string name="plant_form_info_collapsed">Sammenfoldet</string>
     <string name="plant_form_gone_saved">Det er gemt.</string>
     <string name="plant_form_pot_cover">yderpotte</string>
     <plurals name="plant_form_back_quarantine">

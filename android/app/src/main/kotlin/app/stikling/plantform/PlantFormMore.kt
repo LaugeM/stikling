@@ -123,9 +123,8 @@ private fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?
 private fun Likes(ui: FormUi) {
     ChoiceBox(ui, "likesLight", R.string.plant_form_likes_light, PlantFormDraft.lights)
     ChoiceBox(ui, "likesWater", R.string.plant_form_water, PlantFormDraft.waterNeeds)
-    InfoField(stringResource(R.string.plant_form_humidity), stringResource(R.string.plant_form_humidity_topic),
-        stringResource(R.string.plant_form_humidity_help)) {
-        ChoiceBox(ui, "likesHumidity", R.string.plant_form_humidity, PlantFormDraft.humidities, labelVisible = false)
+    WithInfo(R.string.plant_form_humidity_topic, R.string.plant_form_humidity_help) {
+        ChoiceBox(ui, "likesHumidity", R.string.plant_form_humidity, PlantFormDraft.humidities)
     }
     ChoiceBox(ui, "growingSeason", R.string.plant_form_season, PlantFormDraft.seasons)
     if (ui.draft.choice("growingSeason").let { it == "Summer" || it == "Winter" }) ChoiceBox(ui, "restHow", R.string.plant_form_rests, PlantFormDraft.rests)
@@ -241,9 +240,8 @@ private fun Watering(ui: FormUi) {
     // A value stays when the plant gets its water another way, so it is back if that changes again
     if (ui.reservoir) NumberBox(ui, "reservoirFillCm", stringResource(R.string.plant_form_fill, ui.text.lengthUnit))
     if (ui.topWatered) {
-        InfoField(stringResource(R.string.plant_form_water_at), stringResource(R.string.plant_form_water_at_topic),
-            stringResource(R.string.plant_form_water_at_help)) {
-            NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", whole = true, labelVisible = false)
+        WithInfo(R.string.plant_form_water_at_topic, R.string.plant_form_water_at_help) {
+            NumberBox(ui, "waterAt", stringResource(R.string.plant_form_water_at), example = "3", whole = true)
         }
         ChipLabel(stringResource(R.string.plant_form_water_by))
         for (method in listOf(null) + PlantFormDraft.waterMethods) RadioRow(
@@ -256,9 +254,8 @@ private fun Watering(ui: FormUi) {
             }),
         ) { ui.update { it.pick("waterBy", method) } }
     }
-    InfoField(stringResource(R.string.plant_form_water_type), stringResource(R.string.plant_form_water_type_topic),
-        stringResource(R.string.plant_form_water_type_help)) {
-        ChoiceBox(ui, "waterType", R.string.plant_form_water_type, PlantFormDraft.waterTypes, R.string.plant_form_not_said, labelVisible = false)
+    WithInfo(R.string.plant_form_water_type_topic, R.string.plant_form_water_type_help) {
+        ChoiceBox(ui, "waterType", R.string.plant_form_water_type, PlantFormDraft.waterTypes, R.string.plant_form_not_said)
     }
     NumberBox(ui, "dryWeightGrams", stringResource(R.string.plant_form_weight_dry, ui.text.weightUnit))
     NumberBox(ui, "wateredWeightGrams", stringResource(R.string.plant_form_weight_wet, ui.text.weightUnit), help = stringResource(R.string.plant_form_weight_help))
