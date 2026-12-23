@@ -48,7 +48,6 @@ import app.stikling.photos.WaitingPhoto
 import app.stikling.lowScreen
 import app.stikling.plants.ControlShape
 import app.stikling.plants.DiaryText
-import app.stikling.rooms.Hint
 import app.stikling.today.SubjectNames
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -251,7 +250,6 @@ private fun Form(
                             for (photo in photos) key(photo.id) { PhotoTile(photo, !state.busy && !photosBusy) { removePhoto(photo.id) } }
                         }
                         addPhoto()
-                        Hint(stringResource(R.string.plant_form_photos_note))
                     }
                     if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
                 }

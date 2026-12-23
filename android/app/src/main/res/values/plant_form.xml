@@ -26,7 +26,7 @@
     <string name="plant_form_name_hint">Give it a genus, a nickname, or both.</string>
     <string name="plant_form_number">Collection number</string>
     <string name="plant_form_number_example">e.g. 117</string>
-    <string name="plant_form_number_hint">The number you write on the pot. Optional.</string>
+    <string name="plant_form_number_hint">The number you write on the pot.</string>
     <string name="plant_form_number_use">Use %1$s</string>
     <string name="plant_form_clash_one">%1$s also has #%2$s.</string>
     <string name="plant_form_clash_some">%1$s also have #%2$s.</string>
@@ -52,7 +52,6 @@
     <string name="plant_form_when_day">Exact day</string>
     <string name="plant_form_when_month">Month</string>
     <string name="plant_form_when_year">Year only</string>
-    <string name="plant_form_when_hint">If you only remember the month or the year, pick that rather than guessing a day.</string>
     <string name="plant_form_when_from_photos">Set to the day of the oldest photo, so the photos come after it in the history.</string>
     <string name="plant_form_when_use_today">Use today instead</string>
     <string name="plant_form_parent">Parent plant</string>
@@ -70,7 +69,6 @@
     <string name="plant_form_seller_new">\"%1$s\" will be added to your sellers when you save.</string>
     <string name="plant_form_price">Price paid</string>
     <string name="plant_form_photos">Photos</string>
-    <string name="plant_form_photos_note">The newest photo becomes the cover. You can add more later on the plant\'s page.</string>
     <string name="plant_form_photo_remove">Remove photo</string>
     <string name="plant_form_photo_of_new">Photo of the new plant</string>
     <string name="plant_form_about">About it</string>
@@ -88,6 +86,7 @@
     <string name="plant_form_humidity_medium">Medium</string>
     <string name="plant_form_humidity_high">High</string>
     <string name="plant_form_humidity_help" formatted="false">Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier.</string>
+    <string name="plant_form_humidity_topic">the difference between low and high humidity</string>
     <string name="plant_form_sum_dry_out">Dry out fully</string>
     <string name="plant_form_sum_dry_partly">Dry out partly</string>
     <string name="plant_form_sum_moist">Evenly moist</string>
@@ -142,12 +141,11 @@
     <string name="plant_form_remind_note_off">Today asks you to check it when it\'s probably dry, once it has seen a few waterings. The reminder is turned on in Settings, and it\'s off there now.</string>
     <string name="plant_form_no_reminder">No reminder</string>
     <string name="plant_form_fill">Fill reservoir to (%1$s)</string>
-    <string name="plant_form_fill_help">How high the water should come. Optional.</string>
     <string name="plant_form_water_at">Water at</string>
     <string name="plant_form_water_at_help">The moisture meter reading you water at, from 1 to 10. 3 is the top of the red dry part on most meters. Set it higher for a plant kept moister, like a peace lily.</string>
+    <string name="plant_form_water_at_topic">the reading to water at</string>
     <string name="plant_form_water_at_summary">Water at %1$s</string>
     <string name="plant_form_water_by">How you water it</string>
-    <string name="plant_form_water_by_help">Goes on the sheet for a plant-sitter. Not said means the way you pick for the sheet.</string>
     <string name="plant_form_method_bottom">From the bottom</string>
     <string name="plant_form_method_top">From the top</string>
     <string name="plant_form_method_soak">Soak</string>
@@ -156,7 +154,8 @@
     <string name="plant_form_method_hint_top">Pour water onto the soil until a little runs out below.</string>
     <string name="plant_form_method_hint_soak">Take it out of its outer pot, lower it into water up to the soil until the bubbles stop, then let it drain.</string>
     <string name="plant_form_water_type">Water</string>
-    <string name="plant_form_water_type_help">What the plant is watered with. Rain water or demineralised water suits plants that don\'t like tap water, like carnivorous ones.</string>
+    <string name="plant_form_water_type_help">Rain water or demineralised water suits plants that don\'t like tap water, like carnivorous ones.</string>
+    <string name="plant_form_water_type_topic">the right water</string>
     <string name="plant_form_water_tap">Tap water</string>
     <string name="plant_form_water_demineralised">Demineralised water</string>
     <string name="plant_form_water_rain">Rain water</string>
@@ -332,6 +331,9 @@
     <string name="plant_form_optional">%1$s (optional)</string>
     <string name="plant_form_clear">Clear</string>
     <string name="plant_form_about_info">What this means</string>
+    <string name="plant_form_info">What is %1$s?</string>
+    <string name="plant_form_info_expanded">Expanded</string>
+    <string name="plant_form_info_collapsed">Collapsed</string>
     <string name="plant_form_gone_saved">What happened is saved.</string>
     <string name="plant_form_pot_cover">outer pot</string>
     <plurals name="plant_form_back_quarantine">

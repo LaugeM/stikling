@@ -182,6 +182,25 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun humidityHelpIsHiddenAndShownByItsInfoButton() {
+        openNew()
+        ui.onNode(hasText("What it likes") and hasClickAction()).performScrollTo().performClick()
+        val help = "Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier."
+        val button = ui.onNodeWithContentDescription("What is the difference between low and high humidity?")
+        val state = androidx.compose.ui.semantics.SemanticsProperties.StateDescription
+        ui.onNodeWithText(help).assertDoesNotExist()
+        button.assert(SemanticsMatcher.expectValue(state, "Collapsed"))
+
+        button.performScrollTo().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        ui.onNodeWithText(help).performScrollTo().assertIsDisplayed()
+        button.assert(SemanticsMatcher.expectValue(state, "Expanded"))
+
+        button.performScrollTo().performClick()
+        ui.onNodeWithText(help).assertDoesNotExist()
+        button.assert(SemanticsMatcher.expectValue(state, "Collapsed"))
+    }
+
+    @Test
     fun aCollectionWithAPotIsNotToldItHasNone() {
         seed(fern.replace("}", ""","innerPotId":"${id(10)}"}"""))
         runBlocking { app.records.open().saveLocal(listOf(record("pots", """{"id":"${id(10)}","name":"Terracotta","topCm":12}"""))) }

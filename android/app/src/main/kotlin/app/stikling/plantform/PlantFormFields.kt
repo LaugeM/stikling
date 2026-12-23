@@ -88,9 +88,10 @@ internal class FormUi(
 
 /** A box for a number, which keeps what is typed also when it can't be read. */
 @Composable
-internal fun NumberBox(ui: FormUi, key: String, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null, whole: Boolean = false) {
+internal fun NumberBox(ui: FormUi, key: String, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null,
+    whole: Boolean = false, labelVisible: Boolean = true) {
     TextBox(ui.text.box(ui.draft, key), { typed -> ui.update { it.number(key, typed, ui.text.units) } }, label, modifier, example, help,
-        ui.error(key), keyboard = if (whole) KeyboardType.Number else KeyboardType.Decimal)
+        ui.error(key), keyboard = if (whole) KeyboardType.Number else KeyboardType.Decimal, labelVisible = labelVisible)
 }
 
 @Composable
@@ -105,9 +106,10 @@ internal fun PlainBox(
 
 /** A menu for a choice the record has under [key]. */
 @Composable
-internal fun ChoiceBox(ui: FormUi, key: String, label: Int, names: List<String>, none: Int = R.string.plant_form_not_set, help: Int? = null) {
+internal fun ChoiceBox(ui: FormUi, key: String, label: Int, names: List<String>, none: Int = R.string.plant_form_not_set, help: Int? = null,
+    labelVisible: Boolean = true) {
     Dropdown(stringResource(label), ui.draft.choice(key), listOf(null to stringResource(none)) + names.map { it to ui.text.choice(key, it) },
-        error = ui.error(key), help = help?.let { stringResource(it) }) { picked -> ui.update { it.pick(key, picked) } }
+        error = ui.error(key), help = help?.let { stringResource(it) }, labelVisible = labelVisible) { picked -> ui.update { it.pick(key, picked) } }
 }
 
 @Composable
@@ -370,7 +372,7 @@ private fun AcquiredOn(ui: FormUi) {
         }
     }
     val error = ui.error("acquiredOn")
-    Below(error, stringResource(R.string.plant_form_when_hint))
+    Below(error, null)
     if (ui.draft.dayFromPhotos != null && stored == ui.draft.dayFromPhotos) {
         Hint(stringResource(R.string.plant_form_when_from_photos))
         LinkButton(stringResource(R.string.plant_form_when_use_today), { ui.update { it.keepToday(ui.today) } })

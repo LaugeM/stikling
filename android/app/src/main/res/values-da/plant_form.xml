@@ -26,7 +26,7 @@
     <string name="plant_form_name_hint">Giv den en slægt, et kælenavn eller begge dele.</string>
     <string name="plant_form_number">Samlingsnummer</string>
     <string name="plant_form_number_example">fx 117</string>
-    <string name="plant_form_number_hint">Nummeret du skriver på potten. Valgfrit.</string>
+    <string name="plant_form_number_hint">Nummeret du skriver på potten.</string>
     <string name="plant_form_number_use">Brug %1$s</string>
     <string name="plant_form_clash_one">%1$s har også #%2$s.</string>
     <string name="plant_form_clash_some">%1$s har også #%2$s.</string>
@@ -52,7 +52,6 @@
     <string name="plant_form_when_day">Præcis dag</string>
     <string name="plant_form_when_month">Måned</string>
     <string name="plant_form_when_year">Kun år</string>
-    <string name="plant_form_when_hint">Husker du kun måneden eller året, så vælg det i stedet for at gætte på en dag.</string>
     <string name="plant_form_when_from_photos">Sat til den dag det ældste billede er taget, så billederne kommer efter i historikken.</string>
     <string name="plant_form_when_use_today">Brug i dag i stedet</string>
     <string name="plant_form_parent">Moderplante</string>
@@ -70,7 +69,6 @@
     <string name="plant_form_seller_new">\"%1$s\" bliver føjet til dine sælgere når du gemmer.</string>
     <string name="plant_form_price">Betalt pris</string>
     <string name="plant_form_photos">Billeder</string>
-    <string name="plant_form_photos_note">Det nyeste billede bliver profilbillede. Du kan tilføje flere senere på plantens side.</string>
     <string name="plant_form_photo_remove">Fjern billede</string>
     <string name="plant_form_photo_of_new">Billede af den nye plante</string>
     <string name="plant_form_about">Om planten</string>
@@ -88,6 +86,7 @@
     <string name="plant_form_humidity_medium">Middel</string>
     <string name="plant_form_humidity_high">Høj</string>
     <string name="plant_form_humidity_help" formatted="false">Lav er et almindeligt rum, under cirka 40 %. Høj er 60 % eller mere, som i et skab eller ved siden af en luftfugter.</string>
+    <string name="plant_form_humidity_topic">lav og høj luftfugtighed</string>
     <string name="plant_form_sum_dry_out">Må tørre helt ud</string>
     <string name="plant_form_sum_dry_partly">Må tørre lidt ud</string>
     <string name="plant_form_sum_moist">Jævnt fugtig</string>
@@ -142,12 +141,11 @@
     <string name="plant_form_remind_note_off">Når den er blevet vandet et par gange, beder \"I dag\" dig tjekke den når den nok er tør. Påmindelsen slås til i Indstillinger, og lige nu er den slået fra.</string>
     <string name="plant_form_no_reminder">Ingen påmindelse</string>
     <string name="plant_form_fill">Fyld reservoiret til (%1$s)</string>
-    <string name="plant_form_fill_help">Hvor højt vandet skal stå. Valgfrit.</string>
     <string name="plant_form_water_at">Vand ved</string>
     <string name="plant_form_water_at_help">Den måling på fugtmåleren du vander ved, fra 1 til 10. 3 er toppen af det røde, tørre felt på de fleste målere. Sæt den højere for en plante der skal holdes mere fugtig, som en fredslilje.</string>
+    <string name="plant_form_water_at_topic">målingen \"Vand ved\"</string>
     <string name="plant_form_water_at_summary">Vand ved %1$s</string>
     <string name="plant_form_water_by">Hvordan du vander den</string>
-    <string name="plant_form_water_by_help">Kommer på arket til en plantesitter. \"Ikke oplyst\" betyder den måde du vælger for hele arket.</string>
     <string name="plant_form_method_bottom">Fra bunden</string>
     <string name="plant_form_method_top">Fra toppen</string>
     <string name="plant_form_method_soak">I blød</string>
@@ -156,7 +154,8 @@
     <string name="plant_form_method_hint_top">Hæld vand på jorden til der løber lidt ud i bunden.</string>
     <string name="plant_form_method_hint_soak">Tag den op af yderpotten, sænk den i vand op til jorden til der ikke kommer flere bobler, og lad den så dryppe af.</string>
     <string name="plant_form_water_type">Vand</string>
-    <string name="plant_form_water_type_help">Hvilket vand planten får. Regnvand eller demineraliseret vand passer til planter der ikke tåler postevand, som kødædende planter.</string>
+    <string name="plant_form_water_type_help">Regnvand eller demineraliseret vand passer til planter der ikke tåler postevand, som kødædende planter.</string>
+    <string name="plant_form_water_type_topic">det rigtige vand</string>
     <string name="plant_form_water_tap">Postevand</string>
     <string name="plant_form_water_demineralised">Demineraliseret vand</string>
     <string name="plant_form_water_rain">Regnvand</string>
@@ -332,6 +331,9 @@
     <string name="plant_form_optional">%1$s (valgfrit)</string>
     <string name="plant_form_clear">Ryd</string>
     <string name="plant_form_about_info">Hvad betyder det?</string>
+    <string name="plant_form_info">Hvad er %1$s?</string>
+    <string name="plant_form_info_expanded">Udvidet</string>
+    <string name="plant_form_info_collapsed">Sammenfoldet</string>
     <string name="plant_form_gone_saved">Det er gemt.</string>
     <string name="plant_form_pot_cover">yderpotte</string>
     <plurals name="plant_form_back_quarantine">
