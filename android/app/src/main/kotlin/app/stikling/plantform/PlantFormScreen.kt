@@ -91,8 +91,10 @@ internal fun PlantFormRoute(
     val photos by app.photos.state.collectAsStateWithLifecycle()
     if (target != null) LaunchedEffect(target) { app.photos.load() }
     val mine = if (target == null) emptyList() else photos.waiting.orEmpty().filter { it.draft == target.id }
-    // Not before the photos have been read, or a restored form would lose the day it took from them
-    if (target != null && photos.waiting != null) LaunchedEffect(mine, draft == null) {
+    // Not before both the photos and the plant have been read, or a restored form would lose the day it took from them.
+    // Once the plant is saved its photos no longer wait, and that must not change the day either.
+    val follows = target != null && photos.waiting != null && state.start?.isNew == true && !state.busy && !state.saved
+    if (follows) LaunchedEffect(mine, draft == null) {
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
         val oldest = mine.minOfOrNull { it.photo.taken(now, zone).first.instant.toLocalDateTime(zone).date }
@@ -101,7 +103,8 @@ internal fun PlantFormRoute(
     val activity = LocalActivity.current as? MainActivity
     PlantFormScreen(
         state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null,
-        update = { change -> draft = draft?.let(change) },
+        // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
+        update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = model::refresh, save = {
             draft?.let {
                 sent = it
@@ -116,7 +119,7 @@ internal fun PlantFormRoute(
         removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
     ) {
         if (target != null && activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
-            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) })
+            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved)
     }
 }
 
@@ -261,7 +264,7 @@ private fun Form(
             }
             if (photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(save, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = canEdit && !state.busy && !state.saved && !photosBusy, shape = ControlShape) {
+            Button({ focus.clearFocus(); save() }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = canEdit && !state.busy && !state.saved && !photosBusy, shape = ControlShape) {
                 Text(stringResource(if (state.busy) R.string.plant_form_saving else if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save))
             }
         }

@@ -61,6 +61,7 @@ internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
 @Composable
 internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
@@ -68,10 +69,10 @@ internal fun AddPhotoButton(
         Box {
             OutlinedButton(
                 onClick = { open = true },
-                enabled = !busy,
+                enabled = enabled && !busy,
                 shape = PhotoControl,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                border = BorderStroke(1.dp, if (busy) colors.outlineVariant else colors.primary),
+                border = BorderStroke(1.dp, if (busy || !enabled) colors.outlineVariant else colors.primary),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(20.dp))

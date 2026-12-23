@@ -22,6 +22,7 @@ import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -303,7 +304,11 @@ internal class Photos(
             return PhotoResult(target)
         }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
-        return if (target == null || target.draft || ids.isEmpty()) result else place(ids, target, note = null, day = null, result)
+        if (target?.draft == true) {
+            val now = clock.now()
+            return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })
+        }
+        return if (target == null || ids.isEmpty()) result else place(ids, target, note = null, day = null, result)
     }
 
     // The camera's file is only kept when there was no room, since then it can still become a photo.
@@ -394,10 +399,11 @@ internal class Photos(
         } catch (_: Exception) {
             // The photos are saved. Without a chosen cover the newest photo is shown, which is the same one.
         }
-        return if (day != null) 0 else fresh.count {
-            !it.taken && it.photo.taken(context.now, context.zone).second != PhotoDateSource.Camera
-        }
+        return if (day != null) 0 else fresh.count { it.isGuess(context.now, context.zone) }
     }
+
+    /** True when neither the camera nor Stikling's own button says which day the photo is from. */
+    private fun WaitingPhoto.isGuess(now: Instant, zone: TimeZone) = !taken && photo.taken(now, zone).second != PhotoDateSource.Camera
 
     /** Frees images that got no record. If the records can't be asked, the note stays and the next call tries again. */
     private suspend fun undo(store: RecordStore, space: RecordSpace, ids: List<String>) {

@@ -1,5 +1,6 @@
 package app.stikling.plantform
 
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +30,10 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.io.ByteArrayInputStream
 import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -288,6 +293,93 @@ class PlantFormScreenTest {
         assertEquals("Hoya", plants().single().text("genus"))
     }
 
+    /** Keeps a save from getting through until [block] is done. */
+    private fun whileSavesWait(block: () -> Unit) {
+        val gate = CompletableDeferred<Unit>()
+        val held = CompletableDeferred<Unit>()
+        // Asked for here, since the activity can't be had from another thread while this one waits
+        val records = app.records
+        val holding = CoroutineScope(Dispatchers.IO).launch {
+            records.open().withPullLock {
+                held.complete(Unit)
+                gate.await()
+            }
+        }
+        ui.waitUntil(10_000) { held.isCompleted }
+        try { block() } finally { gate.complete(Unit) }
+        ui.waitUntil(10_000) { holding.isCompleted }
+    }
+
+    @Test
+    fun theDayFromAPhotoStaysWhenTheAppEndedDuringTheSaveAndThePhotosAreReadFirst() {
+        seed()
+        val restart = Restart()
+        restart.show(app, listOf("new:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Hoya")
+        val address = Uri.parse("content://gallery.test/march")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) {
+            ByteArrayInputStream(TestPhotos.jpeg(exif = mapOf(ExifInterface.TAG_DATETIME_ORIGINAL to "2024:03:05 10:20:30")))
+        }
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(2), draft = true)
+        val adding = app.photos.add(listOf(address), target)!!
+        ui.waitUntil(10_000) { adding.isCompleted }
+        await(hasText("2024", substring = true))
+        whileSavesWait {
+            tap("Add plant")
+            await("Saving…")
+            restart.stop()
+        }
+        // The plant and its photo were saved as the app ended, so the photo no longer waits
+        seed("""{"id":"${id(2)}","genus":"Hoya","acquiredOn":"2024-03-05"}""")
+        val dropping = app.photos.drop(target, app.photos.state.value.waiting!!.map { it.id })
+        ui.waitUntil(10_000) { dropping.isCompleted }
+        assertEquals(0, app.photos.state.value.waiting!!.size)
+
+        // The photos are known from before, so they are there ahead of the plant
+        restart.start()
+        await("Edit plant")
+        type("Nickname", "Climber")
+        tap("Save")
+
+        await("About this plant")
+        assertEquals("Climber", plants().single().text("nickname"))
+        assertEquals("2024-03-05", plants().single().text("acquiredOn"))
+    }
+
+    @Test
+    fun nothingIsTypedInAFormThatIsBeingSaved() {
+        openNew()
+        type("Genus", "Hoya")
+        whileSavesWait {
+            tap("Add plant")
+            await("Saving…")
+            type("Genus", "Hoya and more")
+            box("Genus").assertTextContains("Hoya")
+            ui.onNode(hasText("Add a photo") and hasClickAction()).performScrollTo().assertIsNotEnabled()
+        }
+        await("About this plant")
+        assertEquals("Hoya", plants().single().text("genus"))
+    }
+
+    @Test
+    fun onlyAPlantInTheCollectionCanBeMarkedAsGone() {
+        val more = hasContentDescription("More about this plant")
+        fun show(plant: String) {
+            seed(plant)
+            Restart().show(app, listOf("plant:${id(1)}"))
+            await("About this plant")
+        }
+        for (out in listOf(""","pottedWithPlantId":"${id(3)}"}""", ""","livesElsewhere":true}""")) {
+            show(fern.replace("}", out))
+            ui.onNode(more).assertDoesNotExist()
+        }
+        show(fern)
+        await(more)
+        ui.onNode(more).performClick()
+        ui.onNodeWithText("It died").assertExists()
+    }
+
     @Test
     fun aTapOutsideTheFormAsksWhereverItWasOpenedFrom() {
         seed(fern)
@@ -408,11 +500,21 @@ class PlantFormScreenTest {
             }
         }
 
+        private var kept: Map<String, List<Any?>> = emptyMap()
+
         fun now() {
-            val kept = ui.runOnIdle { registry.performSave() }
+            stop()
+            start()
+        }
+
+        fun stop() {
+            kept = ui.runOnIdle { registry.performSave() }
             ui.runOnIdle { running = false }
+            ui.runOnIdle { owner.viewModelStore.clear() }
+        }
+
+        fun start() {
             ui.runOnIdle {
-                owner.viewModelStore.clear()
                 registry = SaveableStateRegistry(kept) { true }
                 owner = owner()
                 running = true

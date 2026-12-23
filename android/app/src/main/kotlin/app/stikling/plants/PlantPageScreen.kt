@@ -157,11 +157,14 @@ private fun Ready(
         drafts.start(it, page.diary.first { day -> it in day.entries }.day)
         open("correct:${it.id}")
     }, delete = { open("delete:${it.id}") })
+    // One that is potted with another, or lives elsewhere, can't leave the collection from here
+    val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
+    val canMakeYoung = links.young != null && page.row.plant.inCollection
     val bar = Bar(
         canLog = canLog, canCare = page.row.active, busy = state.busy,
         kind = WateringForms.doneKind(page.form),
         done = page.diary.firstOrNull { it.day == today }?.entries.orEmpty().any { it is DiaryCare && it.isWatering },
-        menu = { open("menu") }.takeIf { links.edit != null },
+        menu = { open("menu") }.takeIf { links.edit != null && (canMark || canMakeYoung) },
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
@@ -235,12 +238,12 @@ private fun Ready(
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
             send { actions.delete(entry) }
         }
-        which == "menu" && links.edit != null -> PlantMenuSheet(page.row.status, PlantMenu(
-            young = links.young?.takeIf { page.row.plant.inCollection }?.let { { sheet = null; it() } },
-            gone = state.departure?.let { stored -> { status -> drafts.departure = stored.to(status); open("gone") } },
+        which == "menu" && links.edit != null && (canMark || canMakeYoung) -> PlantMenuSheet(page.row.status, PlantMenu(
+            young = links.young?.takeIf { canMakeYoung }?.let { { sheet = null; it() } },
+            gone = state.departure?.takeIf { canMark }?.let { stored -> { status -> drafts.departure = stored.to(status); open("gone") } },
             back = { sheet = null; actions.messageSeen(); actions.setStatus(PlantDeparture.back) },
         ), busy, close)
-        which == "gone" && links.edit != null && drafts.departure != null -> drafts.departure?.let { form ->
+        which == "gone" && links.edit != null && canMark && drafts.departure != null -> drafts.departure?.let { form ->
             GoneSheet(form, busy, state.problem, { drafts.departure = it }, close) { send { actions.setStatus(form.changes) } }
         }
         // The entry is gone, or the person may no longer change it

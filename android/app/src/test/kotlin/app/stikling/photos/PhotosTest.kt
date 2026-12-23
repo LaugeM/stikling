@@ -135,6 +135,22 @@ class PhotosTest {
     }
 
     @Test
+    fun aPhotoForAPlantThatIsNotSavedSaysWhenItsDayIsAGuess() = runBlocking {
+        val photos = photos()
+        photos.add(listOf(photo("dated"), photo("undated", date = null)), draft)!!.join()
+        assertEquals(1, photos.state.value.button!!.undated)
+        assertEquals(0, photos.state.value.button!!.added)
+
+        // The ones before it are not counted again, and one just taken is from now
+        photos.add(listOf(photo("another")), draft)!!.join()
+        assertEquals(0, photos.state.value.button!!.undated)
+        val file = photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }
+        photos.taken(file, draft).join()
+        assertEquals(0, photos.state.value.button!!.undated)
+        assertEquals(4, photos.state.value.waiting!!.size)
+    }
+
+    @Test
     fun aPlantThatIsntSavedLeavesItsPhotosWaiting() = runBlocking {
         val photos = photos()
         photos.add(listOf(photo("a")), draft)!!.join()
