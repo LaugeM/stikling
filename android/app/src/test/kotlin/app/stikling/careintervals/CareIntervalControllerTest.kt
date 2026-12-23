@@ -492,14 +492,19 @@ class CareIntervalControllerTest {
         val prune = careGroup(CareKind.Pruned, plant1, "Fern")
         session.resetIfChanged(ActiveRecords(), LocalDate(2026, 12, 18))
 
-        session.pruneDeleted {
-            val read = emptySet<String>() // what a reload read just before the tick
-            session.log(ActiveRecords(), prune, prune.items, all = false, isCurrent = { true }, saved = {}) {}
-            read
-        }
-        assertEquals(1, session.snapshot().done.size)
+        // With nothing ticked there is nothing to look up
+        session.pruneDeleted { error("Read the log") }
 
-        // The next read has the entry, and one without it means the tick was taken back elsewhere
+        val feed = careGroup(CareKind.Fertilised, plant1, "Fern")
+        session.log(ActiveRecords(), feed, feed.items, all = false, isCurrent = { true }, saved = {}) {}
+        session.pruneDeleted { ids ->
+            // What a reload read just before the tick
+            session.log(ActiveRecords(), prune, prune.items, all = false, isCurrent = { true }, saved = {}) {}
+            ids
+        }
+        assertEquals(2, session.snapshot().done.size)
+
+        // The next read has the entries, and one without them means the ticks were taken back elsewhere
         session.pruneDeleted { emptySet() }
         assertTrue(session.snapshot().done.isEmpty())
     }

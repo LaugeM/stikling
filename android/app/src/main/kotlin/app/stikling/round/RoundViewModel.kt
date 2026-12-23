@@ -53,7 +53,7 @@ internal class RoundViewModel(
                     store, request, clock, TimeZone::currentSystemDefault, language,
                     failed = ::log, changed = ::publish,
                     active = owner, isCurrent = { app.sync.state.value.active == owner },
-                    saved = { app.sync.localWrite(owner) },
+                    saved = { app.sync.localWrite(owner) }, kept = app.readRecords,
                     handDay = { preferences.getString(HAND_DAY, null) },
                     saveHandDay = { day -> preferences.edit { putString(HAND_DAY, day) } },
                 )

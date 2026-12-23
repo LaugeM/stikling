@@ -8,6 +8,7 @@ import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.select
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
@@ -124,7 +125,7 @@ class SearchLoader(
     }
 
     private suspend fun <T : Any> live(kind: String, read: (String, JsonObject) -> T?): List<T> =
-        store.list(space, kind).mapNotNull { record ->
+        store.select(space, kind) { record ->
             val data = record.data
             if (data.hasValue("deletedAt")) null else read(record.key.id, data)
         }
