@@ -1,0 +1,589 @@
+{
+  "description": "Raw catalogue inputs decoded and saved by Core: non-nullable day offsets and enum name lists.",
+  "cases": [
+    {
+      "name": "Days after: missing",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "notes": null,
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "daysAfter": 0,
+              "what": "Look",
+              "recipeId": null,
+              "notes": null
+            }
+          ],
+          "repeatAfterDays": null,
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Days after: null",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look",
+              "daysAfter": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Days after: zero",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look",
+              "daysAfter": 0
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "notes": null,
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "daysAfter": 0,
+              "what": "Look",
+              "recipeId": null,
+              "notes": null
+            }
+          ],
+          "repeatAfterDays": null,
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Days after: text zero",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look",
+              "daysAfter": "0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "notes": null,
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "daysAfter": 0,
+              "what": "Look",
+              "recipeId": null,
+              "notes": null
+            }
+          ],
+          "repeatAfterDays": null,
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Days after: invalid text",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look",
+              "daysAfter": "bad"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Days after: fraction",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look",
+              "daysAfter": 0.5
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Days after: positive",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "treatmentPlans",
+        "form": {
+          "name": "P",
+          "steps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "what": "Look",
+              "daysAfter": 2
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Product kind [CalMag]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "CalMag"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "CalMag",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Product kind [Stimulant, Silica]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "Stimulant, Silica"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "CalMag",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Product kind [ silica, Stimulant ]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": " silica, Stimulant "
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "CalMag",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Product kind [CalMag, Ph]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "CalMag, Ph"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": 7,
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Product kind [Unknown]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "Unknown"
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Product kind [Stimulant, Unknown]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "Stimulant, Unknown"
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Product kind [Stimulant,]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "Stimulant,"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "Stimulant",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Product kind [Stimulant,,Silica]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "Stimulant,,Silica"
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Product kind [1, 2]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "1, 2"
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Product kind [7]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": "7"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": 7,
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Product kind []",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "kind": ""
+        }
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "Dose unit combined",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "unit": "Grams, Drops"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": 3,
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Water unit combined",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "perUnit": "Litres, Millilitres"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Millilitres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Nutrient combined",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "products",
+        "form": {
+          "name": "P",
+          "nutrients": [
+            {
+              "nutrient": "Phosphorus, Potassium",
+              "percent": 2
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "P",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    },
+    {
+      "name": "Soil unit combined",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "kind": "soilMixes",
+        "form": {
+          "name": "M",
+          "unit": "Parts, Percent",
+          "ingredients": [
+            {
+              "name": "Bark",
+              "amount": 5
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "M",
+          "notes": null,
+          "unit": 3,
+          "ingredients": [
+            {
+              "name": "Bark",
+              "amount": 5,
+              "supplyId": null
+            }
+          ],
+          "retiredOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null
+        }
+      }
+    }
+  ]
+}

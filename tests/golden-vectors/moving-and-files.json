@@ -1,0 +1,2819 @@
+{
+  "description": "Synthetic file metadata writes and reopening rooms from the C# services.",
+  "cases": [
+    {
+      "name": "Add to a plant that has an older attachment.",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "  label.pdf  ",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "label.pdf",
+              "contentType": "application/pdf",
+              "size": 10,
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Add blank name to a propagation.",
+      "input": {
+        "action": "add",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": " \u0085 ",
+        "size": 10,
+        "type": "Propagation",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "File",
+              "contentType": "application/pdf",
+              "size": 10,
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Add a long name to an order.",
+      "input": {
+        "action": "add",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbb",
+        "size": 10,
+        "type": "Order",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "subjectType": "Order",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contentType": "application/pdf",
+              "size": 10,
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The twentieth file fits.",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "Paper",
+              "contentType": "application/pdf",
+              "size": 10,
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The twenty-first file cannot fit.",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Other subjects and deleted files do not consume slots.",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000090",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Order",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "Paper",
+              "contentType": "application/pdf",
+              "size": 10,
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing subject is invalid.",
+      "input": {
+        "action": "add",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "00000000-0000-0000-0000-000000000000",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Negative file size is invalid.",
+      "input": {
+        "action": "add",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": -1,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "New metadata with the same id replaces old values.",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Replacement",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "Replacement",
+              "size": 10,
+              "contentType": "application/pdf",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Rename retains unknown fields and quoted size.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "  Label  ",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "Label",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unchanged trimmed name succeeds without saving.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": " Paper ",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing name is rejected without saving.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": null,
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A long name is rejected rather than cut.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing file cannot be renamed.",
+      "input": {
+        "action": "rename",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted file cannot be renamed.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Delete keeps the previous metadata.",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "Paper",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "ok": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An absent file is not written.",
+      "input": {
+        "action": "delete",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Deleting twice is a no-op.",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Restore only marked spots then the room.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "name": "Place 2",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "name": "Place 4",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The chosen spot leads to its room.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000002",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "name": "Place 2",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A merged room resolves to its survivor.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "name": "Place 2",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A room already in use causes no writes.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Missing and deleted rooms cannot be restored.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "The last spelling of the name wins and a long quoted size survives.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "NaMe": "Second",
+            "SIZE": "9223372036854775807"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Third",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "NaMe": "Third",
+              "SIZE": "9223372036854775807"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Rename to the last stored name skips the write.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "NaMe": "Second",
+            "SIZE": "9223372036854775807"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Second",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A UTF-16 cut through a surrogate pair is visible in serialized metadata.",
+      "input": {
+        "action": "add",
+        "rows": [],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\uD83C\uDF3Fending",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "name": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq�",
+              "contentType": "application/pdf",
+              "size": 10,
+              "addedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unreadable subject must not count as empty capacity.",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": null,
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000002",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Room edits use the last timestamp spelling and retain the prior offset.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            },
+            "UPDATEDAT": "2026-11-01T14:00:00.123457+02:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              },
+              "UPDATEDAT": "2026-11-01T14:00:00.1234571+02:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A null outdoors flag makes the old room unreadable.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            },
+            "outdoors": null
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A quoted frost-free flag is not a boolean.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            },
+            "frostFree": "true"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A future unknown room flag may be null and survives reopening.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            },
+            "futureFlag": null
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              },
+              "futureFlag": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A real false outdoors flag is readable.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            },
+            "outdoors": false
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              },
+              "outdoors": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [٢].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "٢",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [２].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "２",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [+5].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "+5",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "+5",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [0005].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "0005",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "0005",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [ 5].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": " 5",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [5 ].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "5 ",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Renaming metadata with a quoted Int64 [9223372036854775808].",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "9223372036854775808",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper access for add",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Helper",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper access for rename",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Helper",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper access for delete",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Helper",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Helper access for useAgain",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Helper",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer access for add",
+      "input": {
+        "action": "add",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Viewer",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer access for rename",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Viewer",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer access for delete",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Viewer",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Viewer access for useAgain",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Viewer",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": true,
+        "renamed": null,
+        "writes": []
+      }
+    }
+  ]
+}
