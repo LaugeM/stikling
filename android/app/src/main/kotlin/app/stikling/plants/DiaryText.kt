@@ -26,6 +26,8 @@ internal class DiaryText(private val resources: Resources, private val language:
     private val locale = resources.configuration.locales[0]
     private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale))
         .apply { roundingMode = RoundingMode.HALF_UP }
+    private val tenths = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale))
+        .apply { roundingMode = RoundingMode.HALF_UP }
     private val formats = mutableMapOf<Int, DateTimeFormatter>()
 
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
@@ -174,16 +176,23 @@ internal class DiaryText(private val resources: Resources, private val language:
         }.joinToString("\n")
     }
 
-    private fun length(value: BigDecimal, perInch: String, unit: String) =
-        if (inches) "${numbers.format(value.divide(BigDecimal(perInch), MathContext.DECIMAL64))} ${text(R.string.plant_form_unit_inch)}"
-        else "${numbers.format(value)} $unit"
+    private fun toInches(value: BigDecimal, perInch: String) = value.divide(BigDecimal(perInch), MathContext.DECIMAL128)
+
+    /** `Lengths.Mm`: "12 mm" or "0.47 in". */
+    private fun cormSize(mm: BigDecimal) =
+        if (inches) "${numbers.format(toInches(mm, "25.4"))} ${text(R.string.plant_form_unit_inch)}" else "${numbers.format(mm)} mm"
+
+    /** `MeasureText.Length`: "34.5 cm" or "13.6 in". Inches are rounded to two decimals first, as in the web's number box. */
+    private fun measured(cm: BigDecimal) =
+        if (inches) "${tenths.format(toInches(cm, "2.54").setScale(2, RoundingMode.HALF_EVEN))} ${text(R.string.plant_form_unit_inch)}"
+        else "${tenths.format(cm)} cm"
 
     fun line(line: JsonObject): String? {
         val args = (line["args"] as? JsonArray).orEmpty().map { it as? JsonObject ?: return null }
         return when (val key = line.string("key")) {
             "Care" -> care(args)
             "Measured" -> measurements(line)?.let { text(R.string.history_measured_line, it) }
-            "CormSize" -> args.singleOrNull()?.number()?.let { text(R.string.history_corm_size, length(it, "25.4", "mm")) }
+            "CormSize" -> args.singleOrNull()?.number()?.let { text(R.string.history_corm_size, cormSize(it)) }
             else -> {
                 val template = historyTemplates[key] ?: return null
                 if (args.size != template.args.length) return null
@@ -244,8 +253,8 @@ internal class DiaryText(private val resources: Resources, private val language:
         return args.chunked(3).map { (kind, value, unit) ->
             val number = value.number() ?: return null
             val shown = when (unit.string("enum")) {
-                "MeasureUnit.Length" -> length(number, "2.54", "cm")
-                "MeasureUnit.Count" -> numbers.format(number)
+                "MeasureUnit.Length" -> measured(number)
+                "MeasureUnit.Count" -> tenths.format(number)
                 else -> return null
             }
             when (kind.string("enum")) {
