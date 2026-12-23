@@ -34,8 +34,11 @@ class DiaryTextTest {
         assertEquals("Moved from Kitchen to Hall", text("en").body(moved))
         assertEquals("Status: Død (var I samlingen)", text().body(
             line("Status: Died (was In collection)", """{"key":"StatusChanged","args":[{"enum":"PlantStatus.Died"},{"enum":"PlantStatus.Active"}]}""")))
-        assertEquals("Gødet med Mix (500 ml): Silica · EC 1,2", text().body(line("Fertilised", """{"key":"Care","args":[
+        assertEquals("Gødet med Mix (500 ml): Silica · EC 1.2", text().body(line("Fertilised", """{"key":"Care","args":[
             {"enum":"CareKind.Fertilised"},{},{"text":"Mix"},{"number":0.5},{"text":"Silica"},{},{"number":1.2},{}]}""")))
+        // The web's care lines have a dot also in Danish, and a reading keeps a decimal. Other numbers have the comma.
+        assertEquals("Gødet med Mix (1.5 L): Silica · EC 1.25 · pH 6.0", text().body(line("Fertilised", """{"key":"Care","args":[
+            {"enum":"CareKind.Fertilised"},{},{"text":"Mix"},{"number":1.5},{"text":"Silica"},{},{"number":1.25},{"number":6}]}""")))
     }
 
     @Test

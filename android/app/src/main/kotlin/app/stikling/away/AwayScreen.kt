@@ -145,7 +145,8 @@ internal fun AwayScreen(
     }
     val closeForm = { if (model.busy) Unit else if (draft?.changed == true) asking = true else leaveForm() }
     GuardFormPlace(FormPlace.More)
-    if (draft != null) GuardForm(formId, collection.space.id, makes = null, unsaved = draft.changed || model.busy, photos = false, leave = leaveForm)
+    if (draft != null) GuardForm(formId, collection.space.id, makes = null, unsaved = draft.changed || model.busy, photos = false, leave = leaveForm,
+        saving = model.busy)
     BackHandler(enabled = draft != null) { closeForm() }
 
     if (draft == null) {

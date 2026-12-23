@@ -79,6 +79,8 @@ internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onSte
     var note by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
 
+    WatchForm(nav, offPlan, release, recipeId, what, day, next, eating, note)
+
     val occurred = LocalDate.parse(day)
     val onPlan = step != null && !offPlan
     val recipe = book.recipes.firstOrNull { it.id == recipeId }.takeUnless { check || release }
@@ -194,6 +196,7 @@ internal fun TrapPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
     var note by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    WatchForm(nav, count, fresh, day, note)
     val on = LocalDate.parse(day)
     val typed = count.trim().ifEmpty { null }
 
@@ -235,6 +238,7 @@ internal fun FollowPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val words = nav.words
     var planId by rememberSaveable { mutableStateOf(book.plans.singleOrNull()?.id) }
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    WatchForm(nav, planId, day)
     val on = LocalDate.parse(day)
     val plan = book.plans.firstOrNull { it.id == planId }
 
@@ -258,6 +262,7 @@ internal fun MovePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val step = view.step
     val current = view.nextDue?.takeIf { it > book.today } ?: book.today
     var day by rememberSaveable { mutableStateOf(current.toString()) }
+    WatchForm(nav, day)
     val on = LocalDate.parse(day)
 
     FormTitle(words.text(R.string.problems_case_move), nav, case)
@@ -307,6 +312,7 @@ internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
         mutableStateOf(view.plants.filter { it.id in found }.joinToString(",") { it.id })
     }
     var extra by rememberSaveable { mutableStateOf("") }
+    WatchForm(nav, ticked.ids().sorted())
     val outside = book.plants.filter { it.inCollection && it !in view.plants }
     val shown = view.plants + extra.ids().mapNotNull { id -> outside.firstOrNull { it.id == id } }
 
@@ -384,6 +390,13 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
     val started = LocalDate.parse(day)
     val resolvedOn = if (status == PestCaseStatus.Resolved) resolved.ifEmpty { null }?.let(LocalDate::parse) ?: book.today else null
     val plants = book.plants.filter { it.inCollection }
+    // What Save would store, so a search for a plant, or one ticked and unticked, is no change
+    WatchForm(
+        nav, pest, day, status, resolved.takeIf { status == PestCaseStatus.Resolved }, scope,
+        placeId.takeIf { scope == PestScope.Room },
+        picked.ids().sorted().takeIf { scope == PestScope.PickedPlants }, found.ids().sorted(),
+        interval.trim(), notes.ifBlank { null }, planId,
+    )
 
     Title(words.text(if (case == null) R.string.problems_open_acase else R.string.problems_case_edit_title))
 
