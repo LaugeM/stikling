@@ -9,12 +9,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.*
 import app.stikling.plantform.*
 import app.stikling.rooms.Hint
-import app.stikling.rooms.OutlineButton
 import java.time.format.DateTimeFormatter
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate

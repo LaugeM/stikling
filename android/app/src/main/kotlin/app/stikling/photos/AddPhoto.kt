@@ -2,7 +2,6 @@ package app.stikling.photos
 
 import android.content.res.Resources
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.MainActivity
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 
@@ -100,15 +98,12 @@ internal fun PhotoMenuButton(
     button: Modifier = Modifier.heightIn(min = 48.dp), shape: Shape = PhotoControl,
     style: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
-    val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(
+        OutlineButton(
             onClick = { open = true },
             enabled = enabled,
             shape = shape,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-            border = BorderStroke(1.dp, if (!enabled) colors.outlineVariant else colors.primary),
             modifier = button,
         ) {
             Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(20.dp))

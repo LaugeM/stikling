@@ -16,12 +16,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.*
 import app.stikling.largeText
 import app.stikling.rooms.LinkButton
-import app.stikling.rooms.OutlineButton
 import java.time.format.DateTimeFormatter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil

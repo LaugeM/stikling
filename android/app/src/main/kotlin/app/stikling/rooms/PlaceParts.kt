@@ -1,6 +1,5 @@
 package app.stikling.rooms
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,7 +17,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -69,19 +67,6 @@ internal fun SheetBody(title: String, content: @Composable ColumnScope.() -> Uni
 @Composable
 internal fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = ButtonShape) { Text(text) }
-}
-
-@Composable
-internal fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        onClick,
-        modifier.heightIn(min = 48.dp),
-        enabled = enabled,
-        shape = ButtonShape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.secondary),
-        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant),
-    ) { Text(text) }
 }
 
 @Composable

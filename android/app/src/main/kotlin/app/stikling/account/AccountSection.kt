@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.Announced
 import app.stikling.OnPhone
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.SyncStatus
 import kotlinx.coroutines.CancellationException
@@ -199,7 +200,7 @@ internal fun AccountSection(
                     if (who == null) stringResource(R.string.signed_in) else stringResource(R.string.signed_in_as, who),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                OutlinedButton(onClick = { confirming = true }) { Text(stringResource(R.string.sign_out)) }
+                OutlineButton(onClick = { confirming = true }, shape = ButtonDefaults.outlinedShape) { Text(stringResource(R.string.sign_out)) }
             }
         }
     }

@@ -2,7 +2,6 @@ package app.stikling.photos
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +50,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDates
@@ -109,6 +107,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.ActiveRecords
 import app.stikling.BricolageFamily
 import app.stikling.CollectionView
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.SyncStatus
@@ -508,15 +507,8 @@ private fun NoAccess(access: PhotoAccess) = Text(
 )
 
 @Composable
-private fun Outline(text: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        onClick, Modifier.heightIn(min = 48.dp), enabled, PhotoControl,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-    ) { Text(text) }
-}
+private fun Outline(text: String, enabled: Boolean, onClick: () -> Unit) =
+    OutlineButton(onClick, enabled = enabled, shape = PhotoControl, contentPadding = PaddingValues(horizontal = 16.dp)) { Text(text) }
 
 @Composable
 private fun AddButton(count: Int, busy: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Button(

@@ -27,10 +27,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.stikling.PickedItem
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.plants.ControlShape
 import app.stikling.rooms.Hint
-import app.stikling.rooms.OutlineButton
 import app.stikling.rooms.PickChip
 
 private val CardShape = RoundedCornerShape(14.dp)

@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
@@ -42,7 +41,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import app.stikling.Announced
 import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.largeText
 import app.stikling.movedOn
@@ -323,13 +322,9 @@ private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, ph
                             .semantics { toggleableState = ToggleableState(card.watered) },
                     ) { Answer(label, card.watered) }
                 }
-                OutlinedButton(
-                    // Green text, as the web's outline buttons: the Material default here is a muted grey
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                OutlineButton(
                     onClick = actions::lookedOver,
                     enabled = !state.busy,
-                    shape = Control,
-                    border = BorderStroke(1.dp, if (state.busy) colors.outlineVariant else colors.primary),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                         .semantics { toggleableState = ToggleableState(card.lookedOver) },
                 ) { Answer(stringResource(R.string.round_looked_over), card.lookedOver) }
@@ -462,12 +457,8 @@ private fun Done(
             Text(stringResource(R.string.round_back_today_button), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
         }
         state.goThroughSkipped?.let {
-            OutlinedButton(
-                // Green text, as the web's outline buttons: the Material default here is a muted grey
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            OutlineButton(
                 onClick = actions::goThroughSkipped,
-                shape = Control,
-                border = BorderStroke(1.dp, colors.primary),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text(it, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)) }
         }

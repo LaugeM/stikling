@@ -1,6 +1,5 @@
 package app.stikling.today
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,11 +27,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
 import app.stikling.FirstRunCard
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.TooOldCard
 import app.stikling.account.SignIn
@@ -162,11 +160,12 @@ internal fun TodayScreen(
                                         ) { Text(stringResource(R.string.plant_form_add)) }
                                     }
                                     if (signIn != null) {
-                                        OutlinedButton(
+                                        OutlineButton(
                                             onClick = signIn.start,
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                            modifier = Modifier.fillMaxWidth(),
                                             enabled = !signIn.busy,
-                                            shape = ControlShape,
+                                            // The usual green is a little too faint for text on the card's light green
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         ) { Text(stringResource(R.string.sign_in)) }
                                     }
                                 },
@@ -377,11 +376,8 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
     if (action.primary) {
         Button(onClick = { onStartRound(action.round) }, size, shape = shape) { text() }
     } else {
-        OutlinedButton(
+        OutlineButton(
             onClick = { onStartRound(action.round) }, size, shape = shape,
-            // Green text, as the web's outline buttons: the Material default here is a muted grey
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         ) { text() }
     }
 }

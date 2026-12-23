@@ -1,6 +1,5 @@
 package app.stikling.problems
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +36,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -63,6 +61,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import kotlinx.datetime.LocalDate
 
@@ -207,14 +206,8 @@ internal fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit, 
 }
 
 @Composable
-internal fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(
-        onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = ButtonShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-        // Green text, as the web's outline buttons: the Material default here is a muted grey
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-    ) { Text(text) }
-}
+internal fun SecondaryButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    OutlineButton(text, onClick, modifier, enabled)
 
 @Composable
 internal fun QuietButton(text: String, enabled: Boolean, onClick: () -> Unit, danger: Boolean = false) {
@@ -319,10 +312,7 @@ internal fun DateButton(
     var open by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Label(label)
-        OutlinedButton(
-            { open = true }, Modifier.heightIn(min = 48.dp), shape = ButtonShape,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        ) { Text(shown) }
+        OutlineButton(shown, { open = true })
     }
     if (!open) return
     val first = min?.toEpochDays()

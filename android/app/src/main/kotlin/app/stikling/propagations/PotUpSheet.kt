@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.*
@@ -142,10 +143,9 @@ private fun Dropdown(label: String, value: String, items: @Composable ColumnScop
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Box {
-            OutlinedButton(
-                shape = ControlShape,
+            OutlineButton(
                 onClick = { open = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                modifier = Modifier.fillMaxWidth()
                     .semantics { contentDescription = "$label: $value" },
             ) {
                 // The button already says it

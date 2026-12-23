@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -391,7 +392,7 @@ private fun LazyListScope.profile(
     item(key = "report") {
         val report = LocalReportProblem.current
         if (report != null && page.row.plant.inCollection) {
-            OutlinedButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp), shape = ControlShape) {
+            OutlineButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp)) {
                 Text(stringResource(R.string.problems_problem_somethings_wrong))
             }
         }

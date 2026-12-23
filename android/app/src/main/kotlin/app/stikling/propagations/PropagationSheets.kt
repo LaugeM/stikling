@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
@@ -192,10 +193,9 @@ private fun StageSheet(
     }
     if (endData != null) {
         for (action in endData.unitActions) {
-            OutlinedButton(
-                shape = ControlShape,
+            OutlineButton(
                 onClick = { model.startEnd(action) }, enabled = !model.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(when (action) {
                     BatchUnitAction.GiveAway -> if (endData.batch.remainingCount == 1)
@@ -391,10 +391,9 @@ internal fun DateField(
     val shown = text.date(day)
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(
-            shape = ControlShape,
+        OutlineButton(
             onClick = { picking = true },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $shown" },
+            modifier = Modifier.semantics { contentDescription = "$label: $shown" },
         ) { Text(shown, Modifier.clearAndSetSemantics {}) }
     }
     if (!picking) return
