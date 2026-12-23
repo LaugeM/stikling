@@ -165,10 +165,14 @@ class PlantCareWrites(
         }
     }
 
+    /** An amount without a unit keeps the one that is stored, when that is one from a newer version. */
     fun update(logId: String, changes: PlantCareEntry): RecordWrite.Edit {
         permit()
         val row = requireNotNull(logs[id(logId)])
-        return saveEdit(row, changes.corrections())
+        val keepsUnit = changes.harvestAmount != null && changes.harvestUnit == null && row.data.hasValue("harvestUnit") &&
+            HarvestUnit.entries.none { it.name.equals(row.data["harvestUnit"].string?.trim(), true) }
+        val fields = changes.corrections()
+        return saveEdit(row, if (keepsUnit) JsonObject(fields - "harvestUnit") else fields, keepsUnit)
     }
 
     fun markOuterPotEmptied(logIds: List<String>): List<RecordWrite> {
@@ -180,11 +184,12 @@ class PlantCareWrites(
         }
     }
 
-    private fun saveEdit(row: RawRecord, fields: JsonObject): RecordWrite.Edit {
+    private fun saveEdit(row: RawRecord, fields: JsonObject, keepsUnit: Boolean = false): RecordWrite.Edit {
         checkOwner(row)
         val data = row.data
         id(requireNotNull(data["plantId"].string))
-        PlantCareEntry.read(JsonObject(data + fields)).validate(today)
+        // The rest is checked as with any unit
+        PlantCareEntry.read(JsonObject(data + fields)).let { if (keepsUnit) it.copy(harvestUnit = HarvestUnit.Grams) else it }.validate(today)
         val edits = fields.map { (key, value) -> set(key, value) }.toMutableList()
         edits += set("updatedAt", nextStamp(data))
         if (created(data) == MIN_INSTANT) {

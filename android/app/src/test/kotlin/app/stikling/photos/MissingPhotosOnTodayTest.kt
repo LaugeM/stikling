@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -97,6 +98,13 @@ class MissingPhotosOnTodayTest {
         waitFor("$why They are waiting on the Add photos page under More.")
         compose.onNodeWithText("$why They are waiting on the Add photos page under More.").performClick()
         waitFor("$why They are still waiting.")
+    }
+
+    @Test
+    fun photosForAWishLeadToAddPhotosAndNotToAPlant() = runBlocking {
+        app.records.open().put("wishes", """{"id":"${id(1)}","genus":"Hoya"}""")
+        val lost = MissingPhotos("round", PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(1), draft = true), 2)
+        assertNull(listOf(lost).pageIn(app.records.open(), MainSpaces.collection))
     }
 
     @Test

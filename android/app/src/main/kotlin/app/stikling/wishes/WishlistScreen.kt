@@ -54,7 +54,6 @@ import app.stikling.core.plants.PlantPicture
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.wishes.WishCard
 import app.stikling.core.wishes.WishFallbacks
-import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishNotice
 import app.stikling.core.wishes.WishPriority
 import app.stikling.plants.LocalPhoto
@@ -67,6 +66,7 @@ import app.stikling.rooms.Message
 import app.stikling.rooms.PickChip
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 
@@ -77,12 +77,7 @@ internal fun WishlistScreen(collection: CollectionView, onBack: () -> Unit) {
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val model: WishlistViewModel = viewModel(factory = WishlistViewModel.Factory)
-    val fallbacks = remember(resources) {
-        WishFallbacks(
-            unnamed = resources.getString(R.string.wishes_wish_unnamed),
-            unknown = resources.getString(R.string.today_name_unknown_plant),
-        )
-    }
+    val fallbacks = remember(resources) { wishFallbacks(resources) }
     val sync by app.sync.state.collectAsStateWithLifecycle()
     // For a moment after a change of collection the two can differ, so the list is read when they agree
     val active = sync.active?.takeIf { it.space == collection.space }
@@ -116,8 +111,10 @@ internal fun WishlistScreen(
     val scroll = rememberLazyGridState()
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
     val data = model.data(collection.space)
-    val listing = remember(data, search, level, language, role) {
-        data?.list(language, role, search, level, WishNames.None)
+    LaunchedEffect(model, language) { model.loadNames(language) }
+    val names = model.names(language)
+    val listing = remember(data, search, level, language, role, names) {
+        data?.list(language, role, search, level, names)
     }
     val dateFormat = remember(resources) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -138,9 +135,16 @@ internal fun WishlistScreen(
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     LinkButton(stringResource(R.string.back), onBack)
-                    if (listing?.shareAllowed == true) {
-                        LinkButton(stringResource(R.string.wishes_wishlist_share_as_text),
-                            onClick = { shareOpen = true })
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically) {
+                        if (listing?.mayEdit == true) {
+                            LinkButton(stringResource(R.string.wishes_wishlist_add),
+                                onClick = { pages = listOf("wish-new:|${Uuid.random()}") })
+                        }
+                        if (listing?.shareAllowed == true) {
+                            LinkButton(stringResource(R.string.wishes_wishlist_share_as_text),
+                                onClick = { shareOpen = true })
+                        }
                     }
                 }
             }
@@ -188,8 +192,14 @@ internal fun WishlistScreen(
                     }
                     when (listing.notice) {
                         WishNotice.Empty -> item(span = { GridItemSpan(maxLineSpan) }) {
-                            FirstRunCard(stringResource(R.string.wishes_wishlist_title),
-                                stringResource(R.string.wishes_wishlist_empty))
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FirstRunCard(stringResource(R.string.wishes_wishlist_title),
+                                    stringResource(R.string.wishes_wishlist_empty))
+                                if (listing.mayEdit) {
+                                    LinkButton(stringResource(R.string.wishes_wishlist_add),
+                                        onClick = { pages = listOf("wish-new:|${Uuid.random()}") })
+                                }
+                            }
                         }
                         WishNotice.NoMatch -> item(span = { GridItemSpan(maxLineSpan) }) {
                             Hint(stringResource(R.string.wishes_wishlist_no_match))
@@ -204,7 +214,12 @@ internal fun WishlistScreen(
                     }
                     for (card in listing.open) {
                         item(key = "open:${card.wish.id}") {
-                            OpenWishCard(app, collection, card, resources) { pages = listOf(it) }
+                            OpenWishCard(app, collection, card, resources,
+                                mayEdit = listing.mayEdit,
+                                onOpen = {
+                                    pages = listOf("wish-edit:${card.wish.id}|${Uuid.random()}")
+                                },
+                                onOpenOrder = { pages = listOf("order:$it") })
                         }
                     }
                     if (listing.got.isNotEmpty()) {
@@ -220,6 +235,9 @@ internal fun WishlistScreen(
                                 GotWishCard(app, collection, card, resources, dateFormat,
                                     mayEdit = listing.mayEdit,
                                     onOpen = { pages = listOf(it) },
+                                    onEdit = {
+                                        pages = listOf("wish-edit:${card.wish.id}|${Uuid.random()}")
+                                    },
                                     onPutBack = {
                                         model.putBack(card.wish.id, collection, language, fallbacks)
                                     },
@@ -260,25 +278,27 @@ internal fun WishlistScreen(
         WishShareSheet(
             wishes = data.wishes,
             language = language,
+            names = names,
             resources = resources,
             onDismiss = { shareOpen = false },
         )
     }
 }
 
-/** A card for an open wish. Only the order it is on can be opened; adding and editing is another job. */
+/** A card for an open wish. A tap opens it in the form for those who may edit, and the order it is on has a link of its own. */
 @Composable
 private fun OpenWishCard(
     app: StiklingApplication,
     collection: CollectionView,
     card: WishCard,
     resources: android.content.res.Resources,
-    onOpen: (String) -> Unit,
+    mayEdit: Boolean,
+    onOpen: () -> Unit,
+    onOpenOrder: (String) -> Unit,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val shape = MaterialTheme.shapes.medium
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val body: @Composable () -> Unit = {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val picture = card.wish.thumbnail?.let { PlantPicture(it, null, null) }
@@ -313,10 +333,15 @@ private fun OpenWishCard(
                 }
                 if (have != null) Meta(have)
                 card.onOrder?.let { order ->
-                    order.seller?.let { LinkButton(stringResource(R.string.wishes_wish_on_order_from, it), { onOpen("order:${order.id}") }) }
+                    order.seller?.let { LinkButton(stringResource(R.string.wishes_wish_on_order_from, it), { onOpenOrder(order.id) }) }
                 }
             }
         }
+    }
+    if (mayEdit) {
+        Surface(onClick = onOpen, shape = shape, border = border) { body() }
+    } else {
+        Surface(shape = shape, border = border) { body() }
     }
 }
 
@@ -330,15 +355,15 @@ private fun GotWishCard(
     dateFormat: DateTimeFormatter,
     mayEdit: Boolean,
     onOpen: (String) -> Unit,
+    onEdit: () -> Unit,
     onPutBack: () -> Unit,
     busy: Boolean,
     failed: Boolean,
     shouldBringIntoView: () -> Boolean,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val shape = MaterialTheme.shapes.medium
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val body: @Composable () -> Unit = {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val picture = card.wish.thumbnail?.let { PlantPicture(it, null, null) }
@@ -386,6 +411,11 @@ private fun GotWishCard(
                 }
             }
         }
+    }
+    if (mayEdit) {
+        Surface(onClick = onEdit, shape = shape, border = border) { body() }
+    } else {
+        Surface(shape = shape, border = border) { body() }
     }
 }
 

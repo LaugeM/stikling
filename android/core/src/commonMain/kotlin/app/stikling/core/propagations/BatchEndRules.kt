@@ -1,6 +1,7 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.model.*
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
@@ -33,6 +34,14 @@ object BatchEndRules {
             if (batch.isActive) add(if (batch.isDormant) BatchEndMenu.Wake else BatchEndMenu.Rest)
             add(BatchEndMenu.Delete)
         }
+    }
+
+    /**
+     * A price as the rules read it, from what was typed in the person's language: Danish "1.500" and English "1,500"
+     * are both 1500. Null when nothing was typed. What can't be read is kept as it is, so [priceIsValid] refuses it.
+     */
+    fun typedPrice(text: String, danish: Boolean): String? = text.trim().ifEmpty { null }?.let {
+        (PlantFormUnits(danish = danish).read("soldPrice", it) as? JsonPrimitive)?.content ?: it
     }
 
     fun priceIsValid(sold: Boolean, price: String?) = !sold || price == null ||

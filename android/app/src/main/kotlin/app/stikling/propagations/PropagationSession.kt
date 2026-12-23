@@ -20,6 +20,9 @@ import kotlinx.datetime.toLocalDateTime
 /** A record a sheet was going to change is not stored any more. */
 internal class BatchGoneException : Exception()
 
+/** The propagation isn't as it was when the person chose what to do. */
+internal class BatchChangedException : Exception()
+
 /** The first root, leaf or seedling a change noted, as days after the start. */
 internal data class Stored(val firstRootDay: Int? = null, val firstLeafDay: Int? = null, val firstSeedlingDay: Int? = null)
 
@@ -62,6 +65,19 @@ internal class PropagationSession(
             val latest = batch(batchId)
             val data = loadEnd(batchId)
             data.writes(change, latest, PropagationOutcomes(context(), role)) to Unit
+        }
+    }
+
+    /** How it stands, for the menu and the marks on its page. */
+    suspend fun standing(batchId: String): BatchStanding =
+        endLoader.standing(batchId, role, today()) ?: throw BatchGoneException()
+
+    /** Something from the menu. What another device did since it was opened is checked inside the lock. */
+    suspend fun act(batchId: String, action: BatchAction) {
+        write {
+            val latest = batch(batchId)
+            if (!latest.data.hasNo("deletedAt")) throw BatchGoneException()
+            (BatchActionPlan.plan(action, latest, role, context()) ?: throw BatchChangedException()) to Unit
         }
     }
 

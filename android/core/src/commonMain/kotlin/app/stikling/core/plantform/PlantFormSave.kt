@@ -2,6 +2,7 @@ package app.stikling.core.plantform
 
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.propagations.BatchFormRules
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -19,7 +20,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 /** What stops the form from being saved, and the field it is about when it is about one: its name, or an own field's id. */
-data class PlantFormError(val problem: PlantFormProblem, val field: String? = null)
+data class PlantFormError(val problem: FormProblem, val field: String? = null, /** The number the text names, when it names one. */ val number: Int? = null)
 
 sealed interface PlantFormOutcome {
     /** Everything to save, in one go. */
@@ -35,7 +36,7 @@ sealed interface PlantFormOutcome {
 object PlantFormSave {
     /** Text the web stores as it was typed. Here the spaces around it go, since a phone's keyboard adds them. */
     private val texts = setOf("nickname", "genus", "species", "cultivar", "nameNote", "livesWith", "notes", "sitterNote", "arrivalNote", "collectionNumber")
-    internal val lists = setOf("tags", "needsAHand", "traits", "arrivalProblems")
+    internal val lists = setOf("tags", "needsAHand", "traits", "arrivalProblems", "rootingAids")
 
     fun plan(
         draft: PlantFormDraft, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext, danish: Boolean,
@@ -58,7 +59,8 @@ object PlantFormSave {
 
         val errors = mutableListOf<PlantFormError>()
         // A box that isn't shown can't be put right. Its last value that could be read is kept, as on the web.
-        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        val units = settings.units.copy(danish = danish)
+        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
         val base = stored?.data ?: JsonObject(emptyMap())
         val changes = changes(draft, base, today).toMutableMap()
         ownFields(draft, now, base, danish, errors)?.let { changes["ownFields"] = it }
@@ -91,7 +93,7 @@ object PlantFormSave {
                 now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx) +
                 PhotoWrites(ctx, role).add(stored, photos)
         }
-        return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, stored))
+        return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, listOfNotNull(stored)))
     }
 
     private fun guidOrNull(value: JsonElement?) = PlantRow(mapOf("placeId" to (value ?: JsonNull))).id("placeId")
@@ -110,7 +112,7 @@ object PlantFormSave {
             }
             if (!draft.isNew && value == draft.opened[key]) continue
             put(key, when (key) {
-                in lists -> if (draft.isNew) words(values.texts(key)) else merged(opened.texts(key), values.texts(key), PlantRow(stored).texts(key))
+                in lists -> if (draft.isNew) listElements(key, values.elements(key)) else merged(key, opened.elements(key), values.elements(key), PlantRow(stored).elements(key))
                 "goodMonths" -> GoodMonthKind.entries.fold(if (draft.isNew) value else stored[key] ?: JsonNull) { map: JsonElement, kind ->
                     val months = draft.goodMonths(kind)
                     if (months == PlantFormDraft.months(draft.opened, kind.name)) map else PlantFormDraft.withMonths(map, kind.name, months)
@@ -131,15 +133,59 @@ object PlantFormSave {
     }
 
     /** The stored words without the ones taken off in the form, and with the ones put on. */
-    internal fun merged(opened: List<String>, now: List<String>, stored: List<String>): JsonArray {
-        fun keys(names: List<String>) = names.map(PlantRecordRules::labelKey).toSet()
+    internal fun merged(opened: List<String>, now: List<String>, stored: List<String>): JsonArray =
+        merged("", opened.map(::JsonPrimitive), now.map(::JsonPrimitive), stored.map(::JsonPrimitive))
+
+    private val enumLists = mapOf(
+        "arrivalProblems" to ArrivalProblemName.entries.map { it.name },
+        "rootingAids" to BatchFormRules.rootingAids,
+    )
+
+    /** A known enum number reads as its name. An unknown value stays exactly as it was stored. */
+    private fun listElement(key: String, value: JsonElement): JsonElement {
+        val primitive = value as? JsonPrimitive ?: return value
+        val names = enumLists[key] ?: return value
+        val number = if (primitive.isString) primitive.content.trim().toIntOrNull() else primitive.intOrNull
+        if (number != null) return names.getOrNull(number)?.let(::JsonPrimitive) ?: value
+        if (primitive.isString) {
+            val name = names.firstOrNull { it.equals(primitive.content, ignoreCase = key == "rootingAids") }
+            if (name != null) return JsonPrimitive(name)
+        }
+        return value
+    }
+
+    /** The identity used when a form list is compared with the list it opened with. */
+    internal fun listKey(key: String, value: JsonElement): String {
+        val normalized = listElement(key, value)
+        val primitive = normalized as? JsonPrimitive ?: return "json:$normalized"
+        return PlantRecordRules.labelKey(primitive.contentOrNull ?: normalized.toString())
+    }
+
+    /** Tidies text entries as before, but does not discard a non-text entry from a newer version. */
+    internal fun listElements(key: String, values: List<JsonElement>): JsonArray {
+        val result = mutableListOf<JsonElement>()
+        val strings = mutableSetOf<String>()
+        for (raw in values) {
+            val value = listElement(key, raw)
+            val primitive = value as? JsonPrimitive
+            if (primitive?.isString == true) {
+                val text = PlantRecordRules.labels(listOf(primitive.content)).firstOrNull() ?: continue
+                if (strings.add(PlantRecordRules.labelKey(text))) result += JsonPrimitive(text)
+            } else result += value
+        }
+        return JsonArray(result)
+    }
+
+    /** The stored entries without the ones taken off in the form, and with the ones put on. */
+    internal fun merged(key: String, opened: List<JsonElement>, now: List<JsonElement>, stored: List<JsonElement>): JsonArray {
+        fun keys(values: List<JsonElement>) = values.map { listKey(key, it) }.toSet()
         val off = keys(opened) - keys(now)
-        val on = now.filter { PlantRecordRules.labelKey(it) !in keys(opened) }
-        return words(stored.filter { PlantRecordRules.labelKey(it) !in off } + on)
+        val on = now.filter { listKey(key, it) !in keys(opened) }
+        return listElements(key, stored.filter { listKey(key, it) !in off } + on)
     }
 
     /** Tidied as the web's `TagPicker` does it, for the traits too, which the saved plant's own rules leave alone. */
-    private fun words(names: List<String>) = JsonArray(PlantRecordRules.labels(names).map(::JsonPrimitive))
+    internal fun words(names: List<String>) = JsonArray(PlantRecordRules.labels(names).map(::JsonPrimitive))
 
     /** Null when no own field was changed. A field that was removed while the form was open is left alone. */
     private fun ownFields(draft: PlantFormDraft, now: PlantFormRecords, stored: JsonObject, danish: Boolean, errors: MutableList<PlantFormError>): JsonObject? {
@@ -159,7 +205,7 @@ object PlantFormSave {
     }
 
     /** Null when the picked place is no longer there. */
-    private fun place(draft: PlantFormDraft, places: Places, role: CollectionRole, ctx: WriteContext): PlaceFormResult? {
+    internal fun place(draft: PlantFormDraft, places: Places, role: CollectionRole, ctx: WriteContext): PlaceFormResult? {
         val was = PlantRow(draft.opened).id("placeId")
         val picked = draft.placeId
         if (formText(draft.newRoom?.replace('/', ' ')) != null) return PlaceFormWrites.placeId(draft.newRoom, was, places, role, ctx)
@@ -171,17 +217,22 @@ object PlantFormSave {
     }
 
     private fun create(draft: PlantFormDraft, fields: JsonObject, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext): List<RecordWrite> {
-        var first = true
-        // The plant's own id comes first, and the form has it already
-        val ids = ctx.copy(newId = { if (first) draft.id.also { first = false } else ctx.newId() })
+        val ids = startingWith(draft.id, ctx)
         val taken = photos.map { PlantLogPhoto(it.id, it.taken(ctx.now, ctx.zone).first) }
         val writes = FullPlantFormWrites.create(fields, taken, role, ids)
         if (photos.isEmpty()) return writes
-        val plant = writes.filterIsInstance<RecordWrite.New>().first().record
-        // The plant's own writes have the photos' history and the cover
-        val records = PhotoWrites(ctx, role).add(plant, photos).filter { it is RecordWrite.New && it.record.key.kind == RecordKinds.photos.name }
-        return records + writes
+        return photoRecords(writes.filterIsInstance<RecordWrite.New>().first().record, photos, role, ctx) + writes
     }
+
+    /** The plant's own id comes first when it is written, and the form has it already. */
+    internal fun startingWith(id: String, ctx: WriteContext): WriteContext {
+        var first = true
+        return ctx.copy(newId = { if (first) id.also { first = false } else ctx.newId() })
+    }
+
+    /** The records of the photos taken for a new [subject]. Its own writes have their history and the cover. */
+    internal fun photoRecords(subject: RawRecord, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext) =
+        PhotoWrites(ctx, role).add(subject, photos).filter { it is RecordWrite.New && it.record.key.kind == RecordKinds.photos.name }
 
     private fun edit(
         draft: PlantFormDraft, stored: RawRecord, changes: JsonObject, now: PlantFormRecords, lookups: PlantLookups,
@@ -210,11 +261,11 @@ object PlantFormSave {
     }
 
     /** One record for each key, with the edits worked in, so it is all saved or none of it. */
-    private fun records(writes: List<RecordWrite>, stored: RawRecord?): List<RawRecord> {
+    internal fun records(writes: List<RecordWrite>, stored: List<RawRecord>): List<RawRecord> {
         val records = LinkedHashMap<RecordKey, RawRecord>()
         for (write in writes) when (write) {
             is RecordWrite.New -> records[write.record.key] = write.record
-            is RecordWrite.Edit -> records[write.key] = (records[write.key] ?: requireNotNull(stored?.takeIf { it.key == write.key }) { "record" }).edit(write.edits)
+            is RecordWrite.Edit -> records[write.key] = (records[write.key] ?: requireNotNull(stored.firstOrNull { it.key == write.key }) { "record" }).edit(write.edits)
         }
         return records.values.toList()
     }

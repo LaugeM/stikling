@@ -131,6 +131,7 @@ internal class EndInput(
     data: BatchEndSheetData,
     today: LocalDate,
     val newId: String,
+    private val danish: Boolean,
 ) {
     var count by mutableStateOf("1")
     var reason by mutableStateOf<OutcomeFailure?>(null)
@@ -150,8 +151,8 @@ internal class EndInput(
 
     fun countOrNull() = count.trim().toIntOrNull()
 
-    /** A comma or a dot is accepted as the decimal sign and goes to the rules with a dot. Empty means no price. */
-    fun priceOrNull() = price.trim().replace(',', '.').ifEmpty { null }
+    /** The price as the rules read it. Empty means no price. */
+    fun priceOrNull() = BatchEndRules.typedPrice(price, danish)
 }
 
 /** One open sheet and what has been typed in it. It belongs to the collection it was opened in. */
@@ -397,7 +398,8 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
         val data = open.endData ?: return
         if (busy) return
         open.error = null
-        open.end = EndInput(action, data, today(), Uuid.random().toString())
+        open.end = EndInput(action, data, today(), Uuid.random().toString(),
+            danish = app.getString(R.string.today_language) == "da")
     }
 
     fun backFromEnd() {

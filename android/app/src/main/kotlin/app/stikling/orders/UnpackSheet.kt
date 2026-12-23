@@ -25,7 +25,8 @@ import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.plantform.ArrivalProblems
 import app.stikling.plantform.ArrivalRating
-import app.stikling.plantform.BotanicalBoxes
+import app.stikling.plantform.GuardForm
+import app.stikling.plantform.NameBoxes
 import app.stikling.plantform.PlantFormText
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
@@ -90,6 +91,9 @@ internal fun UnpackSheet(
     fun set(next: (UnpackInput) -> UnpackInput) { if (model.job.let { it?.from != input.id || it.state != OrderWorkState.Busy }) change(next) }
     fun set(id: String, next: (ParcelChoice) -> ParcelChoice) = set { it.choice(id, next) }
 
+    // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
+    GuardForm(input.id, model.space.id, makes = null, unsaved = !over && job?.state != OrderWorkState.Done && (input.changed || busy), photos = false,
+        leave = { close(0) })
     Sheet(
         stringResource(R.string.orders_unpack_title, order.sellerName.orEmpty()),
         if (ticked == 0 && ready) stringResource(R.string.act_save) else pluralStringResource(R.plurals.orders_unpack_button, ticked, ticked),
@@ -128,15 +132,18 @@ internal fun UnpackSheet(
                     if (!choice.isBotanical) {
                         val tidy = id in input.tidy
                         Unfold(R.string.orders_unpack_tidy, tidy) { set { it.copy(tidy = if (tidy) it.tidy - id else it.tidy + id) } }
-                        if (tidy) BotanicalBoxes(choice.genus, choice.species, choice.cultivar, model.names) { key, typed ->
-                            set(id) {
-                                when (key) {
-                                    "genus" -> it.copy(genus = typed)
-                                    "species" -> it.copy(species = typed)
-                                    else -> it.copy(cultivar = typed)
+                        if (tidy) NameBoxes(choice.genus, choice.species, choice.cultivar, suggester = model.names, errorAt = { null },
+                            change = { changes ->
+                                set(id) { before ->
+                                    changes.entries.fold(before) { it, (key, typed) ->
+                                        when (key) {
+                                            "genus" -> it.copy(genus = typed)
+                                            "species" -> it.copy(species = typed)
+                                            else -> it.copy(cultivar = typed)
+                                        }
+                                    }
                                 }
-                            }
-                        }
+                            })
                     }
                 } else FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.orders_unpack_stays), color = MaterialTheme.colorScheme.onSurfaceVariant)

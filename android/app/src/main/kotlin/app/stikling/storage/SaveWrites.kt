@@ -6,9 +6,9 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.RecordWrite
 
 /**
- * Builds the writes from what is stored now and saves them in one transaction, under the pull lock and only while the same
- * sign-in and collection are open. A failure leaves nothing half done, so it can simply be tried again. [gone] is what is
- * thrown when a record that was going to be changed isn't stored any more.
+ * Builds the writes from what is stored now and saves them in one transaction, under the lock the pulls take, so a
+ * failure leaves nothing half done and the person can simply try again. It fails when the sign-in or the collection is
+ * another one by then, and with [gone] when a record to change is no longer stored.
  */
 internal suspend fun <T> RecordStore.saveWrites(
     isCurrent: () -> Boolean, saved: () -> Unit, gone: () -> Exception, build: suspend () -> Pair<List<RecordWrite>, T>,

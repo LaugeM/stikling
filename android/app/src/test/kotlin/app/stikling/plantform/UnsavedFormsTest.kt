@@ -1,0 +1,554 @@
+package app.stikling.plantform
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Looper
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApp
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.SyncStatus
+import app.stikling.account.Login
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.sync.CollectionRole
+import app.stikling.photos.PhotoInbox
+import app.stikling.photos.PhotoRound
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.ShareActivity
+import app.stikling.photos.TestPhotos
+import app.stikling.problems.ProblemRecords.collection
+import app.stikling.reminders.ReminderNotification
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import app.stikling.today.TodayUi
+import java.io.ByteArrayInputStream
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** A tap that drops a form with something unsaved asks first, also when another page covers the form. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class UnsavedFormsTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private val question = "Leave without saving?"
+    private val one = "1 form you have open isn't saved yet."
+    private val two = "2 forms you have open aren't saved yet."
+
+    private fun await(what: SemanticsMatcher) = ui.waitUntil("Shows ${what.description}", 20_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun await(text: String) = await(hasText(text))
+    private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
+    private fun type(label: String, text: String) = box(label).performScrollTo().performTextReplacement(text)
+    private fun tap(text: String) = ui.onNode(hasText(text) and hasClickAction()).performClick()
+    /** A form can have a day that says Today, so the tab is found as a tab. */
+    private fun tapTab(name: String) = ui.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+    private fun tapIcon(name: String) = ui.onNodeWithContentDescription(name).performClick()
+    private fun waiting() = app.photos.state.value.waiting.orEmpty().size
+    private fun noQuestion() = ui.onNodeWithText(question).assertDoesNotExist()
+
+    private fun seed() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"Nephrolepis"}"""),
+                record("wishes", """{"id":"${id(3)}","genus":"Monstera","createdAt":"2024-01-01T00:00:00Z"}""")))
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+    }
+
+    private fun choosePhoto() {
+        ui.onNode(hasText("Add a photo") and hasClickAction()).performScrollTo().performClick()
+        tap("Choose from gallery")
+        lateinit var request: org.robolectric.shadows.ShadowActivity.IntentForResult
+        ui.activityRule.scenario.onActivity { request = shadowOf(it).nextStartedActivityForResult }
+        val address = Uri.parse("content://gallery.test/covered")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        val result = Intent().apply {
+            data = address
+            clipData = ClipData.newRawUri(null, address)
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(address))
+        }
+        ui.activityRule.scenario.onActivity { it.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, result) }
+        ui.waitUntil(20_000) { waiting() > 0 }
+    }
+
+    /** From the form for a propagation: one that has its own roots, and the form for a plant on top of it with nothing changed. */
+    private fun coverWithAPlant() {
+        await(hasContentDescription("Type: Cutting"))
+        choosePhoto()
+        ui.onNodeWithContentDescription("Type: Cutting").performScrollTo().performClick()
+        tap("Offset / pup")
+        ui.onNode(hasText("Add it as a plant") and hasClickAction()).performScrollTo().performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+    }
+
+    /** From a plant's page. */
+    private fun startAndCover() {
+        await(hasContentDescription("More about this plant"))
+        tapIcon("More about this plant")
+        tap("Start a propagation")
+        coverWithAPlant()
+    }
+
+    private fun startFromPropagateAndCover() {
+        tapTab("Propagate")
+        await("Start a propagation")
+        tap("Start a propagation")
+        await(hasSetTextAction() and hasText("Genus"))
+        coverWithAPlant()
+    }
+
+    private fun openFromSearch() {
+        tapIcon("Search")
+        await(hasSetTextAction())
+        ui.onNode(hasSetTextAction()).performTextInput("Fern")
+        val hit = hasText("Fern") and hasClickAction() and !hasSetTextAction()
+        await(hit)
+        ui.onNode(hit).performClick()
+    }
+
+    private fun staysAndThenLeaves(about: String = one, photos: String = "there", way: () -> Unit) {
+        way()
+        await(question)
+        ui.onNodeWithText(about, substring = true).assertExists()
+        ui.onNodeWithText("The photos you added $photos are removed too.", substring = true).assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Genus").assertExists()
+        assertEquals(1, waiting())
+        way()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { waiting() == 0 }
+        noQuestion()
+    }
+
+    private fun tapWidget() = openWith(ReminderNotification.EXTRA_OPEN_TODAY)
+    private fun openWith(extra: String) {
+        val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java)).putExtra(extra, true)
+        ui.activityRule.scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open) }
+    }
+
+    private fun typeAWish() {
+        tapTab("More")
+        await("Wishlist")
+        ui.onNodeWithText("Wishlist").performScrollTo().performClick()
+        await("Add a wish")
+        ui.onAllNodesWithText("Add a wish")[0].performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Monstera")
+    }
+
+    @Test
+    fun aWishThatThePhotosPageCoveredAsks() {
+        val here = "What you changed here isn't saved yet."
+        for (way in listOf<() -> Unit>({ tapTab("More") }, ::tapWidget)) {
+            typeAWish()
+            choosePhoto()
+            openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+            await(hasContentDescription("Chosen for a wish that wasn't saved"))
+            ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+            await(hasSetTextAction() and hasText("Genus"))
+            box("Genus").assertTextContains("Monstera")
+            staysAndThenLeaves(here, "here", way)
+            box("Genus").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun aWishIsStillKnownWhenThePhoneIsTurned() {
+        typeAWish()
+        choosePhoto()
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Genus"))
+
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+        assertEquals(1, waiting())
+
+        tapTab("Plants")
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { waiting() == 0 }
+        tapTab("More")
+        noQuestion()
+    }
+
+    @Test
+    fun aWishAndACoveredPropagationAreAskedAboutAtOnce() {
+        startFromPropagateAndCover()
+        typeAWish()
+
+        tapTab("Propagate")
+        await(question)
+        ui.onNodeWithText(two, substring = true).assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Genus").assertTextContains("Monstera")
+        assertEquals(1, waiting())
+
+        tapTab("Propagate")
+        ui.onNodeWithText("Leave").performClick()
+        await("Start a propagation")
+        ui.waitUntil(20_000) { waiting() == 0 }
+        tapTab("More")
+        noQuestion()
+    }
+
+    @Test
+    fun thePhotosOfAWishThatIsNotDrawnAreDropped() {
+        val dropped = mutableListOf<PhotoTarget>()
+        val before = UnsavedForms({})
+        before.draw(UnsavedForm(id(9), FormPlace.More, MainSpaces.collection.id, SubjectType.Wish, photos = true), true) {}
+        val guard = UnsavedForms(dropped::add, Json.decodeFromString<List<UnsavedForm>>(before.save()))
+        var gone = 0
+
+        guard.ask({ form, _ -> form.place == FormPlace.More }) { gone++ }
+        assertEquals(0, gone)
+        guard.leave()
+
+        assertEquals(listOf(PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)), dropped)
+        assertEquals(1, gone)
+    }
+
+    @Test
+    fun aSupplyThatIsTypedAsksWhenTheWidgetIsTapped() {
+        tapTab("More")
+        await("Supplies")
+        ui.onNodeWithText("Supplies").performScrollTo().performClick()
+        await("Stock")
+        ui.onNodeWithText("Stock").performClick()
+        await("Add a supply")
+        ui.onNodeWithText("Add a supply").performClick()
+        val name = hasSetTextAction() and hasText("Name", substring = true)
+        await(name)
+        ui.onNode(name).performScrollTo().performTextInput("Orchid bark")
+        ui.activityRule.scenario.recreate()
+        await(name)
+
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(name).assertTextContains("Orchid bark")
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(name).fetchSemanticsNodes().isEmpty() }
+        tapTab("More")
+        noQuestion()
+    }
+
+    private fun openOrders() {
+        tapTab("More")
+        await("Orders")
+        ui.onNodeWithText("Orders").performScrollTo().performClick()
+    }
+
+    @Test
+    fun anOrderThatIsTypedAsksUntilItIsSaved() {
+        val seller = hasSetTextAction() and hasText("Seller")
+        fun startOne() {
+            openOrders()
+            await(hasText("New order") and hasClickAction())
+            tap("New order")
+            await(seller)
+            type("Seller", "Leaf shop")
+        }
+
+        startOne()
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Seller").assertTextContains("Leaf shop")
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(seller).fetchSemanticsNodes().isEmpty() }
+        noQuestion()
+
+        startOne()
+        tap("Save")
+        await("Order from Leaf shop")
+        tapTab("Plants")
+        ui.waitForIdle()
+        noQuestion()
+    }
+
+    @Test
+    fun aBoxWithSomethingPickedAsksUntilItIsUnpacked() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("orders", """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2024-01-01","createdAt":"2024-01-01T00:00:00Z"}"""),
+                record("orderItems", """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","createdAt":"2024-01-01T00:00:00Z"}""")))
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+        val button = hasText("Unpack 1 item") and hasClickAction()
+        fun open() {
+            openOrders()
+            await(hasText("Leaf shop") and hasClickAction())
+            tap("Leaf shop")
+            await(hasText("Unpack") and hasClickAction())
+            tap("Unpack")
+            await(button)
+        }
+        fun closed() = ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(button).fetchSemanticsNodes().isEmpty()
+        }
+
+        open()
+        ui.onNode(hasText("Cutting") and hasClickAction()).performScrollTo().performClick()
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(hasText("Cutting") and isSelected()).assertExists()
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        closed()
+
+        open()
+        ui.onNode(button).performClick()
+        closed()
+        tapWidget()
+        ui.waitForIdle()
+        noQuestion()
+    }
+
+    @Test
+    fun everyWayOutOfTheSearchAsksAboutAFormUnderAnotherPage() {
+        seed()
+        for (way in listOf<() -> Unit>({ tapIcon("Close search") }, { tapTab("Plants") }, ::tapWidget)) {
+            openFromSearch()
+            startAndCover()
+            staysAndThenLeaves(way = way)
+            await(hasContentDescription("Search"))
+        }
+    }
+
+    @Test
+    fun aPageOpenedFromTodayAsks() {
+        seed()
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+        PhotoInbox(app).rounds.end(PhotoRound("round", target, 1, emptyList()), missing = 2)
+        runBlocking { app.photos.load().join() }
+        val missing = "2 photos didn’t come along. Choose them again."
+        for (tab in listOf("Today", "More")) {
+            await(missing)
+            ui.onNodeWithText(missing).performClick()
+            startAndCover()
+            staysAndThenLeaves { tapTab(tab) }
+            tapTab("Today")
+        }
+    }
+
+    @Test
+    fun aPlantOpenedFromAProblemAsks() {
+        runBlocking { app.records.open().collection() }
+        ui.activityRule.scenario.recreate()
+        await("More")
+        tapTab("More")
+        ui.onNodeWithText("Pests and problems").performScrollTo().performClick()
+        await("Thrips")
+        ui.onNodeWithText("Yellow leaves", substring = true).performScrollTo().performClick()
+        await("What happened")
+        ui.onNodeWithText("Fern").performScrollTo().performClick()
+        startAndCover()
+        staysAndThenLeaves { tapTab("Plants") }
+    }
+
+    @Test
+    fun aPlantOpenedFromTheWishlistAsksAlsoOnTheTabItIsUnder() {
+        seed()
+        for (tab in listOf("More", "Today")) {
+            tapTab("More")
+            ui.onNodeWithText("Wishlist").performScrollTo().performClick()
+            await("Monstera")
+            ui.onNode(hasSetTextAction()).performTextInput("Fern")
+            val hit = hasText("Fern") and hasClickAction() and !hasSetTextAction()
+            await(hit)
+            ui.onNode(hit).performClick()
+            startAndCover()
+            staysAndThenLeaves { tapTab(tab) }
+        }
+    }
+
+    @Test
+    fun aCoveredFormIsStillKnownWhenThePhoneIsTurned() {
+        startFromPropagateAndCover()
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Genus"))
+        // Another tab only covers it
+        tapTab("Today")
+        noQuestion()
+        ui.activityRule.scenario.recreate()
+        await("Propagate")
+
+        tapTab("Propagate")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        assertEquals(1, waiting())
+        tapTab("Propagate")
+        ui.onNodeWithText("Leave").performClick()
+        await("Start a propagation")
+        ui.waitUntil(20_000) { waiting() == 0 }
+    }
+
+    @Test
+    fun aCoveredFormIsStillKnownAfterJustOnePlantWasOpened() {
+        seed()
+        startFromPropagateAndCover()
+        tapTab("Today")
+        await("Just one plant")
+        tap("Just one plant")
+        await(hasContentDescription("Back to Today"))
+        tapIcon("Back to Today")
+        await("Propagate")
+
+        tapTab("Propagate")
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { waiting() == 0 }
+    }
+
+    @Test
+    fun twoFormsAreAskedAboutAtOnceAndStayKeepsBoth() {
+        seed()
+        openFromSearch()
+        startAndCover()
+        type("Nickname", "Young")
+        tapIcon("Close search")
+        await(question)
+        ui.onNodeWithText(two, substring = true).assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Nickname"))
+        box("Nickname").assertTextContains("Young")
+
+        tapIcon("Close search")
+        await(question)
+        ui.onNodeWithText(two, substring = true).assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        // The one underneath is still there too
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Leave").performClick()
+        await(hasContentDescription("Type: Offset / pup"))
+        assertEquals(1, waiting())
+
+        tapIcon("Close search")
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { waiting() == 0 }
+        tapTab("Plants")
+        noQuestion()
+    }
+
+    @Test
+    fun plantsKeepsACoveredFormSoNobodyIsAsked() {
+        seed()
+        tapTab("Plants")
+        await("Fern")
+        ui.onNodeWithText("Fern").performClick()
+        startAndCover()
+        tapTab("Today")
+        noQuestion()
+        tapTab("Plants")
+        noQuestion()
+        await(hasSetTextAction() and hasText("Genus"))
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await(hasContentDescription("Type: Offset / pup"))
+        assertEquals(1, waiting())
+    }
+
+    @Test
+    fun aFormThatWentAwayWithTheSignInIsNotAskedAbout() {
+        var active by mutableStateOf<ActiveRecords?>(ActiveRecords())
+        val application = app
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        application.account, TodayUi.Loading, SyncStatus(localLoaded = true, lastSuccess = 1L, active = active), refresh = {},
+                        collection = CollectionView(), plants = { _, _ -> }, onStartRound = {}, systemColours = false,
+                        systemColoursAvailable = false, onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        startFromPropagateAndCover()
+        ui.runOnIdle { active = null }
+        await(ui.activity.getString(R.string.sync_no_collection))
+        ui.runOnIdle { active = ActiveRecords() }
+        await("Start a propagation")
+
+        tapTab("Today")
+        noQuestion()
+        tapTab("Propagate")
+        noQuestion()
+        await("Start a propagation")
+    }
+
+    @Test
+    fun aFormThatGoesOnInAnotherRoleIsAskedAboutOnce() {
+        val guard = UnsavedForms({})
+        var active by mutableStateOf(ActiveRecords())
+        var left = 0
+        var gone = 0
+        val application = app
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
+                        PlantFormRoute(application, PlantFormSubject(id(9), true), id(9), active, 0, R.string.plants_back, leave = { left++ }, saved = {})
+                    }
+                }
+            }
+        }
+        await(hasSetTextAction() and hasText("Nickname"))
+        type("Nickname", "Fred")
+        ui.runOnIdle { active = ActiveRecords(Login(null), role = CollectionRole.Helper) }
+        await("You can't change plants in this collection.")
+
+        ui.runOnIdle {
+            guard.ask({ _, _ -> true }) { gone++ }
+            assertEquals(listOf(id(9)), guard.asked.map { form -> form.id })
+            guard.leave()
+            assertEquals(1, left)
+            assertEquals(1, gone)
+            guard.ask({ _, _ -> true }) { gone++ }
+            assertEquals(2, gone)
+        }
+    }
+}

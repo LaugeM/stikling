@@ -16,11 +16,9 @@ import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.names.NameSuggester
-import app.stikling.core.names.PlantDictionary
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
-import app.stikling.plantform.readPlantNames
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +44,7 @@ internal class OrdersViewModel(
     private val app: StiklingApplication, private val active: ActiveRecords, private val language: String, private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
+    val space get() = active.space
     var data by mutableStateOf<OrderPageData?>(null)
         private set
     /** Comes after the orders, and is only a help. */
@@ -59,7 +58,6 @@ internal class OrdersViewModel(
         private set
 
     private var session: OrderSession? = null
-    private var dictionary: PlantDictionary? = null
     private var loading: Job? = null
 
     fun refresh() {
@@ -124,8 +122,9 @@ internal class OrdersViewModel(
         failed = false
         if (!read.canEdit) return
         viewModelScope.launch {
-            val words = dictionary ?: readPlantNames(app, ::log).also { dictionary = it }
-            names = withContext(Dispatchers.Default) { NameSuggester(words, read.names) }
+            val words = app.names.dictionary()
+            val index = app.names.searchIndex(language)
+            names = withContext(Dispatchers.Default) { NameSuggester(words, read.names, index) }
         }
     }
 

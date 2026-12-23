@@ -1,6 +1,13 @@
 package app.stikling.core.wishes
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.names.EverydayNameBook
+import app.stikling.core.names.EverydayNames
+import app.stikling.core.names.NameField
+import app.stikling.core.names.NameInUse
+import app.stikling.core.names.NameSuggester
+import app.stikling.core.names.NameSuggestion
+import app.stikling.core.names.PlantDictionary
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.sortName
@@ -46,17 +53,52 @@ class WishScreenTest {
 
     @Test
     fun suggestsNamesFromTheSameCatalogAndPersonalCollectionAsCore() {
-        val c=wireJson.parseToJsonElement(goldenVectors("wish-screen")).jsonObject.rows("cases").single { "book" in it.getValue("input").jsonObject }
+        val c=wireJson.parseToJsonElement(goldenVectors("wish-screen")).jsonObject.rows("cases").single { "languages" in it.getValue("input").jsonObject }
         val i=c.getValue("input").jsonObject; val e=c.getValue("expected").jsonObject
         val s=WishScreenLoader.read(mapOf("plants" to i.rows("plants"),"propagations" to i.rows("batches")),zone,"da",labels)
-        val catalog=WishNameCatalog(i.getValue("book").jsonObject,i.rows("languages"),"da",s.plants+s.batches)
-        fun choices(name: String)=e.rows(name).map { o -> WishNameChoice(o.word("genus")!!,o.word("species"),o.word("cultivar"),o.word("formerly"),o.word("everyday")) }
+        val catalog=catalog(i,"languages","da")
+        val suggester=NameSuggester(PlantDictionary.read(i.getValue("book").toString()),
+            (s.plants+s.batches).map { NameInUse(it.form.genus,it.form.species,it.form.cultivar) })
+        fun choices(name: String)=e.rows(name).map { o -> NameSuggestion(o.word("genus")!!,o.word("species"),o.word("cultivar"),o.word("formerly")) }
         assertEquals(e.word("called"),catalog.everyday("Ficta","nova","Moon"))
         assertEquals("Ficta" to e.word("current"),catalog.current("Before","old"))
-        assertEquals(choices("genus"),catalog.suggest(WishNameField.Genus,WishForm("fi")))
-        assertEquals(choices("species"),catalog.suggest(WishNameField.Species,WishForm("Ficta","n")))
-        assertEquals(choices("cultivar"),catalog.suggest(WishNameField.Cultivar,WishForm("Ficta","nova")))
-        assertEquals(choices("search"),catalog.search("star"))
+        assertEquals(choices("genus"),suggester.suggest(NameField.Genus,"fi",null,null))
+        assertEquals(choices("species"),suggester.suggest(NameField.Species,"Ficta","n",null))
+        assertEquals(choices("cultivar"),suggester.suggest(NameField.Cultivar,"Ficta","nova",null))
+    }
+
+    private fun catalog(input: JsonObject, files: String, language: String) = WishNameCatalog(
+        PlantDictionary.read(input.getValue("book").toString()),
+        EverydayNameBook(input.rows(files).map { EverydayNames.read(it.toString()) }, language))
+
+    @Test
+    fun followsOldNamesAndShowsEverydayNamesInTheWishlistAsCoreDoes() {
+        val cases = wireJson.parseToJsonElement(goldenVectors("wish-screen")).jsonObject.rows("cases")
+            .filter { "lookups" in it.getValue("input").jsonObject }
+        assertEquals(listOf("da", "en"), cases.map { it.getValue("input").jsonObject.word("shown") })
+        for (case in cases) {
+            val input = case.getValue("input").jsonObject
+            val expected = case.getValue("expected").jsonObject
+            val catalog = catalog(input, "everyday", input.word("shown")!!)
+            val lookups = input.rows("lookups")
+            assertEquals(expected.rows("current").map { it.word("genus") to it.word("species") },
+                lookups.map { catalog.current(it.word("genus"), it.word("species")) })
+            assertEquals(expected.getValue("called").jsonArray.map { it.jsonPrimitive.contentOrNull },
+                lookups.map { catalog.everyday(it.word("genus"), it.word("species"), it.word("cultivar")) })
+
+            val data = WishScreenLoader.read(mapOf("wishes" to input.rows("wishes"), "plants" to input.rows("plants")), zone, "en", labels)
+            for ((index, query) in input.ids("queries").withIndex()) {
+                val found = expected.rows("found")[index]
+                val list = data.list("en", CollectionRole.Editor, query, names = catalog)
+                // The list has its own order, which is by priority
+                assertEquals(found.ids("wishes").toSet(), list.open.map { it.wish.id }.toSet(), query)
+                assertEquals(found.ids("plants").toSet(), list.plants.map { it.id }.toSet(), query)
+            }
+            val cards = data.list("en", CollectionRole.Editor, names = catalog).open.associate { it.wish.id to it.have }
+            assertEquals(expected.rows("have").map { WishHave(it.word("same")!!.toInt(), it.word("anotherOf")) },
+                data.wishes.map { cards.getValue(it.id) })
+            assertEquals(expected.word("text"), WishScreenRules.share(data.wishes, "en", share, names = catalog))
+        }
     }
 
     @Test
@@ -127,9 +169,6 @@ class WishFormChoicesTest {
         assertFalse(choices.maySaveOrPickPhotos)
         assertEquals(WishPhotoRemoval.DiscardTemporaryBytes,wishPhotoRemoval("new",listOf("new")))
         assertEquals(WishPhotoRemoval.DeleteOnSave,wishPhotoRemoval("existing",listOf("new")))
-        val form=WishForm("Old","past","A",nameNote="island")
-        assertEquals(WishForm("New",nameNote="island"),form.pickName(WishNameField.Search,WishNameChoice("New")))
-        assertEquals(form.copy(genus="New"),form.pickName(WishNameField.Genus,WishNameChoice("New","other")))
     }
 }
 

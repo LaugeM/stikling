@@ -50,7 +50,7 @@ class FeedWrites(private val context: WriteContext, private val role: Collection
 
     fun saveProduct(changes: JsonObject, nutrientText: List<Pair<String,String>>, prior: RawRecord? = null): RecordWrite {
         permitted("products")
-        return save(FeedCatalogue.Product,JsonObject(changes.except(setOf("nutrients")) + ("nutrients" to nutrientRows(nutrientText))),prior)
+        return save(FeedCatalogue.Product,JsonObject(changes.except(setOf("nutrients")) + ("nutrients" to nutrientRows(nutrientText,prior?.data))),prior)
     }
 
     /** Deleting a catalogue entry does not change doses or history copied elsewhere. */

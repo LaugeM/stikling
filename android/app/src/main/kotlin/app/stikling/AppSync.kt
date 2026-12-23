@@ -372,18 +372,23 @@ internal class AppSync(
         check(active == cachedActive())
         val store = open()
         val zone = TimeZone.currentSystemDefault()
-        return DailyReminders(store, active.person, active.space, zone) {
-            val expected = checkNotNull(active.login)
-            try {
-                // A record that can't be read still exists, so a new one must not be made.
-                checkNotNull(SyncEngine(store, api(expected), zone, now = Clock.System::now).pullSettings(active.person))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                throw SettingsUnavailableException(e)
-            }
-            if (active != state.value.active) throw CancellationException()
+        return DailyReminders(store, active.person, active.space, zone) { recheckSettings(active) }
+    }
+
+    /** Before the first settings are made here: another device may have made some since the last sync. */
+    suspend fun recheckSettings(active: ActiveRecords) {
+        val expected = checkNotNull(active.login)
+        try {
+            val engine = SyncEngine(open(), api(expected), TimeZone.currentSystemDefault(), now = Clock.System::now)
+            // A record that can't be read still exists, so a new one must not be made.
+            checkNotNull(engine.pullSettings(active.person))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw SettingsUnavailableException(e)
         }
+        // Another collection doesn't matter, since the settings are the person's in all of them.
+        if (!isSignedIn(active)) throw CancellationException()
     }
 
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())
@@ -413,6 +418,10 @@ internal class AppSync(
         state.first { it.localLoaded }
         synchronized(this) { if (login != null) queueJob() }
     }
+
+    /** Whether the sign-in [active] was opened in is still the one, whichever collection is open now. */
+    @Synchronized
+    fun isSignedIn(active: ActiveRecords): Boolean = active.login === login
 
     @Synchronized
     fun ifCurrent(active: ActiveRecords, action: () -> Unit) {

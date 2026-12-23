@@ -110,6 +110,33 @@ internal fun TextBox(
     }
 }
 
+/**
+ * Where something came from, with the [sellers] there are as chips: `SellerPicker`. A name that isn't one of them becomes
+ * a seller when the form is saved, unless it is the one the form [opened] with.
+ */
+@Composable
+internal fun SellerBox(
+    typed: String, sellers: List<String>, opened: String, example: Int = R.string.plant_form_seller_example,
+    label: Int = R.string.plant_form_seller, error: String? = null, change: (String) -> Unit,
+) = NameBox(typed, change, stringResource(label), stringResource(example), sellers,
+    stringResource(R.string.plant_form_seller_chips), made = R.string.plant_form_seller_new, opened = opened, error = error)
+
+/** A box for a name, with the [names] there are as chips. [made] says that a name that isn't one of them is made one, unless it is as it [opened]. */
+@Composable
+internal fun NameBox(
+    typed: String, set: (String) -> Unit, label: String, example: String, names: List<String>, chips: String, made: Int? = null, opened: String = "",
+    help: String? = null, error: String? = null,
+) {
+    val clean = typed.trim()
+    fun same(name: String) = name.trim().equals(clean, ignoreCase = true)
+    val isNew = made != null && clean.isNotEmpty() && names.none(::same) && typed != opened
+    TextBox(typed, set, label, example = example, correct = false, error = error, help = if (isNew) stringResource(made, clean) else help)
+    val fitting = names.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
+    if (fitting.isNotEmpty()) FlowRow(Modifier.semantics { contentDescription = chips }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (name in fitting) PickChip(name, false, { set(name) })
+    }
+}
+
 /** Looks like a text field and opens something to pick from. */
 @Composable
 internal fun PickField(label: String, value: String, modifier: Modifier = Modifier, error: String? = null, help: String? = null, open: () -> Unit) {

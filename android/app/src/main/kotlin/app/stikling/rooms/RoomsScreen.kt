@@ -60,9 +60,6 @@ import app.stikling.core.rooms.PlaceRefused
 import app.stikling.core.rooms.Room
 import app.stikling.core.rooms.RoomPageView
 import app.stikling.core.rooms.RoomReader
-import app.stikling.core.rooms.Shade
-import app.stikling.core.rooms.SunHours
-import app.stikling.core.rooms.WindowDistance
 import app.stikling.core.storage.RecordStore
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
@@ -155,15 +152,15 @@ internal fun RoomsScreen(
     // What is half done on the page that is open. Another page starts without it.
     var sheet by rememberSaveable(open) { mutableStateOf<Sheet?>(null) }
     var draft by rememberSaveable(open) { mutableStateOf("") }
+    // Null while it is the name that is saved, so it follows one that is changed on another device
+    var renamed by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var sheetMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var twinId by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var twinName by rememberSaveable(open) { mutableStateOf("") }
     var note by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var pageMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
     var aboutOpen by rememberSaveable(open) { mutableStateOf(false) }
-    var sun by rememberSaveable(open) { mutableStateOf<SunHours?>(null) }
-    var distance by rememberSaveable(open) { mutableStateOf<WindowDistance?>(null) }
-    var shade by rememberSaveable(open) { mutableStateOf<Shade?>(null) }
+    var light by rememberSaveable(open) { mutableStateOf(LightDraft()) }
     var ordering by rememberSaveable(open) { mutableStateOf(false) }
     var order by rememberSaveable(open) { mutableStateOf<List<String>?>(null) }
     var orderSaid by rememberSaveable(open) { mutableStateOf<Int?>(null) }
@@ -370,9 +367,7 @@ internal fun RoomsScreen(
                             submit(Saving.Switch) { change { setWindows(view.place.id, windows) } }
                         },
                         onLightCheck = {
-                            sun = view.details.sunHours
-                            distance = view.details.fromWindow
-                            shade = view.details.inTheWay
+                            light = LightDraft()
                             show(Sheet.Light)
                         },
                         onOutdoors = { on -> submit(Saving.Switch) { change { setOutdoors(view.place.id, on) } } },
@@ -409,11 +404,13 @@ internal fun RoomsScreen(
     if (access == null) return
     val id = here.place.id
     val spot = here.room != null
+    val newName = renamed ?: here.place.name
+    val savedLight = here.details.light
     when (sheet) {
         null, Sheet.AddRoom -> Unit
         Sheet.Menu -> PlaceSheet(here.name, onDismiss = { show(null) }) {
             ActionRow(stringResource(R.string.rooms_rename), stringResource(R.string.rooms_rename_hint), {
-                draft = here.place.name
+                renamed = null
                 show(Sheet.Rename)
             })
             if (!spot) {
@@ -440,30 +437,31 @@ internal fun RoomsScreen(
                 )
             }
         }
-        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = draft != here.place.name, saving = busy) {
+        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = newName != here.place.name, saving = busy) {
             NameForm(
-                stringResource(R.string.rooms_new_name, here.place.name), draft,
+                stringResource(R.string.rooms_new_name, here.place.name), newName,
                 onDraft = {
-                    draft = it
+                    renamed = it.takeIf { name -> name != here.place.name }
                     sheetMessage = null
                 },
                 message = sheetMessage,
                 busy = busy,
                 onSave = {
-                    val name = draft
-                    submit(Saving.Rename) { rename(id, name, mergeWith = null) }
+                    val name = renamed
+                    // The page can be behind, so a name that wasn't changed here isn't saved over the one that is stored
+                    if (name == null) show(null) else submit(Saving.Rename) { rename(id, name, mergeWith = null) }
                 },
                 onCancel = { show(Sheet.Menu) },
             )
         }
-        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = draft != here.place.name, saving = busy) {
+        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { show(null) }, changed = newName != here.place.name, saving = busy) {
             Question(
                 stringResource(R.string.rooms_merge_ask, twinName, here.name), null,
                 stringResource(R.string.rooms_merge),
                 message = sheetMessage,
                 busy = busy,
                 onAnswer = {
-                    val name = draft
+                    val name = newName
                     val twin = twinId
                     submit(Saving.Rename) { rename(id, name, mergeWith = twin) }
                 },
@@ -499,22 +497,22 @@ internal fun RoomsScreen(
         }
         Sheet.Light -> PlaceSheet(
             stringResource(R.string.rooms_light_check), onDismiss = { show(null) },
-            changed = LightAnswers(sun, distance, shade) != here.details.run { LightAnswers(sunHours, fromWindow, inTheWay) },
+            changed = light.over(savedLight) != savedLight,
             saving = busy,
         ) {
             LightForm(
-                here.name, LightAnswers(sun, distance, shade),
-                onAnswers = {
-                    sun = it.sun
-                    distance = it.distance
-                    shade = it.shade
-                },
+                here.name, light.over(savedLight),
+                onAnswers = { light = light.answer(it, savedLight) },
                 message = sheetMessage,
                 busy = busy,
                 onSave = {
-                    val answers = LightAnswers(sun, distance, shade)
+                    val answers = light
                     submit(Saving.Light) {
-                        change { setLightCheck(id, answers.sun, answers.distance, answers.shade) }
+                        change {
+                            setLightCheck(id) { stored ->
+                                answers.over(stored.light).let { stored.copy(sunHours = it.sun, fromWindow = it.distance, inTheWay = it.shade) }
+                            }
+                        }
                     }
                 },
             )

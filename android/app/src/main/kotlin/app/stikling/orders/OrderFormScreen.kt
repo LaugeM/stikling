@@ -1,5 +1,6 @@
 package app.stikling.orders
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.core.names.NameSuggester
@@ -44,15 +46,15 @@ import app.stikling.core.orders.OrderPageRules
 import app.stikling.core.orders.OrderProblem
 import app.stikling.lowScreen
 import app.stikling.plantform.FormHeader
+import app.stikling.plantform.GuardForm
 import app.stikling.plantform.Group
 import app.stikling.plantform.Notice
 import app.stikling.plantform.PickSheet
 import app.stikling.plantform.SaveButton
-import app.stikling.plantform.SellerField
+import app.stikling.plantform.SellerBox
 import app.stikling.plantform.SuggestedName
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Below
-import app.stikling.plantform.leaveGuard
 import app.stikling.plants.DayField
 import app.stikling.plants.ProblemLine
 import app.stikling.plants.Retry
@@ -118,12 +120,20 @@ internal fun OrderForm(
         if (model.job.let { it?.from != formId || it.state == OrderWorkState.Failed || it.state == OrderWorkState.Gone })
             form = form?.let { it.copy(draft = change(it.draft)) }
     }
-    val back = leaveGuard(form?.changed == true, busy, done != null || gone, false, leave)
+    val unsaved = done == null && !gone && (form?.changed == true || busy)
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val back = { if (busy) Unit else if (unsaved) asking = true else leave() }
+    BackHandler(enabled = unsaved || busy, onBack = back)
+    GuardForm(formId, model.space.id, makes = null, unsaved = if (unsaved) true else if (form != null) false else null, photos = false, leave = leave)
+    if (asking) LeaveDialog(stay = { asking = false }) {
+        asking = false
+        leave()
+    }
     val low = lowScreen()
     val canSave = data?.canEdit == true && done == null && !gone
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         FormHeader(stringResource(if (orderId == null) R.string.orders_form_new_title else R.string.orders_form_edit_title), backLabel, back) {
-            if (low && draft != null) SaveButton(R.string.act_save, busy, canSave, save, Modifier.heightIn(min = 48.dp))
+            if (low && draft != null) SaveButton(busy, false, R.string.act_save, canSave, save, Modifier.heightIn(min = 48.dp))
         }
         when {
             draft == null || data == null -> Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(16.dp)) {
@@ -169,7 +179,7 @@ internal fun OrderForm(
                     Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // Read out each time, also when the same thing went wrong again
                         if (trouble != null) key(tries) { ProblemLine(stringResource(trouble)) }
-                        if (!low) SaveButton(R.string.act_save, busy, canSave, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
+                        if (!low) SaveButton(busy, false, R.string.act_save, canSave, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
                     }
                 }
             }
@@ -184,7 +194,7 @@ private fun TheOrder(
     val draft = form.draft
     val days = orderText().days
     Group(R.string.orders_form_the_order) {
-        SellerField(draft.seller, form.opened.seller, data.sellerNames, R.string.orders_form_seller, R.string.orders_form_seller_placeholder,
+        SellerBox(draft.seller, data.sellerNames, form.opened.seller, R.string.orders_form_seller_placeholder, R.string.orders_form_seller,
             errorIn("seller")) { typed -> update { it.copy(seller = typed) } }
         val ordered = LocalDate.parse(draft.orderedOn)
         DayField(stringResource(R.string.orders_form_ordered_on), days.picked(ordered, model.today), ordered, model.today, null) { day ->
