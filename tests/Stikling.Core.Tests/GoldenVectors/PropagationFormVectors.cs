@@ -29,6 +29,14 @@ public partial class GoldenVectors
         Check("propagation-form-edit.json", "PropagationForm.SaveAsync clears what the type and the parent rule out, stamps the batch and appends the changed lines in order.", await PropagationFormCases.Edits());
     }
 
+    [Fact]
+    public async Task Propagation_form_creates_on_the_days_the_clock_changes_match_the_web_writes()
+    {
+        Check("propagation-form-zones.json",
+            "PropagationForm.SaveAsync dates a batch started on a day the clock changes, at noon or just before its first photo.",
+            await PropagationFormCases.ClockChanges());
+    }
+
     private static class PropagationFormCases
     {
         private sealed class Batches(RoundWorld w) : RoundRepo<Propagation>(w, p => p.Validate(RoundDay)), IPropagationRepository
@@ -198,6 +206,42 @@ public partial class GoldenVectors
             await Run("Moving out of a place records an unnamed removal.", new { placeId = (Guid?)null }, b => b.PlaceId = Id(13));
             await Run("Removing the parent clears a tentative match.", new { parentPlantId = (Guid?)null }, b => { b.ParentPlantId = Id(1); b.ParentIsGuess = true; });
             await Run("A future sign cannot be saved.", new { firstLeafOn = RoundDay.AddDays(1) }, refused: true);
+            return cases;
+        }
+
+        public static async Task<List<Case>> ClockChanges()
+        {
+            const string name = "Europe/Copenhagen";
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(name);
+            var cases = new List<Case>();
+            foreach (var (season, day) in new[] { ("summer", new DateOnly(2026, 3, 29)), ("winter", new DateOnly(2026, 10, 25)) })
+            {
+                foreach (var (what, clock) in new[] { ("without photos", (TimeOnly?)null), ("with a photo right after midnight", new(0, 0, 0, 400)),
+                    ("with a photo half a minute after midnight", new(0, 0, 30)), ("with a photo half an hour before noon", new(11, 30)),
+                    ("with a photo half an hour after noon", new(12, 30)) })
+                {
+                    var ids = Enumerable.Range(201, 3).Select(Id).ToArray();
+                    var parents = new[] { Json(new { id = Id(1), nickname = "Parent" }) };
+                    var w = new RoundWorld(RoundPerson, ids, Json(new { plants = parents, timeline = Array.Empty<object>() }), zone);
+                    var repo = new Batches(w);
+                    Photo[] pictures = clock is { } at
+                        ? [new() { Id = Id(31), TakenAt = new(day.ToDateTime(at), zone.GetUtcOffset(day.ToDateTime(at))) }] : [];
+                    var fields = Json(new { nickname = "Root", parentPlantId = Id(1), startedOn = day });
+                    var batch = Read<Propagation>(fields);
+                    batch.Id = Id(101);
+                    var places = Rooms();
+                    var form = await Forms(w, repo, places, new FakeGrowLightRepository()).NewAsync(null, null, _ => Label);
+                    Fill(form, batch, places);
+                    var result = await form.SaveAsync(pictures);
+                    Assert.Null(result.LaterError);
+                    Assert.Empty(result.Errors);
+                    cases.Add(new Case($"Started the day {season} time begins, {what}.".Replace("winter time begins", "summer time ends"),
+                        new { fields, batch.Id, old = (object?)null, parents, timeline = Array.Empty<object>(),
+                            photos = pictures.Select(p => new { p.Id, p.TakenAt }), role = CollectionRole.Editor, now = RoundNow, zone = name,
+                            person = RoundPerson, ids = ids.Take(w.Timeline.Written.Count) },
+                        new { rejected = false, batches = repo.Written, history = w.Timeline.Written }));
+                }
+            }
             return cases;
         }
 

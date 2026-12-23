@@ -12,49 +12,55 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
-class PropagationFormGoldenVectorsTest {
-    private val space = RecordSpace(RecordOwner.Collection,"synthetic")
-    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
+private val space = RecordSpace(RecordOwner.Collection,"synthetic")
 
-    /** A stripped row gets its fields back in another order and without the empty ones, which read the same. */
-    private fun filled(row: JsonElement) = row.jsonObject.filterValues { it != JsonNull }
+/** A stripped row gets its fields back in another order and without the empty ones, which read the same. */
+private fun filled(row: JsonElement) = row.jsonObject.filterValues { it != JsonNull }
+
+/** Runs the saved examples in [file] and returns how many there were. */
+internal fun checkFormCreates(file: String, zone: (JsonObject) -> TimeZone): Int {
+    val cases = wireJson.parseToJsonElement(goldenVectors(file)).jsonObject.getValue("cases").jsonArray
+    for (c in cases.map { it.jsonObject }) {
+        val name = c["name"].string!!
+        val input = c.getValue("input").jsonObject
+        val expected = c.getValue("expected").jsonObject
+        val ids = input.getValue("ids").jsonArray.iterator()
+        val ctx = WriteContext(space,Instant.parse(input["now"].string!!), zone(input),
+            input["person"].string) { assertTrue(ids.hasNext(),name); ids.next().string!! }
+        fun rows(key: String, kind: String) = input.getValue(key).jsonArray.map { RawRecord.read(space,kind,it.toString()) }
+        val old = input["old"]?.takeUnless { it == JsonNull }?.let { RawRecord.read(space,"propagations",it.toString()) }
+        val photos = input.getValue("photos").jsonArray.map { it.jsonObject }.map { p ->
+            val t = p["takenAt"].string!!
+            PlantLogPhoto(p["id"].string!!,PlantLogMoment(Instant.parse(t), if (t.endsWith('Z')) UtcOffset.ZERO else UtcOffset.parse(t.takeLast(6))))
+        }
+        val action = {
+            PropagationFormWrites(ctx,CollectionRole.valueOf(input["role"].string!!)).create(input["id"].string!!,
+                input.getValue("fields").jsonObject,photos,old,rows("parents","plants"),rows("timeline","timeline"))
+        }
+        if (expected.getValue("rejected").jsonPrimitive.boolean) assertFailsWith<IllegalArgumentException>(name) { action() }
+        else {
+            val writes = action()
+            val records = writes.map { when (it) {
+                is RecordWrite.New -> it.record
+                is RecordWrite.Edit -> old!!.edit(it.edits)
+            } }
+            val all = expected.getValue("batches").jsonArray + expected.getValue("history").jsonArray
+            assertEquals(all.size,records.size,name)
+            if (old != null && "deletedAt" in old.data && old.data["deletedAt"] != JsonNull) assertEquals(filled(all.first()),filled(records.first().data),name)
+            else assertEquals(all.first().toString(),records.first().data.toString(),name)
+            all.zip(records).drop(1).forEach { (want, got) -> assertEquals(want.toString(),got.data.toString(),name) }
+        }
+        assertFalse(ids.hasNext(),name)
+    }
+    return cases.size
+}
+
+class PropagationFormGoldenVectorsTest {
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
 
     @Test
     fun creatingAndRetryingTheFormMatchesTheWebWritesInOrder() {
-        val cases = wireJson.parseToJsonElement(goldenVectors("propagation-form-create")).jsonObject.getValue("cases").jsonArray
-        assertTrue(cases.size >= 12)
-        for (c in cases.map { it.jsonObject }) {
-            val name = c["name"].string!!
-            val input = c.getValue("input").jsonObject
-            val expected = c.getValue("expected").jsonObject
-            val ids = input.getValue("ids").jsonArray.iterator()
-            val ctx = WriteContext(space,Instant.parse(input["now"].string!!), UtcOffset.parse(input["offset"].string!!).asTimeZone(),
-                input["person"].string) { assertTrue(ids.hasNext(),name); ids.next().string!! }
-            fun rows(key: String, kind: String) = input.getValue(key).jsonArray.map { RawRecord.read(space,kind,it.toString()) }
-            val old = input["old"]?.takeUnless { it == JsonNull }?.let { RawRecord.read(space,"propagations",it.toString()) }
-            val photos = input.getValue("photos").jsonArray.map { it.jsonObject }.map { p ->
-                val t = p["takenAt"].string!!
-                PlantLogPhoto(p["id"].string!!,PlantLogMoment(Instant.parse(t), if (t.endsWith('Z')) UtcOffset.ZERO else UtcOffset.parse(t.takeLast(6))))
-            }
-            val action = {
-                PropagationFormWrites(ctx,CollectionRole.valueOf(input["role"].string!!)).create(input["id"].string!!,
-                    input.getValue("fields").jsonObject,photos,old,rows("parents","plants"),rows("timeline","timeline"))
-            }
-            if (expected.getValue("rejected").jsonPrimitive.boolean) assertFailsWith<IllegalArgumentException>(name) { action() }
-            else {
-                val writes = action()
-                val records = writes.map { when (it) {
-                    is RecordWrite.New -> it.record
-                    is RecordWrite.Edit -> old!!.edit(it.edits)
-                } }
-                val all = expected.getValue("batches").jsonArray + expected.getValue("history").jsonArray
-                assertEquals(all.size,records.size,name)
-                if (old != null && "deletedAt" in old.data && old.data["deletedAt"] != JsonNull) assertEquals(filled(all.first()),filled(records.first().data),name)
-                else assertEquals(all.first().toString(),records.first().data.toString(),name)
-                all.zip(records).drop(1).forEach { (want, got) -> assertEquals(want.toString(),got.data.toString(),name) }
-            }
-            assertFalse(ids.hasNext(),name)
-        }
+        assertTrue(checkFormCreates("propagation-form-create") { UtcOffset.parse(it["offset"].string!!).asTimeZone() } >= 12)
     }
 
     @Test
