@@ -1,5 +1,6 @@
 package app.stikling.sellers
 
+import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -56,7 +57,11 @@ import app.stikling.plantform.rememberUnsavedForms
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -68,6 +73,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -95,9 +101,25 @@ class SellersScreenTest {
     private var held: HeldStore? = null
 
     @After
-    fun closeStore() = runBlocking {
+    fun closeStore() {
+        // A save still under way is let through and waited for, for a while, before the records close
         held?.gate?.complete(Unit)
-        application.records.close()
+        val model = model()
+        val deadline = System.nanoTime() + 10_000_000_000
+        while (model.busy && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        val records = application.records
+        // Waited for from the outside, so a close that is stuck can't hold up the run
+        val closing = CoroutineScope(Dispatchers.IO).async { records.close() }
+        runBlocking { withTimeout(10_000) { closing.await() } }
+    }
+
+    /** Waits for something the screen doesn't show. This is the main thread, so its looper is run too. */
+    private fun await(done: () -> Boolean) = app.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        done()
     }
 
     private fun model() = ViewModelProvider(app.activity, SellersViewModel.Factory)[SellersViewModel::class.java]
@@ -114,7 +136,7 @@ class SellersScreenTest {
     private fun release(store: HeldStore) {
         store.gate?.complete(Unit)
         val model = model()
-        app.waitUntil(10_000) { !model.busy }
+        await { !model.busy }
         app.waitForIdle()
     }
 
@@ -176,7 +198,7 @@ class SellersScreenTest {
         save(*records)
         val view = CollectionView(space, revision = System.nanoTime())
         application.collectionView.value = view
-        app.waitUntil(10_000) { application.sync.state.value.active != null }
+        await { application.sync.state.value.active != null }
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent { StiklingTheme { content(view) } }
         }
@@ -270,7 +292,7 @@ class SellersScreenTest {
         openSeller("Plant shop")
         field("Name").performTextReplacement("Garden centre")
         tap("Save changes")
-        app.waitUntil(10_000) { rows("sellers").single().text("name") == "Garden centre" }
+        await { rows("sellers").single().text("name") == "Garden centre" }
         waitFor("Garden centre")
     }
 
@@ -282,7 +304,7 @@ class SellersScreenTest {
         waitFor("Merge into")
         tap("Garden centre")
         tap("Merge")
-        app.waitUntil(10_000) { rows("sellers").none { it.text("id") == id(1) } }
+        await { rows("sellers").none { it.text("id") == id(1) } }
         // The view here gets no new revision, so only the merge's own result can open the target
         app.waitUntil(10_000) { !seen("Plant shop") && seen("HOW THEY HAVE DONE") }
     }
@@ -304,7 +326,7 @@ class SellersScreenTest {
         // In delete mode the confirm Delete replaces the link; scroll to it and tap
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Delete"))
         app.onNodeWithText("Delete").performClick()
-        app.waitUntil(10_000) { rows("sellers").isEmpty() }
+        await { rows("sellers").isEmpty() }
         waitFor("No sellers yet.")
     }
 
@@ -355,7 +377,7 @@ class SellersScreenTest {
         field("Name").performTextReplacement("Garden centre")
         store.gate = CompletableDeferred()
         tap("Save changes")
-        app.waitUntil(10_000) { store.saves.get() == 1 }
+        await { store.saves.get() == 1 }
         val saved = app.runOnUiThread { registry.performSave() }
         app.runOnUiThread { alive = false }
         app.waitForIdle()
@@ -364,9 +386,9 @@ class SellersScreenTest {
             alive = true
         }
         app.waitForIdle()
-        // The save still runs: what was typed is there, and can't be changed
-        field("Name").assertTextContains("Garden centre")
-        field("Name").assertIsNotEnabled()
+        // The save still runs: what was typed is there, and can't be changed. A box that is off
+        // takes no text, so it is found by what it says.
+        app.onNode(hasText("Name") and hasText("Garden centre")).assertIsNotEnabled()
         assertEquals("Plant shop", rows("sellers").single().text("name"))
         release(store)
         assertEquals("Garden centre", rows("sellers").single().text("name"))
@@ -388,7 +410,7 @@ class SellersScreenTest {
             model.save(view, id(1), "Garden centre", SellerKind.Shop, null,
                 OpenedSeller("Plant shop", SellerKind.Shop, null))
         }
-        app.waitUntil(10_000) { !model.busy }
+        await { !model.busy }
         app.waitForIdle()
         assertEquals("Garden centre", rows("sellers").single().text("name"))
         assertEquals(1, store.saves.get())
@@ -449,7 +471,7 @@ class SellersScreenTest {
         openSeller("Plant shop")
         field("Name").performTextReplacement("Garden centre")
         tap("Save changes")
-        app.waitUntil(10_000) { rows("sellers").single().text("name") == "Garden centre" }
+        await { rows("sellers").single().text("name") == "Garden centre" }
         app.waitForIdle()
         // Leaving now doesn't ask, because what is typed is what is stored
         pressBack()
@@ -485,7 +507,7 @@ class SellersScreenTest {
         val view = application.collectionView.value
         app.runOnUiThread { model.load(view, "en", id(1)) }
         // The target is read once the seller underneath has changed
-        app.waitUntil(10_000) { model.data(space, id(2)) != null }
+        await { model.data(space, id(2)) != null }
         app.waitForIdle()
         field("Nickname").assertTextContains("Typed on the plant")
     }
@@ -500,7 +522,7 @@ class SellersScreenTest {
         tap("Garden centre")
         store.gate = CompletableDeferred()
         tap("Merge")
-        app.waitUntil(10_000) { store.saves.get() == 1 }
+        await { store.saves.get() == 1 }
         typeOnThePlant()
         val form = "seller|${space.id}|${id(1)}"
         assertTrue(guard().knows(form))
@@ -518,7 +540,7 @@ class SellersScreenTest {
         waitFor("Delete Plant shop?")
         store.gate = CompletableDeferred()
         tap("Delete")
-        app.waitUntil(10_000) { store.saves.get() == 1 }
+        await { store.saves.get() == 1 }
         tap("P11")
         app.waitUntil(10_000) { app.onAllNodes(hasContentDescription("Edit plant")).fetchSemanticsNodes().isNotEmpty() }
         release(store)
@@ -536,9 +558,9 @@ class SellersScreenTest {
         openSeller("Plant shop")
         field("Name").performTextReplacement("Garden  centre")
         tap("Save changes")
-        app.waitUntil(10_000) { rows("sellers").single().text("name") == "Garden centre" }
+        await { rows("sellers").single().text("name") == "Garden centre" }
         val model = model()
-        app.waitUntil(10_000) { !model.busy }
+        await { !model.busy }
         app.waitForIdle()
         field("Name").assertTextContains("Garden centre")
     }
@@ -552,9 +574,9 @@ class SellersScreenTest {
         save(RawRecord.read(space, "sellers",
             """{"id":"${id(1)}","name":"Plant shop","kind":"Person","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-02T00:00:00.0000000+00:00","deletedAt":null}"""))
         tap("Save changes")
-        app.waitUntil(10_000) { rows("sellers").single().text("name") == "Garden centre" }
+        await { rows("sellers").single().text("name") == "Garden centre" }
         val model = model()
-        app.waitUntil(10_000) { !model.busy }
+        await { !model.busy }
         app.waitForIdle()
         val chip = hasText("Person") and isSelectable()
         app.onNode(hasScrollToNodeAction()).performScrollToNode(chip)
@@ -620,7 +642,7 @@ class SellersScreenTest {
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Delete"))
         app.onNodeWithText("Delete").performClick()
         // The delete ends and the list opens, with the other seller still there
-        app.waitUntil(10_000) { rows("sellers").none { it.text("id") == id(1) } }
+        await { rows("sellers").none { it.text("id") == id(1) } }
         waitFor("Garden centre")
         // The deleted seller's page is gone; back goes to the supplies page, not to it
         pressBack()
@@ -633,7 +655,7 @@ class SellersScreenTest {
     @Test
     @Config(application = SellersViewer::class)
     fun aViewerSeesNoForm() {
-        app.waitUntil(10_000) { application.sync.state.value.active?.role == CollectionRole.Viewer }
+        await { application.sync.state.value.active?.role == CollectionRole.Viewer }
         val view = application.collectionView.value
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent { StiklingTheme { SellersScreen(view, onBack = {}) } }
