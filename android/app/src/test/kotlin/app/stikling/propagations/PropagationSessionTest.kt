@@ -5,6 +5,8 @@ import app.stikling.account.Login
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
+import app.stikling.core.propagations.BatchEndChange
+import app.stikling.core.propagations.OutcomeFailure
 import app.stikling.core.propagations.PotUpRequest
 import app.stikling.core.propagations.PropagationDate
 import app.stikling.core.storage.RawRecord
@@ -302,5 +304,86 @@ class PropagationSessionTest {
         assertEquals("2 × Bark, 1 × Perlite", data.mixes.single().recipe)
         assertEquals(listOf("Kitchen"), data.rooms.map { it.name })
         assertTrue(data.inches)
+    }
+
+    @Test
+    fun markingSomeAndThenAllFailedWritesTheCountsAndTheHistory() = runBlocking {
+        batch()
+        session().end(id(1), BatchEndChange.Failed(1, OutcomeFailure.Rotted, "left too wet", today))
+
+        var data = stored().data
+        assertEquals(1, data["failedCount"]!!.jsonPrimitive.int)
+        assertEquals("Started", text(data["stage"]))
+        var line = list("timeline").single()
+        assertEquals("Failed", text(line["event"]))
+        assertEquals("Rotted", text(line["failReason"]))
+        assertEquals("1 failed: rotted, left too wet", text(line["text"]))
+
+        session().end(id(1), BatchEndChange.Failed(2, null, null, today))
+        data = stored().data
+        assertEquals(3, data["failedCount"]!!.jsonPrimitive.int)
+        assertEquals("Failed", text(data["stage"]))
+        assertEquals("2026-12-22", text(data["finishedOn"]))
+        assertEquals(2, list("timeline").size)
+        assertEquals("2 failed\nFinished: 3 failed", text(list("timeline")[1]["text"]))
+        assertEquals(2, saves)
+    }
+
+    @Test
+    fun givingAwayWithAPriceWritesThePriceAndTheHistory() = runBlocking {
+        batch()
+        session().end(id(1), BatchEndChange.Given(2, "Mette", true, "125.50", today))
+
+        val data = stored().data
+        assertEquals(2, data["givenAwayCount"]!!.jsonPrimitive.int)
+        assertEquals("Started", text(data["stage"]))
+        val line = list("timeline").single()
+        assertEquals("GaveAway", text(line["event"]))
+        assertEquals("125.50", text(line["price"]))
+        assertEquals("Sold 2 to Mette for 125.5", text(line["text"]))
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun aSplitMakesANewBatchAndLowersTheCount() = runBlocking {
+        batch()
+        val child = id(77)
+        session().end(id(1), BatchEndChange.Split(2, PropagationStage.Rooting, today, child, "en"))
+
+        val batches = list("propagations")
+        assertEquals(2, batches.size)
+        val made = batches.single { text(it["id"]) == child }
+        assertEquals("2", text(made["initialCount"]))
+        assertEquals("Rooting", text(made["stage"]))
+        assertEquals("Basil", text(made["nickname"]))
+        assertEquals(id(1), text(made["splitFromId"]))
+        val parent = stored().data
+        assertEquals(2, parent["splitOffCount"]!!.jsonPrimitive.int)
+        assertEquals("Started", text(parent["stage"]))
+        val lines = list("timeline")
+        assertEquals(2, lines.size)
+        assertEquals(listOf(id(1), child), lines.mapNotNull { text(it["subjectId"]) }.sorted())
+        assertTrue(text(lines.single { text(it["subjectId"]) == child }["text"])!!.contains("Split off from"))
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun aViewerIsRefusedAndADeletedBatchCannotBeSaved() = runBlocking {
+        val viewer = viewer()
+        batch(active = viewer)
+        fails { session(viewer).end(id(1), BatchEndChange.Failed(1, null, null, today)) }
+        fails { session(viewer).end(id(1), BatchEndChange.Given(1, null, false, null, today)) }
+        fails { session(viewer).end(id(1), BatchEndChange.Split(1, PropagationStage.Rooting, today, id(78), "en")) }
+        assertTrue(list("timeline", viewer).isEmpty())
+        assertEquals(0, saves)
+
+        batch()
+        put("propagations", """{"id":"${id(1)}","nickname":"Basil","type":"Cutting","medium":"Water","stage":"Started",
+            "initialCount":3,"startedOn":"2026-12-02","deletedAt":"2026-12-21T08:00:00Z",
+            "updatedAt":"2026-12-21T08:00:00Z","createdAt":"2026-12-02T08:00:00Z"}""")
+        fails { session().loadEnd(id(1)) }
+        fails { session().end(id(1), BatchEndChange.Failed(1, null, null, today)) }
+        assertTrue(list("timeline").isEmpty())
+        assertEquals(0, saves)
     }
 }

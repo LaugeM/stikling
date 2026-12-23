@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -153,6 +154,14 @@ private fun NoticeCard(notice: Notice, actions: ProfileActions) {
                     )
                     for ((id, plant) in made.plants) LinkButton(plant) { actions.openPlant(id) }
                 }
+            }
+            notice.action?.let { action ->
+                val count = notice.count
+                val words = when (action) {
+                    BatchUnitAction.Failed -> R.plurals.batch_end_marked_failed
+                    else -> R.plurals.batch_end_marked_given
+                }
+                Text(pluralStringResource(words, count, count), Modifier.semantics { heading() }, style = title)
             }
             TextButton(onClick = actions.dismissNotice, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.act_close))

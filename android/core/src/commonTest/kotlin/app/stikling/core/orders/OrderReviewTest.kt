@@ -30,7 +30,7 @@ class OrderReviewTest {
             fun writes() = when (id("action")) {
                 "delete" -> OrderWrites.delete(id("orderId"), rows, ctx, CollectionRole.Editor)
                 "remove" -> OrderWrites.save(buildJsonObject { put("id", order.key.id) }, emptyList(),
-                    setOf(id("removedId")), rows, ctx, CollectionRole.Editor)
+                    setOf(id("removedId")), rows, rows, ctx, CollectionRole.Editor)
                 else -> OrderWrites.setDidNotCome(id("itemId"), true, rows, ctx, CollectionRole.Editor)
             }
             if (exp.getValue("refused").jsonPrimitive.boolean) {
@@ -49,7 +49,7 @@ class OrderReviewTest {
             if (typed != null && typed != JsonNull) {
                 val form = buildJsonObject { put("id", order.key.id) }
                 val line = buildJsonObject { put("id", item.key.id); put("price", typed) }
-                val save = OrderWrites.save(form, listOf(line), emptySet(), rows, ctx, CollectionRole.Editor)
+                val save = OrderWrites.save(form, listOf(line), emptySet(), rows, rows, ctx, CollectionRole.Editor)
                 val updated = save.filterIsInstance<RecordWrite.Edit>().single { it.key == item.key }
                 assertEquals(item.data["pRiCe"], item.edit(updated.edits).data["pRiCe"],
                     "$name: the C# decimal equals the original text and does not rewrite it.")

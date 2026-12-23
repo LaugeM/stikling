@@ -73,11 +73,13 @@ import app.stikling.R
 import app.stikling.TooOldCard
 import app.stikling.account.SignIn
 import app.stikling.account.SignInEndedCard
+import app.stikling.account.SignInStatus
 import app.stikling.careintervals.TodayCareActions
 import app.stikling.careintervals.CareAnnouncer
 import app.stikling.careintervals.careErrorBanner
 import app.stikling.careintervals.careIntervalCard
 import app.stikling.largeText
+import app.stikling.plants.ControlShape
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.round.RoundRequest
 
@@ -116,6 +118,12 @@ internal fun TodayScreen(
     careActions: TodayCareActions? = null,
     /** This version is too old to sync. The sign-in notice goes before it. */
     tooOld: Boolean = false,
+    /** Adds the first plant. Null when there is nothing to add it to. */
+    onAddPlant: (() -> Unit)? = null,
+    /** Signed out: the card offers sign-in under the add button. */
+    signIn: SignIn? = null,
+    /** When false, the empty collection is stated as plain text, with no card and no buttons. */
+    canEdit: Boolean = true,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -131,11 +139,45 @@ internal fun TodayScreen(
                     item(key = "heading") { Heading(state.date) }
                     notice(signInEnded, tooOld)
                     if (signInEnded == null) item(key = "first-run") {
-                        FirstRunCard(
-                            stringResource(R.string.today_title),
-                            stringResource(R.string.today_text),
-                            Modifier.padding(top = 16.dp),
-                        )
+                        if (canEdit) {
+                            FirstRunCard(
+                                stringResource(R.string.today_title),
+                                stringResource(R.string.today_text),
+                                Modifier.padding(top = 16.dp),
+                                actions = {
+                                    if (signIn != null) {
+                                        Text(
+                                            stringResource(R.string.today_account),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        SignInStatus(signIn.busy, signIn.failed)
+                                    }
+                                    if (onAddPlant != null) {
+                                        Button(
+                                            onClick = onAddPlant,
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                            shape = ControlShape,
+                                        ) { Text(stringResource(R.string.plant_form_add)) }
+                                    }
+                                    if (signIn != null) {
+                                        OutlinedButton(
+                                            onClick = signIn.start,
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                            enabled = !signIn.busy,
+                                            shape = ControlShape,
+                                        ) { Text(stringResource(R.string.sign_in)) }
+                                    }
+                                },
+                            )
+                        } else {
+                            Text(
+                                stringResource(R.string.today_empty),
+                                Modifier.padding(top = 16.dp),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     }
                 }
                 is TodayUi.Failed -> {

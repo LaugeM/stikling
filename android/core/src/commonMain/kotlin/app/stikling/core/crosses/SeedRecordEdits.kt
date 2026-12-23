@@ -9,14 +9,13 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
+import app.stikling.core.plantform.formUpdated
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.UtcOffset
-import kotlinx.datetime.offsetAt
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
 
@@ -55,16 +54,8 @@ internal class SeedRecordEdits(val context: WriteContext, private val role: Coll
         return requireNotNull(timestamp(v.string, context.zone)) { "Invalid timestamp in " + key }
     }
     private fun nextTime(raw: JsonObject): String {
-        val last = time(raw, "updatedAt")
-        val next = SyncRules.nextUpdatedAt(last, context.now)
-        if (next == context.now) return stamp(next)
-        val text = raw.seedField("updatedAt").string.orEmpty()
-        val offset = when {
-            text.endsWith("Z") -> UtcOffset.ZERO
-            else -> Regex("""([+-]\d\d(?::\d\d)?)$""").find(text.substringAfter('T', ""))?.value
-                ?.let { UtcOffset.parse(if (it.length == 3) it + ":00" else it) } ?: context.zone.offsetAt(last)
-        }
-        return stamp(next, offset)
+        time(raw, "updatedAt") // Reject a malformed existing timestamp before comparing.
+        return formUpdated(raw.seedField("updatedAt").string, context)
     }
     fun edit(raw: RawRecord, fields: List<JsonEdit>): RecordWrite.Edit {
         val data = raw.data

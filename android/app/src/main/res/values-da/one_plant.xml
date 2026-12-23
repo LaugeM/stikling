@@ -1,0 +1,5 @@
+<resources>
+    <string name="one_plant_photo">Billede</string>
+    <string name="one_plant_note_gone">Noten blev ikke gemt, for planten er her ikke længere.</string>
+    <string name="one_plant_note_left">En note du skrev om en anden plante, blev ikke gemt. Du kan kopiere den herfra.</string>
+</resources>

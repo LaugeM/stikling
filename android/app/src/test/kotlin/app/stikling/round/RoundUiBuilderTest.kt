@@ -1,10 +1,14 @@
 package app.stikling.round
 
 import app.stikling.core.model.Plant
+import app.stikling.core.care.CareKind
+import app.stikling.core.care.CareLog
 import app.stikling.core.care.MoistureReading
 import app.stikling.core.care.WateringForm
 import app.stikling.core.care.WateringGuess
 import app.stikling.core.care.WateringMode
+import app.stikling.core.today.RoundCard
+import app.stikling.core.today.RoundDay
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
@@ -174,6 +178,39 @@ class RoundUiBuilderTest {
         // Watered today, so the due line is gone
         assertTrue(watered.watered)
         assertEquals(listOf("watered today · reads 4"), watered.lines)
+    }
+
+    @Test
+    fun theLastReadingIsNotRepeatedWhenTheDueLineNamesIt() {
+        val day = LocalDate(2026, 12, 22)
+        val plant = Plant(id = id(1), nickname = "Fern")
+        val reading = MoistureReading(4, LocalDate(2026, 12, 20), 2)
+        val guess = WateringGuess(
+            WateringForm.TopWatered, WateringMode.Meter, LocalDate(2026, 12, 13), 9, 7, 1, 0, day, reading, false, false,
+        )
+        val card = RoundCard(plant, "Fern", null, WateringForm.TopWatered, guess, true, false)
+        val snapshot = RoundSnapshot(
+            phase = RoundPhase.Round,
+            cards = listOf(card),
+            days = listOf(RoundDay(null, null, null, false)),
+            careLogs = listOf(
+                CareLog(id(101), plant.id, LocalDate(2026, 12, 13), CareKind.Watered),
+                CareLog(id(102), plant.id, reading.on, CareKind.MoistureReading, reading.value),
+            ),
+            queue = listOf(0),
+            today = day,
+        )
+        val builder = RoundUiBuilder(RuntimeEnvironment.getApplication().resources, "en", RoundRequest.Due)
+
+        val due = (builder.build(snapshot) as RoundUi.Going).card
+        assertEquals(
+            listOf("watered 9 days ago", "Probably dry by now, check with the meter, last reading 4, 2 days ago"),
+            due.lines,
+        )
+        assertEquals("Fern, watered 9 days ago, Probably dry by now, check with the meter, last reading 4, 2 days ago", due.description)
+
+        val notDue = (builder.build(snapshot.copy(cards = listOf(card.copy(dueNow = false)))) as RoundUi.Going).card
+        assertEquals(listOf("watered 9 days ago · last reading 4, 2 days ago"), notDue.lines)
     }
 
     @Test

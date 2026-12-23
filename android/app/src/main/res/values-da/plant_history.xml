@@ -67,7 +67,7 @@
     <string name="history_settled_in_other">Faldt til i %1$s efter %2$s uger</string>
     <string name="history_stopped_tracking_move_semi_hydro">Holdt op med at følge skiftet til semi-hydro</string>
     <string name="history_stopped_tracking_move">Holdt op med at følge skiftet til %1$s</string>
-    <string name="history_stage_changed">Fase: %1$s (var %2$s)</string>
+    <string name="history_stage_changed">Trin: %1$s (var %2$s)</string>
     <string name="history_count_changed">Antal: %1$s (var %2$s)</string>
     <string name="history_potted_up_changed">Pottet op: %1$s (var %2$s)</string>
     <string name="history_given_away_changed">Givet væk: %1$s (var %2$s)</string>

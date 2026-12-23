@@ -81,6 +81,7 @@
     <string name="problems_case_plan_done">Plan done, Today asks what\'s next.</string>
     <string name="problems_case_plan_heading">Plan: %1$s</string>
     <string name="problems_case_plan_stopped">Stopped %1$s. The case goes on at its interval.</string>
+    <string name="problems_case_plan_stopped_closed">Stopped %1$s.</string>
     <string name="problems_case_plants">Plants</string>
     <string name="problems_case_put_up_trap">Put up a new trap</string>
     <string name="problems_case_released">Released: %1$s</string>

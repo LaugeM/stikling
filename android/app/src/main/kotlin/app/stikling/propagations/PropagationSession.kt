@@ -43,6 +43,7 @@ internal class PropagationSession(
     private val space = active.space
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private val loader = PropagationSheetLoader(store, space, active.person, zone)
+    private val endLoader = BatchEndSheetLoader(store, space, active.person, zone)
 
     private fun today() = clock.now().toLocalDateTime(zone).date
 
@@ -50,6 +51,18 @@ internal class PropagationSession(
 
     suspend fun load(batchId: String): PropagationSheetData =
         loader.load(batchId, role, active.personId, language) ?: throw BatchGoneException()
+
+    suspend fun loadEnd(batchId: String): BatchEndSheetData =
+        endLoader.load(batchId, role, today()) ?: throw BatchGoneException()
+
+    /** The batch is read again inside the lock, so a stale form cannot write over a newer count. */
+    suspend fun end(batchId: String, change: BatchEndChange) {
+        write {
+            val latest = batch(batchId)
+            val data = loadEnd(batchId)
+            data.writes(change, latest, PropagationOutcomes(context(), role)) to Unit
+        }
+    }
 
     suspend fun setStage(batchId: String, stage: PropagationStage): Stored = write {
         val record = batch(batchId)

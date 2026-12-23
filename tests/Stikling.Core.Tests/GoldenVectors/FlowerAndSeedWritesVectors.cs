@@ -42,6 +42,8 @@ public partial class GoldenVectors
         private class Store<T>(World world, string kind, Func<T, IReadOnlyList<string>> check) : IRepository<T> where T : Entity
         {
             private readonly Dictionary<Guid, JsonObject> rows = [];
+            // Preserve explicit IDs by default. Opt in only for forms or services known to allocate random IDs.
+            public bool NormalizeRandomIds { get; set; }
             public void Seed(JsonObject row) => rows[Guid.Parse(row["id"]!.GetValue<string>())] = row;
             private static T Parse(JsonObject row) => Read<T>(Json(row));
             public Task<IReadOnlyList<T>> GetAllAsync() =>
@@ -67,7 +69,7 @@ public partial class GoldenVectors
             public Task SaveAsync(T item)
             {
                 if (check(item).Count != 0) throw new InvalidOperationException();
-                if (!rows.ContainsKey(item.Id)) item.Id = world.NextId();
+                if (NormalizeRandomIds && !rows.ContainsKey(item.Id)) item.Id = world.NextId();
                 if (item.CreatedAt == default) item.CreatedAt = RoundNow;
                 item.TouchUpdatedAt(RoundNow);
                 Capture(item);
@@ -115,6 +117,34 @@ public partial class GoldenVectors
             var member = (CollectionRole role) => new MemberAccess(RoundPerson, role, false, false);
             var past = Day.AddDays(-2);
             var tomorrow = Day.AddDays(1);
+            foreach (var scenario in new[] { "known parent", "unidentified species", "missing parent", "existing lot", "deleted lot",
+                "numeric qualifier", "lowercase qualifier", "quoted numeric qualifier" })
+            {
+                var w = new World();
+                var parents = new FakePlantRepository();
+                var pod = Node(new { id = Id(801), genus = "Hoya", species = "carnosa",
+                    nameQualifier = scenario == "unidentified species" ? "Sp" : null });
+                if (scenario == "numeric qualifier") pod["nameQualifier"] = 2;
+                if (scenario == "lowercase qualifier") pod["nameQualifier"] = "sp";
+                if (scenario == "quoted numeric qualifier") pod["nameQualifier"] = "2";
+                if (scenario != "missing parent") parents.Plants[Id(801)] = Read<Plant>(Json(pod));
+                var cross = Node(new { id = Id(805), podParentPlantId = Id(801), seedRipeOn = past,
+                    seedAmount = 1.25m, seedAmountUnit = "Grams", seedAmountIsAbout = true });
+                var lots = new Lots(w);
+                var stable = CrossService.LotIdFor(Id(805));
+                var prev = scenario is "existing lot" or "deleted lot" ? Node(new { id = stable, genus = "Keep my edit",
+                    note = "old note", future = 1, updatedAt = Before, createdAt = Before,
+                    deletedAt = scenario == "deleted lot" ? Before : (DateTimeOffset?)null }) : null;
+                if (prev != null) lots.Seed(prev);
+                var service = new CrossService(new Crosses(w), lots, new Tests(w), parents, new FakePropagationRepository());
+                var lot = await service.LotFromCrossAsync(Read<Cross>(Json(cross)));
+                Assert.Equal(stable, lot.Id);
+                await service.SaveLotAsync(lot);
+                cases.Add(new Case("lot from cross: " + scenario, new { kind = "seedLots", action = "lotFromCross",
+                    fields = new { }, row = prev, cross, plant = scenario == "missing parent" ? null : pod,
+                    role = CollectionRole.Editor, ids = w.Ids, now = RoundNow, person = RoundPerson },
+                    new { refused = false, writes = w.Writes }));
+            }
             foreach (var kind in new[] { "crosses", "seedLots", "germinationTests", "pollen" })
             {
                 var valid = kind switch
@@ -137,6 +167,7 @@ public partial class GoldenVectors
                     async Task Act<T>(Store<T> repo, Func<T, Task> save, Func<Guid, Task> delete) where T : Entity
                     {
                         if (stored != null) repo.Seed(stored);
+                        else repo.NormalizeRandomIds = !form.ContainsKey("id");
                         if (action == "delete") await delete(sampleId);
                         else await save(Read<T>(Json(form)));
                     }
@@ -220,7 +251,9 @@ public partial class GoldenVectors
             async Task Flower(string name, string action, object fields, CollectionRole role = CollectionRole.Editor,
                 bool withMark = false, bool withEntry = false, bool upperLink = false)
             {
-                var w = new World(); var marks = new Marks(w); var entries = new Timeline(w);
+                var w = new World();
+                var marks = new Marks(w) { NormalizeRandomIds = true };
+                var entries = new Timeline(w) { NormalizeRandomIds = true };
                 var service = new FloweringService(marks, entries, Clock);
                 var input = Json(fields);
                 string? Text(string key) => input.TryGetProperty(key, out var p) ? p.GetString() : null;

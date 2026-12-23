@@ -39,6 +39,7 @@ public class GoingRoundTests : BunitContext
     private readonly InMemoryTimeline timelineStore = new();
     private readonly InMemoryCareLogs careLogStore = new();
     private readonly InMemoryFeeds feedStore = new();
+    private readonly InMemorySettings settingsStore = new();
 
     public GoingRoundTests()
     {
@@ -48,7 +49,7 @@ public class GoingRoundTests : BunitContext
         JSInterop.SetupModule("./js/camera.js").Mode = JSRuntimeMode.Loose;
 
         var photos = EmptyRepository.Of<IPhotoRepository>();
-        var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
+        var settings = new SettingsService(settingsStore);
         var putOffs = new PutOffService(EmptyRepository.Of<IPutOffRepository>());
         var care = new CareService(careLogStore, timelineStore, plantStore, feedStore,
             EmptyRepository.Of<IProductRepository>(), EmptyRepository.Of<IOwnCareKindRepository>(), Clock);
@@ -81,6 +82,40 @@ public class GoingRoundTests : BunitContext
     }
 
     [Fact]
+    public async Task The_last_reading_is_not_repeated_when_the_due_line_names_it()
+    {
+        await settingsStore.SaveAsync(new UserSettings { WateringReminder = true });
+        var room = new Place { Name = "Kitchen" };
+        await placeStore.SaveAsync(room);
+        var plant = new Plant { Nickname = "Fern", PlaceId = room.Id };
+        await plantStore.SaveAsync(plant);
+        await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-50), Kind = CareKind.Watered });
+        await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-46), Kind = CareKind.MoistureReading, Moisture = 3 });
+        await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-41), Kind = CareKind.Watered });
+        await careLogStore.SaveAsync(new CareLog { PlantId = plant.Id, OccurredOn = Today.AddDays(-2), Kind = CareKind.MoistureReading, Moisture = 4 });
+
+        var cut = Render<GoingRound>(p => p.Add(x => x.PlaceId, room.Id));
+        cut.WaitForAssertion(() =>
+        {
+            var lines = cut.FindAll(".round-facts .round-meta").Select(line => line.TextContent.Trim()).ToList();
+            Assert.Equal(2, lines.Count);
+            Assert.Equal("watered 41 days ago", lines[0]);
+            Assert.Contains("last reading 4, 2 days ago", lines[1]);
+            var sentence = cut.Find(".round-card").GetAttribute("aria-label");
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(sentence!, "last reading 4, 2 days ago").Cast<System.Text.RegularExpressions.Match>());
+        });
+
+        await settingsStore.SaveAsync(new UserSettings { WateringReminder = false });
+        var withoutDue = Render<GoingRound>(p => p.Add(x => x.PlaceId, room.Id));
+        withoutDue.WaitForAssertion(() =>
+        {
+            var lines = withoutDue.FindAll(".round-facts .round-meta").Select(line => line.TextContent.Trim()).ToList();
+            Assert.Single(lines);
+            Assert.Equal("watered 41 days ago · last reading 4, 2 days ago", lines[0]);
+        });
+    }
+
+    [Fact]
     public async Task Taking_back_a_watering_also_takes_back_the_feed_logged_with_it()
     {
         var feed = new Feed { Name = "Aroid feed", Products = [new ProductDose { Name = "Fertiliser", Amount = 2 }] };
@@ -99,6 +134,19 @@ public class GoingRoundTests : BunitContext
         cut.WaitForElement("button.round-action.btn-primary[aria-pressed=true]").Click();
 
         cut.WaitForAssertion(() => Assert.DoesNotContain(careLogStore.Records.Values, l => !l.IsDeleted));
+    }
+
+    private sealed class InMemorySettings : ISettingsRepository
+    {
+        private UserSettings? settings;
+
+        public Task<UserSettings?> GetAsync(Guid id) => Task.FromResult(settings);
+
+        public Task SaveAsync(UserSettings settings)
+        {
+            this.settings = settings;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class InMemoryFeeds : InMemoryRecords<Feed>, IFeedRepository;

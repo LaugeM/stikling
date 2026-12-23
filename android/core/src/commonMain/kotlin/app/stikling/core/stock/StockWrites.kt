@@ -259,6 +259,7 @@ class StockWrites(private val context: WriteContext, private val role: Collectio
         if (entry == null || !live(entry, ENTRIES)) emptyList()
         else listOf(edit(entry, purchaseFields(entry, "at", details)))
 
+    // Intentionally atomic: C# can persist the first purchase change before a later related write fails.
     fun updateItemBought(item: RawRecord, details: PurchaseDetails, pot: RawRecord? = null): List<RecordWrite> {
         validItem(item)
         val firstAmount = storedDecimal(item.data.stored("amount")) == null

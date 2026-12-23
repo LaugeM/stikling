@@ -3,7 +3,7 @@ package app.stikling.core.fields
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
-import app.stikling.core.model.PlantStatus
+import app.stikling.core.sellers.sellerPlantEnumView
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formUpdated
@@ -213,12 +213,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
             }
             typed[key] = JsonPrimitive(canonical.toDouble())
         }
-        typed["status"]?.let {
-            val token = requireNotNull(it as? JsonPrimitive)
-            val status = requireNotNull(DotNetEnum.parse(token.content, PlantStatus.entries, ignoreCase = true))
-            typed["status"] = JsonPrimitive(status.name)
-        }
-        val data = JsonObject(typed)
+        val data = JsonObject(typed.mapValues { (key, value) -> sellerPlantEnumView(key, value) })
         val checked = listOf("nickname", "genus", "species", "collectionNumber", "count", "waterAt", "quarantineDays",
             "transitionCheckWeeks", "pricePaid", "soldPrice", "reservoirFillCm", "lowestTemperature", "dryWeightGrams",
             "wateredWeightGrams", "quarantinedSince", "dormantSince", "transitionSince", "rootsWashedOn",
@@ -236,6 +231,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
         return edit(row, mapOf("ownFields" to JsonObject(values)))
     }
 
+    // Bulk changes are intentionally atomic: unlike the C# loop, return no earlier writes if a later row fails.
     fun setValue(id: String, selected: Collection<String>, input: String?): ChangedPlants {
         allowed("plants")
         val d = live(id).definition()
@@ -246,6 +242,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
         return ChangedPlants(writes.size, writes)
     }
 
+    // Validate the full rewrite before returning either the definition or any plant changes.
     fun renameChoice(id: String, from: String, to: String): ChangedPlants {
         allowed("ownFields")
         val row = live(id)

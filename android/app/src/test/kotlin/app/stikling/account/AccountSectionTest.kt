@@ -67,7 +67,7 @@ class AccountSectionTest {
                 StiklingTheme {
                     StiklingApp(
                         account, TodayUi.Loading, sync.value, refresh = {}, collection = CollectionView(),
-                        plants = { error("Opened a collection before one was available") },
+                        plants = { _, _ -> error("Opened a collection before one was available") },
                         onStartRound = {}, systemColours = false, systemColoursAvailable = false,
                         onSystemColoursChanged = {},
                     )
@@ -212,7 +212,7 @@ class AccountSectionTest {
                 StiklingTheme {
                     StiklingApp(
                         account, TodayUi.FirstRun("Tuesday 22 December"), SyncStatus(localLoaded = true), refresh = {},
-                        collection = CollectionView(), plants = {}, onStartRound = {}, systemColours = false,
+                        collection = CollectionView(), plants = { _, _ -> }, onStartRound = {}, systemColours = false,
                         systemColoursAvailable = false, onSystemColoursChanged = {},
                     )
                 }

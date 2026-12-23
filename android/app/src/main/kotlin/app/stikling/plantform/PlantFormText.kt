@@ -12,6 +12,7 @@ import app.stikling.core.propagations.PotChoice
 import app.stikling.core.today.GoodMonthKind
 import app.stikling.propagations.PropagationText
 import app.stikling.propagations.potName
+import app.stikling.propagations.potsBySize
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -33,6 +34,9 @@ internal class PlantFormText(private val resources: Resources, val danish: Boole
     fun batchDay(day: kotlinx.datetime.LocalDate?) = day?.let(propagations::date).orEmpty()
     fun litres(value: Double) = text(R.string.act_potup_litres, numbers.format(value))
     fun pot(pot: PotChoice) = potName(pot, units.inches, resources)
+
+    /** The pots by id in the order the picker shows them. */
+    fun pots(pots: List<PotChoice>) = potsBySize(pots, units.inches, resources).map { (pot, name) -> pot.id to name }
 
     fun mediumHelp(value: GrowingMedium): String? = when (value) {
         GrowingMedium.Leca -> R.string.plant_form_explain_leca
