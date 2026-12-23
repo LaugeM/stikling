@@ -19,6 +19,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
         return when {
             key == "lowestTemperature" -> twoDecimals(rounded(if (fahrenheit) at * 9 / 5 + 32 else at, 1))
             key == "reservoirFillCm" && inches -> twoDecimals(rounded(at / CM_PER_INCH, 2))
+            key == "cormSizeMm" && inches -> twoDecimals(rounded(at / MM_PER_INCH, 2))
             key in weights && inches -> twoDecimals(rounded(at / GRAMS_PER_OUNCE, 1))
             else -> number.contentOrNull.orEmpty()
         }
@@ -29,7 +30,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
 
     /** The value to store for what was typed. Null when it isn't a number. */
     fun read(key: String, typed: String): JsonElement? {
-        val text = typed.trim().ifEmpty { return JsonNull }
+        val text = typed.trim().ifEmpty { return JsonNull.takeUnless { key in needed } }
         if (key in whole) return text.toIntOrNull()?.takeIf { text.all { c -> c in '0'..'9' || c == '-' } }?.let(::JsonPrimitive)
         val plain = (if (key in prices) inOwnMarks(text) else plain(text, thousands = key in weights)) ?: return null
         val at = plain.toDouble()
@@ -38,6 +39,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
                 .takeIf { abs(it) < Int.MAX_VALUE }?.let { JsonPrimitive(it.toInt()) }
             key == "lowestTemperature" -> number(rounded(if (fahrenheit) (at - 32) * 5 / 9 else at, 2))
             key == "reservoirFillCm" && inches -> number(rounded(at * CM_PER_INCH, 6))
+            key == "cormSizeMm" && inches -> number(rounded(at * MM_PER_INCH, 6))
             else -> Json.parseToJsonElement(plain)
         }
     }
@@ -64,10 +66,13 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
 
     private companion object {
         const val CM_PER_INCH = 2.54
+        const val MM_PER_INCH = 25.4
         const val GRAMS_PER_OUNCE = 28.349523125
         val prices = setOf("pricePaid", "soldPrice")
         val weights = setOf("dryWeightGrams", "wateredWeightGrams")
-        val whole = setOf("count", "waterAt", "quarantineDays")
+        /** The counts of a propagation, which always have a number. */
+        val needed = setOf("initialCount", "pottedUpCount", "failedCount", "givenAwayCount")
+        val whole = needed + setOf("count", "waterAt", "quarantineDays", "seedsGerminated", "waterChangeDays", "spareCount")
         val shape = Regex("([-+]?)([0-9]*)(?:[.,]([0-9]*))?")
 
         /** Halves are rounded away from zero, as Core rounds them. */

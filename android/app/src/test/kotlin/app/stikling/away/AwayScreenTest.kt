@@ -2,6 +2,7 @@ package app.stikling.away
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -29,6 +30,8 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForms
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import kotlin.time.Clock
@@ -98,6 +101,7 @@ class AwayScreenTest {
         openEditId: String? = null,
         openedFromToday: Boolean = false,
         navId: Int = 0,
+        guard: UnsavedForms? = null,
     ) {
         runBlocking { application.records.open().saveLocal(records.toList()) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
@@ -107,7 +111,9 @@ class AwayScreenTest {
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 StiklingTheme {
-                    AwayScreen(application, model, view, shownAs.value, onBack, openEditId, openedFromToday, navId)
+                    CompositionLocalProvider(LocalUnsavedForms provides guard) {
+                        AwayScreen(application, model, view, shownAs.value, onBack, openEditId, openedFromToday, navId)
+                    }
                 }
             }
         }
@@ -572,6 +578,20 @@ class AwayScreenTest {
 
         arrived(model, 1)
         assertEquals(AwayKind.Quiet, model.draft?.kind)
+    }
+
+    @Test
+    fun aChangedFormThatWasLeftWhileItWasNotDrawnIsNotOpenedAgain() {
+        val model = model()
+        show(model, away(1, "2025-06-20"))
+        arrived(model, 0)
+        model.openEdit(model.data(space)!!.stretches.single())
+        model.update { it.copy(kind = AwayKind.Quiet) }
+
+        show(model, openEditId = id(1), openedFromToday = true, navId = 1, guard = UnsavedForms({}))
+
+        arrived(model, 1)
+        assertEquals(AwayKind.Away, model.draft?.kind)
     }
 
     @Test

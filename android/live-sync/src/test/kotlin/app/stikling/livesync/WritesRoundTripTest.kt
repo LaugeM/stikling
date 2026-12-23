@@ -22,9 +22,14 @@ import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.orders.OrderRows
 import app.stikling.core.orders.OrderWrites
+import app.stikling.core.plantform.PlantFormOutcome
+import app.stikling.core.plantform.PlantFormRecords
 import app.stikling.core.pots.PotWrites
 import app.stikling.core.promises.PromiseRecords
 import app.stikling.core.promises.PromiseWrites
+import app.stikling.core.propagations.BatchFormDraft
+import app.stikling.core.propagations.BatchFormRequest
+import app.stikling.core.propagations.BatchFormSave
 import app.stikling.core.plantform.PlantFlag
 import app.stikling.core.plantform.PlantVerdict
 import app.stikling.core.propagations.BatchAction
@@ -329,6 +334,43 @@ class WritesRoundTripTest : LiveTest() {
         assertDeleted(second, batchKey)
         // Its parent and its history stay as they were
         assertAgree(first, second, touched, space)
+    }
+
+    @Test
+    fun `a propagation is started in the form on one device and edited in it on the other`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Parent plant"))
+        val ctx = context(space, person.personId())
+
+        val settings = personSpace(person.personId())
+        suspend fun Device.records(ctx: WriteContext) = PlantFormRecords.read(store, space, settings, ctx.zone, BatchFormSave.kindsToSave)
+        suspend fun Device.save(draft: BatchFormDraft, ctx: WriteContext): List<RecordKey> {
+            val outcome = BatchFormSave.plan(draft, records(ctx), emptyList(), CollectionRole.Editor, ctx, { "" })
+            assertTrue(outcome is PlantFormOutcome.Save, "$outcome")
+            store.saveLocal(outcome.records)
+            return outcome.records.map { it.key }
+        }
+
+        val records = first.records(ctx)
+        val request = BatchFormRequest(parentId = plantKey.id)
+        val new = records.newBatch(newId(), checkNotNull(records.batch(request, ctx.now, "en")), request, ctx.now)
+            .edit { it.write("nickname", "Cuttings").typeRoom("Kitchen") }.copy(container = "Jam jar").dry(first = true, amount = "2", inDays = true)
+        val started = first.save(new, ctx)
+        assertTrue(started.map { it.kind }.toSet().containsAll(setOf("propagations", "places", "pots", "timeline")))
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, started + plantKey, space)
+
+        val ctxB = context(space, person.personId())
+        val opened = checkNotNull(second.records(ctxB).batch(BatchFormRequest(id = new.id), ctxB.now, "en"))
+        val edited = second.save(second.records(ctxB).editBatch(opened).edit { it.pick("medium", "Sphagnum").write("experiment", "Moss or water") }, ctxB)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, started + edited + plantKey, space)
     }
 
     @Test

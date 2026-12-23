@@ -7,6 +7,7 @@ import app.stikling.core.model.NameQualifier
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
@@ -323,6 +324,15 @@ object WishWrites {
             "This role cannot change a photo."
         }
         return RecordWrite.Edit(photo.key, softDelete(photo.data, context.now, context.zone))
+    }
+
+    /** The plant or propagation a got wish's photos went to, as [markGot] picks it, or null. */
+    fun became(wish: RawRecord): RecordKey? {
+        val data = wish.data
+        if (!data.hasValue("gotOn")) return null
+        val plant = guid(data.text("plantId"))
+        val id = plant ?: guid(data.text("propagationId")) ?: return null
+        return RecordKey(wish.key.space, if (plant != null) RecordKinds.plants.name else RecordKinds.propagations.name, id)
     }
 
     /** WishService.MarkGotAsync. A wish that is deleted or already got gives no writes. */

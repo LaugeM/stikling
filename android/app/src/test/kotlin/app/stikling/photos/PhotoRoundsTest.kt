@@ -390,9 +390,9 @@ class PhotoRoundsTest {
     }
 
     /** Gives up a photo soon after it was opened and hangs. A slow machine has time to open it, and for the others. */
-    private fun impatient(media: MediaStore = images, takeRight: ((Uri) -> Unit)? = null): Photos {
+    private fun impatient(media: MediaStore = images, takeRight: ((Uri) -> Unit)? = null, store: RecordStore = records): Photos {
         val patience = { uri: Uri -> hangs[uri]?.poll(30, TimeUnit.SECONDS) ?: 30.seconds }
-        return start(media = media, inbox = if (takeRight == null) PhotoInbox(context, clock, patience, shortPatience = 30.seconds)
+        return start(store, media, inbox = if (takeRight == null) PhotoInbox(context, clock, patience, shortPatience = 30.seconds)
             else PhotoInbox(context, clock, patience, shortPatience = 30.seconds, takeRight = takeRight))
     }
 
@@ -654,6 +654,228 @@ class PhotoRoundsTest {
         val again = restarted()
         assertEquals(listOf(id(9)), all("photos").map { it.text("subjectId") })
         assertTrue(again.state.value.waiting!!.isEmpty() && again.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
+    private fun wish(number: Int) = RawRecord.read(MainSpaces.collection, "wishes", """{"id":"${id(number)}","name":"New"}""")
+
+    @Test
+    fun aNewWishGetsThePhotoThatHungAtTheNextStart() = runBlocking {
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)
+        val gate = CountDownLatch(1)
+        try {
+            val photos = impatient()
+            photos.add(listOf(hanging("a", gate)), form)!!.join()
+            photos.saveWith(form, ActiveRecords(), savedAs = id(9)) { _, _ -> listOf(wish(9)) }
+        } finally {
+            gate.countDown()
+        }
+        val again = restarted()
+        val saved = all("photos").single()
+        assertEquals("Wish", saved.text("subjectType"))
+        assertEquals(id(9), saved.text("subjectId"))
+        assertEquals(0, again.state.value.button!!.undated)
+        assertTrue(again.state.value.waiting!!.isEmpty() && again.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
+    private fun plantRecord(number: Int) = RawRecord.read(MainSpaces.collection, "plants", """{"id":"${id(number)}","nickname":"New"}""")
+
+    private fun form(number: Int) = PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(number), draft = true)
+
+    /** Saves a form whose only photo hangs, and lets the photo go, so the next start can read it. */
+    private fun savedWithAHangingPhoto(
+        target: PhotoTarget, savedAs: String = target.id, store: RecordStore = records, plan: () -> List<RawRecord>,
+    ): Result<Unit> = runBlocking {
+        val gate = CountDownLatch(1)
+        try {
+            val photos = impatient(store = store)
+            photos.add(listOf(hanging("a", gate)), target)!!.join()
+            runCatching { photos.saveWith(target, ActiveRecords(), savedAs) { _, _ -> plan() } }
+        } finally {
+            gate.countDown()
+        }
+    }
+
+    /** The app was stopped before the saved form closed, so it comes back, and the person leaves it. */
+    private fun leftAfterAStop(target: PhotoTarget) = start().also {
+        runBlocking {
+            it.drop(target).join()
+            it.load().join()
+        }
+    }
+
+    @Test
+    fun leavingTheSavedFormOfANewPlantThatCameBackKeepsItsLatePhoto() = runBlocking {
+        savedWithAHangingPhoto(draft) { listOf(plantRecord(9)) }.getOrThrow()
+
+        val photos = leftAfterAStop(draft)
+        assertEquals(listOf(id(9)), all("photos").map { it.text("subjectId") })
+        assertTrue(photos.state.value.waiting!!.isEmpty() && photos.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
+    @Test
+    fun aStopRightAfterTheSaveStillKeepsTheLatePhotoOfTheNewWish() = runBlocking {
+        val stopping = object : RecordStore by records {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                this@PhotoRoundsTest.records.saveLocal(records)
+                stop()
+            }
+        }
+        assertTrue(savedWithAHangingPhoto(form(8), id(9), stopping) { listOf(wish(9)) }.isFailure)
+
+        leftAfterAStop(form(8))
+        assertEquals(listOf(id(9)), all("photos").map { it.text("subjectId") })
+        nothingLeft()
+    }
+
+    @Test
+    fun aStoredWishWhoseSaveFailedGetsNoPhotoWhenItsFormIsLeft() = runBlocking {
+        records.saveLocal(listOf(wish(3)))
+        val failing = object : RecordStore by records {
+            override suspend fun saveLocal(records: List<RawRecord>): Unit = throw IllegalStateException("Made up")
+        }
+        val gate = CountDownLatch(1)
+        try {
+            val photos = impatient(store = failing)
+            photos.add(listOf(hanging("a", gate)), form(8))!!.join()
+            assertTrue(runCatching { photos.saveWith(form(8), ActiveRecords(), id(3)) { _, _ -> listOf(wish(3)) } }.isFailure)
+            photos.drop(form(8)).join()
+        } finally {
+            gate.countDown()
+        }
+        assertTrue(restarted().state.value.waiting!!.isEmpty())
+        assertEquals(0, all("photos").size)
+        nothingLeft()
+    }
+
+    @Test
+    fun aPhotoAddedAfterTheSaveIsDroppedWhenTheFormThatCameBackIsLeft() = runBlocking {
+        savedWithAHangingPhoto(draft) { listOf(plantRecord(9)) }.getOrThrow()
+        val gate = CountDownLatch(1)
+        try {
+            val photos = impatient().also { it.load().join() }
+            photos.add(listOf(hanging("b", gate)), draft)!!.join()
+            photos.drop(draft).join()
+        } finally {
+            gate.countDown()
+        }
+        assertTrue(restarted().state.value.waiting!!.isEmpty())
+        assertEquals(1, all("photos").size)
+        assertEquals(1, opened["b"])
+        nothingLeft()
+    }
+
+    private fun gotInTheMeantime(became: String) = runBlocking {
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "wishes",
+            """{"id":"${id(3)}","name":"New","isGot":true,"gotOn":"2026-12-20",$became}""")))
+    }
+
+    @Test
+    fun aLatePhotoFollowsAGotWishToItsPlant() = runBlocking {
+        savedWithAHangingPhoto(form(8), id(3)) { listOf(wish(3)) }.getOrThrow()
+        plant(4)
+        gotInTheMeantime(""""plantId":"${id(4)}"""")
+
+        val photos = restarted()
+        val photo = all("photos").single()
+        assertEquals(listOf("Plant", id(4), "true"), listOf("subjectType", "subjectId", "isReference").map { photo.text(it) })
+        // As when the wish was got, there is no history entry and no cover
+        assertTrue(all("timeline").isEmpty())
+        assertFalse("coverPhotoId" in all("plants").single().data)
+        assertTrue(photos.state.value.waiting!!.isEmpty() && photos.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
+    @Test
+    fun aLatePhotoFollowsAGotWishToItsPropagation() = runBlocking {
+        savedWithAHangingPhoto(form(8), id(3)) { listOf(wish(3)) }.getOrThrow()
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "propagations", """{"id":"${id(5)}"}""")))
+        gotInTheMeantime(""""propagationId":"${id(5)}"""")
+
+        restarted()
+        val photo = all("photos").single()
+        assertEquals(listOf("Propagation", id(5), "true"), listOf("subjectType", "subjectId", "isReference").map { photo.text(it) })
+    }
+
+    @Test
+    fun aLatePhotoStaysOnAGotWishWhosePlantIsGone() = runBlocking {
+        savedWithAHangingPhoto(form(8), id(3)) { listOf(wish(3)) }.getOrThrow()
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "plants", """{"id":"${id(4)}","deletedAt":"2026-12-21T00:00:00Z"}""")))
+        gotInTheMeantime(""""plantId":"${id(4)}"""")
+
+        restarted()
+        val photo = all("photos").single()
+        assertEquals(listOf("Wish", id(3), "false"), listOf("subjectType", "subjectId", "isReference").map { photo.text(it) })
+    }
+
+    @Test
+    fun aLatePhotoOfAWishThatWasDeletedWaits() = runBlocking {
+        savedWithAHangingPhoto(form(8), id(3)) { listOf(wish(3)) }.getOrThrow()
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "wishes", """{"id":"${id(3)}","deletedAt":"2026-12-21T00:00:00Z"}""")))
+
+        val photos = restarted()
+        assertEquals(0, all("photos").size)
+        assertEquals(1, photos.state.value.waiting!!.size)
+        assertEquals(PhotoFailure.SubjectGone, photos.state.value.missing.single().failure)
+        nothingLeft()
+    }
+
+    @Test
+    fun aWishThatMovedWhenSomeoneSignedInGetsTheLatePhoto() = runBlocking {
+        // Signing in moved the wish, so it is only in the other space by the next start
+        savedWithAHangingPhoto(form(8), id(3)) { listOf(plantRecord(1)) }.getOrThrow()
+        val who = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
+        records.saveLocal(listOf(RawRecord.read(who.space, "wishes", """{"id":"${id(3)}","name":"New"}""")))
+        active = who
+
+        val photos = restarted()
+        assertEquals(listOf(id(3)), all("photos", who.space).map { it.text("subjectId") })
+        assertEquals(0, all("photos").size)
+        assertTrue(photos.state.value.waiting!!.isEmpty() && photos.state.value.missing.isEmpty())
+        nothingLeft()
+    }
+
+    @Test
+    fun aFormSavedWhileItsNoteCannotBeReadStillSendsThePhotoOn() = runBlocking {
+        records.saveLocal(listOf(wish(3)))
+        val gate = CountDownLatch(1)
+        try {
+            impatient().add(listOf(hanging("a", gate)), form(8))!!.join()
+        } finally {
+            gate.countDown()
+        }
+        val note = File(root, "rounds").listFiles()!!.single { it.extension == "json" }
+        val text = note.readText()
+        note.delete()
+        note.mkdir()
+        restarted().saveWith(form(8), ActiveRecords(), id(3)) { _, _ -> listOf(wish(3)) }
+
+        note.delete()
+        note.writeText(text)
+        restarted()
+        assertEquals(listOf(id(3)), all("photos").map { it.text("subjectId") })
+        nothingLeft()
+    }
+
+    @Test
+    fun aStoredWishGetsThePhotoThatHungOnlyWhenItsFormWasSaved() = runBlocking {
+        records.saveLocal(listOf(wish(3)))
+        val gate = CountDownLatch(1)
+        // Each opening of the form has an id of its own
+        try {
+            val photos = impatient()
+            photos.add(listOf(hanging("a", gate)), form(8))!!.join()
+            photos.add(listOf(hanging("b", gate)), form(9))!!.join()
+            photos.saveWith(form(8), ActiveRecords(), savedAs = id(3)) { _, _ -> listOf(wish(3)) }
+        } finally {
+            gate.countDown()
+        }
+        val again = restarted()
+        assertEquals(listOf(id(3)), all("photos").map { it.text("subjectId") })
+        assertEquals(listOf(id(9)), again.state.value.waiting!!.map { it.draft })
+        assertTrue(again.state.value.missing.isEmpty())
         nothingLeft()
     }
 

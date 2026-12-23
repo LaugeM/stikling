@@ -29,7 +29,9 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
         null -> R.string.prop_unknown_stage
     })
 
-    private fun type(value: PropagationType) = text(when (value) {
+    private fun type(value: PropagationType) = typeName(value).lowercase()
+
+    fun typeName(value: PropagationType) = text(when (value) {
         PropagationType.Cutting -> R.string.prop_type_cutting
         PropagationType.Corm -> R.string.prop_type_corm
         PropagationType.Offset -> R.string.prop_type_offset
@@ -38,7 +40,7 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
         PropagationType.AirLayer -> R.string.prop_type_air_layer
         PropagationType.Leaf -> R.string.prop_type_leaf
         PropagationType.Other -> R.string.prop_type_other
-    }).lowercase()
+    })
 
     fun medium(value: GrowingMedium) = text(when (value) {
         GrowingMedium.Soil -> R.string.prop_medium_soil
@@ -68,10 +70,12 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
         }.joinToString(" · ")
     }
 
-    private fun outcome(p: Propagation) = buildList {
-        if (p.pottedUpCount > 0) add(text(R.string.prop_det_count_potted, p.pottedUpCount))
-        if (p.givenAwayCount > 0) add(text(R.string.prop_det_count_given, p.givenAwayCount))
-        if (p.failedCount > 0) add(text(R.string.prop_det_count_failed, p.failedCount))
+    private fun outcome(p: Propagation) = outcome(p.pottedUpCount, p.givenAwayCount, p.failedCount)
+
+    fun outcome(pottedUp: Int, givenAway: Int, failed: Int) = buildList {
+        if (pottedUp > 0) add(text(R.string.prop_det_count_potted, pottedUp))
+        if (givenAway > 0) add(text(R.string.prop_det_count_given, givenAway))
+        if (failed > 0) add(text(R.string.prop_det_count_failed, failed))
     }.joinToString(", ")
 
     fun details(batch: Batch) = with(batch.propagation) {
