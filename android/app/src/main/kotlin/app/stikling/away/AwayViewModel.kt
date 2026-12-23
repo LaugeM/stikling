@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.SettingsUnavailableException
 import app.stikling.StiklingApplication
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
@@ -74,9 +75,9 @@ internal data class AwayDraft(
 }
 
 /** How a write ended, shown on the page that asked for it. */
-internal enum class AwayProblemKind { Gone, BackAfterLeave, EndAfterStart, SaveFailed, DeleteFailed }
+internal enum class AwayProblemKind { Gone, Unreadable, BackAfterLeave, EndAfterStart, SaveFailed, DeleteFailed, SettingsNotReady }
 
-internal data class AwayProblem(val kind: AwayProblemKind, val reason: String? = null)
+internal data class AwayProblem(val kind: AwayProblemKind)
 
 /**
  * Holds the away page through a turn of the phone. The reading and writing is in [AwaySession];
@@ -87,7 +88,8 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
-    var zone: TimeZone = TimeZone.currentSystemDefault()
+    /** The time zone is read each time it is used, so a journey moves the days with it. Tests can pin it. */
+    var zone: () -> TimeZone = { TimeZone.currentSystemDefault() }
 
     private var read by mutableStateOf<Pair<RecordSpace, AwayData>?>(null)
     var failed by mutableStateOf(false)
@@ -116,7 +118,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     /** The last data read from [space], kept while a new read is under way. Never another collection's. */
     fun data(space: RecordSpace): AwayData? = read?.takeIf { it.first == space }?.second
 
-    fun today(): LocalDate = clock.now().toLocalDateTime(zone).date
+    fun today(): LocalDate = clock.now().toLocalDateTime(zone()).date
 
     fun load(view: CollectionView) {
         // A save that ends after a change of collection must not stop the read of the new one
@@ -128,9 +130,10 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
                 if (owner != active) {
                     owner = active
                     session = AwaySession(
-                        app.records.open(), active, clock, zone,
+                        app.records.open(), active, clock, zone(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
+                        recheck = { app.sync.recheckSettings(active) },
                     )
                 }
                 val loaded = withContext(Dispatchers.Default) { session!!.load() }
@@ -202,9 +205,16 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
             } catch (_: AwayGoneException) {
                 // Said on the form, which stays open, so what was typed isn't lost
                 problem = AwayProblem(AwayProblemKind.Gone)
+            } catch (_: AwayUnreadableException) {
+                problem = AwayProblem(AwayProblemKind.Unreadable)
+            } catch (days: AwayDaysApartException) {
+                // Another device moved a day while the form was open, and the days no longer fit
+                problem = AwayProblem(
+                    if (days.kind == AwayKind.Away) AwayProblemKind.BackAfterLeave else AwayProblemKind.EndAfterStart,
+                )
             } catch (error: Exception) {
                 log(error)
-                problem = AwayProblem(AwayProblemKind.SaveFailed, error.message)
+                problem = AwayProblem(AwayProblemKind.SaveFailed)
             } finally {
                 busy = false
             }
@@ -228,7 +238,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
                 problem = AwayProblem(AwayProblemKind.Gone)
             } catch (error: Exception) {
                 log(error)
-                problem = AwayProblem(AwayProblemKind.DeleteFailed, error.message)
+                problem = AwayProblem(AwayProblemKind.DeleteFailed)
             } finally {
                 busy = false
             }
@@ -247,9 +257,14 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
                 load(view)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: AwaySettingsNotReadyException) {
+                // The same words as the settings page: the settings haven't been read from the server yet
+                problem = AwayProblem(AwayProblemKind.SettingsNotReady)
+            } catch (_: SettingsUnavailableException) {
+                problem = AwayProblem(AwayProblemKind.SettingsNotReady)
             } catch (error: Exception) {
                 log(error)
-                problem = AwayProblem(AwayProblemKind.SaveFailed, error.message)
+                problem = AwayProblem(AwayProblemKind.SaveFailed)
             } finally {
                 busy = false
             }

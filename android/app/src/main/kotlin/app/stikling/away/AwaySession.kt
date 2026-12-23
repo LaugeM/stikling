@@ -4,13 +4,16 @@ import app.stikling.ActiveRecords
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.AwayWrites
-import app.stikling.core.settings.SettingsWrites
+import app.stikling.core.model.RecordReader
+import app.stikling.core.settings.SettingsReader
+import app.stikling.core.settings.saveSetting
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.latestSettings
+import app.stikling.core.sync.settingsReady
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlin.time.Clock
@@ -20,17 +23,22 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 
 /** What the list page shows: the stretches that are not deleted, and how many to look at first after a break. */
 internal data class AwayData(val stretches: List<AwayStretch>, val backLength: Int)
 
 /** A stretch the screen was going to change is not stored any more, or was deleted somewhere else. */
 internal class AwayGoneException : Exception()
+
+/** A stored stretch can't be read, so saving it would overwrite what is there with what the form holds. */
+internal class AwayUnreadableException : Exception()
+
+/** The days no longer fit together, because another device moved one of them while the form was open. */
+internal class AwayDaysApartException(val kind: AwayKind) : Exception()
+
+/** The person's settings haven't been read from the server yet, so a choice can't be saved. */
+internal class AwaySettingsNotReadyException : Exception()
 
 /** How long a quiet time lasts, as the form offers it. */
 internal enum class QuietLength { Week, TwoWeeks, Month, Date }
@@ -73,18 +81,19 @@ internal class AwaySession(
     private val zone: TimeZone,
     private val isCurrent: () -> Boolean,
     private val saved: () -> Unit,
+    private val recheck: (suspend () -> Unit)? = null,
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     private val space = active.space
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
-    private val json = Json { ignoreUnknownKeys = true }
+    private val reader = RecordReader(zone)
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
     /** The stretches that are not deleted, the last start first and then the last end, and the back list's length. */
     suspend fun load(): AwayData {
         val stretches = store.list(space, RecordKinds.awayStretches.name)
-            .mapNotNull(::readStretch)
+            .mapNotNull { raw -> runCatching { reader.decode<AwayStretch>(raw.data) }.getOrNull() }
             .filterNot { it.isDeleted }
             .sortedWith(compareByDescending<AwayStretch> { it.from }.thenByDescending { it.until })
         return AwayData(stretches, backLength(store.latestSettings(active.person, zone)))
@@ -93,7 +102,8 @@ internal class AwaySession(
     /**
      * Saves a new stretch, or an edit of one. An edit starts from what is stored now and sets only
      * the fields that differ from [opened], the stretch as the form opened, so a change another
-     * device made in the meantime is kept. A stretch deleted elsewhere is not brought back.
+     * device made in the meantime is kept. A stretch deleted elsewhere is not brought back, and one
+     * that can't be read is not overwritten with what the form holds.
      */
     suspend fun save(id: String?, from: LocalDate, until: LocalDate, kind: AwayKind, opened: AwayStretch? = null) {
         write {
@@ -101,10 +111,16 @@ internal class AwaySession(
             if (id == null) return@write listOf(AwayWrites.create(from, until, kind, context, role))
             val stored = store.find(RecordKey(space, RecordKinds.awayStretches.name, id)) ?: throw AwayGoneException()
             if (stored.data["deletedAt"]?.let { it !is JsonNull } == true) throw AwayGoneException()
-            val now = readStretch(stored)
-            val effectiveFrom = if (now != null && opened != null && from == opened.from) now.from else from
-            val effectiveUntil = if (now != null && opened != null && until == opened.until) now.until else until
-            val effectiveKind = if (now != null && opened != null && kind == opened.kind) now.kind else kind
+            val now = try {
+                reader.decode<AwayStretch>(stored.data)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+            if (now == null) throw AwayUnreadableException()
+            val effectiveFrom = if (opened != null && from == opened.from) now.from else from
+            val effectiveUntil = if (opened != null && until == opened.until) now.until else until
+            val effectiveKind = if (opened != null && kind == opened.kind) now.kind else kind
+            if (effectiveUntil <= effectiveFrom) throw AwayDaysApartException(effectiveKind)
             listOf(AwayWrites.edit(stored, effectiveFrom, effectiveUntil, effectiveKind, context, role))
         }
     }
@@ -126,13 +142,18 @@ internal class AwaySession(
         }
     }
 
-    /** The back list's length is a personal setting, so a viewer or a helper can change it too. */
+    /**
+     * The back list's length is a personal setting, so a viewer or a helper can change it too.
+     * It is saved the same way as the settings page saves a choice: not until the settings have
+     * been read from the server, so a new record never replaces them at the next sync.
+     */
     suspend fun setBackLength(value: Int) {
-        write {
-            val person = active.person
-            val context = WriteContext(person, clock.now(), zone, createdBy = active.personId, newId = newId)
-            listOf(SettingsWrites(context, store.latestSettings(person, zone)).setBackListLength(value))
-        }
+        check(isCurrent()) { "The collection was closed." }
+        val person = active.person
+        if (!store.settingsReady(person)) throw AwaySettingsNotReadyException()
+        val context = WriteContext(person, clock.now(), zone, createdBy = active.personId, newId = newId)
+        val changed = store.saveSetting(context, recheck) { setBackListLength(value) }
+        if (changed) saved()
     }
 
     /**
@@ -159,16 +180,10 @@ internal class AwaySession(
         return writes
     }
 
-    private fun readStretch(raw: RawRecord): AwayStretch? = try {
-        json.decodeFromJsonElement(AwayStretch.serializer(), raw.data)
-    } catch (_: SerializationException) {
-        null
-    }
-
+    /** The back list's length, read as Today reads it: a deleted settings record has its default. */
     private fun backLength(settings: RawRecord?): Int {
-        val data = settings?.data ?: return DEFAULT_BACK_LENGTH
-        val value = data.entries.lastOrNull { it.key.equals("backListLength", ignoreCase = true) }?.value
-        return (value as? JsonPrimitive)?.intOrNull ?: DEFAULT_BACK_LENGTH
+        val reader = SettingsReader(settings?.data)
+        return reader.today().backListLength ?: DEFAULT_BACK_LENGTH
     }
 
     private companion object {

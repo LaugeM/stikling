@@ -2,7 +2,7 @@
     <string name="away_title">Ude og pause</string>
     <string name="away_failed">Ude og pause kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
     <string name="away_hint">Mens du er ude eller holder pause, beder \"I dag\" ikke om noget, og vandingspåmindelsen regner ikke den tid med.</string>
-    <string name="away_empty">Intet planlagt. Tilføj en tur, så beder \"I dag\" ikke om noget mens du er væk, og du får et ark til den der passer dine planter.</string>
+    <string name="away_empty">Intet planlagt. Tilføj en tur, så beder \"I dag\" ikke om noget mens du er væk.</string>
     <string name="away_kind_away">Ude</string>
     <string name="away_kind_quiet">Pause</string>
     <string name="away_range">%1$s til %2$s</string>
@@ -19,6 +19,7 @@
     <string name="away_edit_title_new">Tilføj ude eller pause</string>
     <string name="away_edit_title">Ude eller pause</string>
     <string name="away_edit_not_found">Den findes ikke.</string>
+    <string name="away_edit_unreadable">Den kan ikke læses, så den kan ikke gemmes. Prøv igen efter en synkronisering.</string>
     <string name="away_edit_what_it_is">Hvad det er</string>
     <string name="away_edit_kind">Type</string>
     <string name="away_edit_leaving">Afrejse</string>
@@ -35,8 +36,9 @@
     <string name="away_edit_delete_confirm">Slet den? Så beder \"I dag\" om ting igen på de dage.</string>
     <string name="away_edit_back_after_leave">Hjemkomsten skal ligge efter afrejsen.</string>
     <string name="away_edit_end_after_start">Slutningen skal ligge efter starten.</string>
-    <string name="away_edit_save_failed">Kunne ikke gemme: %1$s</string>
-    <string name="away_edit_delete_failed">Kunne ikke slette: %1$s</string>
+    <string name="away_edit_save_failed">Kunne ikke gemme det. Prøv igen.</string>
+    <string name="away_edit_delete_failed">Kunne ikke slette det. Prøv igen.</string>
+    <string name="away_settings_not_ready">Indstillingerne er ikke læst fra serveren endnu. Prøv igen når du har forbindelse.</string>
     <string name="away_today_im_back">Jeg er tilbage</string>
     <string name="away_today_change">Ændr</string>
     <string name="away_today_im_back_failed">Kunne ikke gemme det. Prøv igen.</string>

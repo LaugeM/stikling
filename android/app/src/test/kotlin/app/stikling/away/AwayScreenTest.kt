@@ -66,11 +66,19 @@ class AwayScreenTest {
         model.clock = object : Clock {
             override fun now() = fixedNow
         }
-        model.zone = TimeZone.UTC
+        model.zone = { TimeZone.UTC }
         return model
     }
 
-    private fun show(model: AwayViewModel, vararg records: RawRecord, active: ActiveRecords = ActiveRecords()) {
+    private fun show(
+        model: AwayViewModel,
+        vararg records: RawRecord,
+        active: ActiveRecords = ActiveRecords(),
+        onBack: () -> Unit = {},
+        openEditId: String? = null,
+        openedFromToday: Boolean = false,
+        navId: Int = 0,
+    ) {
         runBlocking { application.records.open().saveLocal(records.toList()) }
         application.collectionView.value = CollectionView(space, revision = System.nanoTime())
         // The sign-in is read async, and load does nothing until a collection is open
@@ -79,7 +87,7 @@ class AwayScreenTest {
             activity.setContent {
                 StiklingTheme {
                     LaunchedEffect(view) { model.load(view) }
-                    AwayScreen(application, model, view, active, onBack = {})
+                    AwayScreen(application, model, view, active, onBack, openEditId, openedFromToday, navId)
                 }
             }
         }
@@ -343,5 +351,122 @@ class AwayScreenTest {
 
         waitFor("februar")
         app.onNodeWithText("En måned").assertIsSelected()
+    }
+
+    @Test
+    fun backFromAFormOpenedFromTheListShowsTheList() {
+        val model = model()
+        var backCalls = 0
+        show(model, stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            onBack = { backCalls++ })
+        waitFor("on now")
+
+        // Open the form by tapping the card, as from the list under More
+        app.onNodeWithText("Away").performClick()
+        waitFor("Away or quiet time")
+
+        // Back closes the form and shows the list, without leaving the page
+        app.onNodeWithText("Back").performClick()
+        waitFor("Away and quiet time")
+        assertEquals(0, backCalls)
+        assertEquals(null, model.draft)
+    }
+
+    @Test
+    fun backFromAFormOpenedFromTodayReturnsToToday() {
+        val model = model()
+        var backCalls = 0
+        show(model, stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            onBack = { backCalls++ }, openEditId = id(1), openedFromToday = true, navId = 1)
+        waitFor("Away or quiet time")
+
+        app.onNodeWithText("Back").performClick()
+        assertEquals(1, backCalls)
+        assertEquals(null, model.draft)
+    }
+
+    @Test
+    fun aFreshOpeningWithAnotherIdShowsThatForm() {
+        val model = model()
+        show(model,
+            stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            stretch(2, """"from":"2025-07-01","until":"2025-07-08","kind":"Quiet""""),
+        )
+        waitFor("on now")
+
+        // A form is open from the list
+        model.openEdit(model.data(space)!!.stretches.first { it.id == id(1) })
+        waitFor("Away or quiet time")
+        assertEquals(id(1), model.draft?.id)
+
+        // A fresh opening from Today's Change on the other stretch replaces it
+        show(model,
+            stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            stretch(2, """"from":"2025-07-01","until":"2025-07-08","kind":"Quiet""""),
+            openEditId = id(2), openedFromToday = true, navId = 1,
+        )
+        waitFor("Away or quiet time")
+        assertEquals(id(2), model.draft?.id)
+    }
+
+    @Test
+    fun aFreshOpeningWithoutAnIdShowsTheList() {
+        val model = model()
+        show(model, stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""))
+        waitFor("on now")
+
+        // A form is open from the list
+        model.openEdit(model.data(space)!!.stretches.single())
+        waitFor("Away or quiet time")
+
+        // A fresh opening without an id closes it and shows the list
+        show(model, stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            navId = 1)
+        waitFor("Away and quiet time")
+        assertEquals(null, model.draft)
+    }
+
+    @Test
+    fun daysMovedByAnotherDeviceShowTheDaysMessage() {
+        val model = model()
+        show(model, stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""))
+        waitFor("on now")
+
+        // Open the form for the stretch
+        app.onNodeWithText("Away").performClick()
+        waitFor("Away or quiet time")
+
+        // Another device moved the day back before the first day while the form was open
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-05","kind":"Away""""),
+            ))
+        }
+
+        // Saving without changes shows the sentence about the days, not an exception's text
+        app.onNodeWithText("Save").performClick()
+        waitFor("Back on has to be after you leave.")
+        app.onNodeWithText("The day back must be after the first day.").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h400dp")
+    fun anErrorIsBroughtIntoViewOnAShortScreen() {
+        val model = model()
+        show(model)
+        model.openNew()
+        waitFor("Add away or quiet time")
+
+        // Scroll to the bottom where Save is, so the top of the form is out of view
+        app.onNodeWithText("Save").performScrollTo()
+        pump()
+
+        // An error appears at the top; it is brought into view
+        model.update { it.copy(until = it.from) }
+        pump()
+        app.onNodeWithText("Save").performClick()
+
+        waitFor("Back on has to be after you leave.")
+        app.onNodeWithText("Back on has to be after you leave.").assertIsDisplayed()
     }
 }

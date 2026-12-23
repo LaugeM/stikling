@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +81,7 @@ internal fun AwayScreen(
     onBack: () -> Unit,
     openEditId: String? = null,
     openedFromToday: Boolean = false,
+    navId: Int = 0,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val model: AwayViewModel = viewModel(key = "away-${collection.space.id}", factory = AwayViewModel.Factory)
@@ -85,7 +89,7 @@ internal fun AwayScreen(
     // For a moment after a change of collection the two can differ, so the list is read when they agree
     val active = sync.active?.takeIf { it.space == collection.space }
     LaunchedEffect(collection, active) { model.load(collection) }
-    AwayScreen(app, model, collection, active, onBack, openEditId, openedFromToday)
+    AwayScreen(app, model, collection, active, onBack, openEditId, openedFromToday, navId)
 }
 
 @Composable
@@ -97,21 +101,37 @@ internal fun AwayScreen(
     onBack: () -> Unit,
     openEditId: String? = null,
     openedFromToday: Boolean = false,
+    navId: Int = 0,
 ) {
     val mayEdit = active?.canEdit == true
     val data = model.data(collection.space)
     val draft = model.draft
-    var pendingEditId by rememberSaveable(openEditId) { mutableStateOf(openEditId) }
-    LaunchedEffect(pendingEditId, data, mayEdit, draft) {
-        val id = pendingEditId ?: return@LaunchedEffect
-        if (draft != null) {
-            pendingEditId = null
-            return@LaunchedEffect
+    // A fresh opening (navId changed) shows the form for openEditId or the list, replacing
+    // a form left from a previous opening. A turn of the phone keeps navId, and the
+    // ViewModel's saved form comes back with what was typed.
+    var handledNavId by rememberSaveable { mutableIntStateOf(-1) }
+    // Whether the open form was opened from Today's Change, so Back from it returns there.
+    var formFromToday by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(navId, openEditId, data, mayEdit) {
+        if (handledNavId == navId) return@LaunchedEffect
+        if (openEditId == null) {
+            // Opened without one: the list, closing a form left from a previous opening
+            handledNavId = navId
+            if (model.draft != null) model.closeForm()
+            formFromToday = false
+        } else if (mayEdit && data != null) {
+            handledNavId = navId
+            if (model.draft?.id == openEditId) {
+                // The form is already open for this stretch: keep what was typed
+                formFromToday = openedFromToday
+            } else {
+                val stretch = data.stretches.firstOrNull { it.id == openEditId }
+                if (stretch != null) {
+                    model.openEdit(stretch)
+                    formFromToday = openedFromToday
+                }
+            }
         }
-        if (!mayEdit) return@LaunchedEffect
-        val stretch = data?.stretches?.firstOrNull { it.id == id } ?: return@LaunchedEffect
-        model.openEdit(stretch)
-        pendingEditId = null
     }
     val today = model.today()
     val resources = LocalResources.current
@@ -124,13 +144,14 @@ internal fun AwayScreen(
     // Where a tap outside the form was headed, when that is what asked
     var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    // Back from the form asks before what was changed is dropped
+    // Back from the form asks before what was changed is dropped. Only the form that
+    // Today's Change opened goes back to Today; one opened from the list goes back to the list.
     val closeForm = {
         if (model.busy) Unit
         else if (draft?.changed == true) { headed = null; asking = true }
         else {
             model.closeForm()
-            if (openedFromToday) onBack()
+            if (formFromToday) onBack()
         }
     }
     // A tap outside the form, like one on the bottom bar, asks too
@@ -144,7 +165,10 @@ internal fun AwayScreen(
     if (draft == null) {
         AwayList(model, collection, data, mayEdit, today, dateFormat, onBack,
             onAdd = { model.openNew() },
-            onOpen = { model.openEdit(it) },
+            onOpen = {
+                formFromToday = false
+                model.openEdit(it)
+            },
         )
     } else {
         AwayForm(model, collection, draft, today, dateFormat, longDay, closeForm,
@@ -155,7 +179,7 @@ internal fun AwayScreen(
     if (asking) LeaveDialog(stay = { asking = false; headed = null }) {
         asking = false
         model.closeForm()
-        if (openedFromToday) onBack()
+        if (formFromToday) onBack()
         headed?.invoke()
         headed = null
     }
@@ -300,6 +324,12 @@ private fun AwayForm(
     onBack: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    // The error is at the top while Save is at the bottom, so it is brought into view when it comes
+    val errorRequester = remember { BringIntoViewRequester() }
+    val problem = model.problem
+    LaunchedEffect(problem) {
+        if (problem != null) errorRequester.bringIntoView()
+    }
     Column(
         Modifier.widthIn(max = 600.dp).fillMaxSize()
             .verticalScroll(rememberScrollState()).imePadding()
@@ -309,7 +339,10 @@ private fun AwayForm(
         BackButton(stringResource(R.string.back), onBack)
         Text(stringResource(if (draft.id == null) R.string.away_edit_title_new else R.string.away_edit_title),
             Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-        model.problem?.let { Message(problemText(it), error = true) }
+        if (problem != null) {
+            Message(problemText(problem), error = true,
+                modifier = Modifier.bringIntoViewRequester(errorRequester))
+        }
 
         ChipLabel(stringResource(R.string.away_edit_what_it_is))
         val kindGroup = stringResource(R.string.away_edit_kind)
@@ -376,8 +409,10 @@ private fun AwayForm(
 @Composable
 private fun problemText(problem: AwayProblem): String = when (problem.kind) {
     AwayProblemKind.Gone -> stringResource(R.string.away_edit_not_found)
+    AwayProblemKind.Unreadable -> stringResource(R.string.away_edit_unreadable)
     AwayProblemKind.BackAfterLeave -> stringResource(R.string.away_edit_back_after_leave)
     AwayProblemKind.EndAfterStart -> stringResource(R.string.away_edit_end_after_start)
-    AwayProblemKind.SaveFailed -> stringResource(R.string.away_edit_save_failed, problem.reason.orEmpty())
-    AwayProblemKind.DeleteFailed -> stringResource(R.string.away_edit_delete_failed, problem.reason.orEmpty())
+    AwayProblemKind.SaveFailed -> stringResource(R.string.away_edit_save_failed)
+    AwayProblemKind.DeleteFailed -> stringResource(R.string.away_edit_delete_failed)
+    AwayProblemKind.SettingsNotReady -> stringResource(R.string.away_settings_not_ready)
 }

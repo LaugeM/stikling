@@ -3,6 +3,7 @@ package app.stikling.away
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.AwayKind
+import app.stikling.core.care.AwayStretch
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -395,5 +396,136 @@ class AwaySessionTest {
         assertTrue(refused.isFailure)
         assertEquals(0, stretches().size)
         if (refused.isSuccess) fail("the save should have failed")
+    }
+
+    @Test
+    fun aDeletedSettingsRecordDoesNotCountForTheBackLength() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                RawRecord.read(MainSpaces.person, "settings",
+                    """{"id":"${id(50)}","backListLength":3,"deletedAt":"2025-06-01T00:00:00.0000000+00:00","updatedAt":"2025-06-01T00:00:00.0000000+00:00"}"""),
+            ))
+        }
+
+        val data = runBlocking { session().load() }
+        assertEquals(5, data.backLength)
+    }
+
+    @Test
+    fun aStretchWithASmallLetterKindIsRead() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"away""""),
+            ))
+        }
+
+        val data = runBlocking { session().load() }
+        assertEquals(1, data.stretches.size)
+        assertEquals(AwayKind.Away, data.stretches.single().kind)
+    }
+
+    @Test
+    fun aStretchWithACapitalIdIsReadAndSavedUnderItsOwnKey() {
+        val capitalId = id(1).uppercase()
+        runBlocking {
+            memory.saveLocal(listOf(
+                record("awayStretches", """{"id":"$capitalId","from":"2025-06-10","until":"2025-06-20","kind":"Away"}"""),
+            ))
+        }
+
+        val data = runBlocking { session().load() }
+        assertEquals(1, data.stretches.size)
+        val opened = data.stretches.single()
+
+        runBlocking {
+            session().save(opened.id, LocalDate(2025, 6, 11), LocalDate(2025, 6, 20), AwayKind.Away, opened)
+        }
+
+        val saved = stretches().single()
+        assertEquals("2025-06-11", saved.text("from"))
+    }
+
+    @Test
+    fun aStretchWithADayWithoutAnOffsetIsRead() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away","deletedAt":"2025-06-01T00:00:00""""),
+            ))
+        }
+
+        // The deleted stretch is left out, and the page does not fail
+        val data = runBlocking { session().load() }
+        assertEquals(0, data.stretches.size)
+    }
+
+    @Test
+    fun anUnreadableStoredStretchIsNotOverwritten() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Something","future":"stays""""),
+            ))
+        }
+        val opened = AwayStretch(id(1), LocalDate(2025, 6, 10), LocalDate(2025, 6, 20), AwayKind.Away)
+
+        val refused = runCatching {
+            runBlocking {
+                session().save(id(1), LocalDate(2025, 6, 11), LocalDate(2025, 6, 20), AwayKind.Away, opened)
+            }
+        }
+
+        assertTrue(refused.isFailure)
+        assertTrue(refused.exceptionOrNull() is AwayUnreadableException)
+        assertEquals(0, store.saves.get())
+        // What was stored is still there, unchanged
+        assertEquals("stays", stretches().single().text("future"))
+        assertEquals("2025-06-10", stretches().single().text("from"))
+    }
+
+    @Test
+    fun backLengthIsNotSavedBeforeTheSettingsAreRead() {
+        // A signed-in person whose settings have not been pulled yet
+        val personId = "person-1"
+        val active = ActiveRecords(login = Login("synthetic"), personId = personId, role = CollectionRole.Editor)
+        val session = AwaySession(
+            store, active, Clock.System, TimeZone.UTC,
+            isCurrent = { current }, saved = { sent++ },
+        )
+
+        val refused = runCatching {
+            runBlocking { session.setBackLength(10) }
+        }
+
+        assertTrue(refused.isFailure)
+        assertTrue(refused.exceptionOrNull() is AwaySettingsNotReadyException)
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun daysMovedByAnotherDeviceAreSaidAsDaysApart() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            ))
+        }
+        val opened = runBlocking { session().load() }.stretches.single()
+        // Another device moved the day back before the first day while the form was open
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"from":"2025-06-10","until":"2025-06-05","kind":"Away""""),
+            ))
+        }
+
+        val refused = runCatching {
+            runBlocking {
+                session().save(id(1), LocalDate(2025, 6, 10), LocalDate(2025, 6, 20), AwayKind.Away, opened)
+            }
+        }
+
+        assertTrue(refused.isFailure)
+        val error = refused.exceptionOrNull()
+        assertTrue(error is AwayDaysApartException)
+        assertEquals(AwayKind.Away, (error as AwayDaysApartException).kind)
+        assertEquals(0, store.saves.get())
     }
 }

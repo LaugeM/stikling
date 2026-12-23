@@ -2,7 +2,7 @@
     <string name="away_title">Away and quiet time</string>
     <string name="away_failed">Away and quiet time couldn\'t be read. What you have saved is still on this device.</string>
     <string name="away_hint">While you\'re away or taking a break, Today stops asking for anything, and the watering reminder doesn\'t learn from the gap.</string>
-    <string name="away_empty">Nothing planned. Add a trip, and Today goes quiet while you\'re gone and makes a sheet for whoever looks after your plants.</string>
+    <string name="away_empty">Nothing planned. Add a trip, and Today goes quiet while you\'re gone.</string>
     <string name="away_kind_away">Away</string>
     <string name="away_kind_quiet">Quiet time</string>
     <string name="away_range">%1$s to %2$s</string>
@@ -19,6 +19,7 @@
     <string name="away_edit_title_new">Add away or quiet time</string>
     <string name="away_edit_title">Away or quiet time</string>
     <string name="away_edit_not_found">That one doesn\'t exist.</string>
+    <string name="away_edit_unreadable">That one can\'t be read, so it can\'t be saved. Try again after a sync.</string>
     <string name="away_edit_what_it_is">What it is</string>
     <string name="away_edit_kind">Kind</string>
     <string name="away_edit_leaving">Leaving</string>
@@ -35,8 +36,9 @@
     <string name="away_edit_delete_confirm">Delete this? Today goes back to asking for things on these days.</string>
     <string name="away_edit_back_after_leave">Back on has to be after you leave.</string>
     <string name="away_edit_end_after_start">The end has to be after the start.</string>
-    <string name="away_edit_save_failed">Couldn\'t save: %1$s</string>
-    <string name="away_edit_delete_failed">Couldn\'t delete: %1$s</string>
+    <string name="away_edit_save_failed">Couldn\'t save that. Try again.</string>
+    <string name="away_edit_delete_failed">Couldn\'t delete that. Try again.</string>
+    <string name="away_settings_not_ready">The settings haven\'t been read from the server yet. Try again when you have a connection.</string>
     <string name="away_today_im_back">I\'m back</string>
     <string name="away_today_change">Change</string>
     <string name="away_today_im_back_failed">Couldn\'t save that. Try again.</string>

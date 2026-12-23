@@ -1,14 +1,17 @@
 package app.stikling.today
 
 import android.os.Looper
+import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RecordKey
 import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,5 +73,61 @@ class TodayViewModelTest {
         val ui = TodayViewModel(app, clock).load()
 
         assertTrue(ui is TodayUi.Failed)
+    }
+
+    /** Runs the main looper until [condition] holds, so a launched coroutine can finish. */
+    private fun idleUntil(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (!condition() && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    private fun awayStretch(kind: String = "Away") =
+        """{"id":"${TodayRecords.id(2)}","from":"${TodayRecords.day(-2)}","until":"${TodayRecords.day(3)}","kind":"$kind"}"""
+
+    private suspend fun storedUntil(): String? =
+        app.records.open().find(RecordKey(MainSpaces.collection, "awayStretches", TodayRecords.id(2)))
+            ?.data?.get("until")?.toString()?.trim('"')
+
+    @Test
+    fun imBackTwoCallsAtOnceWriteOnce() {
+        runBlocking { app.records.open().put("awayStretches", awayStretch()) }
+        val viewModel = TodayViewModel(app, clock)
+        val active = ActiveRecords()
+
+        viewModel.imBack(active)
+        viewModel.imBack(active)
+        idleUntil { !viewModel.awayState.value.busy }
+
+        assertEquals(TodayRecords.day(0).toString(), runBlocking { storedUntil() })
+        assertFalse(viewModel.awayState.value.failed)
+    }
+
+    @Test
+    fun imBackAFailedStoreGivesFailedAndCanBeTriedAgain() {
+        // A kind this version doesn't know makes the write fail
+        runBlocking { app.records.open().put("awayStretches", awayStretch("Something")) }
+        val viewModel = TodayViewModel(app, clock)
+        val active = ActiveRecords()
+
+        viewModel.imBack(active)
+        idleUntil { !viewModel.awayState.value.busy }
+
+        assertTrue(viewModel.awayState.value.failed)
+        assertEquals(TodayRecords.day(3).toString(), runBlocking { storedUntil() })
+
+        // The record is mended, and the same call tries again
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                TodayRecords.record("awayStretches", awayStretch()),
+            ))
+        }
+        viewModel.imBack(active)
+        idleUntil { !viewModel.awayState.value.busy }
+
+        assertFalse(viewModel.awayState.value.failed)
+        assertEquals(TodayRecords.day(0).toString(), runBlocking { storedUntil() })
     }
 }

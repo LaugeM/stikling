@@ -379,6 +379,8 @@ internal fun StiklingApp(
     var awayOpen by rememberSaveable { mutableStateOf(false) }
     var awayEditId by rememberSaveable { mutableStateOf<String?>(null) }
     var awayReturnsToToday by rememberSaveable { mutableStateOf(false) }
+    // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
+    var awayNavId by rememberSaveable { mutableIntStateOf(0) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -407,6 +409,7 @@ internal fun StiklingApp(
     fun openAway(fromToday: Boolean, editId: String? = null) {
         awayReturnsToToday = fromToday
         awayEditId = editId
+        awayNavId++
         awayOpen = true
         if (fromToday) current = Tab.More
     }
@@ -589,6 +592,7 @@ internal fun StiklingApp(
                                     onBack = { closeAway() },
                                     openEditId = awayEditId,
                                     openedFromToday = awayReturnsToToday,
+                                    navId = awayNavId,
                                 )
                             }
                             help == MoreHelp.Migration -> MigrationGuide { help = null }
