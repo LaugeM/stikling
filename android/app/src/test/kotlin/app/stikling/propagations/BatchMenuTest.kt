@@ -198,6 +198,8 @@ class BatchMenuTest {
 
     /** The save is refused before the screen has drawn that it was under way. */
     private fun saveRefusedAtOnce() {
+        // What was typed has to reach the button first
+        ui.waitForIdle()
         ui.mainClock.autoAdvance = false
         tappable("Save").performSemanticsAction(SemanticsActions.OnClick)
         ui.waitUntil(10_000) {
