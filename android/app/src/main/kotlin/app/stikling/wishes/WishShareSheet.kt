@@ -42,6 +42,7 @@ import app.stikling.rooms.MainButton
 internal fun WishShareSheet(
     wishes: List<WishEntry>,
     language: String,
+    names: WishNames,
     resources: android.content.res.Resources,
     onDismiss: () -> Unit,
 ) {
@@ -61,9 +62,9 @@ internal fun WishShareSheet(
             amount = { resources.getString(R.string.wishes_wishlist_text_would_pay, it) },
         )
     }
-    val text = remember(wishes, language, labels, notes, price, priority, app) {
+    val text = remember(wishes, language, names, labels, notes, price, priority, app) {
         WishScreenRules.share(wishes, language, labels,
-            WishShareOptions(notes, price, app, priority), WishNames.None)
+            WishShareOptions(notes, price, app, priority), names)
     }
 
     ModalBottomSheet(

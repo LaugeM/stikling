@@ -54,7 +54,6 @@ import app.stikling.core.plants.PlantPicture
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.wishes.WishCard
 import app.stikling.core.wishes.WishFallbacks
-import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishNotice
 import app.stikling.core.wishes.WishPriority
 import app.stikling.plants.LocalPhoto
@@ -112,8 +111,10 @@ internal fun WishlistScreen(
     val scroll = rememberLazyGridState()
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
     val data = model.data(collection.space)
-    val listing = remember(data, search, level, language, role) {
-        data?.list(language, role, search, level, WishNames.None)
+    LaunchedEffect(model, language) { model.loadNames(language) }
+    val names = model.names(language)
+    val listing = remember(data, search, level, language, role, names) {
+        data?.list(language, role, search, level, names)
     }
     val dateFormat = remember(resources) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -276,6 +277,7 @@ internal fun WishlistScreen(
         WishShareSheet(
             wishes = data.wishes,
             language = language,
+            names = names,
             resources = resources,
             onDismiss = { shareOpen = false },
         )

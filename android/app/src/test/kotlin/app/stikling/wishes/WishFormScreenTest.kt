@@ -241,7 +241,7 @@ class WishFormScreenTest {
         await("Monstera")
         ui.onNodeWithText("Monstera").performClick()
         await("Edit wish")
-        goBack()
+        ui.onNodeWithContentDescription("Wishlist").performClick()
         await("Share as text")
         ui.onNodeWithText("Monstera").performClick()
         await("Edit wish")
