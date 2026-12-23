@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -70,6 +72,8 @@ class UnsavedFormsTest {
     private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
     private fun type(label: String, text: String) = box(label).performScrollTo().performTextReplacement(text)
     private fun tap(text: String) = ui.onNode(hasText(text) and hasClickAction()).performClick()
+    /** A form can have a day that says Today, so the tab is found as a tab. */
+    private fun tapTab(name: String) = ui.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
     private fun tapIcon(name: String) = ui.onNodeWithContentDescription(name).performClick()
     private fun waiting() = app.photos.state.value.waiting.orEmpty().size
     private fun noQuestion() = ui.onNodeWithText(question).assertDoesNotExist()
@@ -117,7 +121,7 @@ class UnsavedFormsTest {
     }
 
     private fun startFromPropagateAndCover() {
-        tap("Propagate")
+        tapTab("Propagate")
         await("Start a propagation")
         tap("Start a propagation")
         await(hasSetTextAction() and hasText("Genus"))
@@ -156,7 +160,7 @@ class UnsavedFormsTest {
     @Test
     fun everyWayOutOfTheSearchAsksAboutAFormUnderAnotherPage() {
         seed()
-        for (way in listOf<() -> Unit>({ tapIcon("Close search") }, { tap("Plants") }, ::tapWidget)) {
+        for (way in listOf<() -> Unit>({ tapIcon("Close search") }, { tapTab("Plants") }, ::tapWidget)) {
             openFromSearch()
             startAndCover()
             staysAndThenLeaves(way = way)
@@ -175,8 +179,8 @@ class UnsavedFormsTest {
             await(missing)
             ui.onNodeWithText(missing).performClick()
             startAndCover()
-            staysAndThenLeaves { tap(tab) }
-            tap("Today")
+            staysAndThenLeaves { tapTab(tab) }
+            tapTab("Today")
         }
     }
 
@@ -185,21 +189,21 @@ class UnsavedFormsTest {
         runBlocking { app.records.open().collection() }
         ui.activityRule.scenario.recreate()
         await("More")
-        tap("More")
+        tapTab("More")
         ui.onNodeWithText("Pests and problems").performScrollTo().performClick()
         await("Thrips")
         ui.onNodeWithText("Yellow leaves", substring = true).performScrollTo().performClick()
         await("What happened")
         ui.onNodeWithText("Fern").performScrollTo().performClick()
         startAndCover()
-        staysAndThenLeaves { tap("Plants") }
+        staysAndThenLeaves { tapTab("Plants") }
     }
 
     @Test
     fun aPlantOpenedFromTheWishlistAsksAlsoOnTheTabItIsUnder() {
         seed()
         for (tab in listOf("More", "Today")) {
-            tap("More")
+            tapTab("More")
             ui.onNodeWithText("Wishlist").performScrollTo().performClick()
             await("Monstera")
             ui.onNode(hasSetTextAction()).performTextInput("Fern")
@@ -207,7 +211,7 @@ class UnsavedFormsTest {
             await(hit)
             ui.onNode(hit).performClick()
             startAndCover()
-            staysAndThenLeaves { tap(tab) }
+            staysAndThenLeaves { tapTab(tab) }
         }
     }
 
@@ -217,16 +221,16 @@ class UnsavedFormsTest {
         ui.activityRule.scenario.recreate()
         await(hasSetTextAction() and hasText("Genus"))
         // Another tab only covers it
-        tap("Today")
+        tapTab("Today")
         noQuestion()
         ui.activityRule.scenario.recreate()
         await("Propagate")
 
-        tap("Propagate")
+        tapTab("Propagate")
         await(question)
         ui.onNodeWithText("Keep editing").performClick()
         assertEquals(1, waiting())
-        tap("Propagate")
+        tapTab("Propagate")
         ui.onNodeWithText("Leave").performClick()
         await("Start a propagation")
         ui.waitUntil(20_000) { waiting() == 0 }
@@ -236,14 +240,14 @@ class UnsavedFormsTest {
     fun aCoveredFormIsStillKnownAfterJustOnePlantWasOpened() {
         seed()
         startFromPropagateAndCover()
-        tap("Today")
+        tapTab("Today")
         await("Just one plant")
         tap("Just one plant")
         await(hasContentDescription("Back to Today"))
         tapIcon("Back to Today")
         await("Propagate")
 
-        tap("Propagate")
+        tapTab("Propagate")
         await(question)
         ui.onNodeWithText("Leave").performClick()
         ui.waitUntil(20_000) { waiting() == 0 }
@@ -276,20 +280,20 @@ class UnsavedFormsTest {
         tapIcon("Close search")
         ui.onNodeWithText("Leave").performClick()
         ui.waitUntil(20_000) { waiting() == 0 }
-        tap("Plants")
+        tapTab("Plants")
         noQuestion()
     }
 
     @Test
     fun plantsKeepsACoveredFormSoNobodyIsAsked() {
         seed()
-        tap("Plants")
+        tapTab("Plants")
         await("Fern")
         ui.onNodeWithText("Fern").performClick()
         startAndCover()
-        tap("Today")
+        tapTab("Today")
         noQuestion()
-        tap("Plants")
+        tapTab("Plants")
         noQuestion()
         await(hasSetTextAction() and hasText("Genus"))
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
@@ -318,9 +322,9 @@ class UnsavedFormsTest {
         ui.runOnIdle { active = ActiveRecords() }
         await("Start a propagation")
 
-        tap("Today")
+        tapTab("Today")
         noQuestion()
-        tap("Propagate")
+        tapTab("Propagate")
         noQuestion()
         await("Start a propagation")
     }
