@@ -52,6 +52,6 @@ data class SyncResult(
     val dropped: Int = 0,
     /** What moved of photo images and files, or null when they didn't sync. */
     val media: MediaSyncResult? = null,
-    /** True when the run stopped at its limit with more to fetch or send. The next one goes on from there. */
+    /** True when paging could not finish. The next run tries again. */
     val more: Boolean = false,
 )

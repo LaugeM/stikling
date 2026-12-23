@@ -109,6 +109,8 @@ data class RoundCardUi(
     val lookedOver: Boolean,
     /** The whole card as one sentence for a screen reader. */
     val description: String,
+    /** The photo it is shown by, or null when it has none. */
+    val photoId: String? = null,
 )
 
 @Immutable

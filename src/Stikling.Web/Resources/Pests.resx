@@ -437,6 +437,10 @@
     <value>Stopped {0}. The case goes on at its interval.</value>
     <comment>Shown after a treatment plan was stopped. {0} is a date.</comment>
   </data>
+  <data name="CasePlanStoppedClosed" xml:space="preserve">
+    <value>Stopped {0}.</value>
+    <comment>Shown after a treatment plan was stopped on a resolved case. {0} is a date.</comment>
+  </data>
   <data name="CaseStopConfirm_One" xml:space="preserve">
     <value>Stop the plan? The case goes on at its interval of {0} day, and what's logged stays.</value>
     <comment>Asks before stopping a treatment plan. {0} is the number of days between treatments.</comment>

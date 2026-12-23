@@ -11,6 +11,8 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.string
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate
@@ -61,8 +63,7 @@ internal fun splitBatch(b:OutcomeBatch,count:Int,stage:PropagationStage,on:Local
 
 data class RemovedBatchEntry(val cleared:List<PropagationMilestone>,val writes:List<RecordWrite>)
 
-/** [row] is the current batch if available; Core also allows deleting an orphaned entry. */
-internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,role:CollectionRole,c:WriteContext):RemovedBatchEntry {
+internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,stored:List<RawRecord>,role:CollectionRole,c:WriteContext):RemovedBatchEntry {
     require(c.space.owner == RecordOwner.Collection && HelperSync.maySend("timeline",entry.json,c.createdBy.orEmpty(),role)); listOf(entry).scoped(c,"timeline")
     if (row != null) listOf(row).scoped(c,"propagations")
     val e = entry.data; require(e.idAt("id") == entry.key.id)
@@ -101,6 +102,22 @@ internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,role:CollectionRole
         if (cleared.isNotEmpty()) authorize(c,role,"propagations")
         for (m in cleared) b.setDay(if(m == PropagationMilestone.FirstRoot) "firstRootOn" else "firstLeafOn",null)
     }
-    return RemovedBatchEntry(cleared.toList(),listOfNotNull(if(cleared.isNotEmpty()) b!!.edited() else null,
-        if(entry.live(c)) remove(entry,c) else null))
+    val photos = photosOf(e,stored,role,c)
+    val losesCover = b != null && role == CollectionRole.Editor && photos.any { it.key.id == b.data.idAt("coverPhotoId") }
+    return RemovedBatchEntry(cleared.toList(),buildList {
+        for (photo in photos) add(remove(photo,c))
+        if (losesCover) b.set("coverPhotoId",JsonNull)
+        // Losing only its cover doesn't have the batch checked, so one with an older fault can still lose the entry
+        if (cleared.isNotEmpty()) add(b!!.edited())
+        else if (losesCover) add(edit(b.raw,JsonObject(b.fields),c))
+        if (entry.live(c)) add(remove(entry,c))
+        if (role == CollectionRole.Editor)
+            addAll(MeasurementWrites(c,role).removeForEntry(entry.key.id,stored.filter { it.key.kind == "measurements" }))
+    })
+}
+
+private fun photosOf(entry:JsonObject,stored:List<RawRecord>,role:CollectionRole,c:WriteContext):List<RawRecord> {
+    val ids = (entry.webField("photoIds") as? JsonArray).orEmpty().mapNotNull { guid(it.string) }.distinct()
+    val rows = stored.filter { it.key.kind == "photos" }.scoped(c,"photos").associateBy { it.key.id }
+    return ids.mapNotNull(rows::get).filter { it.live(c) && HelperSync.maySend("photos",it.json,c.createdBy.orEmpty(),role) }
 }

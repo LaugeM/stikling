@@ -32,9 +32,18 @@ internal val JsonElement?.string: String?
 internal fun JsonObject.hasValue(key: String) = this[key]?.let { it !== JsonNull } == true
 
 // Dashed lowercase GUIDs sort in Guid.CompareTo order, with unsigned components.
-private val dashedGuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+internal fun guid(text: String?): String? = text?.takeIf(::isDashedGuid)?.lowercase()
 
-internal fun guid(text: String?): String? = text?.takeIf(dashedGuid::matches)?.lowercase()
+// Every record has several ids, so this looks at the characters rather than running a regex.
+private fun isDashedGuid(text: String): Boolean {
+    if (text.length != 36) return false
+    for (i in text.indices) {
+        val c = text[i]
+        val fits = if (i == 8 || i == 13 || i == 18 || i == 23) c == '-' else c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+        if (!fits) return false
+    }
+    return true
+}
 
 /**
  * The three fields used to compare versions. No local or server record is rewritten.
@@ -83,7 +92,15 @@ private val latest = Instant.parse("9999-12-31T23:59:59.9999999Z")
 // DateTimeOffset has 100 ns ticks. A restore can move forward by just one tick.
 // TryGetDateTimeOffset reads up to 16 fractional digits but truncates after the seventh.
 internal fun timestamp(value: String?, zone: TimeZone): Instant? {
-    val parts = dateTime.matchEntire(value ?: return null)?.groupValues ?: return null
+    if (value == null) return null
+    if (isWireTimestamp(value)) {
+        return try {
+            Instant.parse(value).takeIf { it in earliest..latest }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+    val parts = dateTime.matchEntire(value)?.groupValues ?: return null
     if (parts[1].startsWith("0000") || value.endsWith('.')) return null
     val time = parts[2].ifEmpty { "00:00" }
     val seconds = parts[3].ifEmpty { "00" }
@@ -106,4 +123,27 @@ internal fun timestamp(value: String?, zone: TimeZone): Instant? {
     } catch (_: IllegalArgumentException) {
         null
     }
+}
+
+/**
+ * Whether this is a timestamp as Stikling writes one, with seconds, up to seven decimals and Z or an offset within 14
+ * hours. Instant.parse reads those as [timestamp] does, and nearly every timestamp is one.
+ */
+internal fun isWireTimestamp(text: String): Boolean {
+    fun digits(from: Int, to: Int) = to <= text.length && (from until to).all { text[it] in '0'..'9' }
+    if (text.length < 20 || text.startsWith("0000")) return false
+    if (!digits(0, 4) || text[4] != '-' || !digits(5, 7) || text[7] != '-' || !digits(8, 10) || text[10] != 'T' ||
+        !digits(11, 13) || text[13] != ':' || !digits(14, 16) || text[16] != ':' || !digits(17, 19)
+    ) return false
+    var end = 19
+    if (text[end] == '.') {
+        end++
+        while (end < text.length && text[end] in '0'..'9') end++
+        if (end - 20 !in 1..7) return false
+    }
+    if (end == text.length - 1) return text[end] == 'Z'
+    if (end != text.length - 6 || text[end] != '+' && text[end] != '-') return false
+    if (!digits(end + 1, end + 3) || text[end + 3] != ':' || !digits(end + 4, end + 6)) return false
+    val hours = (text[end + 1] - '0') * 10 + (text[end + 2] - '0')
+    return hours < 14 || hours == 14 && text[end + 4] == '0' && text[end + 5] == '0'
 }

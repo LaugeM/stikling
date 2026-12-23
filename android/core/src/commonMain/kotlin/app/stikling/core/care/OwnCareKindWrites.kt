@@ -102,6 +102,12 @@ class OwnCareKindWrites(private val context: WriteContext, private val role: Col
         return listOf(edit(row,buildJsonObject { put("onHistory",value) },context))
     }
 
+    /**
+     * Changes what the kind counts as, and with [alsoChangeEntries] the care already logged with it.
+     *
+     * One entry dated in the future refuses the whole change, before anything is saved. The web saves the
+     * kind and the entries before that one and then stops, which leaves the history counted two ways.
+     */
     fun setCountsAs(stored: List<RawRecord>, key: String, countsAs: CareKind?, alsoChangeEntries: Boolean,
                     logs: List<RawRecord>): CareEntriesReclassified {
         val row = live(permitted(stored),key)

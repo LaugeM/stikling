@@ -229,7 +229,7 @@
     <comment>Heading of the light filter on the plant list.</comment>
   </data>
   <data name="WinterText" xml:space="preserve">
-    <value>Short days ahead. These like bright light and have no grow light.</value>
+    <value>The days are short now. These like bright light and have no grow light.</value>
     <comment>Card on Today, with a list of plants under it.</comment>
   </data>
   <data name="WinterAdvice" xml:space="preserve">

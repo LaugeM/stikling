@@ -237,13 +237,13 @@ object CrossWrites {
         if (tombstone == null || tombstone == JsonNull) return save(kind, prior, changes, context, role)
 
         // The stored identity exists, but C# opens a fresh form for a deleted lot.
-        // Reset its known columns as C# does and patch the original so extensions survive.
+        // Reset its known columns as C# does and patch the original so extensions survive. The edit's own
+        // stamp is past the deletion, also when that came from a clock that is ahead.
         val defaults = fields.getValue(kind).associateWith { default(kind, it) }
         val edit = save(kind, prior, JsonObject(defaults + draft.fields + changes), context, role) as RecordWrite.Edit
         val now = JsonPrimitive(SeedRecordEdits.stamp(context.now))
         return RecordWrite.Edit(prior.key, edit.edits + listOf(
             SeedRecordEdits.set(prior.data.seedFieldName("createdAt"), now),
-            SeedRecordEdits.set(prior.data.seedFieldName("updatedAt"), now),
             SeedRecordEdits.set(prior.data.seedFieldName("deletedAt"), JsonNull),
         ))
     }

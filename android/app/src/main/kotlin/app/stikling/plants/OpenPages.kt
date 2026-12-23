@@ -14,8 +14,14 @@ import app.stikling.CollectionView
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.plantform.PlantFormRoute
+import app.stikling.plantform.PlantFormSubject
 import app.stikling.propagations.PropagationRoute
 import app.stikling.rooms.RoomsScreen
+import kotlin.uuid.Uuid
+
+/** The page for adding a plant. */
+internal fun newPlantPage() = "new:|${Uuid.random()}"
 
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
@@ -36,6 +42,8 @@ internal fun OpenPages(
     BackHandler(onBack = back)
     val label = if (pages.size == 1) backLabel else R.string.back
     val open = { next: String -> show(pages + next) }
+    // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
+    val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
     holder.SaveableStateProvider(top) {
         when (page.substringBefore(':')) {
@@ -45,7 +53,22 @@ internal fun OpenPages(
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
                 else PlantPageRoute(app, id, active, view.revision,
-                    PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") }))
+                    PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") },
+                        edit = { form("edit", id) }.takeIf { active.canEdit }, young = { form("new", id) }.takeIf { active.canEdit }))
+            }
+            // "edit" with the plant, or "new" with its parent when it has one
+            "edit", "new" -> {
+                val (about, formId) = id.split('|', limit = 2)
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                val active = sync.active?.takeIf { it.space == view.space }
+                val isNew = page.startsWith("new:")
+                val subject = if (isNew) PlantFormSubject(formId, true, about.ifEmpty { null }) else PlantFormSubject(about, false)
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else PlantFormRoute(app, subject, formId, active, view.revision, label, leave = back, saved = {
+                    holder.removeState(top)
+                    // A new plant is shown where its form was
+                    show(if (isNew) pages.dropLast(1) + "plant:$formId" else pages.dropLast(1))
+                })
             }
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
             else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }) {

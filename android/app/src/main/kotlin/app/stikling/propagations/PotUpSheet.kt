@@ -25,6 +25,8 @@ import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
 import app.stikling.core.rooms.Room
+import java.text.Collator
+import java.util.Locale
 
 /** Pot up, as the web's sheet asks it. What is picked stays in [input] until the sheet closes. */
 @Composable
@@ -190,7 +192,7 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
         input.soilMixId = mixId
         input.soilBatchId = mixId?.let { PotUpSheetRules.newestBatch(it, data.soilBatches, data.mixings, zone) }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.soilMixId == null, stringResource(R.string.act_potup_no_mix)) { pick(null) }
         for (mix in choices) Chip(input.soilMixId == mix.id, mix.name) { pick(mix.id) }
     }
@@ -203,7 +205,7 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
     }
     if (batches.isEmpty()) return
     Text(stringResource(R.string.act_potup_batch), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.soilBatchId == null, stringResource(R.string.act_potup_no_batch)) { input.soilBatchId = null }
         for (batch in batches) {
             val litres = stringResource(R.string.act_potup_litres, decimals(batch.litres))
@@ -219,12 +221,21 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
 private fun PotPicker(input: PotUpInput, data: PropagationSheetData) {
     val resources = LocalResources.current
     Text(stringResource(R.string.act_potup_pot), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.potId == null, stringResource(R.string.act_potup_no_pot)) { input.pickPot(null) }
-        for (pot in data.pots) {
-            Chip(input.potId == pot.id, potName(pot, data.inches, resources)) { input.pickPot(pot) }
+        for ((pot, name) in potsBySize(data.pots, data.inches, resources)) {
+            Chip(input.potId == pot.id, name) { input.pickPot(pot) }
         }
     }
+}
+
+/** The smallest first and those without a size last, then by the name shown, as the web's pot picker lists them. */
+internal fun potsBySize(pots: List<PotChoice>, inches: Boolean, resources: Resources): List<Pair<PotChoice, String>> {
+    val names = Collator.getInstance(Locale.forLanguageTag(resources.getString(R.string.today_language)))
+        .apply { strength = Collator.SECONDARY }
+    return pots.map { it to potName(it, inches, resources) }.sortedWith(
+        compareBy<Pair<PotChoice, String>> { it.first.topCm ?: Double.MAX_VALUE }.thenBy(names) { it.second },
+    )
 }
 
 /** At most two decimals, with the comma the app's language uses. */
@@ -246,7 +257,11 @@ internal fun potName(pot: PotChoice, inches: Boolean, resources: Resources): Str
 
 private fun generatedPotName(pot: PotChoice, resources: Resources): String {
     val kind = resources.getString(
-        if (pot.group == "Standalone") R.string.act_pot_plain else R.string.act_pot_nursery,
+        when (pot.group) {
+            "Standalone" -> R.string.act_pot_plain
+            "Outer" -> R.string.plant_form_pot_cover
+            else -> R.string.act_pot_nursery
+        },
     )
     val colour = when (pot.colour) {
         "White" -> R.string.act_pot_colour_white
@@ -291,7 +306,7 @@ private fun RoomPicker(input: PotUpInput, rooms: List<Room>) {
         room?.takeIf { it.isNotBlank() }?.let { if (spot.isNullOrBlank()) it else "$it / $spot" }
 
     Text(stringResource(R.string.act_potup_where), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.place == null && !input.typingRoom, stringResource(R.string.act_potup_no_room)) {
             input.typingRoom = false
             input.typingSpot = false
@@ -326,7 +341,7 @@ private fun RoomPicker(input: PotUpInput, rooms: List<Room>) {
     }
     if (room != null) {
         Text(stringResource(R.string.act_potup_spot_in, room), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(spot == null && !input.typingSpot, stringResource(R.string.act_potup_anywhere, room)) {
                 input.typingRoom = false
                 input.typingSpot = false

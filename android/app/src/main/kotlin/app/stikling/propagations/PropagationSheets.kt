@@ -155,7 +155,7 @@ private fun StageSheet(
     val batch = data.batch
     val seed = batch.type == PropagationType.Seed
     Text(stringResource(R.string.act_stage), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (stage in listOf(PropagationStage.Started, PropagationStage.Rooting, PropagationStage.Rooted)) {
             Chip(batch.stage == stage, text.stage(stage, seed), enabled = !model.busy) {
                 if (batch.stage != stage) model.setStage(stage)
@@ -284,7 +284,7 @@ private fun CareSheet(
     val kinds = PropagationCareWrites.kindsFor(data.batch.medium)
     if (data.feeds.isNotEmpty() && kinds.any(PropagationCareWrites::takesFeed)) {
         Text(stringResource(R.string.act_care_feed), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (feed in data.feeds) {
                 Chip(input.feedId == feed.id, feed.name) {
                     input.feedId = feed.id.takeUnless { input.feedId == it }
@@ -295,7 +295,7 @@ private fun CareSheet(
     for (kind in kinds) {
         if (kind == PropagationCareKind.MoistureReading) {
             Text(stringResource(R.string.act_care_moisture), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (reading in 0..10) {
                     AssistChip(
                         onClick = { model.logCare(kind, reading) }, enabled = !model.busy,

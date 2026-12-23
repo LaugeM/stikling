@@ -43,7 +43,7 @@ class PropagationOutcomeVectorsTest {
                     "spare" -> api.setSpare(row,n)
                     "hidden" -> api.setHiddenFromPublicPage(row,value=="yes")
                     "delete" -> api.delete(row)
-                    "deleteEntry" -> api.deleteEntry(row,entry).let { result -> undone = result.cleared.map { it.name }; result.writes }
+                    "deleteEntry" -> api.deleteEntry(row,entry,emptyList()).let { result -> undone = result.cleared.map { it.name }; result.writes }
                     else -> fail(name)
                 }
             } catch(e:IllegalArgumentException) {

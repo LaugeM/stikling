@@ -23,6 +23,7 @@ import app.stikling.today.TodayRecords.record
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,6 +119,23 @@ class PlantsScreenTest {
         await("Search plants")
         ui.onNodeWithText("Aloe").assertExists()
         ui.onNodeWithText("Mint").assertDoesNotExist()
+    }
+
+    @Test
+    fun addPlantOpensTheFormAndReportsBackOnce() {
+        var added = 0
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val view by app.collectionView.collectAsStateWithLifecycle()
+                    PlantsScreen(app, view, addPlant = true, onAdded = { added++ })
+                }
+            }
+        }
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithContentDescription("Back to plants").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, added)
     }
 
     @Test

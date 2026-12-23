@@ -90,7 +90,7 @@ public partial class GoldenVectors
 
             async Task Example(string name, string action, JsonElement[]? os = null, JsonElement[]? its = null,
                 JsonElement[]? ps = null, JsonElement[]? ws = null, JsonElement[]? ss = null,
-                JsonElement? form = null, JsonElement[]? lines = null, Guid[]? removed = null,
+                JsonElement? form = null, JsonElement[]? lines = null, Guid[]? removed = null, JsonElement[]? opened = null,
                 bool didNotCome = true, CollectionRole role = CollectionRole.Editor)
             {
                 var writes = new List<Write>();
@@ -118,11 +118,10 @@ public partial class GoldenVectors
                                 T Draft<T>(JsonElement fields, JsonElement[] stored) where T : Entity
                                 {
                                     var id = fields.GetProperty("id").GetGuid();
-                                    var existing = stored.FirstOrDefault(e => e.GetProperty("id").GetGuid() == id);
+                                    bool Same(JsonElement e) => e.GetProperty("id").GetGuid() == id;
+                                    var existing = (opened ?? []).Concat(stored).FirstOrDefault(Same);
                                     var row = existing.ValueKind == JsonValueKind.Undefined ? new JsonObject()
                                         : JsonNode.Parse(existing.GetRawText())!.AsObject();
-                                    // An already-open form holds the live copy it originally loaded.
-                                    row["deletedAt"] = null;
                                     foreach (var f in fields.EnumerateObject()) row[f.Name] = JsonNode.Parse(f.Value.GetRawText());
                                     return Read<T>(Json(row));
                                 }
@@ -139,7 +138,8 @@ public partial class GoldenVectors
                     catch (InvalidOperationException) { refused = true; }
                 cases.Add(new Case(name, new { action, orderId = OrderId, itemId = LineId, plantId = PlantId,
                     wishId = WishId, newId = Allocated, now = RoundNow, personId = RoundPerson, role = role.ToString(),
-                    didNotCome, form, lines, removed, stored = new { orders = os, orderItems = its, plants = ps, wishes = ws, sellers = ss } },
+                    didNotCome, form, lines, removed, opened = new { orders = (opened ?? os ?? []).Where(r => !r.TryGetProperty("orderId", out _)),
+                        orderItems = (opened ?? its ?? []).Where(r => r.TryGetProperty("orderId", out _)) }, stored = new { orders = os, orderItems = its, plants = ps, wishes = ws, sellers = ss } },
                     new { refused, result, writes }));
             }
 
@@ -153,9 +153,15 @@ public partial class GoldenVectors
                 return Json(node);
             }
             await Example("The open form restores the deleted order while preserving its raw extensions.", "save",
-                [Deleted(order)], [item], form: draft, lines: [line]);
+                [Deleted(order)], [item], form: draft, lines: [line], opened: [order, item]);
             await Example("The open form restores a deleted line without dropping its raw extensions.", "save",
-                [order], [Deleted(item)], form: draft, lines: [line]);
+                [order], [Deleted(item)], form: draft, lines: [line], opened: [order, item]);
+            // The server keeps only the id and the dates of a deleted record
+            JsonElement Stripped(JsonElement raw) => Json(new { id = raw.GetProperty("id"),
+                updatedAt = RoundNow.AddMinutes(-1), deletedAt = RoundNow.AddMinutes(-1) });
+            await Example("A stripped order and line come back with what the form had.", "save",
+                [Stripped(order)], [Stripped(linked)], [plant], form: Json(new { id = OrderId, notes = "Take indoors" }),
+                lines: [Json(new { id = LineId, genus = "Hoya" })], opened: [order, linked]);
             await Example("Only an explicitly removed live item of this order is deleted.", "save",
                 [order], [item, hidden, other, gone], form: draft, removed: [LineId, Id(203), Id(205)]);
             await Example("A new linked plant gets a seller and then a price in two writes.", "save",

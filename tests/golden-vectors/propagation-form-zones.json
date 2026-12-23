@@ -1,0 +1,2287 @@
+{
+  "description": "PropagationForm.SaveAsync dates a batch started on a day the clock changes, at noon or just before its first photo.",
+  "cases": [
+    {
+      "name": "Started the day summer time begins, without photos.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-03-29"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-03-29",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time begins, with a photo right after midnight.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-03-29"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-03-29T00:00:00.4+01:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-03-29",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T00:00:00.4+01:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T00:00:00.4+01:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time begins, with a photo half a minute after midnight.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-03-29"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-03-29T00:00:30+01:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-03-29",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T00:00:29+01:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T00:00:30+01:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time begins, with a photo half an hour before noon.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-03-29"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-03-29T11:30:00+02:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-03-29",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T11:29:59+02:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T11:30:00+02:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time begins, with a photo half an hour after noon.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-03-29"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-03-29T12:30:00+02:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-03-29",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-03-29T12:30:00+02:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-03-29T12:00:00+02:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time ends, without photos.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-10-25"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-10-25",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time ends, with a photo right after midnight.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-10-25"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-10-25T00:00:00.4+02:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-10-25",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T00:00:00.4+02:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T00:00:00.4+02:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time ends, with a photo half a minute after midnight.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-10-25"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-10-25T00:00:30+02:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-10-25",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T00:00:29+02:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T00:00:30+02:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time ends, with a photo half an hour before noon.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-10-25"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-10-25T11:30:00+01:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-10-25",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T11:29:59+01:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T11:30:00+01:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Started the day summer time ends, with a photo half an hour after noon.",
+      "input": {
+        "fields": {
+          "nickname": "Root",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-10-25"
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": null,
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-10-25T12:30:00+01:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Root",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-10-25",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000031",
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Created",
+            "text": "Started 1× cutting in Water",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-10-25T12:30:00+01:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-10-25T12:00:00+01:00",
+            "kind": "Propagated",
+            "text": "1× cutting in Water",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 1,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Cutting",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Water",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    }
+  ]
+}

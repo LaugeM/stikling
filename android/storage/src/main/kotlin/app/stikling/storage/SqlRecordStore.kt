@@ -3,12 +3,14 @@ package app.stikling.storage
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordChanges
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SelectiveStore
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.checkMove
@@ -32,7 +34,7 @@ import kotlinx.datetime.TimeZone
 class SqlRecordStore(
     database: RecordDatabase,
     dispatcher: CoroutineDispatcher,
-) : SignInStore {
+) : SignInStore, SelectiveStore {
     private val pullLock = Mutex()
 
     override suspend fun <T> withPullLock(block: suspend () -> T): T = pullLock.withLock { block() }
@@ -54,10 +56,34 @@ class SqlRecordStore(
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
         transactions.read { many(space, kind, ids) }
 
+    override suspend fun findReadable(space: RecordSpace, kind: String, ids: Collection<String>) =
+        transactions.read { readable(space, kind, ids) }
+
     override suspend fun find(key: RecordKey): RawRecord? = transactions.read { find(key) }
 
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
-        transactions.read { list(space, kind) }
+        rows(space, kind, null).map { it.read(space) }
+
+    // Reading the rows as JSON can take a while in a large collection, so it is done after the transaction.
+    private suspend fun rows(space: RecordSpace, kind: String, mentioning: String?) =
+        transactions.read { rows(space, kind, mentioning) }
+
+    override suspend fun <T : Any> select(
+        space: RecordSpace, kind: String, mentioning: String?, read: (RawRecord) -> T?,
+    ): List<T> = rows(space, kind, mentioning).mapNotNull { read(it.read(space)) }
+
+    override suspend fun <T : Any> changes(
+        space: RecordSpace, kind: String, since: Long?, read: (RawRecord) -> T,
+    ): RecordChanges<T> {
+        val (version, ids, rows) = transactions.read {
+            val ids = since?.let { writtenSince(space, kind, it) }
+            Triple(version, ids, if (ids == null) rows(space, kind, null) else rowsOf(space, kind, ids))
+        }
+        return RecordChanges(version, ids, rows.map { read(it.read(space)) })
+    }
+
+    override suspend fun countPending(space: RecordSpace, kinds: Set<String>) =
+        transactions.read { countChanges(space, kinds) }
 
     override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = transactions.write {
         find(key)?.let { original ->
@@ -160,12 +186,20 @@ class SqlRecordStore(
     private suspend fun applyCopies(copies: List<ServerCopy>): Set<RecordKey> = transactions.write {
         requireOneSpace(copies.map { it.record.key.space })
         val written = mutableSetOf<RecordKey>()
-        for (copy in copies) {
-            if (storedUpdatedAt(find(copy.record.key)) == copy.expectedUpdatedAt) {
-                put(copy.record)
-                deleteMark(copy.record.key)
-                written += copy.record.key
-            }
+        // A first sync comes in pages of new records, so what is here is read and unmarked together.
+        for ((kind, group) in copies.groupBy { it.record.key.kind }) {
+            val space = group.first().record.key.space
+            val here = readable(space, kind, group.map { it.record.key.id }).associateByTo(mutableMapOf()) { it.key }
+            val replaced = group.map { it.record }.zip(group.map { it.expectedUpdatedAt }).filter { (record, expected) ->
+                (storedUpdatedAt(here[record.key]) == expected).also {
+                    if (it) {
+                        put(record)
+                        here[record.key] = record
+                    }
+                }
+            }.map { it.first.key }
+            deleteMarks(space, kind, replaced.map { it.id })
+            written += replaced
         }
         written
     }

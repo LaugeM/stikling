@@ -24,6 +24,14 @@ private val directoryJson = Json { ignoreUnknownKeys = true }
 internal class StoredRow(val kind: String, val id: String, val body: String) {
     fun read(space: RecordSpace): RawRecord =
         RawRecord.read(space, kind, body).also { check(it.key.id == id) { "A stored record does not match its key." } }
+
+    fun readOrNull(space: RecordSpace): RawRecord? = try {
+        read(space)
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    }
 }
 
 internal interface RecordReader {
@@ -36,6 +44,9 @@ internal interface RecordReader {
 
     fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
+    /** As [many] without the rows that can't be read, for the server's copies to take their place. */
+    fun readable(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
+
     /** Up to 250 stored rows of the space after the given one, in key order, read or not. */
     fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow>
 
@@ -43,8 +54,18 @@ internal interface RecordReader {
 
     fun mark(key: RecordKey): String?
 
-    /** Returns the requested space and kind only, including tombstones, in id order. */
-    fun list(space: RecordSpace, kind: String): List<RawRecord>
+    /** The space and kind only, including tombstones, in id order. With [mentioning], only rows with that id in them. */
+    fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow>
+
+    fun rowsOf(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow>
+
+    /** Goes up with every write of a record. */
+    val version: Long
+
+    /** The ids of the records written or removed after [since], or null when that is no longer known. */
+    fun writtenSince(space: RecordSpace, kind: String, since: Long): Set<String>?
+
+    fun countChanges(space: RecordSpace, kinds: Set<String>): Int
 
     /** The change-list entries of the space and kinds, in key order, each with the record now. */
     fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange>
@@ -82,6 +103,8 @@ internal interface RecordWriter : RecordReader {
 
     fun deleteMark(key: RecordKey)
 
+    fun deleteMarks(space: RecordSpace, kind: String, ids: List<String>)
+
     fun deleteMarkIfMark(key: RecordKey, mark: String)
 
     /** Swap the mark for a note that the server never took the change. */
@@ -118,20 +141,21 @@ internal class RecordTransactions(
 ) {
 
     private val access = Mutex()
+    private val written = WrittenRecords()
 
     suspend fun <T> read(action: RecordReader.() -> T): T = withContext(dispatcher) {
         access.withLock {
-            database.transactionWithResult { Reader(database).action() }
+            database.transactionWithResult { Reader(database, written).action() }
         }
     }
 
     suspend fun <T> write(action: RecordWriter.() -> T): T = withContext(dispatcher) {
         access.withLock {
-            database.transactionWithResult { Writer(database).action() }
+            database.transactionWithResult { Writer(database, written).action() }
         }
     }
 
-    private open class Reader(database: RecordDatabase) : RecordReader {
+    private open class Reader(database: RecordDatabase, protected val written: WrittenRecords) : RecordReader {
 
         protected val queries = database.rawRecordsQueries
 
@@ -152,10 +176,15 @@ internal class RecordTransactions(
         }
 
         override fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
+            rows(space, kind, ids).map { it.read(space) }
+
+        override fun readable(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
+            rows(space, kind, ids).mapNotNull { it.readOrNull(space) }
+
+        private fun rows(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow> =
             ids.distinct().chunked(500).flatMap { batch ->
-                queries.selectMany(space.owner.storedKey, space.id, kind, batch).executeAsList().map {
-                    checked(RecordKey(space, kind, it.record_id), it.body)
-                }
+                queries.selectMany(space.owner.storedKey, space.id, kind, batch) { id, body -> StoredRow(kind, id, body) }
+                    .executeAsList()
             }
 
         override fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow> {
@@ -174,10 +203,28 @@ internal class RecordTransactions(
         override fun mark(key: RecordKey): String? =
             queries.selectMark(key.space.owner.storedKey, key.space.id, key.kind, key.id).executeAsOneOrNull()
 
-        override fun list(space: RecordSpace, kind: String): List<RawRecord> =
-            queries.selectKind(space.owner.storedKey, space.id, kind).executeAsList().map {
-                checked(RecordKey(space, kind, it.record_id), it.body)
+        override fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow> {
+            val owner = space.owner.storedKey
+            val query = if (mentioning == null) {
+                queries.selectKind(owner, space.id, kind) { id, body -> StoredRow(kind, id, body) }
+            } else {
+                queries.selectMentioning(owner, space.id, kind, mentioning) { id, body -> StoredRow(kind, id, body) }
             }
+            return query.executeAsList()
+        }
+
+        override fun rowsOf(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow> =
+            ids.chunked(500).flatMap { batch ->
+                queries.selectMany(space.owner.storedKey, space.id, kind, batch) { id, body -> StoredRow(kind, id, body) }
+                    .executeAsList()
+            }
+
+        override val version get() = written.version
+
+        override fun writtenSince(space: RecordSpace, kind: String, since: Long) = written.since(space, kind, since)
+
+        override fun countChanges(space: RecordSpace, kinds: Set<String>): Int =
+            queries.countChanges(space.owner.storedKey, space.id, kinds).executeAsOne().toInt()
 
         override fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
             if (max <= 0 || kinds.isEmpty()) return emptyList()
@@ -243,6 +290,8 @@ internal class RecordTransactions(
                 PendingChange(key, mark, body?.let { checked(key, it) })
             } catch (_: IllegalArgumentException) {
                 PendingChange(key, mark, null, unreadable = true)
+            } catch (_: IllegalStateException) {
+                PendingChange(key, mark, null, unreadable = true)
             }
         }
 
@@ -252,7 +301,7 @@ internal class RecordTransactions(
             }
     }
 
-    private class Writer(database: RecordDatabase) : Reader(database), RecordWriter {
+    private class Writer(database: RecordDatabase, written: WrittenRecords) : Reader(database, written), RecordWriter {
 
         override fun putRestore(batch: RestoreBatch) {
             queries.putState("restore", batch.space.id, 0, batch.id)
@@ -269,13 +318,14 @@ internal class RecordTransactions(
         override fun queueSpace(space: RecordSpace) {
             queries.queueAll(space.owner.storedKey, space.id)
             queries.deleteListed(space.droppedKey, space.id)
-            // Their bytes go on the upload list again.
-            queries.deleteListed(MEDIA_NOTES, space.id)
+            // Only a collection puts its bytes back on the upload list.
+            if (space.owner == RecordOwner.Collection) queries.deleteListed(MEDIA_NOTES, space.id)
         }
 
         override fun put(record: RawRecord) {
             val (space, kind, id) = record.key
             queries.putRaw(space.owner.storedKey, space.id, kind, id, record.json)
+            written.add(record.key)
         }
 
         override fun putMark(key: RecordKey, mark: String) {
@@ -285,12 +335,20 @@ internal class RecordTransactions(
 
         override fun deleteRaw(key: RecordKey) {
             queries.deleteRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
+            written.add(key)
             forgetMedia(key)
         }
 
         override fun deleteMark(key: RecordKey) {
             queries.deleteMark(key.space.owner.storedKey, key.space.id, key.kind, key.id)
             queries.deleteMark(key.space.droppedKey, key.space.id, key.kind, key.id)
+        }
+
+        override fun deleteMarks(space: RecordSpace, kind: String, ids: List<String>) {
+            for (batch in ids.chunked(500)) {
+                queries.deleteMarks(space.owner.storedKey, space.id, kind, batch)
+                queries.deleteMarks(space.droppedKey, space.id, kind, batch)
+            }
         }
 
         override fun deleteMarkIfMark(key: RecordKey, mark: String) {
@@ -322,6 +380,7 @@ internal class RecordTransactions(
 
         override fun deleteSpace(id: String) {
             queries.deleteSpaceRecords(id)
+            written.forget()
             queries.deleteSpaceChanges(id)
             queries.deleteSpaceStates(id)
         }
@@ -345,6 +404,50 @@ internal class RecordTransactions(
         }
     }
 }
+
+/**
+ * Which records this store object has written, so a reader can ask for what is new. Only used inside a transaction.
+ * One that is rolled back leaves its records here, and then they are only read once more than needed.
+ */
+internal class WrittenRecords {
+    private class Kind(var from: Long) {
+        val ids = HashMap<String, Long>()
+    }
+
+    private val kinds = HashMap<Pair<RecordSpace, String>, Kind>()
+
+    /** What was written up to here is no longer known, for the kinds without a number of their own. */
+    private var from = 0L
+
+    var version = 0L
+        private set
+
+    fun add(key: RecordKey) {
+        version++
+        val kind = kinds.getOrPut(key.space to key.kind) { Kind(from) }
+        // A first sync writes every record. Past this many it is as well to read the kind again.
+        if (kind.ids.size >= MAX_WRITTEN && key.id !in kind.ids) {
+            kind.ids.clear()
+            kind.from = version
+        } else {
+            kind.ids[key.id] = version
+        }
+    }
+
+    fun forget() {
+        version++
+        kinds.clear()
+        from = version
+    }
+
+    fun since(space: RecordSpace, kind: String, since: Long): Set<String>? {
+        val written = kinds[space to kind] ?: return if (since < from) null else emptySet()
+        if (since < written.from) return null
+        return written.ids.filterValues { it > since }.keys
+    }
+}
+
+private const val MAX_WRITTEN = 1_000
 
 // Like the restore receipt, these are rows with an owner key of their own, which no sync reads.
 private const val REMOVED = "removed"

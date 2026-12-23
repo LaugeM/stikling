@@ -21,12 +21,16 @@ import kotlin.time.Duration.Companion.seconds
 class PropagationFormWrites(private val ctx: WriteContext, private val role: CollectionRole) {
     private val today get() = ctx.now.toLocalDateTime(ctx.zone).date
 
-    /** Save the form and return only those first, photo and parent entries still missing. */
+    /**
+     * Save the form and return only those first, photo and parent entries still missing. When the batch
+     * from an earlier try was deleted elsewhere since, it is saved again as a new one with all its entries.
+     */
     fun create(batchId: String, fields: JsonObject, photos: List<PlantLogPhoto> = emptyList(),
-               existing: RawRecord? = null, parents: List<RawRecord> = emptyList(), timeline: List<RawRecord> = emptyList()): List<RecordWrite> {
+               stored: RawRecord? = null, parents: List<RawRecord> = emptyList(), timeline: List<RawRecord> = emptyList()): List<RecordWrite> {
         authorize(ctx, role, "propagations")
         val key = id(batchId)
-        existing?.let { require(it.key.id == key && it.key.space == ctx.space && it.key.kind == "propagations" && it.data.idAt("id") == key && it.live(ctx)) }
+        stored?.let { require(it.key.id == key && it.key.space == ctx.space && it.key.kind == "propagations" && it.data.idAt("id") == key) }
+        val existing = stored?.takeIf { it.live(ctx) }
         val pictures = photos.map { it.copy(id = id(it.id)) }
         val data = PropagationFormRow.read(fields, existing?.data, key, today).toMutableMap()
         if (pictures.isNotEmpty() && data["coverPhotoId"] == JsonNull)
@@ -62,7 +66,9 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
         val body = JsonObject(data)
         val ext = PropagationFormRow.unknown(fields)
         return buildList {
-            if (existing == null) {
+            if (stored != null && existing == null) {
+                add(edit(stored, restored(JsonObject(emptyMap()), body + ext + ("inPlantMedium" to JsonPrimitive(inPlant(body)))), ctx))
+            } else if (existing == null) {
                 val row = buildJsonObject {
                     for ((k,v) in body) put(k,v)
                     put("inPlantMedium", inPlant(body)); put("id",key); put("createdAt", formStamp(ctx.now)); put("updatedAt", formStamp(ctx.now)); put("deletedAt",JsonNull)
@@ -88,18 +94,30 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
 
     data class Edited(val writes: List<RecordWrite>, val entryId: String?)
 
-    /** Always stamp the form; only meaningful changes add history. Identification gets its own entry. */
-    fun update(existing: RawRecord, fields: JsonObject, lookups: PlantLookups = PlantLookups()): Edited {
+    /**
+     * Always stamp the form; only meaningful changes add history. Identification gets its own entry.
+     * [existing] is the batch as it is stored now and [opened] as it was when the form loaded it, which is
+     * what comes back if the batch was deleted since. [plants] are the collection's plants: the potted up
+     * count can't go below the ones made from this batch.
+     */
+    fun update(existing: RawRecord, opened: RawRecord, fields: JsonObject, plants: List<RawRecord>,
+               lookups: PlantLookups = PlantLookups()): Edited {
         authorize(ctx,role,"propagations")
-        require(existing.key.space == ctx.space && existing.key.kind == "propagations" && existing.live(ctx))
         val key = existing.key.id
-        require(existing.data.idAt("id") == key)
-        val before = PropagationFormRow.read(JsonObject(emptyMap()),existing.data,key,today,original=true)
-        val after = PropagationFormRow.read(fields,existing.data,key,today,update=true)
+        for (row in listOf(existing,opened))
+            require(row.key == existing.key && row.key.space == ctx.space && row.key.kind == "propagations" && row.data.idAt("id") == key)
+        require(opened.live(ctx)) { "A form opens on a batch that isn't deleted." }
+        val restoring = !existing.live(ctx)
+        val base = if (restoring) opened.data else existing.data
+        val before = PropagationFormRow.read(JsonObject(emptyMap()),base,key,today,original=true)
+        val after = PropagationFormRow.read(fields,base,key,today,update=true)
+        val made = plants.scoped(ctx,"plants").count { it.live(ctx) && it.data.idAt("fromPropagationId") == key }
+        require(after.getValue("pottedUpCount").jsonPrimitive.int >= made) { "Plants made from the batch are still here." }
         val changes = PropagationFormHistory.changes(before,after,lookups)
         var last: String? = null
         val writes = buildList {
-            add(edit(existing,JsonObject(after.filter { (k,v) -> !PropagationFormRow.equal(k,before[k],v) } + PropagationFormRow.unknown(fields) + derived(before,after)),ctx))
+            val changed = after.filter { (k,v) -> !PropagationFormRow.equal(k,before[k],v) } + PropagationFormRow.unknown(fields) + derived(before,after)
+            add(edit(existing,if (restoring) restored(base,changed) else JsonObject(changed),ctx))
             fun addEntry(lines: List<PlantLine>, event: String? = null) {
                 val new = FullPlantFormWrites.entry(key,PlantLogMoment(ctx.now),"Change",lines,ctx,event=event).record
                 add(RecordWrite.New(RawRecord.read(ctx.space,"timeline",

@@ -1,5 +1,5 @@
 {
-  "description": "PropagationService.CreateAsync saves the batch, photo groups and any parent history.",
+  "description": "PropagationForm.SaveAsync saves a new batch, photo groups and any parent history.",
   "cases": [
     {
       "name": "All fields and new pictures are saved with both histories.",
@@ -90,7 +90,7 @@
         "batches": [
           {
             "nickname": "Garden sample",
-            "collectionNumber": "#4a",
+            "collectionNumber": "4a",
             "genus": "Ficta",
             "species": "testii",
             "cultivar": "Moon",
@@ -99,8 +99,8 @@
             "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
             "seedLotId": "abcdef00-1234-4567-89ab-000000000012",
             "parentIsGuess": true,
-            "source": "Friend",
-            "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+            "source": null,
+            "sellerId": null,
             "arrivedIn": "Good",
             "verdict": "Keep",
             "verdictReason": "A reason",
@@ -494,7 +494,7 @@
         "batches": [
           {
             "nickname": "Garden sample",
-            "collectionNumber": "#4a",
+            "collectionNumber": "4a",
             "genus": "Ficta",
             "species": "testii",
             "cultivar": "Moon",
@@ -503,8 +503,8 @@
             "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
             "seedLotId": "abcdef00-1234-4567-89ab-000000000012",
             "parentIsGuess": true,
-            "source": "Friend",
-            "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+            "source": null,
+            "sellerId": null,
             "arrivedIn": "Good",
             "verdict": "Keep",
             "verdictReason": "A reason",
@@ -641,6 +641,349 @@
             "mentions": null,
             "edits": [],
             "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A try again after the batch was deleted elsewhere saves it with all its history.",
+      "input": {
+        "fields": {
+          "nickname": "Garden sample",
+          "collectionNumber": "#4a",
+          "genus": "Ficta",
+          "species": "testii",
+          "cultivar": "Moon",
+          "nameQualifier": "Cf",
+          "nameNote": "Check",
+          "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+          "parentIsGuess": true,
+          "source": "Friend",
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000012",
+          "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+          "arrivedIn": "Good",
+          "verdict": "Keep",
+          "verdictReason": "A reason",
+          "verdictRating": 2,
+          "arrivalProblems": [
+            "Pests"
+          ],
+          "arrivalNote": "Isolated",
+          "type": "Seed",
+          "medium": "Soil",
+          "soilMixId": "abcdef00-1234-4567-89ab-000000000014",
+          "soilBatchId": "abcdef00-1234-4567-89ab-000000000015",
+          "container": "Tall cup",
+          "containerPotId": "abcdef00-1234-4567-89ab-000000000016",
+          "placeId": "abcdef00-1234-4567-89ab-000000000017",
+          "experiment": "Light",
+          "startedOn": "2026-12-18",
+          "seedsGerminated": 1,
+          "firstGerminatedOn": "2026-12-18",
+          "rootingAids": [
+            "HeatMat"
+          ],
+          "initialCount": 3,
+          "notes": "Label",
+          "traits": [
+            "Round"
+          ],
+          "sitterNote": "Check moisture",
+          "hiddenFromPublicPage": true,
+          "spareCount": 1,
+          "futureField": {
+            "x": 9
+          }
+        },
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "old": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+          "deletedAt": "2026-12-18T06:15:42.1234567+00:00"
+        },
+        "parents": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Parent"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Created"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Photo",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ]
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "takenAt": "2026-12-18T03:13:42.1234567-04:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "takenAt": "2026-12-18T07:16:42.1234567+00:00"
+          }
+        ],
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203",
+          "abcdef00-1234-4567-89ab-000000000204"
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "batches": [
+          {
+            "nickname": "Garden sample",
+            "collectionNumber": "4a",
+            "genus": "Ficta",
+            "species": "testii",
+            "cultivar": "Moon",
+            "nameQualifier": "Cf",
+            "nameNote": "Check",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000012",
+            "parentIsGuess": true,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": "Good",
+            "verdict": "Keep",
+            "verdictReason": "A reason",
+            "verdictRating": 2,
+            "arrivalProblems": [
+              "Pests"
+            ],
+            "arrivalNote": "Isolated",
+            "type": "Seed",
+            "medium": "Soil",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000014",
+            "soilBatchId": "abcdef00-1234-4567-89ab-000000000015",
+            "container": "Tall cup",
+            "containerPotId": "abcdef00-1234-4567-89ab-000000000016",
+            "placeId": "abcdef00-1234-4567-89ab-000000000017",
+            "experiment": "Light",
+            "startedOn": "2026-12-18",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": 1,
+            "firstGerminatedOn": "2026-12-18",
+            "cormSizeMm": null,
+            "rootingAids": [
+              "HeatMat"
+            ],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 3,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": "Label",
+            "traits": [
+              "Round"
+            ],
+            "sitterNote": "Check moisture",
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000033",
+            "hiddenFromPublicPage": true,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": 1,
+            "inPlantMedium": true,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "x": 9
+            }
+          }
+        ],
+        "history": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T03:13:41.1234567-04:00",
+            "kind": "Created",
+            "text": "Started 3× seed in Soil",
+            "lines": [
+              {
+                "key": "Started",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 3,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Seed",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Soil",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-17T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000031"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-12-18T07:16:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000032",
+              "abcdef00-1234-4567-89ab-000000000033"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+            "kind": "Propagated",
+            "text": "3× seed in Soil",
+            "lines": [
+              {
+                "key": "BatchOf",
+                "args": [
+                  {
+                    "text": null,
+                    "enum": null,
+                    "enums": null,
+                    "number": 3,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "PropagationType.Seed",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  },
+                  {
+                    "text": null,
+                    "enum": "GrowingMedium.Soil",
+                    "enums": null,
+                    "number": null,
+                    "day": null
+                  }
+                ]
+              }
+            ],
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": "abcdef00-1234-4567-89ab-000000000101",
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000204",
             "createdAt": "2026-12-18T07:15:42.1234567+00:00",
             "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
             "deletedAt": null
@@ -830,7 +1173,7 @@
         "batches": [
           {
             "nickname": "Garden sample",
-            "collectionNumber": "#4a",
+            "collectionNumber": "4a",
             "genus": "Ficta",
             "species": "testii",
             "cultivar": "Moon",
@@ -839,8 +1182,8 @@
             "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
             "seedLotId": "abcdef00-1234-4567-89ab-000000000012",
             "parentIsGuess": true,
-            "source": "Friend",
-            "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+            "source": null,
+            "sellerId": null,
             "arrivedIn": "Good",
             "verdict": "Keep",
             "verdictReason": "A reason",
@@ -999,7 +1342,7 @@
         "batches": [
           {
             "nickname": "Garden sample",
-            "collectionNumber": "#4a",
+            "collectionNumber": "4a",
             "genus": "Ficta",
             "species": "testii",
             "cultivar": "Moon",
@@ -1008,8 +1351,8 @@
             "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
             "seedLotId": "abcdef00-1234-4567-89ab-000000000012",
             "parentIsGuess": true,
-            "source": "Friend",
-            "sellerId": "abcdef00-1234-4567-89ab-000000000013",
+            "source": null,
+            "sellerId": null,
             "arrivedIn": "Good",
             "verdict": "Keep",
             "verdictReason": "A reason",
@@ -1348,6 +1691,7 @@
       "input": {
         "fields": {
           "nickname": "Root",
+          "type": "Corm",
           "cormSizeMm": 200
         },
         "id": "abcdef00-1234-4567-89ab-000000000101",
@@ -1385,7 +1729,7 @@
             "verdictRating": null,
             "arrivalProblems": [],
             "arrivalNote": null,
-            "type": "Cutting",
+            "type": "Corm",
             "medium": "Water",
             "soilMixId": null,
             "soilBatchId": null,
@@ -1434,7 +1778,7 @@
             "subjectId": "abcdef00-1234-4567-89ab-000000000101",
             "occurredAt": "0001-01-01T12:00:00+01:00",
             "kind": "Created",
-            "text": "Started 1× cutting in Water",
+            "text": "Started 1× corm in Water",
             "lines": [
               {
                 "key": "Started",
@@ -1448,7 +1792,7 @@
                   },
                   {
                     "text": null,
-                    "enum": "PropagationType.Cutting",
+                    "enum": "PropagationType.Corm",
                     "enums": null,
                     "number": null,
                     "day": null
@@ -1489,6 +1833,7 @@
       "input": {
         "fields": {
           "nickname": "Root",
+          "type": "Corm",
           "cormSizeMm": 200.00000000000000000000000001
         },
         "id": "abcdef00-1234-4567-89ab-000000000101",
@@ -1937,6 +2282,7 @@
       "input": {
         "fields": {
           "nickname": "Test",
+          "type": "Seed",
           "seedsGerminated": 2
         },
         "id": "abcdef00-1234-4567-89ab-000000000101",
@@ -1961,6 +2307,7 @@
       "input": {
         "fields": {
           "nickname": "Test",
+          "type": "Seed",
           "firstGerminatedOn": "2026-12-19"
         },
         "id": "abcdef00-1234-4567-89ab-000000000101",
@@ -2402,6 +2749,7 @@
       "input": {
         "fields": {
           "nickname": "Test",
+          "type": "Corm",
           "cormSizeMm": "2.50",
           "initialCount": "2",
           "waterChangeDays": "3"
@@ -2441,7 +2789,7 @@
             "verdictRating": null,
             "arrivalProblems": [],
             "arrivalNote": null,
-            "type": "Cutting",
+            "type": "Corm",
             "medium": "Water",
             "soilMixId": null,
             "soilBatchId": null,
@@ -2490,7 +2838,7 @@
             "subjectId": "abcdef00-1234-4567-89ab-000000000101",
             "occurredAt": "0001-01-01T12:00:00+01:00",
             "kind": "Created",
-            "text": "Started 2× cutting in Water",
+            "text": "Started 2× corm in Water",
             "lines": [
               {
                 "key": "Started",
@@ -2504,7 +2852,7 @@
                   },
                   {
                     "text": null,
-                    "enum": "PropagationType.Cutting",
+                    "enum": "PropagationType.Corm",
                     "enums": null,
                     "number": null,
                     "day": null

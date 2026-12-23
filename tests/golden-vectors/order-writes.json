@@ -31,6 +31,10 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": []
+        },
         "stored": {
           "orders": null,
           "orderItems": null,
@@ -113,6 +117,42 @@
         "removed": [
           "abcdef00-1234-4567-89ab-000000000201"
         ],
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -220,6 +260,30 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -317,6 +381,30 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -385,6 +473,151 @@
       }
     },
     {
+      "name": "A stripped order and line come back with what the form had.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "genus": "Hoya"
+          }
+        ],
+        "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ]
+        },
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:14:42.1234567+00:00"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "updatedAt": "2026-12-18T07:14:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:14:42.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              },
+              "source": "Moss House"
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 3,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "future": {
+                "x": 1
+              },
+              "source": "Moss House"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "genus": "Hoya",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "Only an explicitly removed live item of this order is deleted.",
       "input": {
         "action": "save",
@@ -411,6 +644,48 @@
           "abcdef00-1234-4567-89ab-000000000203",
           "abcdef00-1234-4567-89ab-000000000205"
         ],
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -522,6 +797,19 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": []
+        },
         "stored": {
           "orders": [
             {
@@ -650,6 +938,29 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -753,6 +1064,29 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -869,6 +1203,29 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -977,6 +1334,30 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -1038,6 +1419,19 @@
           }
         ],
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": []
+        },
         "stored": {
           "orders": [
             {
@@ -1080,6 +1474,10 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": []
+        },
         "stored": {
           "orders": null,
           "orderItems": null,
@@ -1114,6 +1512,10 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": []
+        },
         "stored": {
           "orders": null,
           "orderItems": null,
@@ -1149,6 +1551,10 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": []
+        },
         "stored": {
           "orders": null,
           "orderItems": null,
@@ -1179,6 +1585,26 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -1253,6 +1679,28 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "wishId": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 2
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -1308,6 +1756,19 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": []
+        },
         "stored": {
           "orders": [
             {
@@ -1347,6 +1808,10 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": []
+        },
         "stored": {
           "orders": null,
           "orderItems": null,
@@ -1384,6 +1849,19 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": []
+        },
         "stored": {
           "orders": [
             {
@@ -1479,6 +1957,19 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": []
+        },
         "stored": {
           "orders": [
             {
@@ -1547,6 +2038,35 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -1614,6 +2134,19 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": []
+        },
         "stored": {
           "orders": [
             {
@@ -1653,6 +2186,21 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": null,
           "orderItems": [
@@ -1710,6 +2258,20 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ]
+        },
         "stored": {
           "orders": null,
           "orderItems": [
@@ -1750,6 +2312,18 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000771",
+              "didNotCome": true,
+              "future": 2
+            }
+          ]
+        },
         "stored": {
           "orders": null,
           "orderItems": [
@@ -1801,6 +2375,21 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": null,
           "orderItems": [
@@ -1842,6 +2431,10 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": []
+        },
         "stored": {
           "orders": null,
           "orderItems": null,
@@ -1872,6 +2465,54 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000210",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "wishId": "abcdef00-1234-4567-89ab-000000000401",
+              "future": 2
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2013,6 +2654,27 @@
         "form": null,
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        },
         "stored": {
           "orders": null,
           "orderItems": [
@@ -2082,6 +2744,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2158,6 +2844,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2234,6 +2944,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2310,6 +3044,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2386,6 +3144,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2462,6 +3244,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2538,6 +3344,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2614,6 +3444,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2690,6 +3544,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {
@@ -2766,6 +3644,30 @@
         },
         "lines": null,
         "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
         "stored": {
           "orders": [
             {

@@ -77,6 +77,18 @@ internal object PropagationFormRow {
             normalized
         }
         if (original) return JsonObject(data)
+        // PropagationForm.SaveAsync clears these first, so a hidden field neither refuses the form nor moves the stage.
+        if (data["type"].string != "Seed") {
+            data["seedsGerminated"] = JsonNull
+            data["firstGerminatedOn"] = JsonNull
+        }
+        if (data["type"].string != "Corm") data["cormSizeMm"] = JsonNull
+        data["collectionNumber"] = JsonPrimitive(PlantRecordRules.collectionNumber(data["collectionNumber"].string))
+        // What came from a plant here has no seller of its own.
+        if (data["parentPlantId"] != JsonNull) {
+            data["source"] = JsonNull
+            data["sellerId"] = JsonNull
+        }
         if (data["medium"].string != "Soil") {
             data["soilMixId"] = JsonNull
             data["soilBatchId"] = JsonNull

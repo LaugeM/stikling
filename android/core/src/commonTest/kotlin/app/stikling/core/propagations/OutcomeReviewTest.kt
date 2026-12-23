@@ -36,10 +36,10 @@ class OutcomeReviewTest {
             when (action) {
                 "delete" -> {
                     if (!e.getValue("readable").jsonPrimitive.boolean) {
-                        assertFailsWith<IllegalArgumentException>(name) { api.deleteEntry(null,row) }
+                        assertFailsWith<IllegalArgumentException>(name) { api.deleteEntry(null,row,emptyList()) }
                         assertFalse(e.getValue("deleted").jsonPrimitive.boolean)
                     } else {
-                        val write = api.deleteEntry(null,row).writes.single() as RecordWrite.Edit
+                        val write = api.deleteEntry(null,row,emptyList()).writes.single() as RecordWrite.Edit
                         assertEquals(e.getValue("deleted").jsonPrimitive.boolean,row.edit(write.edits).data["deletedAt"] != null,name)
                     }
                 }

@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.countPending
 import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
@@ -773,11 +774,11 @@ internal class AppSync(
     }
 
     private suspend fun pendingTotal(store: RecordStore, person: String, members: List<Membership>): Int {
-        var total = store.pendingCount(RecordSpace(RecordOwner.Person, person), setOf(SyncKinds.SETTINGS))
+        var total = store.countPending(RecordSpace(RecordOwner.Person, person), setOf(SyncKinds.SETTINGS))
         val kinds = SyncKinds.collection.toSet()
         for (member in members) {
             val space = collectionSpace(person, member.id)
-            total += store.pendingCount(space, kinds)
+            total += store.countPending(space, kinds)
             val files = media()
             // What the role doesn't let a sync send isn't waiting for one.
             if (member.role.sendsPhotos) total += files.photoUploads(space, null, Int.MAX_VALUE).size
@@ -785,17 +786,6 @@ internal class AppSync(
         }
         return total
     }
-}
-
-private suspend fun RecordStore.pendingCount(space: RecordSpace, kinds: Set<String>): Int {
-    var after: RecordKey? = null
-    var count = 0
-    do {
-        val batch = pending(space, kinds, 100, after)
-        count += batch.size
-        after = batch.lastOrNull()?.key
-    } while (batch.size == 100)
-    return count
 }
 
 // What the server refused and a full collection stay as they are until someone changes something.

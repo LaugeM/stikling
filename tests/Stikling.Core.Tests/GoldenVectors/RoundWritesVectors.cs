@@ -27,11 +27,11 @@ public partial class GoldenVectors
     {
         private readonly Queue<Guid> ids;
 
-        public RoundWorld(Guid? person, IEnumerable<Guid> newIds, JsonElement stored)
+        public RoundWorld(Guid? person, IEnumerable<Guid> newIds, JsonElement stored, TimeZoneInfo? zone = null)
         {
             Person = person;
             ids = new(newIds);
-            Time = new FixedTime(RoundNow, RoundOffset);
+            Time = zone is null ? new FixedTime(RoundNow, RoundOffset) : new FixedTime(RoundNow, zone: zone);
             Plants = new(this);
             Feeds = new(this);
             Products = new(this);

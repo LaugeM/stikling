@@ -53,6 +53,24 @@ class RecordTransactionsTest {
     }
 
     @Test
+    fun aPendingRecordWithAMismatchedBodyDoesNotBlockLaterChanges() = runBlocking {
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
+            RecordDatabase.Schema.create(driver)
+            val database = RecordDatabase(driver)
+            val store = SqlRecordStore(database, Dispatchers.IO)
+            val broken = record("550e8400-e29b-41d4-a716-446655440000")
+            val valid = record("550e8400-e29b-41d4-a716-446655440001")
+            store.saveLocal(listOf(broken, valid))
+            val before = store.pending(space, setOf("plants"), 10, null)
+            database.rawRecordsQueries.putRaw("collection", space.id, "plants", broken.key.id, valid.json)
+
+            val after = store.pending(space, setOf("plants"), 10, null)
+            assertEquals(before.first().copy(record = null, unreadable = true), after.first())
+            assertEquals(before.last(), after.last())
+        }
+    }
+
+    @Test
     fun aFailurePartwayThroughAWriteKeepsNoneOfItsRecordsOrMarks() = runBlocking {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {

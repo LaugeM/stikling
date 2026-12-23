@@ -3,6 +3,7 @@ package app.stikling.core.settings
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.*
 import app.stikling.core.storage.*
+import app.stikling.core.sync.settingDefaults
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -84,18 +85,32 @@ class SettingsWritesTest {
             }
             assertEquals(RecordKey(ctx.space, "settings", SETTINGS_ID), actual.key, name)
             val want = expected.getValue("row").jsonObject
-            assertEquals(want, actual.data, name)
-            if (change is RecordWrite.New) assertEquals(want.keys.toList(), actual.data.keys.toList(), name)
+            if (change is RecordWrite.New) {
+                // The web saves every field. The app saves the changed one, and the web reads the rest as the defaults.
+                val field = input.getValue("field").jsonPrimitive.content
+                assertEquals(listOf("id", field, "createdAt", "updatedAt"), actual.data.keys.toList(), name)
+                assertEquals(want, JsonObject(settingDefaults + actual.data + ("deletedAt" to JsonNull)), name)
+            } else assertEquals(want, actual.data, name)
         }
     }
 
     @Test
-    fun theFirstWriteUsesEveryDefaultInTheFirstSettingsFixture() {
-        val cases = wireJson.parseToJsonElement(goldenVectors("first-settings")).jsonObject.getValue("cases").jsonArray
-        val expected = cases.first().jsonObject.getValue("input").jsonObject.getValue("local").jsonObject
-        val row = assertIs<RecordWrite.New>(SettingsWrites(local, null).setTheme(ThemeMode.System)).record.data
-        assertEquals(expected, row)
-        assertEquals(expected.keys.toList(), row.keys.toList())
+    fun aRecordUnderAnotherIdIsEditedAndNotJoinedByASecondOne() {
+        val other = "abcdef00-1234-4567-89ab-000000000009"
+        val old = RawRecord.read(MainSpaces.person, "settings", """{"id":"$other","updatedAt":"2026-10-01T00:00:00Z","theme":"Dark"}""")
+        val edit = assertIs<RecordWrite.Edit>(SettingsWrites(local, old).setLanguage("da"))
+        assertEquals(old.key, edit.key)
+        assertEquals(JsonPrimitive("Dark"), old.edit(edit.edits).data["theme"])
+    }
+
+    @Test
+    fun aDeletedRecordStartsAgainUnderItsOwnIdWithAStampPastTheDeletion() {
+        val other = "abcdef00-1234-4567-89ab-000000000009"
+        val gone = "2026-11-01T12:02:00Z"
+        val old = RawRecord.read(MainSpaces.person, "settings", """{"id":"$other","updatedAt":"$gone","deletedAt":"$gone"}""")
+        val row = assertIs<RecordWrite.New>(SettingsWrites(local, old).setLanguage("da")).record
+        assertEquals(old.key, row.key)
+        assertTrue(Instant.parse(row.data.getValue("updatedAt").jsonPrimitive.content) > Instant.parse(gone))
     }
 
     @Test

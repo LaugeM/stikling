@@ -7,6 +7,8 @@ import app.stikling.core.goldenVectors
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.reminders.DailyReminders
+import app.stikling.core.settings.SettingsWrites
+import app.stikling.core.settings.ThemeMode
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.PendingChange
@@ -19,6 +21,8 @@ import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.storedUpdatedAt
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -471,7 +475,40 @@ class SyncEngineTest {
     }
 
     @Test
-    fun endlessPullStopsAtTheRoundLimitAndPushStillRuns() = runTest {
+    fun aLongPullReachesTheLastRecordInOneSync() = runTest {
+        server.pageSize = 1
+        server.changes += (1..105).map { record(it).wire() }
+        val result = sync()
+        assertEquals(105, result.received)
+        assertEquals(105L, phone.states[home]?.cursor)
+        assertEquals(record(105).json, phone.find(record(105).key)?.json)
+        assertFalse(result.more)
+    }
+
+    @Test
+    fun aStalledPullStillSendsLocalEditsWithoutRepeatingTheSameRequest() = runTest {
+        phone.states[home] = synced.copy(cursor = 3)
+        phone.saveLocal(listOf(record()))
+        server.onPull = { PullResponse(emptyList(), it, true) }
+        val result = sync()
+        assertEquals(1, result.sent)
+        assertTrue(result.more)
+        assertEquals(listOf("pull home 3", "push home"), server.calls)
+    }
+
+    @Test
+    fun aSecondRequestToStartOverWaitsForTheNextSync() = runTest {
+        phone.states[home] = synced.copy(cursor = 3)
+        phone.saveLocal(listOf(record()))
+        server.onPull = { PullResponse(emptyList(), 0, more = true, startOver = true) }
+        val result = sync()
+        assertEquals(1, result.sent)
+        assertTrue(result.more)
+        assertEquals(listOf("pull home 3", "pull home 0", "push home"), server.calls)
+    }
+
+    @Test
+    fun endlessEmptyPagesStopEvenIfTheServerAdvancesTheCursorAndPushStillRuns() = runTest {
         server.onPull = { PullResponse(emptyList(), it + 1, true) }
         phone.saveLocal(listOf(record()))
         val result = sync()
@@ -484,7 +521,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun aSendThatStopsAtTheRoundLimitSaysThereIsMore() = runTest {
+    fun aRepeatedPageOfPendingChangesIsNotCountedTwice() = runTest {
         val batch = List(SyncRules.BATCH_SIZE) { PendingChange(record().key, "mark", null, unreadable = true) }
         var rounds = 0
         val store = object : RecordStore by phone {
@@ -493,7 +530,31 @@ class SyncEngineTest {
         }
         val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
         assertTrue(result.more)
-        assertEquals(100, rounds)
+        assertEquals(2, rounds)
+        assertEquals(SyncRules.BATCH_SIZE, result.refused)
+    }
+
+    @Test
+    fun aPendingRecordAfterOneHundredFullPagesOfRefusalsStillTravels() = runTest {
+        val refused = 100 * SyncRules.BATCH_SIZE
+        val last = record(refused + 1)
+        val store = object : RecordStore by phone {
+            override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
+                val start = after?.id?.substringAfterLast('-')?.toInt() ?: 0
+                return (start + 1..minOf(start + max, refused + 1)).map { n ->
+                    if (n == refused + 1) PendingChange(last.key, "pending", last)
+                    else {
+                        val id = "550e8400-e29b-41d4-a716-${n.toString().padStart(12, '0')}"
+                        PendingChange(last.key.copy(id = id), "unreadable", null, unreadable = true)
+                    }
+                }
+            }
+        }
+        val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
+        assertEquals(1, result.sent)
+        assertEquals(refused, result.refused)
+        assertEquals(listOf(last.wire()), server.batches.single())
+        assertFalse(result.more)
     }
 
     @Test
@@ -673,6 +734,49 @@ class SyncEngineTest {
             assertEquals(case.getValue("expected").jsonObject - "updatedAt", api.settings!!.recordObject()!! - "updatedAt", name)
             assertEquals(api.settings, device.list(personal, SyncKinds.SETTINGS).single().json, name)
         }
+    }
+
+    /** Sync [local] as the first settings while another device gets [theirs] to the server first. */
+    private suspend fun afterFirstRace(local: String, theirs: String): JsonObject {
+        val device = Device()
+        val api = Server()
+        device.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, local)))
+        api.put = {
+            if (api.settings == null) {
+                api.settings = theirs
+                throw SyncHttpException(412)
+            }
+            api.settings = it
+            it
+        }
+        SyncEngine(device, api, zone) { now }.syncSettings(person)
+        return api.settings!!.recordObject()!!
+    }
+
+    private val otherChoices = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,
+        "theme":"Dark","photoReminder":true,"dailyRound":true,"language":"da","notifyOn":"Picked"}"""
+
+    @Test
+    fun aSettingPickedOnThePhoneIsTheOnlyOneToMoveAlsoWhenItIsTheDefault() = runTest {
+        val context = WriteContext(personal, now, zone, person) { error("No id is needed.") }
+        val theirs = otherChoices.recordObject()!!
+
+        val first = (SettingsWrites(context, null).setTheme(ThemeMode.System) as RecordWrite.New).record
+        assertEquals(theirs - "updatedAt" + ("theme" to JsonPrimitive("System")), afterFirstRace(first.json, otherChoices) - "updatedAt")
+
+        // With both of these set, the record must still not be taken for one from the web.
+        val both = first.edit((SettingsWrites(context, first).setPhotoReminder(false) as RecordWrite.Edit).edits)
+        val picked = mapOf("theme" to JsonPrimitive("System"), "photoReminder" to JsonPrimitive(false))
+        assertEquals(theirs - "updatedAt" + picked, afterFirstRace(both.json, otherChoices) - "updatedAt")
+    }
+
+    @Test
+    fun aRecordFromAnOlderWebVersionKeepsItsChoicesAndTheOtherDevices() = runTest {
+        // The first web version knew two settings. Its default theme can't be told from an untouched one.
+        val old = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"System","photoReminder":true}"""
+        val theirs = otherChoices.replace("\"photoReminder\":true", "\"photoReminder\":false")
+        val merged = afterFirstRace(old, theirs)
+        assertEquals(theirs.recordObject()!! - "updatedAt" + ("photoReminder" to JsonPrimitive(true)), merged - "updatedAt")
     }
 
     @Test

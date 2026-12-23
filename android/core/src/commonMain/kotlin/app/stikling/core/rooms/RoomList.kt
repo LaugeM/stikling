@@ -103,11 +103,20 @@ data class RoomPageView(
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
 class RoomReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
 
-    /** Every room in use, with the spots inside it, including the ones with nothing in them. */
+    /**
+     * Every room in use, with the spots inside it, including the ones with nothing in them. Plants no
+     * longer in the collection and finished propagations aren't counted, as on the web's Rooms page and
+     * on a room's own page.
+     */
     suspend fun list(language: String): List<Room> {
         val reader = RecordReader(zone)
         val places = Places(reader.read(RecordKinds.places, keepMerges = true))
-        return Room.list(places, reader.read(RecordKinds.plants), reader.read(RecordKinds.propagations), language)
+        return Room.list(
+            places,
+            reader.read<Plant>(RecordKinds.plants).filter { it.inCollection },
+            reader.read<Propagation>(RecordKinds.propagations).filter { it.isActive },
+            language,
+        )
     }
 
     /**
