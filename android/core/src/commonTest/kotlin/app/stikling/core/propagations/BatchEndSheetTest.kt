@@ -5,6 +5,7 @@ import app.stikling.core.model.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
+import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.TodayStore
 import app.stikling.core.today.WriteContext
 import kotlinx.coroutines.test.runTest
@@ -21,6 +22,73 @@ class BatchEndSheetTest {
     private fun data(raw: String, role: CollectionRole = CollectionRole.Editor) =
         BatchEndSheetLoader.read(wireJson.parseToJsonElement(raw).jsonObject, role, today, null, TimeZone.UTC)
     private val fresh get() = """{"id":"$id","nickname":"Test batch","initialCount":3,"startedOn":"2026-12-01"}"""
+
+    private fun reviewCases(field: String) =
+        wireJson.parseToJsonElement(goldenVectors("batch-end-sheet-review")).jsonObject.getValue("cases").jsonArray
+            .map { it.jsonObject }.filter { field in it.getValue("input").jsonObject }
+
+    @Test
+    fun unknownNumericBatchEnumsStillOfferTheRightActionsAndSurviveAnEdit() {
+        val cases = reviewCases("field")
+        assertEquals(3, cases.size)
+        val ctx = WriteContext(space, Instant.parse("2026-12-18T12:00:00Z"), TimeZone.UTC, null) { error("No new record") }
+        for (c in cases) {
+            val i = c.getValue("input").jsonObject
+            val e = c.getValue("expected").jsonObject
+            val field = i.getValue("field").jsonPrimitive.content
+            val raw = RawRecord.read(space, "propagations", i.getValue("fields").toString())
+            val sheet = assertNotNull(data(raw.json))
+            when (field) {
+                "type" -> { assertNull(sheet.batch.type); assertEquals("101", sheet.batch.typeCode) }
+                "stage" -> { assertNull(sheet.batch.stage); assertEquals("101", sheet.batch.stageCode) }
+                "medium" -> { assertNull(sheet.batch.medium); assertEquals("101", sheet.batch.mediumCode) }
+            }
+            assertEquals(e.getValue("active").jsonPrimitive.boolean, sheet.unitActions.isNotEmpty())
+            assertEquals(e.getValue("offersVerdict").jsonPrimitive.boolean, BatchEndMenu.Verdict in sheet.menu)
+            assertEquals(e.getValue("splitStage").jsonPrimitive.content, sheet.defaultSplitStage.name)
+            val edit = sheet.writes(BatchEndChange.Spares(1), raw, PropagationOutcomes(ctx, CollectionRole.Editor)).single() as RecordWrite.Edit
+            assertEquals(JsonPrimitive(101), raw.edit(edit.edits).data[field])
+        }
+        assertFails { data("""{"id":"$id","type":"InvalidType"}""") }
+    }
+
+    @Test
+    fun unknownNumericWeekdaysNeverHideRealRoundDays() = runTest {
+        suspend fun load(days: JsonArray): LocalDate? {
+            val settings = """{"id":"00000000-0000-0000-0000-000000000001","updatedAt":"2026-12-17T12:00:00Z","roundDays":$days}"""
+            val memory = TodayStore(wireJson.parseToJsonElement("""{"settings":$settings}""").jsonObject)
+            val store = object : RecordStore by memory {
+                override suspend fun find(key: RecordKey) = RawRecord.read(memory.space, "propagations", fresh)
+            }
+            return assertNotNull(BatchEndSheetLoader(store,memory.space,memory.person,TimeZone.UTC)
+                .load(id,CollectionRole.Editor,today)).reminder.nextRound
+        }
+        val cases = reviewCases("days")
+        assertEquals(2, cases.size)
+        for (c in cases) {
+            val expected = c.getValue("expected").jsonObject["next"]?.jsonPrimitive?.contentOrNull
+            assertEquals(expected, load(c.getValue("input").jsonObject.getValue("days").jsonArray)?.toString())
+        }
+        assertFails { load(JsonArray(listOf(JsonPrimitive("MisspelledDay")))) }
+    }
+
+    @Test
+    fun webWhitespaceCannotClearAnExistingReminderThroughSave() {
+        val raw = RawRecord.read(space, "propagations", fresh.dropLast(1) + ""","attention":{"reason":"Look","since":"2026-12-17"}}""")
+        val sheet = assertNotNull(data(raw.json))
+        val ctx = WriteContext(space, Instant.parse("2026-12-18T12:00:00Z"), TimeZone.UTC, null) { error("No new record") }
+        val writer = PropagationOutcomes(ctx, CollectionRole.Editor)
+        val cases = reviewCases("reason")
+        assertEquals(2, cases.size)
+        for (c in cases) {
+            val reason = c.getValue("input").jsonObject.getValue("reason").jsonPrimitive.content
+            val canSave = c.getValue("expected").jsonObject.getValue("canSave").jsonPrimitive.boolean
+            assertEquals(canSave, sheet.reminder.canSave(reason,false,BatchReminderChoices.DAY,null,false))
+            if (!canSave) assertFails { sheet.writes(BatchEndChange.Attention(reason,null),raw,writer) }
+        }
+        assertEquals("Look",sheet.reminder.reason)
+        assertTrue(sheet.writes(BatchEndChange.Attention(null,null),raw,writer).isNotEmpty())
+    }
 
     @Test
     fun theThreeFormsMatchTheRealWebExamples() {

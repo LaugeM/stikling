@@ -11,8 +11,38 @@ public partial class GoldenVectors
         Check("batch-end-sheets.json", "The initial values and limits of the three batch outcome sheets.", BatchEndSheetExamples.Build());
     }
 
+    [Fact]
+    public void The_batch_end_forms_accept_new_enum_numbers_and_use_web_whitespace()
+    {
+        Check("batch-end-sheet-review.json", "New enum numbers, mixed round days and blank reminder reasons.", BatchEndSheetExamples.Review());
+    }
+
     private static class BatchEndSheetExamples
     {
+        public static List<Case> Review()
+        {
+            var results = new List<Case>();
+            foreach (var field in new[] { "type", "stage", "medium" })
+            {
+                var fields = new Dictionary<string, object> { ["id"] = Id(101), ["nickname"] = "Example" };
+                fields[field] = 101;
+                var batch = Read<Propagation>(Json(fields));
+                results.Add(new Case($"A future {field} leaves the batch accessible.", new { field, fields },
+                    new { active = batch.IsActive, offersVerdict = batch.Type is PropagationType.Cutting or PropagationType.Seed || batch.Verdict is not null,
+                        splitStage = SplitOffForm.DefaultStage(batch.Stage) }));
+            }
+            foreach (var days in new[] { new object[] { 101, "Monday" }, new object[] { 101 } })
+            {
+                var settings = Read<UserSettings>(Json(new { roundDays = days }));
+                results.Add(new Case(days.Length == 1 ? "An unknown weekday makes no round." : "A real weekday still makes a round.",
+                    new { days, today = RoundDay }, new { next = Stikling.Core.Today.RoundSchedule.Next(settings.RoundDays, RoundDay) }));
+            }
+            foreach (var reason in new[] { "\u0085", "\u0085Water\u0085" })
+                results.Add(new Case(string.IsNullOrWhiteSpace(reason) ? "A blank reminder cannot be saved." : "A reminder with words can be saved.",
+                    new { reason }, new { canSave = !string.IsNullOrWhiteSpace(reason) }));
+            return results;
+        }
+
         public static List<Case> Build()
         {
             var w = new RoundWorld(RoundPerson, [], Json(new { }));

@@ -1,6 +1,7 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.model.*
+import app.stikling.core.plantform.formText
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
@@ -16,7 +17,7 @@ data class BatchEndAfterSave(
 )
 
 object BatchEndRules {
-    fun menu(batch: Propagation, role: CollectionRole, verdict: BatchVerdict?): List<BatchEndMenu> = buildList {
+    fun menu(batch: BatchEndSubject, role: CollectionRole, verdict: BatchVerdict?): List<BatchEndMenu> = buildList {
         val edit = role == CollectionRole.Editor
         if (edit) add(BatchEndMenu.Edit)
         add(BatchEndMenu.Share)
@@ -76,7 +77,11 @@ fun PropagationOutcomes.applyBatchEnd(change: BatchEndChange, latest: RawRecord)
         is BatchEndChange.Split -> splitOff(latest, change.count, change.stage, change.on, change.reservedId, change.language)
         is BatchEndChange.Rest -> setDormant(latest, change.since)
         is BatchEndChange.Verdict -> setVerdict(latest, change.choice, change.reason, change.rating)
-        is BatchEndChange.Attention -> setAttention(latest, change.reason, change.from)
+        is BatchEndChange.Attention -> {
+            // Only the explicit Clear action supplies null. A blank form submission must not clear the flag.
+            require(change.reason == null || formText(change.reason) != null)
+            setAttention(latest, change.reason, change.from)
+        }
         is BatchEndChange.Spares -> setSpare(latest, change.count)
         is BatchEndChange.PublicVisibility -> setHiddenFromPublicPage(latest, !change.shown)
         BatchEndChange.ConfirmedDelete -> delete(latest)
@@ -96,7 +101,7 @@ data class BatchReminderChoices(
         }
     }
     fun canSave(reason: String?, later: Boolean, choice: String, day: LocalDate?, busy: Boolean) =
-        !busy && !reason.isNullOrBlank() && (!later || from(true, choice, day) != null)
+        !busy && formText(reason) != null && (!later || from(true, choice, day) != null)
 
     companion object {
         const val ROUND = "round"

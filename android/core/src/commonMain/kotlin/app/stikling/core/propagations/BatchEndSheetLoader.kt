@@ -17,8 +17,24 @@ import kotlinx.serialization.json.*
 enum class BatchEndMenu { Edit, Share, AddFile, Attention, Verdict, OfferSpares, Leaf, PrintLabel, Wake, Rest, Delete }
 enum class BatchUnitAction { GiveAway, Split, Failed }
 
+/** Read-only sheet fields. Unknown web enum numbers are not interpreted as today's enum defaults. */
+class BatchEndSubject internal constructor(
+    private val details: Propagation, val typeCode: String, val stageCode: String, val mediumCode: String,
+) {
+    val type = DotNetEnum.parse(typeCode, PropagationType.entries)
+    val stage = DotNetEnum.parse(stageCode, PropagationStage.entries)
+    val medium = DotNetEnum.parse(mediumCode, GrowingMedium.entries)
+    val id get() = details.id
+    val isActive get() = stage != PropagationStage.Done && stage != PropagationStage.Failed
+    val isDormant get() = details.isDormant
+    val dormantSince get() = details.dormantSince
+    val startedOn get() = details.startedOn
+    val remainingCount get() = details.remainingCount
+    fun displayName(language: String) = details.displayName(language)
+}
+
 data class BatchEndSheetData(
-    val batch: Propagation,
+    val batch: BatchEndSubject,
     val role: CollectionRole,
     val today: LocalDate,
     val menu: List<BatchEndMenu>,
@@ -74,9 +90,10 @@ class BatchEndSheetLoader(
         if (row.data.webField("deletedAt")?.let { it != JsonNull } == true) return null
         val settings = store.latestSettings(person, zone)?.data
         val days = settings?.takeUnless { it.webField("deletedAt")?.let { v -> v != JsonNull } == true }
-            ?.webField("roundDays")?.takeUnless { it == JsonNull }?.jsonArray?.map {
+            ?.webField("roundDays")?.takeUnless { it == JsonNull }?.jsonArray?.mapNotNull {
                 val name = requireNotNull(outcomeEnum<Weekday>(it))
-                Weekday.valueOf(name)
+                // Only actual weekdays can match one of the next seven dates.
+                DotNetEnum.parse(name, Weekday.entries)
             }
         return read(row.data, role, today, RoundSchedule.next(days, today), zone)
     }
@@ -85,7 +102,10 @@ class BatchEndSheetLoader(
         internal fun read(raw: JsonObject, role: CollectionRole, today: LocalDate, nextRound: LocalDate?, zone: TimeZone): BatchEndSheetData? {
             if (raw.webField("deletedAt")?.let { it != JsonNull } == true) return null
             val fields = outcomeView(raw)
-            val batch = RecordReader(zone).decode<Propagation>(fields) ?: return null
+            // Decode the non-enum fields using the existing reader. No write is made from this projection.
+            val details = RecordReader(zone).decode<Propagation>(JsonObject(fields - setOf("type","stage","medium"))) ?: return null
+            val batch = BatchEndSubject(details, fields.getValue("type").jsonPrimitive.content,
+                fields.getValue("stage").jsonPrimitive.content, fields.getValue("medium").jsonPrimitive.content)
             val verdict = fields["verdict"]?.jsonPrimitive?.contentOrNull?.let(BatchVerdict::valueOf)
             val storedSpare = fields["spareCount"]?.jsonPrimitive?.intOrNull ?: 0
             return BatchEndSheetData(batch, role, today, BatchEndRules.menu(batch, role, verdict),
@@ -96,7 +116,7 @@ class BatchEndSheetLoader(
                 }, if (batch.isActive) storedSpare.coerceIn(0, batch.remainingCount.coerceAtLeast(0)) else 0,
                 verdict, fields["verdictReason"]?.jsonPrimitive?.contentOrNull, fields["verdictRating"]?.jsonPrimitive?.intOrNull,
                 fields["hiddenFromPublicPage"]?.jsonPrimitive?.boolean ?: false,
-                BatchReminderChoices.forBatch(batch, today, nextRound))
+                BatchReminderChoices.forBatch(details, today, nextRound))
         }
     }
 }
