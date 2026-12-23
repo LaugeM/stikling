@@ -1,0 +1,124 @@
+package app.stikling.core.pots
+
+import app.stikling.core.measurements.webField
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.*
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+class PotsLibraryTest {
+    private val space = RecordSpace(RecordOwner.Collection,"garden")
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
+    private val ctx = WriteContext(space, Instant.parse("2026-03-05T05:10:00Z"), TimeZone.UTC,null) { id(95) }
+    private val editor = CollectionRole.Editor
+    private fun row(kind: String, n: Int, fields: String) = RawRecord.read(space,kind,"""{"id":"${id(n)}",$fields}""")
+
+    @Test fun theLoaderReadsEachKindOnceAndUsesPersonalUnits() = runTest {
+        val store = TodayStore(buildJsonObject {
+            put("settings",buildJsonObject {
+                put("id",app.stikling.core.model.SETTINGS_ID)
+                put("LengthS","Inches")
+            })
+        })
+        val data = PotsLibraryLoader.load(store,ctx.copy(space=store.space),editor,"en",null,null,store.person) { "Synthetic pot" }
+        assertTrue(assertNotNull(data).inches)
+        assertEquals(LibraryKind.Inner,data.tab)
+        assertEquals(setOf("pots","plants","propagations","photos","shoppingItems","settings"),store.reads)
+    }
+
+    @Test fun tabsAndFormDefaultsFollowThePage() {
+        assertEquals(LibraryKind.entries, PotsLibraryForm.kinds(null))
+        val outer = PotsLibraryForm.newPot(LibraryKind.Outer)
+        assertEquals(LibraryMaterial.Ceramic, outer.material)
+        val chosen = outer.copy(material = LibraryMaterial.Glass, rimMm = "2", watering = LibraryWatering.Wick)
+        val box = chosen.pickKind(LibraryKind.Propagation,false,true)
+        assertEquals(LibraryMaterial.Glass, box.material); assertNull(box.rimMm); assertFalse(box.showWateringOptions)
+        assertEquals(listOf(LibraryKind.Propagation),PotsLibraryForm.kinds(box.kind))
+        assertFailsWith<IllegalArgumentException> { box.pickKind(LibraryKind.Inner,true,false) }
+        assertFalse(outer.hasDetails); assertTrue(outer.copy(notes = " rough ").hasDetails)
+        assertNull(outer.toggleColour(LibraryColour.Blue).toggleColour(LibraryColour.Blue).colour)
+        assertEquals(LibraryWatering.Wick, outer.selfWatering(true).watering)
+        val measured = chosen.copy(topCm = "15",bottomCm = "11",heightCm = "8")
+        assertEquals(chosen, measured.anotherSize())
+    }
+
+    @Test fun measurementsAreCheckedBeforeRoundingForDisplay() {
+        val invalid = LibraryPot(kind = LibraryKind.Propagation,name = " ",owned = 0,topCm = "2",
+            bottomCm = "2.000000000000000000000000001",heightCm = "-0.1",rimMm = "10")
+        assertEquals(listOf("PotNeedsNameContainer","PotNeedsOne","PotMeasurement","PotBottomWider","PotRimTooWide"),
+            PotsLibraryForm.errors(invalid))
+        assertTrue(PotsLibraryForm.errors(LibraryPot(topCm="2.000000000000000000000000001",rimMm="10")).isEmpty())
+    }
+
+    @Test fun openingTheLibraryCountsPlantsAndContainersAndShowsTheRequestedTab() {
+        val pots = listOf(row("pots",1,""""name":"Box","owned":3,"TopCm":"4.000","coverPhotoId":"${id(9)}""""),
+            row("pots",2,""""name":"BOX","topCm":2"""), row("pots",3,""""name":"Jar  A","group":"Standalone","forPropagation":true"""))
+        val plants = listOf(row("plants",4,""""innerPotId":"${id(1)}""""),row("plants",5,""""outerPotId":"${id(1)}","status":"Sold","potsTaken":"All""""),
+            row("plants",6,""""outerPotId":"${id(1)}","pottedWithPlantId":"${id(4)}""""))
+        val batches = listOf(row("propagations",7,""""container":"jar a""""), row("propagations",8,""""containerPotId":"${id(3)}","stage":"Done""""))
+        val photos = listOf(row("photos",9,""""subjectType":"Pot","subjectId":"${id(1)}","takenAt":"2020-01-01T00:00:00Z""""),
+            row("photos",10,""""subjectType":"Pot","subjectId":"${id(1)}","takenAt":"2024-01-01T00:00:00Z""""))
+        val shopping = listOf(row("shoppingItems",11,""""potId":"${id(1)}","boughtAt":null"""))
+        val library = PotsLibraryLoader.read(pots,plants,batches,photos,shopping,ctx,editor,"da","Outer",id(3),true) { error("Named pots.") }!!
+        val inner = library.families.getValue(LibraryKind.Inner)
+        assertEquals(1,inner.size,inner.map { it.name to it.rows.map { r -> r.potId } }.toString())
+        val family = inner.single()
+        assertEquals(listOf(id(2),id(1)), family.rows.map { it.potId })
+        assertEquals("BOX",family.name)
+        val box = family.rows.last()
+        assertEquals(listOf(1,1,1,2,3), listOf(box.inUse,box.gone,box.free,box.here,box.linkedPlants))
+        assertTrue(box.onShoppingList); assertTrue(box.offersFit); assertEquals(1,box.viewerStart)
+        assertEquals(id(9),box.coverId); assertTrue(library.anyTiles(LibraryKind.Inner))
+        val jar = library.families.getValue(LibraryKind.Propagation).single().rows.single()
+        assertEquals(1,jar.inUse); assertEquals(1,jar.linkedBatches)
+        assertEquals(LibraryKind.Propagation,library.tab); assertEquals(listOf("Box"),library.names[LibraryKind.Inner])
+        assertFalse(library.offersFit); assertTrue(library.inches)
+    }
+
+    @Test fun theRimAndThePhotoRemovalDecisionsDoNotUseRoundedDisplayValues() {
+        assertEquals("3.4",LibraryPot(topCm="4",rimMm="3").insideWidthCm())
+        assertNull(LibraryPot(topCm="3",rimMm="15").insideWidthCm())
+        assertEquals("0.000000000000000000000000001",LibraryPot(topCm="4.000000000000000000000000001",rimMm="20").insideWidthCm())
+        assertEquals(PotPhotoRemoval.DeleteNewPhotoNow,potPhotoRemoval(id(8).uppercase(),listOf(id(8))))
+        assertEquals(PotPhotoRemoval.DeleteOldPhotoAfterSave,potPhotoRemoval(id(9),listOf(id(8))))
+        val row = LibraryRow(id(1),LibraryPot(), "Box",0,0,listOf(id(8)),id(8),false,2,0)
+        assertEquals(PotDeleteMessage.UsedByPlants,row.deletePrompt().message)
+        assertTrue(row.deletePrompt().appendPhotoWarning)
+        assertEquals(PotDeleteMessage.PotAndPhotos,row.copy(linkedPlants=0).deletePrompt().message)
+    }
+
+    @Test fun helpersCannotSeeTheLibraryOrWriteFromItsForm() {
+        for (role in listOf(CollectionRole.Helper,CollectionRole.Viewer)) {
+            assertNull(PotsLibraryLoader.read(emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),
+                ctx,role,"da",null,null,false) { "" })
+            assertFailsWith<IllegalArgumentException> { PotsLibraryForm.save(id(1),LibraryPot(),null,null,emptySet(),ctx,role) }
+        }
+    }
+
+    @Test fun savingAnOpenFormReconstructsThePotAfterAnotherDeviceDeletesIt() {
+        val old = row("pots",1,""""name":"Box","owned":4,"topCm":"14.00","material":"Glass"""")
+        val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z","futureFlag":true""")
+        val draft = LibraryPot.from(old.data).copy(notes="Edited")
+        val edit = PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = removed.edit(edit.edits).data
+        assertEquals(JsonNull,saved.webField("deletedAt"))
+        assertEquals(draft,LibraryPot.from(saved))
+        assertEquals(JsonPrimitive(true),saved["futureFlag"])
+    }
+
+    @Test fun anEditPreservesUnknownFieldsDecimalTextAndTheLatestCover() {
+        val original = row("pots",1,""""future":"kept","TopCm":"2.50","NaMe":"Old","coverPhotoId":"${id(4)}"""")
+        val latest = row("pots",1,""""future":"kept","TopCm":"2.50","NaMe":"Old","coverPhotoId":"${id(5)}"""")
+        val draft = LibraryPot.from(original.data).copy(name="New")
+        val write = PotsLibraryForm.save(id(1),draft,original,latest,setOf(id(4)),ctx,editor) as RecordWrite.Edit
+        val saved = latest.edit(write.edits).data
+        assertEquals(JsonPrimitive("kept"),saved["future"]); assertEquals(JsonPrimitive("New"),saved["NaMe"])
+        assertEquals(JsonPrimitive("2.50"),saved["TopCm"]); assertEquals(JsonPrimitive(id(5)),saved.webField("coverPhotoId"))
+        val removed = PotsLibraryForm.save(id(1),draft,original,latest,setOf(id(5)),ctx,editor) as RecordWrite.Edit
+        assertEquals(JsonNull,latest.edit(removed.edits).data["coverPhotoId"])
+    }
+}

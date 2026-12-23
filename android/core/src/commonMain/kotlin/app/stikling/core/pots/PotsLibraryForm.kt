@@ -1,0 +1,136 @@
+package app.stikling.core.pots
+
+import app.stikling.core.measurements.*
+import app.stikling.core.model.DotNetEnum
+import app.stikling.core.model.DotNetText
+import app.stikling.core.stock.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlinx.serialization.json.*
+
+enum class LibraryKind { Inner, Outer, Standalone, Propagation }
+enum class LibraryGroup { Inner, Outer, Standalone }
+enum class LibraryMaterial { Plastic, Ceramic, Terracotta, Glass, Metal, Other }
+enum class LibraryColour { White, Black, Grey, Clear, Beige, Brown, Green, Blue, Pink, Patterned }
+enum class LibraryWatering { Wick, Submerged }
+
+internal inline fun <reified E : Enum<E>> JsonObject.option(name: String, default: E? = null): E? {
+    val value = webField(name) ?: return default
+    if (value == JsonNull && default == null) return null
+    require(value is JsonPrimitive && value != JsonNull)
+    return requireNotNull(DotNetEnum.parse(value.content, enumValues<E>().toList(), ignoreCase = true)) { "Unreadable $name." }
+}
+
+/** Measurements are exact centimetres, except the rim which is in millimetres. */
+data class LibraryPot(
+    val kind: LibraryKind = LibraryKind.Inner, val name: String? = null,
+    val material: LibraryMaterial = LibraryMaterial.Plastic, val colour: LibraryColour? = null,
+    val topCm: String? = null, val bottomCm: String? = null, val heightCm: String? = null, val rimMm: String? = null,
+    val owned: Int = 1, val watering: LibraryWatering? = null, val notes: String? = null,
+) {
+    val isContainer get() = kind == LibraryKind.Propagation
+    val hasDetails get() = bottomCm != null || heightCm != null || rimMm != null || watering != null ||
+        notes?.let(DotNetText::trim).orEmpty().isNotEmpty()
+    val showWateringOptions get() = !isContainer && watering != null
+
+    fun pickKind(picked: LibraryKind, editing: Boolean, materialPicked: Boolean): LibraryPot {
+        require(picked in PotsLibraryForm.kinds(if (editing) kind else null))
+        return copy(kind = picked, rimMm = rimMm.takeUnless { picked == LibraryKind.Propagation },
+            material = if (editing || materialPicked) material else if (picked == LibraryKind.Outer) LibraryMaterial.Ceramic else LibraryMaterial.Plastic)
+    }
+
+    fun toggleColour(picked: LibraryColour) = copy(colour = picked.takeUnless { it == colour })
+    fun selfWatering(enabled: Boolean) = copy(watering = LibraryWatering.Wick.takeIf { enabled })
+    fun anotherSize() = copy(topCm = null, bottomCm = null, heightCm = null)
+
+    internal fun fields(coverId: String?) = buildJsonObject {
+        fun textField(name: String, text: String?) = put(name, text?.let(::JsonPrimitive) ?: JsonNull)
+        fun size(name: String, text: String?) = put(name, storedDecimal(text?.let(::JsonPrimitive))?.let { Json.parseToJsonElement(it) } ?: JsonNull)
+        put("group", if (isContainer) "Standalone" else kind.name); put("forPropagation", isContainer)
+        textField("name", name); put("material", material.name); textField("colour", colour?.name)
+        size("topCm", topCm); size("bottomCm", bottomCm); size("heightCm", heightCm); size("rimMm", rimMm)
+        put("owned", owned); textField("selfWatering", watering?.name); textField("notes", notes); textField("coverPhotoId", coverId)
+    }
+
+    companion object {
+        fun from(data: JsonObject): LibraryPot {
+            val group = data.option("group", LibraryGroup.Inner)!!
+            val container = data.bool("forPropagation") ?: false
+            return LibraryPot(if (container) LibraryKind.Propagation else LibraryKind.valueOf(group.name), data.text("name"),
+                data.option("material", LibraryMaterial.Plastic)!!, data.option<LibraryColour>("colour"),
+                storedDecimal(data.webField("topCm")), storedDecimal(data.webField("bottomCm")),
+                storedDecimal(data.webField("heightCm")), storedDecimal(data.webField("rimMm")),
+                data.webField("owned")?.let { requireNotNull((it as? JsonPrimitive)?.intOrNull) } ?: 1,
+                data.option<LibraryWatering>("selfWatering"), data.text("notes"))
+        }
+    }
+}
+
+/** Form actions for the library; photos added in a form are already saved before its pot. */
+object PotsLibraryForm {
+    fun kinds(editingKind: LibraryKind?) = LibraryKind.entries.filter {
+        editingKind == null || (it == LibraryKind.Propagation) == (editingKind == LibraryKind.Propagation)
+    }
+    fun newPot(tab: LibraryKind) = LibraryPot().pickKind(tab, editing = false, materialPicked = false)
+    fun sameName(a: String?, b: String?) = a?.let(DotNetText::trim)?.let(DotNetText::ignoreCaseKey) ==
+        b?.let(DotNetText::trim)?.let(DotNetText::ignoreCaseKey)
+
+    /** Return all validation messages in web order, keyed to Supplies.resx. */
+    fun errors(pot: LibraryPot): List<String> {
+        val fields = pot.fields(null)
+        fun canonical(k: String) = storedDecimal(fields[k])
+        val top = canonical("topCm"); val bottom = canonical("bottomCm"); val rim = canonical("rimMm")
+        fun positive(v: String?) = v != null && !v.startsWith('-') && v != "0"
+        fun signedCompare(a: String, b: String): Int = when {
+            a.startsWith('-') && !b.startsWith('-') -> -1
+            !a.startsWith('-') && b.startsWith('-') -> 1
+            a.startsWith('-') -> -compareDecimal(a.drop(1), b.drop(1))
+            else -> compareDecimal(a,b)
+        }
+        return buildList {
+            if (pot.isContainer && pot.name?.let(DotNetText::trim).isNullOrEmpty()) add("PotNeedsNameContainer")
+            if (pot.owned < 1) add("PotNeedsOne")
+            if (listOf(top,bottom,rim,canonical("heightCm")).any { it != null && !positive(it) }) add("PotMeasurement")
+            if (top != null && bottom != null && signedCompare(bottom,top) > 0) add("PotBottomWider")
+            if (positive(top) && positive(rim) && runCatching { validateSizes(buildJsonObject {
+                    put("topCm", fields.getValue("topCm")); put("rimMm", fields.getValue("rimMm"))
+                }) }.isFailure) add("PotRimTooWide")
+        }
+    }
+
+    /** Save only changed form fields. The latest stored cover wins unless the form removed it. */
+    fun save(potId: String, pot: LibraryPot, original: RawRecord?, latest: RawRecord?, removedPhotos: Set<String>,
+             context: WriteContext, role: CollectionRole): RecordWrite {
+        val kind = RecordKinds.pots.name
+        authorize(context, role, kind)
+        val id = requireNotNull(guid(potId))
+        listOfNotNull(original, latest).forEach { listOf(it).scoped(context, kind); require(it.key.id == id) }
+        require(errors(pot).isEmpty()) { "The pot form is invalid." }
+        val cover = latest?.takeIf { it.live(context) }?.data?.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
+        if (original == null) {
+            require(latest == null) { "A new pot cannot replace an existing one." }
+            return makeRecord(kind, { pot.fields(null).forEach { (k,v) -> put(k,v) } }, id, context)
+        }
+        val old = LibraryPot.from(original.data)
+        require(pot.kind in kinds(old.kind))
+        val current = requireNotNull(latest) { "The edited pot is missing." }
+        val tombstone = !current.live(context)
+        // The web saves the form that was open. A remote delete may have stripped all its fields.
+        val before = if (tombstone) null else LibraryPot.from(current.data).fields(current.data.idAt("coverPhotoId"))
+        // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
+        val changed = buildJsonObject {
+            pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
+            if (tombstone) put("deletedAt",JsonNull)
+        }
+        return edit(current, changed, context)
+    }
+
+    fun addToShopping(pot: RawRecord, shopping: List<RawRecord>, family: (RawRecord) -> String, c: WriteContext, role: CollectionRole) =
+        StockWrites(c,role).addPot(pot,shopping,family)
+    fun setCover(pot: RawRecord, photo: RawRecord, c: WriteContext, role: CollectionRole) = PotWrites.setCover(pot,photo,c,role)
+    fun remove(id: String, pot: RawRecord?, photos: List<RawRecord>, c: WriteContext, role: CollectionRole) = PotWrites.delete(id,pot,photos,c,role)
+}
