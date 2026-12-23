@@ -124,12 +124,12 @@ internal fun flagStart(from: String, today: LocalDate, text: DiaryText): String 
             .format(day.toJavaLocalDate())
 }
 
-/** What the plant needs, with the way to change it or to say it is done. One that waits is muted. */
+/** What it needs, with the way to change it or to say it is done with [done]. One that waits is muted. */
 @Composable
-internal fun FlagRow(doing: PlantDoing, standing: PlantStanding, flag: PlantFlag) {
+internal fun <A> FlagRow(doing: PageDoing<A>, flag: PlantFlag, done: A) {
     val colors = MaterialTheme.colorScheme
-    val waits = standing.waitsFor(doing.today)
-    val since = standing.flagSince?.let {
+    val waits = doing.flagWaits
+    val since = doing.flagSince?.let {
         when (val days = maxOf(0, it.daysUntil(doing.today))) {
             0 -> stringResource(R.string.plant_actions_ago_today)
             1 -> stringResource(R.string.plant_actions_ago_yesterday)
@@ -150,7 +150,7 @@ internal fun FlagRow(doing: PlantDoing, standing: PlantStanding, flag: PlantFlag
         }
         if (doing.canEdit) FlowRow(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LinkButton(stringResource(R.string.plant_actions_change), doing::openFlag, enabled = !doing.busy)
-            val clear = { doing.now(PlantAction.ClearFlag(standing.flagSince)) }
+            val clear = { doing.now(done) }
             if (waits != null) LinkButton(stringResource(R.string.plant_actions_remove), clear, enabled = !doing.busy)
             else OutlineButton(stringResource(R.string.plant_actions_done), clear, enabled = !doing.busy)
         }

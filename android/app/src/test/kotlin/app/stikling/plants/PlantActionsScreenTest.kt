@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -14,8 +15,12 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.care.CareKind
+import app.stikling.core.plantform.MoveStep
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantStanding
+import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.plants.DiaryNote
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -78,8 +83,8 @@ class PlantActionsScreenTest {
         override fun addNote(text: String, day: LocalDate) = run { addNote(text, day) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
-        override fun correctCare(logId: String, entry: PlantCareEntry) = run { correctCare(logId, entry) }
-        override fun correctNote(entryId: String, text: String?, day: LocalDate) = run { correctNote(entryId, text, day) }
+        override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }
+        override fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = run { correctNote(entryId, correct) }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
         override fun act(action: PlantAction) = run { act(action) }
@@ -119,12 +124,15 @@ class PlantActionsScreenTest {
     }
 
     /** Android ends the process and starts it again: only what the screen saved is left. */
-    private fun restart() {
+    private fun restart() = turn { start() }
+
+    /** The phone is turned: the screen starts over from what it saved, and the session goes on. */
+    private fun turn(meanwhile: () -> Unit = {}) {
         val saved = ui.runOnUiThread { registry.performSave() }
         ui.runOnUiThread { alive = false }
         ui.waitForIdle()
         ui.runOnUiThread {
-            start()
+            meanwhile()
             registry = SaveableStateRegistry(saved) { true }
             alive = true
         }
@@ -601,6 +609,26 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun twoActionsThatFailAreBothStillThere() {
+        show(""","verdict":"Undecided"""")
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        saveAndLeaveBeforeItFails("Flag it")
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Weak roots")
+        saveAndLeaveBeforeItFails("Save")
+
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).assertTextContains("Weak roots")
+        save()
+        assertEquals("Weak roots", plant().text("verdictReason"))
+    }
+
+    @Test
     fun aFlagThatFailedAndWasDroppedStartsOver() {
         show()
         menu("Health", "Flag it")
@@ -647,6 +675,140 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aRestFromElsewhereIsShownAndCanBeReplaced() {
+        show()
+        menu("Dormant")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","dormantSince":"${day(-4)}"}""")
+        save("Mark as dormant")
+        says("It now says: Dormant · Since")
+        assertEquals("${day(-4)}", plant().text("dormantSince"))
+        save("Mark as dormant")
+        assertEquals("${day(0)}", plant().text("dormantSince"))
+        shown("It's saved.")
+    }
+
+    @Test
+    fun aQuarantineFromElsewhereIsShownAndItsDayCanBeReplaced() {
+        show()
+        menu("Health", "Quarantine")
+        ui.onNode(hasSetTextAction()).performTextReplacement("21")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","quarantinedSince":"${day(-4)}","quarantineDays":30}""")
+        save("Put in quarantine")
+        says("It now says: Quarantine · Since")
+        says("day 4 of 30. If you save, yours replaces it.")
+        // The length from the other device is kept, so there is none to write
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        assertEquals("${day(-4)}", plant().text("quarantinedSince"))
+        save("Put in quarantine")
+        assertEquals(listOf("${day(0)}", "30"), listOf("quarantinedSince", "quarantineDays").map { plant().text(it) })
+        shown("It's saved.")
+    }
+
+    @Test
+    fun aQuarantineFromElsewhereOnTheSameDayCanGetAnotherLength() {
+        show()
+        menu("Health", "Quarantine")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","quarantinedSince":"${day(0)}","quarantineDays":30}""")
+        save("Put in quarantine")
+        says("It now says: Quarantine · ")
+        // The sheet has the same, so there is nothing to save yet
+        ui.onNode(hasSetTextAction()).assertTextContains("30")
+        tappable("Put in quarantine").assertIsNotEnabled()
+        ui.onNodeWithText("If you save", substring = true).assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("45")
+        ui.onNodeWithText("If you save, yours replaces it.", substring = true).assertExists()
+        save("Put in quarantine")
+        assertEquals(listOf("${day(0)}", "45"), listOf("quarantinedSince", "quarantineDays").map { plant().text(it) })
+        shown("It's saved.")
+    }
+
+    @Test
+    fun twoChangesFromElsewhereInARowAreShownAndCanBeReplaced() {
+        fun fern(reason: String) = """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"$reason","since":"${day(-3)}"}}"""
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        for (reason in listOf("Spots on a leaf", "Dry moss")) {
+            put("plants", fern(reason))
+            save()
+            says("It now says: $reason. If you save, yours replaces it.")
+        }
+        save()
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun whatAnotherDeviceRemovedIsStillSaidWhenThePhoneIsTurned() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        save()
+        says("Another device has removed it in the meantime.")
+        turn()
+        says("Another device has removed it in the meantime.")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+    }
+
+    /** On a phone on its side with large text, the question scrolls to its [end] and both buttons stay. */
+    private fun assertTheQuestionIsReadToTheEnd(end: String) {
+        val scrolls = ui.onNode(hasScrollAction() and hasAnyDescendant(hasText(end, substring = true)))
+        scrolls.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        ui.waitForIdle()
+        val box = scrolls.fetchSemanticsNode().boundsInRoot
+        val text = ui.onNodeWithText(end, substring = true).fetchSemanticsNode()
+        assertTrue(box.height > 0 && text.positionInRoot.y + text.size.height <= box.bottom + 1)
+        ui.onNodeWithText("Delete").assertIsDisplayed()
+        ui.onNodeWithText("Cancel").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land", fontScale = 2.0f)
+    fun theQuestionBeforeADeleteCanBeReadToTheEnd() {
+        show()
+        menu("It's not here any more", "Delete plant")
+        assertTheQuestionIsReadToTheEnd("You can't put a deleted plant back.")
+    }
+
+    @Test
+    fun aMoveStartedElsewhereIsSaidAndKeepsItsSteps() {
+        show()
+        menu("Pot", "Moving to semi-hydro")
+        tap("PON")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-4)}","transitionTo":"Leca","rootsWashedOn":"${day(-3)}"}""")
+        val before = plant()
+        save("Start tracking")
+        says("Another device has started the move in the meantime: to LECA, since")
+        ui.onNode(hasText("Start tracking") and hasClickAction()).assertDoesNotExist()
+        save("Close")
+        assertEquals(before, plant())
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Another device has started", substring = true).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Stop tracking"))
+        ui.onNode(hasText("Roots washed") and isToggleable()).assertIsOn()
+    }
+
+    @Test
+    fun aMoveThatWasStartedAndSettledElsewhereCanBeFollowedByAnother() {
+        show()
+        menu("Pot", "Moving to semi-hydro")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-90)}","transitionTo":"Leca","rootsWashedOn":"${day(-90)}",
+            "firstWaterRootOn":"${day(-60)}","firstNewLeafOn":"${day(-50)}"}""")
+        save("Start tracking")
+        assertEquals("${day(0)}", plant().text("transitionSince"))
+        assertEquals(listOf(null, null, null), listOf("rootsWashedOn", "firstWaterRootOn", "firstNewLeafOn").map { plant().text(it) })
+    }
+
+    @Test
+    fun doneOnAFlagThatWasRewordedElsewhereLeavesIt() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Spots on a leaf","since":"${day(-3)}"}}""")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Done"))
+        tap("Done")
+        assertEquals("Spots on a leaf", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
     fun aVerdictFromElsewhereIsShownBeforeItIsReplaced() {
         show(""","verdict":"Undecided"""")
         menu("Health", "Keep or pass")
@@ -658,8 +820,234 @@ class PlantActionsScreenTest {
 
         restart()
         says("It now says: Kept · 4 of 5.")
+        // The reason was typed for the answer the sheet has, so it isn't put on the other device's
         save()
-        assertEquals(listOf("Undecided", "Weak roots"), listOf("verdict", "verdictReason").map { plant().text(it) })
+        assertEquals(listOf("Undecided", "Weak roots", null), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun anAnswerPickedHereIsSavedWithTheRestOfTheSheet() {
+        show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
+        menu("Health", "Keep or pass")
+        tap("Undecided")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Pass","verdictReason":"Dark leaves","verdictRating":2}""")
+        save()
+        says("It now says: Passed")
+        save()
+        assertEquals(listOf("Undecided", "Dark leaves", "4"), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun aStepAnotherDeviceGaveAnotherDayIsShownBeforeItIsUnticked() {
+        fun moving(washed: Int) = """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-10)}","transitionTo":"Leca","rootsWashedOn":"${day(washed)}"}"""
+        show(""","transitionSince":"${day(-10)}","transitionTo":"Leca","rootsWashedOn":"${day(-3)}"""")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Stop tracking"))
+        ui.onNode(hasText("Roots washed") and isToggleable()).performClick()
+        put("plants", moving(-6))
+        tap("Untick")
+        says("It now says: 11 December.")
+        assertEquals("${day(-6)}", plant().text("rootsWashedOn"))
+        // Nothing was picked here, so there is nothing to save
+        tappable("Save").assertIsNotEnabled()
+        tap("Untick")
+        assertNull(plant().text("rootsWashedOn"))
+    }
+
+    @Test
+    fun whatAnotherDeviceRemovedIsSaidBeforeItIsPutBack() {
+        show(""","verdict":"Keep","verdictRating":4,"attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Keep or pass")
+        tap("5")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Look closer","since":"${day(-3)}"}}""")
+        save()
+        says("Another device has removed it in the meantime.")
+        assertNull(plant().text("verdict"))
+        restart()
+        says("Another device has removed it in the meantime.")
+        save()
+        assertEquals(listOf("Keep", "5"), listOf("verdict", "verdictRating").map { plant().text(it) })
+
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        save()
+        says("Another device has removed it in the meantime.")
+        assertNull(plant()["attention"])
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun aDayAnotherDeviceRemovedIsKnownAsRemoved() {
+        fun removed(draft: ActionDraft) = draft.after(StoredMarks(), day(0)).removed
+        assertTrue(removed(ActionDraft(sheet = "act:step", step = MoveStep.RootsWashed, day = day(-1), was = day(-3))))
+        assertTrue(removed(ActionDraft(sheet = "act:dormant", wasResting = day(-3))))
+        assertTrue(removed(ActionDraft(sheet = "act:quarantine", wasQuarantined = day(-3))))
+        assertFalse(removed(ActionDraft(sheet = "act:dormant")))
+        assertFalse(ActionDraft(sheet = "act:dormant", wasResting = day(-3)).after(StoredMarks(restingSince = day(-4)), day(0)).removed)
+    }
+
+    @Test
+    fun aPickedDayStaysAndOneThatWasLeftAloneFollowsTheStep() {
+        val stored = record("plants", """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-10)}","transitionTo":"Leca","rootsWashedOn":"${day(-6)}"}""")
+        val standing = PlantStanding.read(stored, emptyList(), TimeZone.UTC)!!
+        val start = ActionDraft(day = day(-3), step = MoveStep.RootsWashed, move = day(-10), was = day(-3))
+        val opened = start.copy(opened = start)
+
+        val left = opened.after(standing.marks(day(0)), day(0))
+        assertEquals(day(-6) to day(-6), left.day to left.was)
+        assertFalse(left.isChanged)
+        val picked = opened.copy(day = day(-1)).after(standing.marks(day(0)), day(0))
+        assertEquals(day(-1) to day(-6), picked.day to picked.was)
+        assertTrue(picked.isChanged && picked.replaces)
+    }
+
+    @Test
+    fun aDayOfQuarantineOrRestThatWasLeftAloneFollowsWhatIsStored() {
+        fun start(sheet: String, day: LocalDate?) = ActionDraft(day = day, sheet = sheet).let { it.copy(opened = it) }
+        val first = StoredMarks(restingSince = day(-6))
+        // Today is what was chosen when nothing was stored, so it stays
+        val resting = start("act:dormant", null).after(first, day(0))
+        assertEquals(null to day(-6), resting.day to resting.wasResting)
+        // The day that was shown is no choice of its own
+        val left = resting.copy(day = day(-6)).after(StoredMarks(restingSince = day(-8)), day(0))
+        assertEquals(day(-8) to day(-8), left.day to left.wasResting)
+
+        val quarantined = start("act:quarantine", day(-6)).after(StoredMarks(quarantinedSince = day(-6)), day(0)).after(StoredMarks(quarantinedSince = day(-8)), day(0))
+        assertEquals(day(-8) to day(-8), quarantined.day to quarantined.wasQuarantined)
+        val picked = start("act:quarantine", day(-1)).after(StoredMarks(quarantinedSince = day(-6)), day(0)).after(StoredMarks(quarantinedSince = day(-8)), day(0))
+        assertEquals(day(-1) to day(-8), picked.day to picked.wasQuarantined)
+    }
+
+    private fun note(text: String, on: Int = -1) = put("timeline",
+        """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$text","occurredAt":"${day(on)}T10:00:00Z"}""")
+
+    private fun care(kind: String, more: String) =
+        put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"$kind","occurredOn":"${day(-2)}",$more}""")
+
+    private fun correct(entry: String) {
+        val more = hasContentDescription("$entry. More about this entry")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(more)
+        ui.onNode(more).performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+    }
+
+    private fun stored(kind: String) = runBlocking { memory.list(active.space, kind) }.single().data
+
+    @Test
+    fun correctionsToTwoEntriesThatFailAreBothStillThere() {
+        note("New leaf")
+        care("Watered", """"notes":"Rain"""")
+        show()
+        correct("Note")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        saveAndLeaveBeforeItFails("Save")
+        correct("Watered")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Tap water")
+        saveAndLeaveBeforeItFails("Save")
+
+        correct("Note")
+        ui.onNode(hasSetTextAction()).assertTextContains("Two leaves")
+        save()
+        assertEquals("Two leaves", stored("timeline").text("text"))
+        correct("Watered")
+        ui.onNode(hasSetTextAction()).assertTextContains("Tap water")
+        save()
+        assertEquals("Tap water", stored("careLogs").text("notes"))
+    }
+
+    @Test
+    fun aCorrectionGoesOverTheEntryAsItIsStoredAndNotAsThePageHasIt() {
+        note("New leaf")
+        care("Watered", """"notes":"Rain"""")
+        show()
+        // Both are saved by a sync that the page hasn't read yet
+        correct("Note")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        note("New leaf", on = -3)
+        save()
+        assertEquals("Two leaves", stored("timeline").text("text"))
+        assertTrue(stored("timeline").text("occurredAt")!!.startsWith("${day(-3)}"))
+
+        correct("Watered")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Tap water")
+        put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-5)}","notes":"Rain"}""")
+        save()
+        assertEquals(listOf("Tap water", "${day(-5)}"), listOf("notes", "occurredOn").map { stored("careLogs").text(it) })
+    }
+
+    @Test
+    fun anAmountIsSavedTogetherWithItsUnit() {
+        care("Harvested", """"harvestAmount":100,"harvestUnit":"Grams"""")
+        show()
+        correct("Harvested")
+        ui.onNode(hasSetTextAction() and hasText("Amount (g)")).performTextReplacement("5")
+        care("Harvested", """"harvestAmount":3,"harvestUnit":"Pieces"""")
+        save()
+        assertEquals(listOf("5", "Grams"), listOf("harvestAmount", "harvestUnit").map { stored("careLogs").text(it) })
+    }
+
+    @Test
+    fun aHarvestUnitFromANewerVersionStaysUntilAnotherIsPicked() {
+        val harvest = { listOf("harvestAmount", "harvestUnit", "notes").map { stored("careLogs").text(it) } }
+        care("Harvested", """"harvestAmount":3,"harvestUnit":"Bunches","notes":"Basil"""")
+        show()
+        correct("Harvested")
+        ui.onNode(hasSetTextAction() and hasText("Basil")).performTextReplacement("Thai basil")
+        save()
+        assertEquals(listOf("3", "Bunches", "Thai basil"), harvest())
+
+        correct("Harvested")
+        ui.onNode(hasSetTextAction() and hasText("Amount")).performTextReplacement("4")
+        save()
+        assertEquals(listOf("4", "Bunches", "Thai basil"), harvest())
+
+        correct("Harvested")
+        tap("pieces")
+        ui.onNode(hasSetTextAction() and hasText("Amount (pieces)")).performTextReplacement("5")
+        save()
+        assertEquals(listOf("5", "Pieces", "Thai basil"), harvest())
+    }
+
+    @Test
+    fun aRatingPickedHereIsSavedWithTheReasonOnTheSheet() {
+        show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
+        menu("Health", "Keep or pass")
+        tap("5")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2}""")
+        save()
+        says("It now says: Kept · 2 of 5")
+        assertEquals("2", plant().text("verdictRating"))
+        save()
+        assertEquals(listOf("Dark leaves", "5"), listOf("verdictReason", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun aMonthFromElsewhereIsShownBeforeTheFlagStopsWaiting() {
+        fun fern(reason: String, from: String) = """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"$reason","since":"${day(-3)}"},
+            "attentionLater":{"flagSince":"${day(-3)}","from":"$from"}}"""
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"2027-01"}""")
+        menu("Health", "Change the flag")
+        tap("Now")
+        put("plants", fern("Spots on a leaf", "2027-03"))
+        save()
+        says("It now says: Spots on a leaf, from March 2027.")
+        assertEquals("2027-03", plant()["attentionLater"]!!.jsonObject.text("from"))
+        // The words weren't touched here, so they are the other device's
+        save()
+        assertEquals("Spots on a leaf", plant()["attention"]!!.jsonObject.text("reason"))
+        assertEquals(JsonNull, plant()["attentionLater"])
+    }
+
+    @Test
+    fun aFlagWhoseDayHasComeIsSavedTheFirstTime() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"${day(-1)}"}""")
+        menu("Health", "Change the flag")
+        tap("Later")
+        save()
+        assertEquals("2027-01", plant()["attentionLater"]!!.jsonObject.text("from"))
+        assertEquals("Look closer", plant()["attention"]!!.jsonObject.text("reason"))
     }
 
     @Test

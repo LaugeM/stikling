@@ -85,13 +85,16 @@ class BatchEndSheetLoader(
     private val store: RecordStore, private val collection: RecordSpace,
     private val person: RecordSpace, private val zone: TimeZone,
 ) {
-    suspend fun load(id: String, role: CollectionRole, today: LocalDate): BatchEndSheetData? {
+    suspend fun load(id: String, role: CollectionRole, today: LocalDate): BatchEndSheetData? = standing(id, role, today)?.data
+
+    /** The same with its flag, for the marks and the menu on its page. Null when it is gone. */
+    suspend fun standing(id: String, role: CollectionRole, today: LocalDate): BatchStanding? {
         val batchId = requireNotNull(guid(id))
         val row = store.find(RecordKey(collection, "propagations", batchId)) ?: return null
         if (row.data.webField("deletedAt")?.let { it != JsonNull } == true) return null
         // Round days that can't be read mean no round days, not a sheet that fails to open
         val days = SettingsReader(store.latestSettings(person, zone)?.data).days("roundDays")
-        return read(row.data, role, today, RoundSchedule.next(days, today), zone)
+        return BatchStanding.read(row.data, role, today, RoundSchedule.next(days, today), zone)
     }
 
     companion object {
