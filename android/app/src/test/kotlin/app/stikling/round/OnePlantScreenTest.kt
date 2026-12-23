@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
+import app.stikling.photos.PhotoFailure
+import app.stikling.photos.PhotoResult
 import app.stikling.plants.SaveProblem
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -44,10 +46,20 @@ class OnePlantScreenTest {
 
     private val draft = OnePlantDraft()
 
-    private fun show(state: OnePlantUi, adding: OnePlantPhoto? = null) {
+    private fun show(state: OnePlantUi, adding: OnePlantPhoto? = null, elsewhere: PhotoResult? = null) {
         app.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { OnePlantScreen(state, actions, onClose = {}, draft = draft, adding = adding) } }
+            it.setContent { StiklingTheme { OnePlantScreen(state, actions, onClose = {}, draft = draft, adding = adding, elsewhere = elsewhere) } }
         }
+    }
+
+    @Test
+    fun photosAddedToAnotherPlantAreNotShownAsAddedToThisOne() {
+        show(showing(canLookOver = true), elsewhere = PhotoResult(added = 2, undated = 1))
+        app.onNodeWithText("2 photos added.").assertDoesNotExist()
+
+        show(showing(canLookOver = true), elsewhere = PhotoResult(added = 2, failure = PhotoFailure.SubjectGone))
+        app.onNodeWithText("2 photos added.").assertDoesNotExist()
+        app.onNodeWithText("The plant or propagation is no longer here", substring = true).assertExists()
     }
 
     @Test

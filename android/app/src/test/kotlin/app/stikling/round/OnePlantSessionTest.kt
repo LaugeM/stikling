@@ -480,4 +480,28 @@ class OnePlantSessionTest {
         assertTrue(one.addNote(note(day = day(-3))))
         assertEquals(listOf("2026-12-14", "2026-12-16"), rawKind("timeline").map { it["occurredAt"]!!.jsonPrimitive.content.take(10) }.sorted())
     }
+
+    @Test
+    fun aNoteWhoseDayWasChangedToTodayAfterItWasSavedIsSavedToo() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        one.addNote(note(day = day(-1)))
+        assertTrue(one.addNote(note()))
+        assertEquals(listOf(day(-1), day(0)).map { it.toString() }, rawKind("timeline").map { it["occurredAt"]!!.jsonPrimitive.content.take(10) }.sorted())
+    }
+
+    @Test
+    fun aWateringSavedJustBeforeTheAppWasStoppedIsNotLoggedAgain() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        opened().water()
+
+        val again = session(earlier = OnePlantVisit(seen = setOf(id(1)), plantId = id(1), day = day(0), lookedOver = false, watered = false))
+        again.load()
+        assertFalse(again.snapshot.watered)
+        again.water()
+
+        assertTrue(again.snapshot.watered)
+        assertEquals(1, rawKind("careLogs").size)
+        assertTrue(failures.isEmpty())
+    }
 }

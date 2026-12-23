@@ -162,7 +162,11 @@ internal class OnePlantSession(
         val products = store.list(space, RecordKinds.products.name)
         // The feed is due or not by the care logs now, not by the ones read when the page opened
         val now = data.copy(careLogs = loader.careLogs(space, zone))
-        write(RoundWrites.water(plant, form, today(), now, products, context()))
+        // Logged already when Android stopped the app after the write and before the page could keep it
+        val kind = WateringForms.doneKind(form)
+        if (now.careLogs.none { it.plantId == plant.id && it.occurredOn == today() && it.kind == kind && it.ownKindId == null }) {
+            write(RoundWrites.water(plant, form, today(), now, products, context()))
+        }
         update { it.copy(watered = true) }
     }
 
@@ -195,8 +199,9 @@ internal class OnePlantSession(
             when {
                 before == null -> write(writes)
                 // Changed after it was saved and before the app was stopped, so it is a note of its own
+                // No day means today, and one written as today keeps being that after midnight
                 before.data["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
-                    note.day != null && note.day != before.day() -> write(entry(context()))
+                    before.day("occurredAt") != (note.day ?: before.day("createdAt")) -> write(entry(context()))
             }
         }
         update { it.copy(noted = it.plant?.id == note.plantId) }
@@ -291,7 +296,7 @@ internal class OnePlantSession(
         else -> SaveProblem.Failed
     }
 
-    private fun RawRecord.day() = (data["occurredAt"] as? JsonPrimitive)?.contentOrNull
+    private fun RawRecord.day(field: String) = (data[field] as? JsonPrimitive)?.contentOrNull
         ?.let { Instant.parseOrNull(it) }?.toLocalDateTime(zone)?.date
 
     private fun RawRecord.isDeleted() = (data["deletedAt"] ?: JsonNull) != JsonNull

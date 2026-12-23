@@ -250,9 +250,11 @@ private fun Showing(
     }
 }
 
-/** What was meant for a plant that is no longer on screen: a note that can still be copied, and how its photo went. */
+/** What was meant for a plant that is no longer on screen: a note that can still be copied, and a photo that wasn't added. */
 @Composable
-private fun LeftBehind(note: String?, photo: PhotoResult?) {
+private fun LeftBehind(note: String?, result: PhotoResult?) {
+    // Photos that were added are on their own plant, and saying so here would look like they went on this one
+    val photo = result?.copy(added = 0, undated = 0)?.takeIf { it != PhotoResult(it.target, id = it.id) }
     if (note == null && photo == null) return
     Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         note?.let {
