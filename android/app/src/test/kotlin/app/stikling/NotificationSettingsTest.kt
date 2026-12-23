@@ -50,7 +50,7 @@ class NotificationSettingsTest {
     @Test
     fun turningOnShowsTheTimeAndDays() {
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Settings").performClick()
+        app.onNodeWithText("Settings").performScrollTo().performClick()
         app.waitUntilExactlyOneExists(hasText("Daily notification"), 5_000)
         val setting = app.onNodeWithText("Daily notification")
         setting.performScrollTo().assertIsOff().performClick()
