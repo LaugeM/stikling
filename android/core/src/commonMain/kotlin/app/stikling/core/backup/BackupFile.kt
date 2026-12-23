@@ -31,11 +31,11 @@ class BackupFormatException(message: String) : Exception(message)
  * data.json inside a backup ZIP: every record as the app stores it, plus the fields that say what
  * the file is.
  *
- * Records keep their fields as they were read, except that the names of the id and the dates get the
- * spelling the storage looks up. Nothing is decoded into a typed model, so a field this version
- * doesn't know survives a read and a write, and a file written here holds what a newer version
- * wrote. A top level property the format doesn't name is kept in [unknown] for the
- * same reason.
+ * Records keep their fields as they were read, except that a name written with a first capital gets
+ * the small one the app looks up, and the id and the dates are read in any casing. Nothing is
+ * decoded into a typed model, so a field this version doesn't know survives a read and a write, and
+ * a file written here holds what a newer version wrote. A top level property the format doesn't
+ * name is kept in [unknown] for the same reason.
  */
 class BackupFile(
     val version: Int = CurrentVersion,
@@ -141,7 +141,7 @@ class BackupFile(
                 lists[list.property] = array.map { entry ->
                     val record = entry as? JsonObject
                         ?: throw BackupFormatException("A record in the backup is not an object.")
-                    record.withStorageStampNames().also { backupStamp(it, zone) }
+                    record.withStorageStampNames().withSmallFirstLetters().also { backupStamp(it, zone) }
                 }
             }
 
@@ -156,7 +156,7 @@ class BackupFile(
     }
 }
 
-// The store, sync and media look these names up exactly as written. The other fields are left alone.
+// The store, sync and media look these names up exactly as written.
 private val storageStampNames = listOf("id", "createdAt", "updatedAt", "deletedAt")
 
 private fun JsonObject.withStorageStampNames(): JsonObject {
@@ -165,6 +165,34 @@ private fun JsonObject.withStorageStampNames(): JsonObject {
     return buildJsonObject {
         for ((name, value) in this@withStorageStampNames) put(canonical(name), value)
     }
+}
+
+/**
+ * The fields that hold an object, or a list of them, with field names of its own. What any other
+ * field holds is left as it is, since it can be keyed by data, as goodMonths and ownFields are, or
+ * be from a newer version.
+ */
+private val fieldsWithNames = setOf(
+    "args", "attention", "attentionLater", "doses", "edits", "frame", "ingredients", "items", "lines", "map",
+    "mentions", "notLogged", "nutrients", "planSteps", "products", "steps",
+)
+
+/**
+ * The web reads a field in any casing, and the app the spelling the web writes. A .NET serializer
+ * without the web's settings writes the same names with a first capital. With both spellings in one
+ * object, both stay as they are.
+ */
+private fun JsonObject.withSmallFirstLetters(): JsonObject = JsonObject(
+    entries.associate { (name, value) ->
+        val small = name.replaceFirstChar { if (it in 'A'..'Z') it.lowercaseChar() else it }
+        (if (small in this) name else small) to if (small in fieldsWithNames) value.withSmallFirstLetters() else value
+    },
+)
+
+private fun JsonElement.withSmallFirstLetters(): JsonElement = when (this) {
+    is JsonObject -> withSmallFirstLetters()
+    is JsonArray -> JsonArray(map { it.withSmallFirstLetters() })
+    else -> this
 }
 
 /**

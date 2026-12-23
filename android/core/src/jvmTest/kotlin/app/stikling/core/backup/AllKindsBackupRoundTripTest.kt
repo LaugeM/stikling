@@ -108,8 +108,8 @@ class AllKindsBackupRoundTripTest {
         assertEquals(newer, plant.getValue("updatedAt").jsonPrimitive.content)
         assertEquals(older, plant.getValue("createdAt").jsonPrimitive.content)
         assertEquals(JsonNull, plant.getValue("deletedAt"))
-        assertEquals(JsonPrimitive("Fern"), plant.getValue("Nickname"))
-        assertEquals(JsonPrimitive("not a record"), plant.getValue("FutureData").jsonObject.getValue("Id"))
+        assertEquals(JsonPrimitive("Fern"), plant.getValue("nickname"))
+        assertEquals(JsonPrimitive("not a record"), plant.getValue("futureData").jsonObject.getValue("Id"))
         assertEquals(1, plant.keys.count { it.equals("updatedAt", ignoreCase = true) })
     }
 

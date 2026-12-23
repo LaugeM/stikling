@@ -1,8 +1,11 @@
 package app.stikling.core.backup
 
+import app.stikling.core.sync.wireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 class BackupWebCompatibilityTest {
     private val id = "a0000000-0000-0000-0000-000000000001"
@@ -27,6 +30,40 @@ class BackupWebCompatibilityTest {
         val parts = BackupParts.plan(backup, maxBytes = 100).parts
         assertEquals(2, parts.size)
         assertEquals(setOf(fileId), parts.last().fileIds)
+    }
+
+    private fun read(list: String, record: String): JsonObject =
+        BackupFile.read("""{"$list":[$record]}""", TimeZone.UTC).records(list).single()
+
+    @Test
+    fun aRecordWrittenWithFirstCapitalsIsTheSameAsTheOrdinaryOne() {
+        // The keys of goodMonths and of a newer field are data, so both files hold them alike.
+        assertEquals(
+            read("plants", """{"id":"$id","updatedAt":"2026-11-01T12:00:00Z","nickname":"Fern","coverPhotoId":"$fileId",
+                "tags":["Shelf"],"attention":{"reason":"Repot","since":"2026-11-01","futureNote":{"Key":1}},
+                "notLogged":[{"from":"2026-10-01","to":"2026-10-08"}],"goodMonths":{"Repot":[3,4]},
+                "ownFields":{"$fileId":"Yes"},"futureField":{"Key":{"Inner":1},"key":2}}""").toString(),
+            read("plants", """{"Id":"$id","UpdatedAt":"2026-11-01T12:00:00Z","Nickname":"Fern","CoverPhotoId":"$fileId",
+                "Tags":["Shelf"],"Attention":{"Reason":"Repot","Since":"2026-11-01","FutureNote":{"Key":1}},
+                "NotLogged":[{"From":"2026-10-01","To":"2026-10-08"}],"GoodMonths":{"Repot":[3,4]},
+                "OwnFields":{"$fileId":"Yes"},"FutureField":{"Key":{"Inner":1},"key":2}}""").toString(),
+        )
+        assertEquals(
+            read("photos", """{"id":"$fileId","subjectType":"Plant","subjectId":"$id","width":400,"height":200,
+                "frame":{"x":0.5,"y":0.5,"zoom":2.0},"isReference":false}""").toString(),
+            read("photos", """{"Id":"$fileId","SubjectType":"Plant","SubjectId":"$id","Width":400,"Height":200,
+                "Frame":{"X":0.5,"Y":0.5,"Zoom":2.0},"IsReference":false}""").toString(),
+        )
+        assertEquals(
+            read("timeline", """{"id":"$id","lines":[{"key":"Moved","args":[{"text":"Shelf"}]}]}""").toString(),
+            read("timeline", """{"Id":"$id","Lines":[{"Key":"Moved","Args":[{"Text":"Shelf"}]}]}""").toString(),
+        )
+    }
+
+    @Test
+    fun aRecordWithBothSpellingsOfANameKeepsBothValues() {
+        val record = """{"id":"$id","nickname":"Fern","Nickname":"Moss","Attention":{"reason":"A","Reason":"B"},"attention":null}"""
+        assertEquals(wireJson.parseToJsonElement(record).jsonObject.toString(), read("plants", record).toString())
     }
 
     @Test
