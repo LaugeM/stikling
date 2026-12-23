@@ -19,7 +19,8 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
  * stays behind, so the new phone starts signed out.
  *
  * What arrives waits in a folder of its own until [adopt] puts it in place, before the database is
- * opened. A phone that already has something keeps that instead.
+ * opened. A phone that already has something keeps that instead. One transfer that comes after another
+ * takes its place only when it is whole.
  */
 internal class PhoneTransfer(
     files: File,
@@ -32,9 +33,12 @@ internal class PhoneTransfer(
     private val media = File(this.files, MEDIA)
     private val inbox = File(this.files, INBOX)
     private val sent = File(this.files, "$TRANSFER/out/$RECORDS")
+    /** What is being received, until all of it is here. */
+    private val coming = File(this.files, "$TRANSFER/next")
+    private val whole = File(coming, COMPLETE)
     private val arriving = File(this.files, "$TRANSFER/in")
     private val arrived = File(arriving, RECORDS)
-    private val complete = File(arriving, "complete")
+    private val complete = File(arriving, COMPLETE)
     /** The images and files a start has begun to move, one path to a line. */
     private val moving = File(arriving, "moving")
     private var started = false
@@ -106,13 +110,16 @@ internal class PhoneTransfer(
         if (!started) {
             started = true
             refused = isUsed(database)
-            if (!refused) arriving.deleteRecursively()
+            if (!refused) {
+                coming.deleteRecursively()
+                if (!complete.exists()) arriving.deleteRecursively()
+            }
         }
         val path = target.canonicalFile.relativeToOrNull(files)?.invariantSeparatorsPath
         val file = when {
             refused || path == null -> null
-            path == "$TRANSFER/out/$RECORDS" -> arrived
-            MEDIA_FILE.matches(path) || INBOX_FILE.matches(path) -> File(arriving, path)
+            path == "$TRANSFER/out/$RECORDS" -> File(coming, RECORDS)
+            MEDIA_FILE.matches(path) || INBOX_FILE.matches(path) -> File(coming, path)
             else -> null
         }
         var left = size
@@ -125,7 +132,7 @@ internal class PhoneTransfer(
                 write(count)
             }
         }
-        var whole = false
+        var kept = false
         try {
             if (file != null) {
                 Files.createDirectories(file.parentFile!!.toPath())
@@ -133,19 +140,38 @@ internal class PhoneTransfer(
                     copy { out.write(buffer, 0, it) }
                     out.fd.sync()
                 }
-                whole = true
+                kept = true
             }
         } catch (_: IOException) {
             // A full disk costs this file. Without the records nothing is used.
         } finally {
-            if (file != null && !whole) file.delete()
+            if (file != null && !kept) file.delete()
         }
         copy {}
     }
 
     /** Android has handed over everything. */
     fun received() {
-        if (!refused && arrived.exists()) complete.outputStream().use { it.fd.sync() }
+        if (refused || !File(coming, RECORDS).exists()) return
+        whole.outputStream().use { it.fd.sync() }
+        try {
+            takeOver()
+        } catch (_: IOException) {
+            // The next start does it.
+        }
+    }
+
+    /** Lets a transfer that is whole take the place of an earlier one that isn't used yet. It can be repeated. */
+    private fun takeOver() {
+        if (!whole.exists()) return
+        // Without its records the earlier one is in use already, and its images stay where they are.
+        if (arrived.exists()) putBack()
+        arriving.deleteRecursively()
+        try {
+            Files.move(coming.toPath(), arriving.toPath())
+        } catch (_: IOException) {
+            // It waits where it is, and the app opens without it.
+        }
     }
 
     /**
@@ -155,6 +181,7 @@ internal class PhoneTransfer(
      * the app would then free images whose records are still waiting.
      */
     fun adopt() {
+        takeOver()
         if (!complete.exists()) return
         if (arrived.exists()) {
             // Something was saved here before the transfer could be used. Touch neither.
@@ -264,6 +291,7 @@ internal class PhoneTransfer(
         /** The folder of PhotoInbox. */
         const val INBOX = "photo-inbox"
         const val TRANSFER = "transfer"
+        const val COMPLETE = "complete"
         const val RECORDS = "records.db"
         const val WAL = "-wal"
         const val PART = "part"

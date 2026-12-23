@@ -196,6 +196,63 @@ class PhoneTransferTest {
         checkArrived(new)
     }
 
+    /** What an earlier phone sends: one plant with a photo, both unlike those of [fill]. */
+    private suspend fun Phone.fillLess() {
+        records { it.saveLocal(listOf(plant(900))) }
+        media().putPhoto(main, id(900), byteArrayOf(7), byteArrayOf(8))
+    }
+
+    @Test
+    fun aSecondTransferThatStopsLeavesTheFirstOne() = runBlocking {
+        val old = Phone("old-first").also { it.fill() }
+        val new = Phone("new-first")
+        send(old, new)
+        // The app hasn't been opened on the new phone, and the second transfer never ends.
+        send(Phone("old-second").also { it.fillLess() }, new, finish = false)
+        checkArrived(new)
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+    }
+
+    @Test
+    fun aSecondTransferThatIsWholeTakesThePlaceOfTheFirst() = runBlocking {
+        val old = Phone("old-whole").also { it.fill() }
+        val new = Phone("new-whole")
+        send(Phone("old-less").also { it.fillLess() }, new)
+        send(old, new)
+        checkArrived(new)
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+        assertFalse(File(new.files, "transfer/next").exists())
+    }
+
+    @Test
+    fun aSecondTransferTakesTheFirstOnesPlaceAlsoWhenItWasHalfwayInPlace() = runBlocking {
+        val staged = Phone("staged-less").also { send(Phone("old-half").also { old -> old.fillLess() }, it) }
+        var moves = 0
+        // The list and one image are moved, and then neither forwards nor back.
+        val (new, transfer) = arrivedAt("half", staged) { from, to ->
+            if (++moves > 2) throw IOException("The disk is gone.")
+            move(from, to)
+        }
+        assertTrue(runCatching { transfer.adopt() }.isFailure)
+        assertEquals(1, new.files("media").size)
+        send(Phone("old-full").also { it.fill() }, new)
+        checkArrived(new)
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Thumbnail))
+    }
+
+    @Test
+    fun aPhoneThatStopsBeforeTheSecondTransferHasTakenOverDoesItAtTheNextStart() = runBlocking {
+        val old = Phone("old-stop").also { it.fill() }
+        val new = Phone("new-stop")
+        send(old, new)
+        // As it is between the last byte and the takeover, with the first one half deleted.
+        assertTrue(File(new.files, "transfer/in").renameTo(File(new.files, "transfer/next")))
+        File(new.files, "transfer/in").mkdirs()
+        File(new.files, "transfer/in/complete").writeText("")
+        checkArrived(new)
+    }
+
     @Test
     fun aStartThatStopsHalfwayThroughPuttingItInPlaceGoesOn() = runBlocking {
         val old = Phone("old5").also { it.fill() }
