@@ -10,6 +10,7 @@
 @inject PropagationImportService Importer
 @inject TimeProvider Time
 @inject ILogger<ImportPropagations> Logger
+@inject ListFilterMemory FilterMemory
 
 <PageTitle>@Strings.Tidy.ImportPropsPageTitle</PageTitle>
 
@@ -558,6 +559,7 @@ else if (sheet is not null)
         adding = true;
         addDone = 0;
         addTotal = chosen.Count;
+        FilterMemory.Forget(); // what is added is in the list that opens afterwards
         try
         {
             result = await Importer.ImportAsync(chosen, Labels.For, new Progress<int>(done =>

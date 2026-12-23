@@ -85,6 +85,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         var plantService = new PlantService(plantStore, timelineStore, Clock);
         var timelineService = new TimelineService(timelineStore, photos, EmptyRepository.Of<IMeasurementRepository>(), Clock);
 
+        Services.AddScoped<ListFilterMemory>();
         Services.AddSingleton<IPlaceRepository>(placeStore);
         Services.AddSingleton<IPlantRepository>(plantStore);
         Services.AddSingleton<IPropagationRepository>(propagationStore);
