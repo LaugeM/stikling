@@ -151,7 +151,7 @@ private fun Ready(
             drafts.clear(sent!!)
             if (sheet == sent) sheet = null
             if ((state.saved as? JustSaved.Action)?.action?.leadsToGone() == true) state.departure?.let { stored ->
-                drafts.departure = stored.to(PlantStatus.Died).pick("leftBecause", "Culled")
+                drafts.leaving(stored.to(PlantStatus.Died).pick("leftBecause", "Culled"))
                 sheet = "gone"
             }
             sent = null
@@ -175,7 +175,7 @@ private fun Ready(
     }, leave = { sheet = null })
 
     val diaryActions = DiaryActions({ viewer = it }, correct = {
-        drafts.start(it, page.diary.first { day -> it in day.entries }.day)
+        drafts.start(it, page.dayOf(it))
         open("correct:${it.id}")
     }, delete = { open("delete:${it.id}") })
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
@@ -224,6 +224,10 @@ private fun Ready(
         sheet = null
         actions.messageSeen()
     }
+    val drop = {
+        sheet?.let(drafts::clear)
+        close()
+    }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
     val which = sheet ?: return
@@ -246,12 +250,13 @@ private fun Ready(
         }
         which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> CorrectNoteSheet(entry, drafts.correction.text,
             drafts.correction.date ?: today, today, text, busy, state.problem,
-            { words, day -> drafts.correction = NoteDraft(words, day.toString()) }, close) {
+            { words, day -> drafts.correction = NoteDraft(words, day.toString()) },
+            drafts.correction != NoteDraft(entry.text.orEmpty(), page.dayOf(entry)?.toString()), drop, close) {
             send { actions.correctNote(entry.id, drafts.correction.text, drafts.correction.date ?: today) }
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
             val form = drafts.correctedCare ?: CareForm.of(entry)
-            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correctedCare = it }, close) {
+            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correctedCare = it }, drop, close) {
                 send { actions.correctCare(entry.id, form.entry(today)) }
             }
         }
@@ -259,15 +264,17 @@ private fun Ready(
             send { actions.delete(entry) }
         }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
-            PlantLeaving({ status -> drafts.departure = stored.to(status); open("gone") }) { close(); actions.setStatus(PlantDeparture.back) }
+            PlantLeaving({ status -> drafts.leaving(stored.to(status)); open("gone") }) { close(); actions.setStatus(PlantDeparture.back) }
         })
         which == "gone" && links.edit != null && canMark && drafts.departure != null -> drafts.departure?.let { form ->
-            GoneSheet(form, busy, state.problem, { drafts.departure = it }, close) { send { actions.setStatus(form.changes) } }
+            GoneSheet(form, busy, state.problem, { drafts.departure = it }, drafts.isLeavingChanged, close) { send { actions.setStatus(form.changes) } }
         }
         // The entry is gone, or the person may no longer change it
         else -> LaunchedEffect(which) { sheet = null }
     }
 }
+
+private fun PlantPage.dayOf(entry: DiaryEntry) = diary.find { day -> day.entries.any { it.id == entry.id } }?.day
 
 @Serializable
 private data class NoteDraft(val text: String = "", val day: String? = null) {
@@ -278,12 +285,20 @@ private data class NoteDraft(val text: String = "", val day: String? = null) {
 /** What is typed. It stays when a sheet is closed or the phone is turned, until it is saved. */
 private class Drafts(
     note: MutableState<NoteDraft>, care: MutableState<String>, correction: MutableState<NoteDraft>, correctedCare: MutableState<String>,
-    correcting: MutableState<String?>, departure: MutableState<String>,
+    correcting: MutableState<String?>, departure: MutableState<String>, opened: MutableState<String>,
 ) {
     private var savedDeparture by departure
     var departure: PlantDeparture?
         get() = savedDeparture.ifEmpty { null }?.let { Json.decodeFromString(it) }
         set(value) { savedDeparture = value?.let { Json.encodeToString(it) }.orEmpty() }
+    private var openedDeparture by opened
+    val isLeavingChanged get() = savedDeparture != openedDeparture
+
+    /** How a plant left starts over each time its sheet opens. */
+    fun leaving(form: PlantDeparture) {
+        departure = form
+        openedDeparture = savedDeparture
+    }
 
     /** The entry the correction is for. */
     private var correcting by correcting
@@ -302,11 +317,11 @@ private class Drafts(
     private fun write(form: CareForm?) = form?.let { Json.encodeToString(it) }.orEmpty()
 
     /** A correction starts from the entry as it is, or goes on where the same one was closed. */
-    fun start(entry: DiaryEntry, day: LocalDate) {
+    fun start(entry: DiaryEntry, day: LocalDate?) {
         if (correcting == entry.id) return
         correcting = entry.id
         when (entry) {
-            is DiaryNote -> correction = NoteDraft(entry.text.orEmpty(), day.toString())
+            is DiaryNote -> correction = NoteDraft(entry.text.orEmpty(), day?.toString())
             is DiaryCare -> correctedCare = null
         }
     }
@@ -326,7 +341,8 @@ private fun rememberDrafts(): Drafts {
     val correctedCare = rememberSaveable { mutableStateOf("") }
     val correcting = rememberSaveable { mutableStateOf<String?>(null) }
     val departure = rememberSaveable { mutableStateOf("") }
-    return remember { Drafts(note, care, correction, correctedCare, correcting, departure) }
+    val opened = rememberSaveable { mutableStateOf("") }
+    return remember { Drafts(note, care, correction, correctedCare, correcting, departure, opened) }
 }
 
 /** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */

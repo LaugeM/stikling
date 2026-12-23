@@ -1,6 +1,8 @@
 package app.stikling.problems
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -126,10 +128,13 @@ internal fun ProblemsScreen(
             }
         } else Page(modifier) {
             val book = ui.book
+            // The page waits for a finger that is on Back when it is ready, or the button would be swapped and the tap lost
+            val waitingBack = remember { MutableInteractionSource() }
+            val backHeld by waitingBack.collectIsPressedAsState()
             when {
-                book != null -> Content(nav, book)
+                book != null && !backHeld -> Content(nav, book)
                 else -> {
-                    BackButton(stringResource(R.string.back), nav.back)
+                    BackButton(stringResource(R.string.back), nav.back, waitingBack)
                     if (ui.loadFailed) {
                         ErrorLine(stringResource(R.string.problems_app_read_failed))
                         SecondaryButton(stringResource(R.string.rooms_try_again), true, model::load)

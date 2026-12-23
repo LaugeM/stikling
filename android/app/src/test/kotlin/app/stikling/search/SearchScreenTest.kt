@@ -286,4 +286,26 @@ class SearchScreenTest {
         ui.onNodeWithText("Tjek stavningen, eller prøv med færre ord.").assertIsDisplayed()
         assertTrue(ui.activity.resources.configuration.fontScale == 2f)
     }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun whatTheAppWroteInTheHistoryIsFoundAndShownInTheReadersLanguage() {
+        fun split(entry: Int, type: String, subject: Int, from: String) = record("timeline",
+            """{"id":"${id(entry)}","subjectType":"$type","subjectId":"${id(subject)}","kind":"Change","occurredAt":"2026-10-10T12:00:00Z",
+                "text":"Split off from $from","lines":[{"key":"SplitOffFrom","args":[{"text":"$from"}]}]}""")
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("plants", """{"id":"${id(10)}","nickname":"Bregne"}"""),
+                record("propagations", """{"id":"${id(20)}","nickname":"Mynte","startedOn":"2026-10-01"}"""),
+                split(30, "Plant", 10, "Moderplanten"),
+                split(31, "Propagation", 20, "Basilikum"),
+            ))
+        }
+        ui.onNodeWithContentDescription("Søg").performClick()
+        await("Søg i det hele")
+        ui.onNode(hasSetTextAction()).performTextInput("delt fra")
+        await("NOTER · 2")
+        ui.onNodeWithText("Delt fra Moderplanten").assertExists()
+        ui.onNodeWithText("Delt fra Basilikum").assertExists()
+    }
 }

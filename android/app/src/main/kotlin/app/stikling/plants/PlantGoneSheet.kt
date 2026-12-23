@@ -16,7 +16,7 @@ import app.stikling.plantform.TextBox
 
 /** How a plant left: it died, or it was given away or sold. */
 @Composable
-internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem?, change: (PlantDeparture) -> Unit, close: () -> Unit, submit: () -> Unit) {
+internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem?, change: (PlantDeparture) -> Unit, changed: Boolean, close: () -> Unit, submit: () -> Unit) {
     val died = form.status == PlantStatus.Died
     val sold = form.status == PlantStatus.Sold
     val button = stringResource(when (form.status) {
@@ -24,7 +24,7 @@ internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem
         PlantStatus.Sold -> R.string.plant_form_gone_mark_sold
         else -> R.string.plant_form_gone_mark_given
     })
-    Sheet(stringResource(R.string.plant_form_gone_menu), button, form.priceProblem == null, busy, problem, close, submit) {
+    Sheet(stringResource(R.string.plant_form_gone_menu), button, form.priceProblem == null, busy, problem, close, submit, changed) {
         @Composable
         fun words(key: String, label: Int, example: Int? = null) = TextBox(form.text(key), { change(form.write(key, it)) },
             stringResource(R.string.plant_form_optional, stringResource(label)), example = example?.let { stringResource(it) })

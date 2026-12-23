@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
+import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.MainActivity
 import app.stikling.R
@@ -176,18 +177,11 @@ internal fun PlantFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) AlertDialog({ asking = false }, containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
-                if (photos.isEmpty() && !photosBusy) null else stringResource(R.string.plant_form_leave_photos)).joinToString(" "))
-        },
-        confirmButton = {
-            TextButton({ asking = false; leave(); headed?.invoke() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text(stringResource(R.string.plant_form_leave_yes))
-            }
-        },
-        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.plant_form_leave_no)) } })
+    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
+        asking = false
+        leave()
+        headed?.invoke()
+    }
 }
 
 @Composable

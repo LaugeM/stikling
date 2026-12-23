@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.FormSheet
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.PropagationCareKind
@@ -31,25 +32,17 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 
 /** The open sheet of a propagation. It sits outside the list, so a change from elsewhere doesn't close it. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText) {
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
-    val busy by rememberUpdatedState(model.busy)
     key(open) {
-        ModalBottomSheet(
-            onDismissRequest = model::close,
-            // A sheet that is saving stays, so a failure is seen
-            sheetState = rememberModalBottomSheetState(
-                skipPartiallyExpanded = true, confirmValueChange = { !(busy && it == SheetValue.Hidden) },
-            ),
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            // Each form in the sheet starts at its top, however far down the choice was that opened it
-            val scroll = key(open.end != null, open.potUp != null) { rememberScrollState() }
+        FormSheet(model::close, changed = open.isTyped, saving = model.busy) {
+            // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
+            val choices = rememberScrollState()
+            val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(scroll)
+                Modifier.fillMaxWidth().verticalScroll(if (open.end == null && open.potUp == null) choices else form)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

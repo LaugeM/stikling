@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import app.stikling.ActiveRecords
+import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
@@ -166,5 +167,24 @@ class OnePlantViewModelTest {
         assertEquals(null, shown.status)
         assertEquals("New leaf", viewModel.draft.of(id(1))?.text)
         assertTrue(viewModel.draft.open)
+    }
+
+    @Test
+    fun aCoverAnotherDevicePickedShowsAtOnce() {
+        fun photo(n: Int, day: Int) =
+            """{"id":"${id(n)}","subjectId":"${id(1)}","subjectType":"Plant","takenAt":"${day(day)}T10:00:00Z"}"""
+        runBlocking {
+            app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Fern","coverPhotoId":"${id(80)}"}""")
+            app.records.open().put("photos", photo(80, -5), photo(81, -9))
+        }
+        val viewModel = OnePlantViewModel(app, clock)
+        val before = viewModel.waitFor { it is OnePlantUi.Showing } as OnePlantUi.Showing
+        assertEquals(id(80), before.photoId)
+
+        runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Fern","coverPhotoId":"${id(81)}"}""") }
+        app.collectionView.value = CollectionView(revision = 5)
+
+        val after = viewModel.waitFor { it is OnePlantUi.Showing && it.photoId == id(81) } as OnePlantUi.Showing
+        assertEquals(id(81), after.photoId)
     }
 }

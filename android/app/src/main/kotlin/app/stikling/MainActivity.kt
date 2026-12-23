@@ -349,12 +349,16 @@ internal fun StiklingApp(
     var problems by rememberSaveable { mutableStateOf<String?>(null) }
     // The search covers those pages, and what was typed on one of them is still there when it closes
     val problemPages = rememberSaveableStateHolder()
+    // A page that the search or a problem covers, so Back from those leads to it again
+    val covered = rememberSaveableStateHolder()
     LaunchedEffect(problems == null) { if (problems == null) problemPages.removeState("problems") }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
     val unsaved = remember { UnsavedForm() }
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun selectTab(tab: Tab) {
+        // Picked in the menu, a tab starts over. One that is on screen keeps its page.
+        if (tab != current || searchOpen || problems != null) covered.removeState(tab.name)
         searchOpen = false
         help = null
         roomsOpen = false
@@ -458,63 +462,67 @@ internal fun StiklingApp(
                             key(active.space) { ProblemsRoute(page, active, collection) { problems = null } }
                         }
                     }
-                    current == Tab.Today -> {
-                        val start = onStartRound.takeIf { sync.active?.canRound == true }
-                        val one = onOnePlant.takeIf { sync.active?.canLog == true }
-                        val canEdit = sync.active?.canEdit != false
-                        val addNewPlant: (() -> Unit)? = if (sync.active?.canEdit == true) ({
-                            unsaved.leave {
-                                addPlant = true
-                                selectTab(Tab.Plants)
+                    else -> covered.SaveableStateProvider(current.name) {
+                        when {
+                            current == Tab.Today -> {
+                                val start = onStartRound.takeIf { sync.active?.canRound == true }
+                                val one = onOnePlant.takeIf { sync.active?.canLog == true }
+                                val canEdit = sync.active?.canEdit != false
+                                val addNewPlant: (() -> Unit)? = if (sync.active?.canEdit == true) ({
+                                    unsaved.leave {
+                                        addPlant = true
+                                        selectTab(Tab.Plants)
+                                    }
+                                }) else null
+                                if (sync.signedIn) {
+                                    PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
+                                        if (sync.active == null) CollectionUnavailable(sync)
+                                        else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
+                                            canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld)
+                                    }
+                                } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
+                                    canEdit = canEdit, onBackup = {
+                                    current = Tab.More
+                                    settingsOpen = true
+                                    backupOpen = true
+                                }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
+                                    careActions = careActions)
                             }
-                        }) else null
-                        if (sync.signedIn) {
-                            PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
-                                if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
-                                    canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld)
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
+                            current == Tab.Plants -> plants(addPlant) { addPlant = false }
+                            current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
+                            current != Tab.More -> EmptyPage(current)
+                            roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
+                            careIntervalsOpen -> key(sync.active?.space) {
+                                CareIntervalsScreen(collection, checkNotNull(sync.active), onBack = { careIntervalsOpen = false })
                             }
-                        } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
-                            canEdit = canEdit, onBackup = {
-                            current = Tab.More
-                            settingsOpen = true
-                            backupOpen = true
-                        }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
-                            careActions = careActions)
+                            wishlistOpen -> key(sync.active?.space) {
+                                WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            help == MoreHelp.Migration -> MigrationGuide { help = null }
+                            help == MoreHelp.Report -> ReportProblemPage { help = null }
+                            backupOpen -> backup { backupOpen = false }
+                            settingsOpen -> AppearanceSettings(
+                                systemColours,
+                                systemColoursAvailable,
+                                onSystemColoursChanged,
+                                onBack = { settingsOpen = false },
+                                collections = { collections { backupOpen = true } },
+                                notifications = notificationSettings,
+                            )
+                            else -> MorePage(
+                                account, signIn, sync, refresh,
+                                onOpenRooms = { roomsOpen = true },
+                                onOpenSettings = { settingsOpen = true },
+                                removal = removal,
+                                photos = photos,
+                                onHelp = { help = it },
+                                onOpenCareIntervals = { careIntervalsOpen = true },
+                                onOpenWishlist = { wishlistOpen = true },
+                                onOpenProblems = { problems = "" },
+                            )
+                        }
                     }
-                    sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
-                    current == Tab.Plants -> plants(addPlant) { addPlant = false }
-                    current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
-                    current != Tab.More -> EmptyPage(current)
-                    roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
-                    careIntervalsOpen -> key(sync.active?.space) {
-                        CareIntervalsScreen(collection, checkNotNull(sync.active), onBack = { careIntervalsOpen = false })
-                    }
-                    wishlistOpen -> key(sync.active?.space) {
-                        WishlistScreen(collection, onBack = { wishlistOpen = false })
-                    }
-                    help == MoreHelp.Migration -> MigrationGuide { help = null }
-                    help == MoreHelp.Report -> ReportProblemPage { help = null }
-                    backupOpen -> backup { backupOpen = false }
-                    settingsOpen -> AppearanceSettings(
-                        systemColours,
-                        systemColoursAvailable,
-                        onSystemColoursChanged,
-                        onBack = { settingsOpen = false },
-                        collections = { collections { backupOpen = true } },
-                        notifications = notificationSettings,
-                    )
-                    else -> MorePage(
-                        account, signIn, sync, refresh,
-                        onOpenRooms = { roomsOpen = true },
-                        onOpenSettings = { settingsOpen = true },
-                        removal = removal,
-                        photos = photos,
-                        onHelp = { help = it },
-                        onOpenCareIntervals = { careIntervalsOpen = true },
-                        onOpenWishlist = { wishlistOpen = true },
-                        onOpenProblems = { problems = "" },
-                    )
                 }
             } }
         }

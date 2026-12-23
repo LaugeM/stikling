@@ -47,7 +47,13 @@ internal data class ActionDraft(
     val wasCount: Int? = null,
     /** The plant's form, for the sheets that change it the same way. Null until it is read. */
     val form: PlantFormDraft? = null,
-)
+    /** What the sheet opened with. */
+    val opened: ActionDraft? = null,
+) {
+    /** True when something was typed or picked that isn't saved. What comes from another device doesn't count. */
+    val isChanged get() = opened != null && (day != opened.day || number != opened.number || text != opened.text || pick != opened.pick ||
+        verdict != opened.verdict || later != opened.later || from != opened.from || pickDay != opened.pickDay || form?.changed == true)
+}
 
 @Composable
 internal fun rememberActionDraft(): MutableState<ActionDraft> = rememberSaveable(stateSaver = Saver(
@@ -71,7 +77,7 @@ internal class PlantDoing(
     val day get() = draft.day ?: today
 
     fun open(sheet: String, start: ActionDraft = ActionDraft()) {
-        draft = start
+        draft = start.copy(opened = start)
         show(sheet)
     }
 

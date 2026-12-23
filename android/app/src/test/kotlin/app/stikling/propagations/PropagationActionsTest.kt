@@ -14,6 +14,7 @@ import app.stikling.core.propagations.BatchHistory
 import app.stikling.core.propagations.Progress
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.*
+import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -428,5 +429,39 @@ class PropagationActionsTest {
         // A second back goes to the list
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Propagations")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land")
+    fun backFromAFormLeadsToWhereTheChoicesWere() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        ui.onNodeWithText("Mark failed").assertIsNotDisplayed()
+        press("Mark failed")
+        waitFor("It stays in the history")
+        // The profile behind the sheet has a Back button too
+        ui.onNode(hasText("Back") and hasClickAction() and hasAnyAncestor(hasAnyDescendant(hasText("It stays in the history", substring = true))))
+            .performScrollTo().performClick()
+        waitFor("How far along")
+        ui.onNodeWithText("Mark failed").assertIsDisplayed()
+    }
+
+    @Test
+    fun backAsksBeforeATypedNoteIsDropped() {
+        openProfile()
+        ui.onNodeWithText("Note").performClick()
+        waitFor("Add a note")
+        ui.onNode(hasSetTextAction()).performTextInput("Roots showing")
+        ui.pressBackInSheet()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Roots showing")
+
+        ui.pressBackInSheet()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Add a note").fetchSemanticsNodes().isEmpty() }
+        assertTrue(list("timeline").isEmpty())
     }
 }

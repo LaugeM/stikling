@@ -6,6 +6,7 @@ import app.stikling.core.care.WateringForm
 import app.stikling.core.model.TimelineEvent
 import app.stikling.core.plants.*
 import app.stikling.core.today.HarvestUnit
+import app.stikling.propagations.PropagationText
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
 import kotlinx.datetime.LocalDate
@@ -85,5 +86,15 @@ class DiaryTextTest {
         assertEquals(listOf("I dag", "I går", "14. december"), listOf(0, -1, -3).map { text().picked(day(it), day(0)) })
         assertEquals(listOf("2024", "maj 2024", "3. maj 2024"), listOf("2024", "2024-05", "2024-05-03").map { text().acquired(it, day(0)) })
         assertNull(text().acquired("some day", day(0)))
+    }
+
+    @Test
+    fun aPropagationsHistoryAlsoHasTheLinesItSharesWithPlants() {
+        val text = PropagationText(RuntimeEnvironment.getApplication().resources)
+        fun lines(saved: String, vararg lines: String) = text.lines(saved, lines.map { Json.parseToJsonElement(it).jsonObject })
+        val split = """{"key":"SplitOffFrom","args":[{"text":"Basilikum"}]}"""
+        val dried = """{"key":"CutEndDriedDays","args":[{"number":3}]}"""
+        assertEquals("Delt fra Basilikum\nSnitfladen tørret: 3 dage", lines("Split off from Basilikum\nCut end dried: 3 days", split, dried))
+        assertEquals("Taught to dance", lines("Taught to dance", """{"key":"Danced","args":[]}"""))
     }
 }

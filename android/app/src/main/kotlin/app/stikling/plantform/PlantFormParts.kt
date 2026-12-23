@@ -26,8 +26,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import app.stikling.PickedItem
+import app.stikling.FormSheet
 import app.stikling.OutlineButton
+import app.stikling.PickedItem
 import app.stikling.R
 import app.stikling.plants.ControlShape
 import app.stikling.rooms.Hint
@@ -158,13 +159,11 @@ internal fun Dropdown(
 }
 
 /** A long list to pick from, with a search box over it. With no [none] something has to be picked. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PickSheet(title: String, none: String?, choices: List<Pair<String, String>>, picked: String?, close: () -> Unit, pick: (String?) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     val found = remember(choices, search) { choices.filter { it.second.contains(search.trim(), ignoreCase = true) } }
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface) {
+    FormSheet(close) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(title, Modifier.padding(bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             if (choices.size > 8) TextBox(search, { search = it }, stringResource(R.string.plant_form_search), correct = false, done = {})

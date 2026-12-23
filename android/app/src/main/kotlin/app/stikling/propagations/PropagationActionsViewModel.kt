@@ -90,6 +90,10 @@ internal class PotUpInput(start: PotUpStart, today: LocalDate) {
     var typingSpot by mutableStateOf(false)
     var draft by mutableStateOf("")
     var intoPlantId by mutableStateOf<String?>(null)
+    private val name = start.nickname.orEmpty()
+
+    /** True when there is text that closing the sheet would lose. */
+    val isTyped get() = nickname != name || count != "1" || draft.isNotBlank()
 
     fun pickMedium(value: GrowingMedium) {
         medium = value
@@ -123,6 +127,9 @@ internal class EndInput(
     var stage by mutableStateOf(data.defaultSplitStage)
     var day by mutableStateOf(today)
 
+    /** True when there is text that closing the sheet would lose. */
+    val isTyped get() = count != "1" || listOf(note, recipient, price).any { it.isNotBlank() }
+
     fun countOrNull() = count.trim().toIntOrNull()
 
     /** A comma or a dot is accepted as the decimal sign and goes to the rules with a dot. Empty means no price. */
@@ -148,6 +155,9 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
 
     /** Set when the ending choices could not be read, while the rest of the sheet was. */
     var endFailed by mutableStateOf(false)
+
+    /** True when there is text that closing the sheet would lose. */
+    val isTyped get() = note.text.isNotBlank() || (end?.isTyped ?: potUp?.isTyped ?: false)
 }
 
 /**

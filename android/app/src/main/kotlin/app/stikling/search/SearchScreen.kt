@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,8 +75,10 @@ import app.stikling.core.search.SearchLoader
 import app.stikling.core.search.TextRange
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.plants.DiaryText
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.propagations.PropagationText
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.datetime.TimeZone
@@ -116,6 +119,7 @@ internal fun SearchScreen(
 ) {
     val language = stringResource(R.string.today_language)
     val zone = remember { TimeZone.currentSystemDefault() }
+    val resources = LocalResources.current
 
     // Switching collections discards the query, open hit, loaded index and thumbnails together.
     key(collection.space.id) {
@@ -130,7 +134,11 @@ internal fun SearchScreen(
 
         LaunchedEffect(collection, language, retry) {
             session.load(collection.space, query) {
-                SearchLoader(openStore(), collection.space, zone).load(language)
+                val plants = DiaryText(resources, language)
+                val propagations = PropagationText(resources)
+                SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines ->
+                    if (type == SubjectType.Propagation) propagations.lines(saved, lines) else plants.lines(saved, lines)
+                }).load(language)
             }
         }
 

@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.ActiveRecords
@@ -20,6 +21,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
@@ -556,5 +558,58 @@ class PlantActionsScreenTest {
         // A write that went through for something else leaves the sheet open
         state = state.copy(busy = false, writes = state.writes + 1)
         tappable("Save").assertIsEnabled()
+    }
+
+    /** The line is on screen, and a screen reader says it when it comes. */
+    private fun says(line: String) = ui.onNodeWithText(line, substring = true).assertIsDisplayed()
+        .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+
+    @Test
+    fun aFlagFromElsewhereThatWaitsAlsoSaysUntilWhen() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Spots on a leaf","since":"${day(-1)}"},
+            "attentionLater":{"flagSince":"${day(-1)}","from":"2027-03"}}""")
+        save()
+        says("It now says: Spots on a leaf, from March 2027.")
+
+        restart()
+        says("It now says: Spots on a leaf, from March 2027.")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save()
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun aVerdictFromElsewhereIsShownBeforeItIsReplaced() {
+        show(""","verdict":"Undecided"""")
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Weak roots")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Keep","verdictRating":4}""")
+        save()
+        says("It now says: Kept · 4 of 5.")
+        assertEquals("Keep", plant().text("verdict"))
+
+        restart()
+        says("It now says: Kept · 4 of 5.")
+        save()
+        assertEquals(listOf("Undecided", "Weak roots"), listOf("verdict", "verdictReason").map { plant().text(it) })
+    }
+
+    @Test
+    fun backAsksBeforeWhatIsTypedInAnActionIsDropped() {
+        show()
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        assertNull(plant()["attention"])
     }
 }
