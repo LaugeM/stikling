@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -195,6 +196,61 @@ class WishlistScreenTest {
         app.onNodeWithText("- Monstera\n  Look for white leaves", substring = true).assertDoesNotExist()
         app.onNodeWithText("Notes").performScrollTo().performClick()
         waitFor("- Monstera\n  Look for white leaves")
+    }
+
+    private val goldenPothos get() = wish(1, """"genus":"Epipremnum","species":"aureum","name":"Mine"""")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aCardShowsTheEverydayNameInDanish() {
+        show(goldenPothos, wish(2, """"genus":"Monstera","species":"adansonii""""))
+        waitFor("Guldranke")
+        // English fills in where there is no Danish name
+        waitFor("Swiss cheese vine")
+        app.onNodeWithText("Mine").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aSearchFindsAWishByItsDanishName() {
+        show(goldenPothos, wish(2, """"genus":"Hoya","species":"carnosa""""))
+        waitFor("Hoya carnosa")
+        waitFor("Guldranke")
+        app.onNode(hasSetTextAction()).performTextInput("guldranke")
+        waitForGone("Hoya carnosa")
+        app.onNodeWithText("Epipremnum aureum").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun theSharedTextHasTheDanishName() {
+        show(goldenPothos)
+        waitFor("Del som tekst")
+        app.onNodeWithText("Del som tekst").performClick()
+        waitFor("- Epipremnum aureum (Guldranke)")
+    }
+
+    @Test
+    fun theCardAndTheSearchUseTheEnglishNamesInEnglish() {
+        show(goldenPothos)
+        waitFor("Pothos")
+        app.onNode(hasSetTextAction()).performTextInput("guldranke")
+        waitForGone("Epipremnum aureum")
+    }
+
+    @Test
+    fun aPlantUnderItsOldNameCountsAsTheWishedOne() {
+        show(wish(1, """"genus":"Dracaena","species":"trifasciata""""), plant(11, """"genus":"Sansevieria","species":"trifasciata""""))
+        waitFor("You have 1")
+    }
+
+    @Test
+    fun aViewerCannotOpenTheWishForm() {
+        show(wish(1, """"genus":"Monstera","createdAt":"2024-01-01T00:00:00Z""""), viewer = true)
+        waitFor("Monstera")
+        app.onNodeWithText("Add a wish").assertDoesNotExist()
+        app.onNode(hasText("Monstera") and hasClickAction()).assertDoesNotExist()
+        app.onNodeWithText("What plant is it?").assertDoesNotExist()
     }
 
     @Test

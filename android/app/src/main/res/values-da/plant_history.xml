@@ -79,7 +79,7 @@
     <string name="history_first_leaf_cleared">Datoen for første blad er fjernet</string>
     <string name="history_seeds_came_up">Frø: %1$s af %2$s spirede</string>
     <string name="history_seed_count_cleared">Antal spirede frø fjernet</string>
-    <string name="history_corm_size">Knoldstørrelse: %1$s mm</string>
+    <string name="history_corm_size">Knoldstørrelse: %1$s</string>
     <string name="history_corm_size_cleared">Knoldstørrelse fjernet</string>
     <string name="history_no_rooting_aids">Ingen rodfremmere</string>
     <string name="history_rooting_aids">Rodfremmere: %1$s</string>

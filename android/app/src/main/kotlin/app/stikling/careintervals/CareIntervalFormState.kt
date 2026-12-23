@@ -70,6 +70,14 @@ internal data class CareIntervalDraft(
         plantIds = if (plantId in plantIds) plantIds - plantId else plantIds + plantId,
     )
 
+    /** True when leaving would drop something. What is only open or in another order doesn't count. */
+    fun differsFrom(other: CareIntervalDraft) = compared() != other.compared()
+
+    private fun compared() = copy(confirmingDelete = false, typingRoom = false, typingSpot = false,
+        roomDraft = roomDraft.trim(), plantIds = plantIds.sorted(),
+        // The months are only saved for a part of the year
+        fromMonth = if (partOfYear) fromMonth else 0, toMonth = if (partOfYear) toMonth else 0)
+
     fun toInput(placeId: String?): CareIntervalInput = CareIntervalInput(
         kind = kind,
         ownKindId = ownKindId,

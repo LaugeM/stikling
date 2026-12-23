@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.model.timelineFields
 import app.stikling.core.storage.mentioning
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PropagationCareKind
@@ -35,7 +36,7 @@ data class BatchHistory(val entries: List<BatchEntry>, val care: List<BatchCare>
 suspend fun PropagationLoader.history(batch: Batch): BatchHistory {
     val photos = batch.photos.mapTo(mutableSetOf()) { it.id }
     val entries = store.mentioning(space, RecordKinds.timeline.name, batch.id).mapNotNull { raw ->
-        val data = raw.data
+        val data = timelineFields(raw.data)
         if (!data.ownEntry() || data.id("subjectId") != batch.id) return@mapNotNull null
         val ids = data["photoIds"] as? JsonArray
         val text = data.text("text")

@@ -1,0 +1,151 @@
+package app.stikling.core.propagations
+
+import app.stikling.core.photos.PhotoWrites
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.plantform.*
+import app.stikling.core.pots.PotWrites
+import app.stikling.core.sellers.SellerKind
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKind
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.hasValue
+import app.stikling.core.today.PlantLogPhoto
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishWrites
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** `PropagationForm.SaveAsync`: turns a form into the records to save, from the records as they are now. */
+object BatchFormSave {
+    /** What the form works with on top of what [PlantFormRecords] always reads. A save needs the photos too, since a wish has some. */
+    val kinds: List<RecordKind> = listOf(RecordKinds.wishes, RecordKinds.seedLots, RecordKinds.crosses)
+    val kindsToSave: List<RecordKind> = kinds + RecordKinds.photos
+
+    private val texts = setOf("nickname", "genus", "species", "cultivar", "nameNote", "notes", "sitterNote", "arrivalNote", "collectionNumber", "experiment")
+
+    /** Decided on their own, from what was typed or picked. */
+    private val apart = setOf("placeId", "sellerId", "source", "containerPotId", "container")
+
+    fun plan(
+        draft: BatchFormDraft, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext,
+        potName: (PotChoice) -> String,
+        /** The genus and species a plant goes by now, from the list of names. */
+        currentName: (String?, String?) -> Pair<String?, String?> = { genus, species -> genus to species },
+    ): PlantFormOutcome {
+        require(BatchFormRules.canEdit(role)) { "role" }
+        val today = ctx.now.toLocalDateTime(ctx.zone).date
+        val stored = now.raw(RecordKinds.propagations).firstOrNull { it.key.id == draft.id }
+        val deleted = stored?.data?.hasValue("deletedAt") == true
+        if (if (draft.isNew) deleted else stored == null) return PlantFormOutcome.Gone
+        if (draft.isNew && stored != null) {
+            // An earlier try saved it, and what was typed since then must not be lost
+            val edit = BatchFormLoader(now::rows, ctx.zone).load(BatchFormRequest(draft.id), role, today, "en")?.let(BatchFormDraft::of)
+                ?: return PlantFormOutcome.Gone
+            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, potName, currentName)
+            val same = outcome is PlantFormOutcome.Save &&
+                outcome.records.all { it.key == stored.key && it.data - "updatedAt" == stored.data - "updatedAt" }
+            return if (same) PlantFormOutcome.SavedBefore else outcome
+        }
+
+        val form = draft.form
+        val opened = draft.row?.let { RawRecord.read(ctx.space, RecordKinds.propagations.name, it.toString()) }
+        // One that was deleted since comes back as the form opened it, like on the web
+        val base = if (deleted) requireNotNull(opened).data else stored?.data ?: JsonObject(emptyMap())
+        val errors = mutableListOf<PlantFormError>()
+        for (key in form.typed.keys) if (draft.isWrong(key, now.settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        val changes = changes(form, base).toMutableMap()
+        val place = PlantFormSave.place(form, now.places, role, ctx)
+        if (place == null) errors += PlantFormError(PlantFormProblem.PlaceGone, "placeId")
+        else if (draft.isNew || place.id != form.opened.batchId("placeId")) changes["placeId"] = JsonPrimitive(place.id)
+
+        val checked = JsonObject(base + changes)
+        val plants = now.raw(RecordKinds.plants)
+        val made = plants.count { !it.data.hasValue("deletedAt") && it.data.batchId("fromPropagationId") == draft.id }
+        errors += BatchFormChecks.problems(checked, today, draft.dryWrong, !draft.isNew, made)
+        if (errors.isNotEmpty()) return PlantFormOutcome.Refused(errors)
+
+        val parentId = checked.batchId("parentPlantId")
+        val parent = draft.otherParent?.takeIf { new -> new.id == parentId && plants.none { it.key.id == new.id } }?.let {
+            FullPlantFormWrites.create(it.fields, emptyList(), role, PlantFormSave.startingWith(it.id, ctx))
+        }.orEmpty()
+        val sellerWrites = if (parentId != null) emptyList() else chooseSeller(form, checked, now, ctx, changes)
+        val containerWrites = chooseContainer(draft, checked, now, role, ctx, changes)
+
+        val forms = PropagationFormWrites(ctx, role)
+        val fields = JsonObject(changes)
+        val known = plants + parent.filterIsInstance<RecordWrite.New>().map { it.record }.filter { it.key.kind == RecordKinds.plants.name }
+        val placeWrites = place?.writes.orEmpty()
+        val writes = buildList<RecordWrite> {
+            addAll(placeWrites)
+            addAll(parent)
+            addAll(sellerWrites)
+            addAll(containerWrites)
+            if (stored == null) {
+                val batch = forms.create(draft.id, fields, photos.map { PlantLogPhoto(it.id, it.taken(ctx.now, ctx.zone).first) }, parents = known)
+                val record = batch.filterIsInstance<RecordWrite.New>().first { it.record.key.kind == RecordKinds.propagations.name }.record
+                addAll(PlantFormSave.photoRecords(record, photos, role, ctx))
+                addAll(batch)
+            } else {
+                val was = requireNotNull(opened)
+                addAll(forms.update(stored, was, fields, known, now.lookups(placeWrites.map { it.record }, potName)).writes)
+                addAll(PhotoWrites(ctx, role).add(if (deleted) was else stored, photos))
+            }
+            if (draft.isNew && draft.markWishGot) addAll(gotWish(draft, fields, now, role, ctx, currentName))
+        }
+        return PlantFormOutcome.Save(PlantFormSave.records(writes,
+            listOfNotNull(stored) + now.raw(RecordKinds.wishes) + now.rows(RecordKinds.photos.name)))
+    }
+
+    /** Only what differs from how the form opened, worked into the propagation as it is stored now. A new one is written whole. */
+    private fun changes(form: PlantFormDraft, stored: JsonObject): Map<String, JsonElement> = buildMap {
+        for ((key, value) in form.values) {
+            if (key in apart && (key == "placeId" || !form.isNew)) continue
+            if (key in texts) {
+                val text = formText(form.text(key))
+                if (form.isNew || text != formText(form.opened.batchText(key))) put(key, JsonPrimitive(text))
+            } else if (form.isNew || value != form.opened[key]) put(key, when {
+                key !in PlantFormSave.lists -> value
+                form.isNew -> PlantFormSave.listElements(key, PlantRow(form.values).elements(key))
+                else -> PlantFormSave.merged(key, PlantRow(form.opened).elements(key), PlantRow(form.values).elements(key), PlantRow(stored).elements(key))
+            })
+        }
+        // A batch of soil belongs to its mix
+        if ("soilMixId" in this) form.values["soilBatchId"]?.let { put("soilBatchId", it) }
+    }
+
+    /** A name that was only text before is tied to the seller it names, as the web does it. */
+    private fun chooseSeller(form: PlantFormDraft, checked: JsonObject, now: PlantFormRecords, ctx: WriteContext, changes: MutableMap<String, JsonElement>): List<RecordWrite> {
+        val current = checked.batchId("sellerId")
+        val typed = form.isNew && current == null || formText(form.seller) != formText(form.openedSeller)
+        if (!typed && current != null) return emptyList()
+        val choice = now.sellers(ctx).choose(if (typed) form.seller else checked.batchText("source"), SellerKind.Other, current)
+        if (!typed && (choice.sellerId == null || choice.writes.isNotEmpty())) return emptyList()
+        changes["sellerId"] = JsonPrimitive(choice.sellerId)
+        changes["source"] = JsonPrimitive(choice.source)
+        return choice.writes
+    }
+
+    private fun chooseContainer(draft: BatchFormDraft, checked: JsonObject, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext,
+                                changes: MutableMap<String, JsonElement>): List<RecordWrite> {
+        val current = checked.batchId("containerPotId")
+        val typed = draft.isNew && current == null || draft.container != draft.openedContainer
+        if (!typed && current != null) return emptyList()
+        val choice = PotWrites.chooseContainer(if (typed) draft.container else checked.batchText("container"), current, now.raw(RecordKinds.pots), ctx, role)
+        if (!typed && (choice.potId == null || choice.writes.isNotEmpty())) return emptyList()
+        changes["containerPotId"] = JsonPrimitive(choice.potId)
+        changes["container"] = JsonPrimitive(choice.name)
+        return choice.writes
+    }
+
+    /** The wish it is for is got now. One that can't be read must not stop the propagation from being saved. */
+    private fun gotWish(draft: BatchFormDraft, fields: JsonObject, now: PlantFormRecords, role: CollectionRole, ctx: WriteContext,
+                        currentName: (String?, String?) -> Pair<String?, String?>): List<RecordWrite> = try {
+        val wishes = now.raw(RecordKinds.wishes)
+        BatchFormChoices.wishHere(fields, wishes.firstOrNull { it.key.id == draft.wishId }, wishes, ctx.zone, currentName)
+            ?.let { WishWrites.markGot(it, now.rows(RecordKinds.photos.name), null, draft.id, ctx, role).writes }.orEmpty()
+    } catch (_: IllegalArgumentException) { emptyList() }
+}

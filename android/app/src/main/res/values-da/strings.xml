@@ -257,6 +257,7 @@
     <string name="today_list_unnamed_leaf">Bladstikling uden navn</string>
     <string name="today_list_unnamed_other">Ny plante uden navn</string>
     <string name="today_temperature_celsius">%1$s °C</string>
+    <string name="today_temperature_fahrenheit">%1$s °F</string>
     <!-- The watering round -->
     <string name="round_start">Start runden</string>
     <string name="round_go_now">Gå en runde nu</string>

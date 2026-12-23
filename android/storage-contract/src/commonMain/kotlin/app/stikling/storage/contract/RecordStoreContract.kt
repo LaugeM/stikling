@@ -1,8 +1,13 @@
 package app.stikling.storage.contract
 
+import app.stikling.core.model.Weekday
+import app.stikling.core.settings.Frost
+import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SettingsWrites
+import app.stikling.core.settings.TemperatureUnit
 import app.stikling.core.settings.TextSize
 import app.stikling.core.settings.ThemeMode
+import app.stikling.core.settings.saveSetting
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -244,6 +249,45 @@ abstract class RecordStoreContract {
         assertEquals(mapOf<String, String?>("textSize" to "Larger"), movedAtSignIn(first { setTextSize(TextSize.Larger) }))
         assertEquals(mapOf<String, String?>("theme" to "System"), movedAtSignIn(first { setTheme(ThemeMode.System) }))
         assertEquals(mapOf<String, String?>("photoReminder" to "false"), movedAtSignIn(first { setPhotoReminder(false) }))
+    }
+
+    /**
+     * Every choice on the Settings page and Today, picked signed out as the value it already showed. The account has
+     * another value of each.
+     */
+    @Test
+    fun aDefaultPickedWhileSignedOutStaysAtSignIn() = runTest {
+        val account = settings(person, "2026-12-10T07:00:00Z", ""","deletedAt":null,"lengths":"Inches","temperatures":"Fahrenheit",
+            "photoReminder":true,"goodMonthsLine":true,"stocktakeReminder":true,"promisesOnToday":true,"wateringReminder":true,
+            "emptyOuterPotMinutes":0,"dailyRound":true,"roundDays":["Monday"],"potUpWarnCm":9,"cleanWeeks":8,"quarantineDays":28,
+            "quarantineNewPlants":true,"easyDay":"2026-12-15","latitude":55.68,"firstFrost":"10-15","lastFrost":"04-30"""")
+        val same = listOf<SettingsWrites.() -> RecordWrite>(
+            { setLengths(LengthUnit.Centimetres) }, { setTemperatures(TemperatureUnit.Celsius) }, { setPhotoReminder(false) },
+            { setGoodMonthsLine(false) }, { setStocktakeReminder(false) }, { setPromisesOnToday(false) }, { setWateringReminder(false) },
+            { setEmptyOuterPotMinutes(60) }, { setDailyRound(false) }, { setRoundDay(Weekday.Monday, false) }, { setPotUpWarnCm("5") },
+            { setCleanWeeks(4) }, { setQuarantineDays(14) }, { setQuarantineNewPlants(false) }, { setEasyDay(null) },
+            { setLatitude(null) }, { setFrostMonth(Frost.First, null) }, { setFrostMonth(Frost.Last, null) },
+        )
+        val fields = listOf("lengths", "temperatures", "photoReminder", "goodMonthsLine", "stocktakeReminder", "promisesOnToday",
+            "wateringReminder", "emptyOuterPotMinutes", "dailyRound", "roundDays", "potUpWarnCm", "cleanWeeks", "quarantineDays",
+            "quarantineNewPlants", "easyDay", "latitude", "firstFrost", "lastFrost")
+        val now = Instant.parse("2026-12-15T09:00:00Z")
+        val context = WriteContext(MainSpaces.person, now, TimeZone.UTC, null) { error("No id is needed.") }
+
+        // One at a time, and then all of them in one record
+        for (picks in same.map(::listOf) + listOf(same)) {
+            val store = newStore()
+            store.saveFromServer(listOf(ServerCopy(account, null)))
+            for (pick in picks) assertTrue(store.saveSetting(context, null, pick))
+            val picked = store.list(MainSpaces.person, "settings").single().data
+            assertEquals(picks.size, fields.count { it in picked })
+
+            assertEquals(0, store.adoptSettings(person, TimeZone.UTC, Instant.parse("2026-12-20T12:00:00Z")))
+
+            val mine = store.find(account.key)!!.data
+            for (field in fields) assertEquals(if (field in picked) picked[field] else account.data[field], mine[field], field)
+            assertTrue(fields.none { it in picked && mine[it] == account.data[it] })
+        }
     }
 
     @Test
@@ -758,6 +802,26 @@ abstract class RecordStoreContract {
         // Nothing is left to remove, and asking twice does no harm.
         assertTrue(store.removePerson("sam", emptySet()))
         assertEquals(others.map { it.key.space }.toSet(), store.recordSpaces())
+    }
+
+    @Test
+    fun retryingRemovalKeepsTheUploadReceiptUntilCleanupFinishes() = runTest {
+        val store = newStore()
+        val upload = WaitingItem(record(home, "photos").key, "first-queue-mark")
+        assertTrue(store.removePerson("sam", setOf(home), uploads = setOf(upload)))
+        assertEquals(setOf(upload), store.removedUploads(home))
+
+        // The app stopped after the image was freed, before its queue entry was cleared.
+        // On the next removal the bytes are gone, so the media store no longer lists this space.
+        assertTrue(store.removePerson("sam", emptySet()))
+        assertTrue(home in store.removals())
+        assertEquals(setOf(upload), store.removedUploads(home))
+        // A later explicit choice for the same upload replaces the first mark.
+        val next = upload.copy(mark = "next-queue-mark")
+        assertTrue(store.removePerson("sam", setOf(home), uploads = setOf(next)))
+        assertEquals(setOf(next), store.removedUploads(home))
+        store.removalDone(home)
+        assertTrue(store.removedUploads(home).isEmpty())
     }
 
     @Test

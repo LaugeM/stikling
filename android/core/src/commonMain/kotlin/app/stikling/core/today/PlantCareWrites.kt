@@ -3,6 +3,8 @@ package app.stikling.core.today
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.FeedWithWatering
+import app.stikling.core.measurements.webField
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.EMPTY_ID
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.model.RecordReader
@@ -50,7 +52,8 @@ class PlantCareWrites(
         require(context.space.owner == RecordOwner.Collection && stored.all { it.key.space == context.space })
     }
 
-    private fun live(kind: String) = records[kind].orEmpty().filterNot { it.data.hasValue("deletedAt") }
+    private fun live(kind: String) = records[kind].orEmpty()
+        .filter { record -> record.data.webField("deletedAt").let { it == null || it == JsonNull } }
         .associateBy { it.key.id }
 
     private fun id(value: String) = requireNotNull(guid(value)).also { require(it != EMPTY_ID) }
@@ -75,7 +78,7 @@ class PlantCareWrites(
         permit()
         val row = requireNotNull(logs[id(existingId)])
         val edit = saveEdit(row, JsonObject(emptyMap()))
-        val plant = id(requireNotNull(row.data["plantId"].string))
+        val plant = id(requireNotNull(row.dataAsRead()["plantId"].string))
         return listOfNotNull(edit, history(plant, PlantCareEntry.read(row.data)))
     }
 
@@ -165,31 +168,38 @@ class PlantCareWrites(
         }
     }
 
+    /** An amount without a unit keeps the one that is stored, when that is one from a newer version. */
     fun update(logId: String, changes: PlantCareEntry): RecordWrite.Edit {
         permit()
         val row = requireNotNull(logs[id(logId)])
-        return saveEdit(row, changes.corrections())
+        val stored = row.dataAsRead()["harvestUnit"]?.takeUnless { it == JsonNull }
+        // Unknown as the page and Core read it, so another letter case is unknown too
+        val keepsUnit = changes.harvestAmount != null && changes.harvestUnit == null && stored != null &&
+            stored.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) } == null
+        val fields = changes.corrections()
+        return saveEdit(row, if (keepsUnit) JsonObject(fields - "harvestUnit") else fields, keepsUnit)
     }
 
     fun markOuterPotEmptied(logIds: List<String>): List<RecordWrite> {
         permit()
         return logIds.map(::id).distinct().mapNotNull { key ->
             val row = logs[key] ?: return@mapNotNull null
-            if (row.data.hasValue("outerPotEmptiedAt")) return@mapNotNull null
+            if (row.dataAsRead().hasValue("outerPotEmptiedAt")) return@mapNotNull null
             saveEdit(row, buildJsonObject { put("outerPotEmptiedAt", stamp) })
         }
     }
 
-    private fun saveEdit(row: RawRecord, fields: JsonObject): RecordWrite.Edit {
+    private fun saveEdit(row: RawRecord, fields: JsonObject, keepsUnit: Boolean = false): RecordWrite.Edit {
         checkOwner(row)
-        val data = row.data
+        val data = row.dataAsRead()
         id(requireNotNull(data["plantId"].string))
-        PlantCareEntry.read(JsonObject(data + fields)).validate(today)
-        val edits = fields.map { (key, value) -> set(key, value) }.toMutableList()
-        edits += set("updatedAt", nextStamp(data))
+        // The rest is checked as with any unit
+        PlantCareEntry.read(JsonObject(data + fields)).let { if (keepsUnit) it.copy(harvestUnit = HarvestUnit.Grams) else it }.validate(today)
+        val edits = fields.flatMap { (key, value) -> row.data.setEdits(key, value) }.toMutableList()
+        edits += row.data.setEdits("updatedAt", nextStamp(data))
         if (created(data) == MIN_INSTANT) {
-            edits += set("createdAt", JsonPrimitive(stamp))
-            if (!data.hasValue("createdBy") && person != null) edits += set("createdBy", JsonPrimitive(person))
+            edits += row.data.setEdits("createdAt", JsonPrimitive(stamp))
+            if (!data.hasValue("createdBy") && person != null) edits += row.data.setEdits("createdBy", JsonPrimitive(person))
         }
         return RecordWrite.Edit(row.key, edits)
     }
@@ -202,14 +212,14 @@ class PlantCareWrites(
     fun undoWatering(logId: String): List<RecordWrite> {
         permit()
         val row = logs[id(logId)] ?: return emptyList()
-        val watering = row.data
+        val watering = row.dataAsRead()
         val kind = watering["kind"].string ?: "Watered"
         if (kind.equals("ToppedUp", ignoreCase = true)) return listOf(remove(row))
         if (!kind.equals("Watered", ignoreCase = true)) return emptyList()
         val at = created(watering)
         val plant = guid(watering["plantId"].string)
         val withIt = logs.values.filter { log ->
-            val data = log.data
+            val data = log.dataAsRead()
             data["kind"].string.equals("Fertilised", ignoreCase = true) && data.hasValue("feedId") &&
                 guid(data["plantId"].string) == plant && data["occurredOn"] == watering["occurredOn"] &&
                 (created(data) - at).absoluteValue <= 5.seconds
@@ -219,11 +229,9 @@ class PlantCareWrites(
 
     private fun remove(row: RawRecord): RecordWrite.Edit {
         checkOwner(row)
-        val next = nextStamp(row.data)
-        return RecordWrite.Edit(row.key, listOf(set("updatedAt", next), set("deletedAt", next)))
+        val next = nextStamp(row.dataAsRead())
+        return RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", next) + row.data.setEdits("deletedAt", next))
     }
-
-    private fun set(name: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(name)), value)
 
     private fun created(data: JsonObject) = timestamp(data["createdAt"].string, context.zone) ?: MIN_INSTANT
 

@@ -41,6 +41,79 @@ class PlaceWritesTest {
         PlaceWrites(places, role, context())
 
     @Test
+    fun aRoomCannotBeRemovedWhenAnImportedPlantPointsToItsSpot() {
+        val places = listOf(place(1, "Office"), place(2, "Sill", ""","roomId":"${id(1)}" """))
+        val plant = record("plants", """{"id":"${id(11)}","placeId":"${id(3)}","PlaceId":"${id(2).uppercase()}"}""")
+
+        val refusal = assertFailsWith<PlaceRefused> { writes(places).remove(id(1), listOf(plant), emptyList()) }
+
+        assertEquals(PlaceRefusal.NotEmpty, refusal.reason)
+    }
+
+    @Test
+    fun aPlaceWithAnImportedLinkToARoomStillHoldsIt() {
+        val spot = place(2, "Sill", ""","RoomId":"${id(1).uppercase()}" """)
+        val merged = place(3, "Study", ""","MergedIntoId":"${id(1)}","deletedAt":"2026-10-01T12:00:00+00:00" """)
+        for (linked in listOf(spot, merged)) {
+            val plant = record("plants", """{"id":"${id(11)}","placeId":"${linked.key.id}"}""")
+
+            val refusal = assertFailsWith<PlaceRefused> {
+                writes(listOf(place(1, "Office"), linked)).remove(id(1), listOf(plant), emptyList())
+            }
+
+            assertEquals(PlaceRefusal.NotEmpty, refusal.reason)
+        }
+    }
+
+    @Test
+    fun aMergedRoomDeletedInAnotherLetterCaseStillCountsForItsRoom() {
+        val merged = place(3, "Study", ""","mergedIntoId":"${id(1)}","DeletedAt":"2026-10-01T12:00:00+00:00" """)
+        val plant = record("plants", """{"id":"${id(11)}","placeId":"${id(3)}"}""")
+
+        val refusal = assertFailsWith<PlaceRefused> {
+            writes(listOf(place(1, "Office"), merged)).remove(id(1), listOf(plant), emptyList())
+        }
+
+        assertEquals(PlaceRefusal.NotEmpty, refusal.reason)
+    }
+
+    @Test
+    fun aRemovalIsWrittenInEverySpelling() {
+        val office = place(1, "Office", ""","deletedAt":null,"DeletedAt":null""")
+
+        val removed = writes(listOf(office)).remove(id(1), emptyList(), emptyList()).single().data
+
+        assertTrue(removed.getValue("deletedAt") != JsonNull)
+        assertEquals(removed.getValue("deletedAt"), removed.getValue("DeletedAt"))
+    }
+
+    @Test
+    fun theDetailsOfAPlaceAreReadInAnyLetterCase() {
+        val details = PlaceDetails.of(place(1, "Office", ""","Notes":"Cold floor","Windows":["South"]""").data)
+
+        assertEquals("Cold floor", details.notes)
+        assertEquals(listOf(WindowDirection.South), details.windows)
+    }
+
+    @Test
+    fun aMergeLinkIsWrittenWhereItIsRead() {
+        val places = listOf(place(1, "Office"), place(2, "Study", ""","mergedIntoId":null,"MergedIntoId":null"""))
+
+        val merged = writes(places).rename(id(2), "Office").single { it.key.id == id(2) }
+
+        assertEquals(JsonPrimitive(id(1)), merged.data["MergedIntoId"])
+    }
+
+    @Test
+    fun aDeletedPropagationWithAnImportedDeletionDateDoesNotHoldItsRoom() {
+        val cutting = record("propagations", """{"id":"${id(12)}","placeId":"${id(1)}","DeletedAt":"2026-10-12T12:00:00Z"}""")
+        val removed = writes(listOf(place(1, "Office"))).remove(id(1), emptyList(), listOf(cutting))
+
+        assertEquals(listOf(id(1)), removed.map { it.key.id })
+        assertTrue(removed.single().data.getValue("deletedAt") != JsonNull)
+    }
+
+    @Test
     fun eachChangeAndRemovalMatchesTheRecordsCoreWrites() {
         val cases = wireJson.parseToJsonElement(goldenVectors("place-writes")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.size >= 70)
@@ -218,6 +291,15 @@ class PlaceWritesTest {
         val room = PlaceDetails(sunHours = SunHours.None, fromWindow = WindowDistance.AtWindow, inTheWay = Shade.Nothing)
         assertEquals(LightGuess.Medium to true, LightChecks.of(PlaceDetails(), room))
         assertNull(LightChecks.of(PlaceDetails(), null))
+    }
+
+    @Test
+    fun oneAnswerOfTheLightCheckLeavesTheOthersAsTheyAreStored() {
+        val places = listOf(place(1, "Office", ""","sunHours":"Forever","fromWindow":"AtWindow""""))
+        val saved = writes(places).setLightCheck(id(1)) { it.copy(inTheWay = Shade.Some) }.single().data
+        // One from a newer version stays too
+        assertEquals(listOf("Forever", "AtWindow", "Some"), listOf("sunHours", "fromWindow", "inTheWay").map { saved.getValue(it).jsonPrimitive.content })
+        assertTrue(writes(places).setLightCheck(id(1)) { it }.isEmpty())
     }
 
     @Test

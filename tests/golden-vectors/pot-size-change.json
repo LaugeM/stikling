@@ -1,0 +1,93 @@
+{
+  "description": "Compare the top width of two pots with the limit in the settings, all in cm.",
+  "cases": [
+    {
+      "name": "exactly the limit",
+      "input": {
+        "from": 5.3,
+        "to": 10.3,
+        "limit": 5
+      },
+      "expected": {
+        "warn": false
+      }
+    },
+    {
+      "name": "exactly a limit with a decimal",
+      "input": {
+        "from": 13,
+        "to": 18.1,
+        "limit": 5.1
+      },
+      "expected": {
+        "warn": false
+      }
+    },
+    {
+      "name": "just over",
+      "input": {
+        "from": 5.3,
+        "to": 10.31,
+        "limit": 5
+      },
+      "expected": {
+        "warn": true
+      }
+    },
+    {
+      "name": "just under",
+      "input": {
+        "from": 5.3,
+        "to": 10.29,
+        "limit": 5
+      },
+      "expected": {
+        "warn": false
+      }
+    },
+    {
+      "name": "ten and nine",
+      "input": {
+        "from": 9.9,
+        "to": 14.95,
+        "limit": 5.04
+      },
+      "expected": {
+        "warn": true
+      }
+    },
+    {
+      "name": "smaller",
+      "input": {
+        "from": 18,
+        "to": 9,
+        "limit": 1
+      },
+      "expected": {
+        "warn": false
+      }
+    },
+    {
+      "name": "the same",
+      "input": {
+        "from": 12,
+        "to": 12,
+        "limit": 1
+      },
+      "expected": {
+        "warn": false
+      }
+    },
+    {
+      "name": "over by the last decimal",
+      "input": {
+        "from": 0.1,
+        "to": 5.2000000000000000001,
+        "limit": 5.1
+      },
+      "expected": {
+        "warn": true
+      }
+    }
+  ]
+}

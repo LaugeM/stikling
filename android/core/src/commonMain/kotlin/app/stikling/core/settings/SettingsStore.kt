@@ -1,0 +1,50 @@
+package app.stikling.core.settings
+
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.latestSettings
+import app.stikling.core.sync.settingsReady
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlinx.datetime.TimeZone
+
+/**
+ * Gives [use] the settings as they are stored now, with no pull in between. While signed in it fails
+ * until the first pull is done. When that pull found no settings, [recheck] asks the server again first,
+ * since another device may have made some, and throws when it can't.
+ */
+internal suspend fun <T> RecordStore.withSettings(
+    person: RecordSpace, zone: TimeZone, recheck: (suspend () -> Unit)?, use: suspend (RawRecord?) -> T,
+): T {
+    check(settingsReady(person))
+    if (person != MainSpaces.person && latestSettings(person, zone) == null) checkNotNull(recheck).invoke()
+    return withPullLock { use(latestSettings(person, zone)) }
+}
+
+/**
+ * Saves one choice in the person's own settings. False when the same choice was stored already, and then
+ * nothing is written. Picking a value that is also the default is saved the first time, since it is a choice.
+ */
+suspend fun RecordStore.saveSetting(
+    context: WriteContext, recheck: (suspend () -> Unit)?, change: SettingsWrites.() -> RecordWrite,
+): Boolean = withSettings(context.space, context.zone, recheck) { stored ->
+    when (val write = SettingsWrites(context, stored).change()) {
+        is RecordWrite.New -> {
+            saveLocal(listOf(write.record))
+            true
+        }
+        is RecordWrite.Edit -> {
+            val changed = write.edits.any { it.field?.lowercase() !in stamps }
+            if (changed) checkNotNull(edit(write.key, write.edits))
+            changed
+        }
+    }
+}
+
+private val stamps = setOf("createdat", "updatedat")
+
+private val JsonEdit.field get() = (path.singleOrNull() as? JsonStep.Field)?.name

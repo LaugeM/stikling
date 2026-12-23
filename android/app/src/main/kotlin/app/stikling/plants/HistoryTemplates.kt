@@ -88,7 +88,6 @@ internal val historyTemplates = mapOf(
     "FirstLeafCleared" to HistoryTemplate(R.string.history_first_leaf_cleared),
     "SeedsCameUp" to HistoryTemplate(R.string.history_seeds_came_up, "NN"),
     "SeedCountCleared" to HistoryTemplate(R.string.history_seed_count_cleared),
-    "CormSize" to HistoryTemplate(R.string.history_corm_size, "N"),
     "CormSizeCleared" to HistoryTemplate(R.string.history_corm_size_cleared),
     "NoRootingAids" to HistoryTemplate(R.string.history_no_rooting_aids),
     "RootingAids" to HistoryTemplate(R.string.history_rooting_aids, "A"),

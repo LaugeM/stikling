@@ -1,5 +1,8 @@
 package app.stikling.propagations
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -28,6 +33,9 @@ import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
 import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
@@ -40,10 +48,11 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     key(open) {
         FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
             // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
-            val choices = rememberScrollState()
+            val atChoices = open.end == null && open.potUp == null
+            val choices = rememberChoicesScroll(atChoices)
             val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(if (open.end == null && open.potUp == null) choices else form)
+                Modifier.fillMaxWidth().then(choices.touches).verticalScroll(if (atChoices) choices.state else form)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -76,6 +85,48 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Where the choices are scrolled to, which is kept while they aren't [shown] and a form is in their place. A sheet with
+ * a short form ends below the status bar and only makes room for it again as it grows. Until then the choices can't
+ * scroll as far, so they are moved back to their place while the sheet settles. That ends for good once they are there,
+ * or when the person touches or scrolls them.
+ */
+@Composable
+internal fun rememberChoicesScroll(shown: Boolean): ChoicesScroll {
+    val scroll = rememberScrollState()
+    val choices = remember(scroll) { ChoicesScroll(scroll) }
+    var left by remember { mutableIntStateOf(0) }
+    LaunchedEffect(shown) {
+        if (!shown) {
+            left = scroll.value
+            return@LaunchedEffect
+        }
+        choices.touched = false
+        var place = left
+        withTimeoutOrNull(2.seconds) {
+            snapshotFlow { Triple(scroll.value, scroll.maxValue, choices.touched) }.first { (value, most, touched) ->
+                // By themselves they only move when there is no room for their place
+                if (touched || value != minOf(place, most)) return@first true
+                if (value < left && value < most) scroll.scrollTo(left)
+                place = scroll.value
+                value < left && place == left
+            }
+        }
+    }
+    return choices
+}
+
+/** The [state] of the scrolling, and [touches] for what scrolls, which notices a finger before anything in it does. */
+internal class ChoicesScroll(val state: ScrollState) {
+    var touched by mutableStateOf(false)
+    val touches = Modifier.pointerInput(this) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            touched = true
         }
     }
 }
@@ -149,13 +200,23 @@ private fun StageSheet(
     endData: BatchEndSheetData?, text: PropagationText,
 ) {
     val input = open.stage
+    // What to go on with once it is known that the day that was picked may go. The forms leave it, for the way back.
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val ask: (() -> Unit) -> Unit = { go -> if (input.isChanged) next = go else go() }
+    next?.let { go ->
+        LeaveDialog(stay = { next = null }) {
+            next = null
+            input.editing = null
+            go()
+        }
+    }
     val batch = data.batch
     val seed = batch.type == PropagationType.Seed
     Text(stringResource(R.string.act_stage), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (stage in listOf(PropagationStage.Started, PropagationStage.Rooting, PropagationStage.Rooted)) {
             Chip(batch.stage == stage, text.stage(stage, seed), enabled = !model.busy) {
-                if (batch.stage != stage) model.setStage(stage)
+                if (batch.stage != stage) ask { model.setStage(stage) }
             }
         }
     }
@@ -168,13 +229,13 @@ private fun StageSheet(
         text.date(batch.startedOn), PropagationSheetLoader.daysSinceStart(batch, model.today())))
     if (seed) {
         DateRow(model, open, data, text, PropagationDate.FirstGerminated, R.string.prop_det_first_seedling_up,
-            data.firstGerminatedOn, R.string.act_add_date)
+            data.firstGerminatedOn, R.string.act_add_date, ask)
     } else {
         DateRow(model, open, data, text, PropagationDate.FirstRoot, R.string.prop_first_root,
-            data.firstRootOn, R.string.act_add_date)
+            data.firstRootOn, R.string.act_add_date, ask)
     }
     DateRow(model, open, data, text, PropagationDate.FirstLeaf, R.string.prop_first_leaf,
-        data.firstLeafOn, R.string.act_saw_leaf)
+        data.firstLeafOn, R.string.act_saw_leaf, ask)
     data.rootedOn?.let { Fact(stringResource(R.string.act_rooted_on), text.date(it)) }
     Button(
         shape = ControlShape,
@@ -219,16 +280,14 @@ private fun Fact(label: String, value: String) {
 @Composable
 private fun DateRow(
     model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData, text: PropagationText,
-    field: PropagationDate, label: Int, day: LocalDate?, add: Int,
+    field: PropagationDate, label: Int, day: LocalDate?, add: Int, ask: (() -> Unit) -> Unit,
 ) {
     val input = open.stage
     val name = stringResource(label)
     val today = model.today()
     Column {
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        fun begin() {
-            input.edit(field, day ?: today)
-        }
+        fun begin() = ask { input.edit(field, day ?: today) }
         when {
             input.editing == field -> {
                 val draft = input.draft ?: today

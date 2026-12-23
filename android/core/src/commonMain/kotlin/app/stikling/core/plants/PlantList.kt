@@ -113,9 +113,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
 
     suspend fun load(language: String): PlantList {
         val places = places()
-        val problems = live(RecordKinds.problems) { _, data ->
-            data.plantId()?.takeUnless { data.hasValue("closedOn") }
-        }.toSet()
+        val problems = live(RecordKinds.problems) { _, data -> data.openProblemPlant() }.toSet()
         val photos = live(RecordKinds.photos) { id, data ->
             if (data.flag("isReference")) return@live null
             val owner = data.plantId() ?: return@live null
@@ -136,7 +134,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         if (data.hasValue("deletedAt")) return null
         val places = places()
         val hasProblem = live(RecordKinds.problems) { _, item ->
-            item.plantId()?.takeIf { it == target && !item.hasValue("closedOn") }
+            item.openProblemPlant()?.takeIf { it == target }
         }.isNotEmpty()
         val pictures = live(RecordKinds.photos) { photoId, item ->
             if (item.flag("isReference") || item.plantId() != target) return@live null
@@ -167,6 +165,11 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             data.text("livesWith"),
         )
     }
+}
+
+// Read as the problem pages read it, so a problem closed or removed there is gone here too
+private fun JsonObject.openProblemPlant() = asRead<Problem>(this).let { fields ->
+    fields.plantId()?.takeUnless { fields.hasValue("deletedAt") || fields.hasValue("closedOn") }
 }
 
 internal fun JsonObject.text(name: String) = this[name].string?.trim()?.ifEmpty { null }

@@ -125,19 +125,50 @@ class AwayWritesTest {
         }
     }
 
+    private fun away(n: Int, fields: String) = RawRecord.read(
+        space, kind,
+        """{"id":"abcdef00-1234-4567-89ab-0000000000$n",$fields,"createdAt":"2026-12-08T07:15:42.1234567+00:00","updatedAt":"2026-12-08T07:15:42.1234567+00:00"}""",
+    )
+
+    private fun today() = WriteContext(space, Instant.parse("2026-12-18T07:15:42.1234567Z"), zone,
+        "abcdef00-1234-4567-89ab-000000000007") { error("These writes allocate no id.") }
+
     @Test
-    fun anUnknownKindInAStoredRecordIsRefused() {
-        val raw = RawRecord.read(space, kind,
-            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-12-16","until":"2026-12-21","kind":"Fortnight","createdAt":"2026-12-08T07:15:42.1234567+00:00","updatedAt":"2026-12-08T07:15:42.1234567+00:00","deletedAt":null}""")
-        val context = WriteContext(space, Instant.parse("2026-12-18T07:15:42.1234567Z"), zone,
-            "abcdef00-1234-4567-89ab-000000000007") { error("Refused writes do not allocate an id.") }
-        assertFailsWith<IllegalArgumentException> {
-            AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), context, CollectionRole.Editor)
-        }
+    fun editRefusesAStretchOfAnUnknownKind() {
+        val raw = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"Fortnight","deletedAt":null""")
         assertFailsWith<IllegalArgumentException> {
             AwayWrites.edit(raw, LocalDate(2026, 12, 17), LocalDate(2026, 12, 20), AwayKind.Away,
-                context, CollectionRole.Editor)
+                today(), CollectionRole.Editor)
         }
+    }
+
+    @Test
+    fun imBackEndsTheStretchesItCanReadAndLeavesTheRest() {
+        val stored = listOf(
+            away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"Fortnight","deletedAt":null"""),
+            away(32, """"from":"2026-12-16","until":"2026-12-21","kind":"Fortnight","deletedAt":"2026-12-09T07:15:42+00:00""""),
+            away(33, """"from":"2026-12-01","until":"2026-12-05","kind":"Fortnight","deletedAt":null"""),
+            away(34, """"from":"soon","until":"2026-12-21","kind":"Away","deletedAt":null"""),
+            away(35, """"from":"2026-12-16","until":"2026-12-22","kind":"Away","deletedAt":null"""),
+        )
+
+        val writes = AwayWrites.imBack(stored, LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+
+        assertEquals(stored[4].key, (writes.single() as RecordWrite.Edit).key)
+    }
+
+    @Test
+    fun aKindInAnyLetterCaseIsReadAsTheWebReadsIt() {
+        val raw = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"qUIET","deletedAt":null""")
+
+        val back = AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        assertEquals(JsonPrimitive("2026-12-18"), raw.edit((back.single() as RecordWrite.Edit).edits).data["until"])
+
+        fun kindAfter(picked: AwayKind) = raw.edit(AwayWrites.edit(raw, LocalDate(2026, 12, 16), LocalDate(2026, 12, 22),
+            picked, today(), CollectionRole.Editor).edits).data["kind"]
+        // The same kind is left as it was written
+        assertEquals(JsonPrimitive("qUIET"), kindAfter(AwayKind.Quiet))
+        assertEquals(JsonPrimitive("Away"), kindAfter(AwayKind.Away))
     }
 
     @Test

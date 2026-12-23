@@ -9,7 +9,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Button
@@ -98,7 +97,7 @@ internal fun ReportProblemPage(onBack: () -> Unit) {
     var description by rememberSaveable { mutableStateOf("") }
     var noEmail by rememberSaveable { mutableStateOf(false) }
     val subject = stringResource(R.string.more_mail_subject)
-    SettingsPage(Modifier.imePadding()) {
+    SettingsPage {
         TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.back)) }
         SettingsTitle(R.string.more_report)
         Text(stringResource(R.string.more_report_hint))

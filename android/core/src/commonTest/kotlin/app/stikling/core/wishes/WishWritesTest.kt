@@ -149,4 +149,19 @@ class WishWritesTest {
             assertEquals(ids.size, idIndex, "$name: every new id was used")
         }
     }
+
+    @Test
+    fun aRemovedPhotoIsSoftDeleted() {
+        val photo = RawRecord.read(space, "photos", """{"id":"abcdef00-1234-4567-89ab-000000000010",
+            "subjectId":"abcdef00-1234-4567-89ab-000000000001","subjectType":"Wish",
+            "takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z",
+            "updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}""")
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), TimeZone.UTC,
+            "abcdef00-1234-4567-89ab-000000000007") { "abcdef00-1234-4567-89ab-000000000099" }
+        val edit = WishWrites.removePhoto(photo, context, CollectionRole.Editor)
+        val after = photo.edit(edit.edits).data
+        assertTrue(after["deletedAt"] != JsonNull)
+        assertTrue(after["updatedAt"] != JsonNull)
+        assertEquals(after["deletedAt"], after["updatedAt"])
+    }
 }

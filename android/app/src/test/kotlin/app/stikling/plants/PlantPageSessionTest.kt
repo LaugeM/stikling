@@ -223,7 +223,7 @@ class PlantPageSessionTest {
         val page = page()
         val form = CareForm.of(page.entry(id(30)) as DiaryCare).copy(day = day(-3), water = "1,5", notes = "Weak")
 
-        assertTrue(page.correctCare(id(30), form.entry(day(0))))
+        assertTrue(page.correctCare(id(30)) { form.entry(day(0)) })
 
         val log = rows("careLogs").single()
         assertEquals(listOf(day(-3).toString(), "1.5", "Weak", "Mix", "7", "Fertilised"),
@@ -244,7 +244,7 @@ class PlantPageSessionTest {
         photoNote()
         val page = page()
 
-        assertTrue(page.correctNote(id(50), "New", day(-4)))
+        assertTrue(page.correctNote(id(50)) { _, _ -> "New" to day(-4) })
 
         val entry = rows("timeline").single()
         assertEquals("New", entry.text("text"))
@@ -278,7 +278,7 @@ class PlantPageSessionTest {
             override suspend fun list(space: RecordSpace, kind: String) = if (kind == "timeline") emptyList() else store.list(space, kind)
         }
 
-        assertFalse(page(broken).correctNote(id(50), "New", day(0)))
+        assertFalse(page(broken).correctNote(id(50)) { _, _ -> "New" to day(0) })
         assertEquals("Old", rows("timeline").single().text("text"))
         assertTrue(page.state.page!!.diary.isNotEmpty())
     }
@@ -292,7 +292,7 @@ class PlantPageSessionTest {
         assertTrue(help.water(CareKind.Watered))
         assertEquals(id(98), rows("timeline", helper.space).single().text("createdBy"))
         assertFalse(help.delete(help.entry(id(30))))
-        assertFalse(help.correctCare(id(30), PlantCareEntry(day(0), CareKind.Watered)))
+        assertFalse(help.correctCare(id(30)) { PlantCareEntry(day(0), CareKind.Watered) })
         assertEquals(2, live(rows("careLogs", helper.space)).size)
 
         val view = page(active = viewer)

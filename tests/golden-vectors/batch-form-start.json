@@ -1,0 +1,129 @@
+{
+  "description": "PropagationForms.NewAsync chooses the parent, wish or empty start before a save.",
+  "cases": [
+    {
+      "name": "Empty start",
+      "input": {
+        "parentId": null,
+        "wishId": null,
+        "today": "2026-11-01",
+        "parent": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "genus": "Ficta",
+          "nickname": "Big",
+          "collectionNumber": "#15"
+        },
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000102",
+          "name": "Small cutting",
+          "foundAt": "Practice fair"
+        }
+      },
+      "expected": {
+        "genus": null,
+        "nickname": null,
+        "parentPlantId": null,
+        "collectionNumber": null,
+        "source": null,
+        "initialCount": 1,
+        "type": "Cutting",
+        "medium": "Water",
+        "startedOn": "2026-11-01",
+        "wishHere": null
+      }
+    },
+    {
+      "name": "Parent before wish",
+      "input": {
+        "parentId": "abcdef00-1234-4567-89ab-000000000101",
+        "wishId": "abcdef00-1234-4567-89ab-000000000102",
+        "today": "2026-11-01",
+        "parent": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "genus": "Ficta",
+          "nickname": "Big",
+          "collectionNumber": "#15"
+        },
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000102",
+          "name": "Small cutting",
+          "foundAt": "Practice fair"
+        }
+      },
+      "expected": {
+        "genus": "Ficta",
+        "nickname": null,
+        "parentPlantId": "abcdef00-1234-4567-89ab-000000000101",
+        "collectionNumber": "15a",
+        "source": null,
+        "initialCount": 1,
+        "type": "Cutting",
+        "medium": "Water",
+        "startedOn": "2026-11-01",
+        "wishHere": "abcdef00-1234-4567-89ab-000000000102"
+      }
+    },
+    {
+      "name": "Wish without genus",
+      "input": {
+        "parentId": null,
+        "wishId": "abcdef00-1234-4567-89ab-000000000102",
+        "today": "2026-11-01",
+        "parent": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "genus": "Ficta",
+          "nickname": "Big",
+          "collectionNumber": "#15"
+        },
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000102",
+          "name": "Small cutting",
+          "foundAt": "Practice fair"
+        }
+      },
+      "expected": {
+        "genus": null,
+        "nickname": "Small cutting",
+        "parentPlantId": null,
+        "collectionNumber": null,
+        "source": "Practice fair",
+        "initialCount": 1,
+        "type": "Cutting",
+        "medium": "Water",
+        "startedOn": "2026-11-01",
+        "wishHere": "abcdef00-1234-4567-89ab-000000000102"
+      }
+    },
+    {
+      "name": "Missing parent falls back to wish",
+      "input": {
+        "parentId": "abcdef00-1234-4567-89ab-000000000199",
+        "wishId": "abcdef00-1234-4567-89ab-000000000102",
+        "today": "2026-11-01",
+        "parent": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "genus": "Ficta",
+          "nickname": "Big",
+          "collectionNumber": "#15"
+        },
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000102",
+          "name": "Small cutting",
+          "foundAt": "Practice fair"
+        }
+      },
+      "expected": {
+        "genus": null,
+        "nickname": "Small cutting",
+        "parentPlantId": null,
+        "collectionNumber": null,
+        "source": "Practice fair",
+        "initialCount": 1,
+        "type": "Cutting",
+        "medium": "Water",
+        "startedOn": "2026-11-01",
+        "wishHere": "abcdef00-1234-4567-89ab-000000000102"
+      }
+    }
+  ]
+}
