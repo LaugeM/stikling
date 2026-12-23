@@ -111,6 +111,21 @@ private fun JsonObject.careKindCode(name: String): Int? {
     return CareKind.entries.find { it.name.equals(text, ignoreCase = true) }?.ordinal
 }
 
+// Any number that isn't nothing, watering or feed
+private const val UNKNOWN_CARE_KIND = 99
+
+/**
+ * The kind with a countsAs word this version doesn't know read as an unknown number. Only for
+ * planning and showing: edits are saved on the record as stored, so the word is kept.
+ */
+private fun RawRecord.withReadableCountsAs(): RawRecord {
+    val field = data.entries.lastOrNull { it.key.equals("countsAs", ignoreCase = true) } ?: return this
+    val value = field.value as? JsonPrimitive ?: return this
+    if (!value.isString || data.careKindCode("countsAs") != null) return this
+    val readable = JsonObject(data + (field.key to JsonPrimitive(UNKNOWN_CARE_KIND)))
+    return RawRecord.read(key.space, key.kind, readable.toString())
+}
+
 /**
  * The reads and writes of the own kinds for one collection. Every write reads the records again,
  * builds the web's records with the rules in `:core` and saves them all in one go, under the pull
@@ -135,7 +150,7 @@ internal class OwnKindsSession(
 
     suspend fun load(): OwnKindsData {
         val ctx = context()
-        val careKindRows = store.list(space, RecordKinds.ownCareKinds.name)
+        val careKindRows = careKindRows()
         val measureKindRows = store.list(space, RecordKinds.ownMeasureKinds.name)
         val careLogs = store.list(space, RecordKinds.careLogs.name)
         val measurements = store.list(space, RecordKinds.measurements.name)
@@ -174,8 +189,11 @@ internal class OwnKindsSession(
         return OwnKindsData(careKinds, measureKinds)
     }
 
+    private suspend fun careKindRows(): List<RawRecord> =
+        store.list(space, RecordKinds.ownCareKinds.name).map { it.withReadableCountsAs() }
+
     suspend fun addCare(name: String, countsAs: CareKind?, onHistory: Boolean): String = write {
-        val careKinds = store.list(space, RecordKinds.ownCareKinds.name)
+        val careKinds = careKindRows()
         val planner = OwnCareKindWrites(context(), role, danish)
         val result = planner.add(careKinds, name, countsAs, onHistory)
         if (result.writes.isEmpty()) {
@@ -202,7 +220,7 @@ internal class OwnKindsSession(
         originalOnHistory: Boolean,
         alsoChange: Boolean,
     ): SaveCareResult = write {
-        val careKinds = store.list(space, RecordKinds.ownCareKinds.name).toMutableList()
+        val careKinds = careKindRows().toMutableList()
         val careLogs = store.list(space, RecordKinds.careLogs.name)
         val ctx = context()
 
@@ -246,7 +264,7 @@ internal class OwnKindsSession(
     }
 
     suspend fun removeCare(id: String) = write {
-        val careKinds = store.list(space, RecordKinds.ownCareKinds.name)
+        val careKinds = careKindRows()
         val planner = OwnCareKindWrites(context(), role, danish)
         planner.remove(careKinds, id) to Unit
     }

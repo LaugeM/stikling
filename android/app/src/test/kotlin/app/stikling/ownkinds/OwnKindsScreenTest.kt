@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -43,10 +44,14 @@ import app.stikling.account.TokenGrant
 import app.stikling.account.TokenStore
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -169,11 +174,11 @@ class OwnKindsScreenTest {
         waitFor("Edit kind of care")
 
         // No box yet: countsAs hasn't changed
-        app.onNodeWithText("Also change the entry already logged", substring = true).assertDoesNotExist()
+        app.onNodeWithText("Also change the 1 entry already logged", substring = true).assertDoesNotExist()
 
         // Pick Watering: the box appears
         app.onNodeWithText("Watering").performClick()
-        waitFor("Also change the entry already logged")
+        waitFor("Also change the 1 entry already logged")
     }
 
     @Test
@@ -419,6 +424,19 @@ class OwnKindsScreenTest {
     }
 
     @Test
+    fun aKindThatCountsAsAnUnknownWordSaysSoAndCannotBeSaved() {
+        showCare(careKind(1, """"name":"Misted","countsAs":"FutureKind","onHistory":false"""))
+        waitFor("Misted")
+        app.onNodeWithText("made with a newer version", substring = true).assertIsDisplayed()
+        app.onNodeWithText("Counts as neither").assertDoesNotExist()
+
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Save").assertDoesNotExist()
+        app.onNodeWithText("Remove").assertIsDisplayed()
+    }
+
+    @Test
     fun renamingCareToATakenNameShowsTheNameTakenLine() {
         showCare(
             careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
@@ -461,9 +479,9 @@ class OwnKindsScreenTest {
 
     @Test
     fun aFailedRemoveIsToldOverTheQuestionAndRetryingWorks() {
-        // A countsAs this version cannot read makes the removal fail
+        // An onHistory this version cannot read makes the removal fail
         showCare(
-            careKind(1, """"name":"Misted","countsAs":"FutureKind","onHistory":false"""),
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":"sometimes""""),
         )
         waitFor("Misted")
         app.onNodeWithText("Misted").performClick()
@@ -549,15 +567,116 @@ class OwnKindsScreenTest {
         app.waitUntil(10_000) { top("Ab") < top("Aa") }
     }
 
+    private val model get() = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+
+    /** Counts the saves, each of which takes the pull lock once. Reads don't. */
+    private class CountingStore(private val inner: RecordStore) : RecordStore by inner {
+        val saves = AtomicInteger()
+        val gate = CompletableDeferred<Unit>()
+
+        override suspend fun <T> withPullLock(block: suspend () -> T): T {
+            saves.incrementAndGet()
+            gate.await()
+            return inner.withPullLock(block)
+        }
+    }
+
+    @Test
+    fun aLoadThatReplacesOneStillOpeningTheStoreStillReads() {
+        runBlocking {
+            application.records.open().saveLocal(listOf(careKind(1, """"name":"Misted","countsAs":null,"onHistory":false""")))
+        }
+        app.waitUntil(10_000) { application.sync.state.value.active?.space == space }
+        val opened = CompletableDeferred<Unit>()
+        app.activityRule.scenario.onActivity { activity ->
+            val model = ViewModelProvider(activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+            model.openStore = { opened.await(); application.records.open() }
+            model.load(CollectionView(space), false)
+            model.load(CollectionView(space), false)
+        }
+        opened.complete(Unit)
+        app.waitUntil(10_000) { model.data(space) != null || model.failed }
+        assertFalse(model.failed)
+        assertEquals("Misted", model.data(space)!!.careKinds.single().name)
+    }
+
+    @Test
+    fun aNameThatIsTooLongAlreadyCanBeShortened() {
+        val long = "a".repeat(70)
+        showCare(careKind(1, """"name":"$long","countsAs":null,"onHistory":false"""))
+        waitFor(long)
+        app.onNodeWithText(long).performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextReplacement("b".repeat(65))
+        app.onNode(hasSetTextAction()).assertTextContains("b".repeat(65))
+    }
+
+    @Test
+    fun aLongPasteIsCutAsABrowserCutsIt() {
+        assertEquals("a".repeat(60), withinLetters("", "a".repeat(80)))
+        // Pasted in the middle: what follows stays
+        assertEquals("x".repeat(30) + "p".repeat(20) + "y".repeat(10),
+            withinLetters("x".repeat(30) + "y".repeat(10), "x".repeat(30) + "p".repeat(50) + "y".repeat(10)))
+        assertEquals("a".repeat(65), withinLetters("a".repeat(70), "a".repeat(65)))
+        assertEquals("a".repeat(70), withinLetters("a".repeat(70), "a".repeat(71)))
+        // A leaf takes two characters and only one is left, so it stays out whole
+        assertEquals("a".repeat(59), withinLetters("a".repeat(59), "a".repeat(59) + "\uD83C\uDF3F"))
+        assertEquals("a".repeat(58) + "\uD83C\uDF3F", withinLetters("a".repeat(58), "a".repeat(58) + "\uD83C\uDF3F\uD83C\uDF3F"))
+    }
+
+    @Test
+    fun aFailedSaveAndTheChangedLineStayThroughATurnOfThePhone() {
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false"""),
+                careKind(2, """"name":"Fed","countsAs":null,"onHistory":false"""),
+                careLog(11, """"ownKindId":"${id(1)}","ownKindName":"Misted","kind":"Watered","occurredOn":"2024-01-15","plantId":"${id(21)}","waterLitres":"0.5""""),
+            ))
+        }
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Kinds of care").performClick()
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNode(hasSetTextAction()).performTextInput("Fed")
+        app.onNodeWithText("Save").performClick()
+        waitFor("You already have a kind of care called Fed")
+
+        app.activityRule.scenario.recreate()
+        app.waitForIdle()
+        waitFor("You already have a kind of care called Fed")
+
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNode(hasSetTextAction()).performTextInput("Misted")
+        app.onNodeWithText("Neither").performClick()
+        app.onNode(hasText("Also change", substring = true) and hasClickAction()).performClick()
+        app.onNodeWithText("Save").performClick()
+        waitFor("Changed 0 of the 1 entry")
+
+        app.activityRule.scenario.recreate()
+        app.waitForIdle()
+        waitFor("Changed 0 of the 1 entry")
+    }
+
     @Test
     fun aDoubleTapSavesOnce() {
+        lateinit var store: CountingStore
+        runBlocking { store = CountingStore(application.records.open()) }
+        app.activityRule.scenario.onActivity { activity ->
+            ViewModelProvider(activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java].openStore = { store }
+        }
         showCare()
         waitFor("No kinds of your own yet.")
         app.onNodeWithText("Add a kind of care").performClick()
         waitFor("Add a kind of care")
         app.onNode(hasSetTextAction()).performTextInput("Misted")
         app.onNodeWithText("Add").performTouchInput { down(center); up(); down(center); up() }
+        app.waitForIdle()
+        store.gate.complete(Unit)
         waitFor("Misted")
+        app.waitForIdle()
+        assertEquals(1, store.saves.get())
         val kinds = runBlocking { application.records.open().list(space, "ownCareKinds") }
         assertEquals(1, kinds.size)
     }

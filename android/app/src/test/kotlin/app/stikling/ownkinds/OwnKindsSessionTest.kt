@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -167,6 +168,8 @@ class OwnKindsSessionTest {
 
         assertEquals(2, result.changedEntries)
         assertEquals(2, result.entryCount)
+        assertEquals("The kind and its entries are stored in one save", 1, store.saves.get())
+        assertEquals("Watered", rows("ownCareKinds").single().text("countsAs"))
         val logs = rows("careLogs")
         assertEquals("Watered", logs.first { it.text("id") == id(11) }.text("kind"))
         assertEquals("Watered", logs.first { it.text("id") == id(12) }.text("kind"))
@@ -251,6 +254,35 @@ class OwnKindsSessionTest {
         }
         assertEquals("Watered", rows("ownCareKinds").first { it.text("id") == id(2) }.text("countsAs"))
         assertTrue(rows("ownCareKinds").first { it.text("id") == id(1) }.text("deletedAt") != null)
+    }
+
+    @Test
+    fun aKindThatCountsAsAnUnknownWordDoesNotStopTheOthers() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":"FutureKind","onHistory":false"""),
+                careKind(2, """"name":"Fed","countsAs":"Fertilised","onHistory":false"""),
+            ))
+        }
+        runBlocking {
+            session().addCare("Sprayed", null, false)
+            session().saveCare(id(2), "Feed", "Fed", CareKind.Fertilised.ordinal, CareKind.Fertilised.ordinal,
+                false, false, alsoChange = false)
+        }
+        val names = rows("ownCareKinds").map { it.text("name") }
+        assertTrue(names.containsAll(listOf("Misted", "Feed", "Sprayed")))
+
+        val refused = runCatching {
+            runBlocking {
+                session().saveCare(id(1), "Dew", "Misted", null, null, false, false, alsoChange = false)
+            }
+        }
+        assertTrue(refused.exceptionOrNull() is KindNewerVersionException)
+
+        runBlocking { session().removeCare(id(1)) }
+        val removed = rows("ownCareKinds").first { it.text("id") == id(1) }
+        assertNotNull(removed.text("deletedAt"))
+        assertEquals("FutureKind", removed.text("countsAs"))
     }
 
     @Test

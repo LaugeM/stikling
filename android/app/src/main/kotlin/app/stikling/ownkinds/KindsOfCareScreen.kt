@@ -1,5 +1,6 @@
 package app.stikling.ownkinds
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,23 @@ import app.stikling.rooms.PlaceSheet
 
 private val PageWidth = 600.dp
 private const val MOST_LETTERS = 60
+
+/**
+ * What the name field holds after an edit from [old] to [new], as a browser's maxlength of [most]
+ * does it: an edit that shortens is always let in, and a paste is cut to what there is room for.
+ * A letter made of two characters is never cut through.
+ */
+internal fun withinLetters(old: String, new: String, most: Int = MOST_LETTERS): String {
+    if (new.length <= most || new.length < old.length) return new
+    var start = old.commonPrefixWith(new).length
+    var end = old.substring(start).commonSuffixWith(new.substring(start)).length
+    if (start > 0 && new[start - 1].isHighSurrogate()) start--
+    if (end > 0 && new[new.length - end].isLowSurrogate()) end--
+    var room = (most - start - end).coerceAtLeast(0)
+    val added = new.substring(start, new.length - end)
+    if (room in 1..<added.length && added[room - 1].isHighSurrogate()) room--
+    return new.substring(0, start) + added.take(room) + new.substring(new.length - end)
+}
 
 /** The person's own kinds of care, under More. Only for one who may edit the collection. */
 @Composable
@@ -155,8 +173,9 @@ internal fun KindsOfCareScreen(
     LaunchedEffect(result) {
         if (result is OwnKindsResult.Saved || result is OwnKindsResult.CareSaved) closeSheet()
     }
-    // The saved line belongs to this visit to the page only
-    DisposableEffect(model) { onDispose { model.clearResult() } }
+    // The saved line belongs to this visit to the page only, which a turn of the phone doesn't end
+    val activity = LocalActivity.current
+    DisposableEffect(model) { onDispose { if (activity?.isChangingConfigurations != true) model.clearResult() } }
 
     val listState = rememberLazyListState()
     val changedLine = result is OwnKindsResult.CareSaved && result.countsAsChanged && result.alsoChange &&
@@ -279,7 +298,7 @@ internal fun KindsOfCareScreen(
             } else {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= MOST_LETTERS) name = it },
+                    onValueChange = { name = withinLetters(name, it) },
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.own_kinds_care_name)) },
                     placeholder = { Text(stringResource(R.string.own_kinds_care_name_placeholder)) },

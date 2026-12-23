@@ -51,7 +51,6 @@ import app.stikling.rooms.PickChip
 import app.stikling.rooms.PlaceSheet
 
 private val PageWidth = 600.dp
-private const val MOST_LETTERS = 60
 
 /** The person's own kinds of measurement, under More. Only for one who may edit the collection. */
 @Composable
@@ -227,7 +226,7 @@ internal fun MeasurementKindsScreen(
             } else {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= MOST_LETTERS) name = it },
+                    onValueChange = { name = withinLetters(name, it) },
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.own_kinds_measure_name)) },
                     placeholder = { Text(stringResource(R.string.own_kinds_measure_name_placeholder)) },

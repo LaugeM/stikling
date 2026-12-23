@@ -15,6 +15,7 @@ import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
+    var openStore: suspend () -> RecordStore = { app.records.open() }
 
     private var read by mutableStateOf<Pair<RecordSpace, OwnKindsData>?>(null)
     var failed by mutableStateOf(false)
@@ -74,18 +76,23 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                if (owner != active || sessionDanish != danish) {
+                val current = if (owner != active || sessionDanish != danish) {
                     // Another collection's saved line must not show here, and the session sorts in the new language
                     if (owner != active) result = null
-                    owner = active
-                    sessionDanish = danish
-                    session = OwnKindsSession(
-                        app.records.open(), active, clock, TimeZone.currentSystemDefault(), danish,
+                    OwnKindsSession(
+                        openStore(), active, clock, TimeZone.currentSystemDefault(), danish,
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
-                    )
+                    ).also {
+                        // Only now: a newer load can cancel this one while the store is opening
+                        session = it
+                        owner = active
+                        sessionDanish = danish
+                    }
+                } else {
+                    checkNotNull(session)
                 }
-                val loaded = withContext(Dispatchers.Default) { session!!.load() }
+                val loaded = withContext(Dispatchers.Default) { current.load() }
                 read = view.space to loaded
                 failed = false
             } catch (cancelled: CancellationException) {
