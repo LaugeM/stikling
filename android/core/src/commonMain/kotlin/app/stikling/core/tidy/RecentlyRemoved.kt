@@ -70,7 +70,7 @@ data class PutBackResult(val putBack: Boolean, val writes: List<RecordWrite>, va
  */
 object RecentlyRemoved {
     /** How long a removed thing is listed and its photo images are kept on the device. */
-    private val window = 30.days
+    val window = 30.days
 
     // The example family's fixed ids, left out of the list as ExampleFamily in Core leaves them out.
     private val examplePlants = setOf(
