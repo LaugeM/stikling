@@ -17,6 +17,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishWrites
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -92,7 +93,7 @@ internal data class PhotosState(
     val button: PhotoResult? = null,
     /** What went wrong with rounds that were cut off when the app was stopped, until the person has closed the line about them. */
     val missing: List<MissingPhotos> = emptyList(),
-    /** How many photos are on their way to a plant or propagation. They aren't [waiting], since they have a place to go. */
+    /** How many photos are on their way to a plant, propagation or wish. They aren't [waiting], since they have a place to go. */
     val coming: Map<PhotoTarget, Int> = emptyMap(),
     /** What photos are for that the next start tries again, also when the line about them was closed. */
     val later: Set<PhotoTarget> = emptySet(),
@@ -304,14 +305,19 @@ internal class Photos(
                 val done = media().withSpaceLock(target.space) {
                     store.withPullLock {
                         val records = plan(store, photos.map { it.photo })
-                        if (records.isNotEmpty()) saveImagesAnd(records, photos, who, store)
+                        if (records.isNotEmpty()) {
+                            val noted = inbox.rounds.saved(target.id, savedAs)
+                            try {
+                                saveImagesAnd(records, photos, who, store)
+                            } catch (e: Exception) {
+                                inbox.rounds.notSaved(noted, target.id)
+                                throw e
+                            }
+                        }
                         records.isNotEmpty()
                     }
                 }
-                if (done) {
-                    if (savedAs != target.id) inbox.rounds.saved(target.id, savedAs)
-                    unlist(photos)
-                }
+                if (done) unlist(photos)
             } finally {
                 refresh()
             }
@@ -441,8 +447,11 @@ internal class Photos(
 
     /** A form can be saved while one of its photos still waits for the next start. Then that one goes to what was saved. */
     private suspend fun PhotoRound.withSavedPlant(): PhotoRound {
-        if (target?.draft != true || isLeft(this)) return this
-        val stored = target.copy(id = inbox.rounds.savedAs(this) ?: target.id, draft = false)
+        if (target?.draft != true) return this
+        val savedAs = inbox.rounds.savedAs(this)
+        // A form that was saved can come back after a stop and be left. That drops nothing of what was saved.
+        if (savedAs == null && isLeft(this)) return this
+        val stored = target.copy(id = savedAs ?: target.id, draft = false)
         val space = setOfNotNull(target.space, active()?.space).firstOrNull { openStore().find(stored.copy(space = it).key) != null } ?: return this
         val settled = inbox.rounds.settled(this)
         return copy(target = stored.copy(space = space)).also { round ->
@@ -565,7 +574,9 @@ internal class Photos(
         return null
     }
 
-    private fun isLeft(round: PhotoRound) = isLeft(round.target?.draftId) || inbox.rounds.isLeft(round)
+    // Only what still waits for a form can be left. A round that goes to something saved has no form any more.
+    private fun isLeft(round: PhotoRound) =
+        round.target?.draft == true && (isLeft(round.target.draftId) || inbox.rounds.isLeft(round))
 
     private suspend fun finish(
         target: PhotoTarget?, ids: List<String>, problems: List<PhotoProblem>, keptByCamera: Boolean = false,
@@ -658,10 +669,13 @@ internal class Photos(
         photos: List<WaitingPhoto>, target: PhotoTarget, note: String?, day: LocalDate?, who: ActiveRecords, store: RecordStore,
     ): Int? {
         val subject = store.find(target.key)?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull } ?: return null
+        // A wish that was marked as got has moved its photos on, so one that comes late follows them
+        val became = if (target.type != SubjectType.Wish) null
+            else WishWrites.became(subject)?.let { store.find(it) }?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull }
         // A photo whose record was saved just before the app was stopped is already where it belongs
         val fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
         val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
-        val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day)
+        val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day, became)
         // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
         val records = writes.map {
             when (it) {
