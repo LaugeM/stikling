@@ -54,12 +54,11 @@ import app.stikling.plantform.LocalFormPlace
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.UnsavedForms
 import app.stikling.plantform.rememberUnsavedForms
+import app.stikling.reminders.reminderScope
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
@@ -100,20 +99,21 @@ class SellersScreenTest {
 
     private var held: HeldStore? = null
 
+    // Nothing may be left running: the scope is the whole process's, and later tests wait for it
     @After
     fun closeStore() {
-        // A save still under way is let through and waited for, for a while, before the records close
         held?.gate?.complete(Unit)
         val model = model()
-        val deadline = System.nanoTime() + 10_000_000_000
-        while (model.busy && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+        // The app is still on the screen, so its timer would keep running
+        application.sync.hidden()
+        // A sign-in keeps a sync loop going until it is signed out of
+        if (application is SellersViewer) runBlocking { withTimeout(10_000) { application.account.signOut() } }
+        try {
+            val scope = checkNotNull(reminderScope.coroutineContext[Job])
+            await { !model.busy && scope.children.none() }
+        } finally {
+            runBlocking { withTimeout(10_000) { application.records.close() } }
         }
-        val records = application.records
-        // Waited for from the outside, so a close that is stuck can't hold up the run
-        val closing = CoroutineScope(Dispatchers.IO).async { records.close() }
-        runBlocking { withTimeout(10_000) { closing.await() } }
     }
 
     /** Waits for something the screen doesn't show. This is the main thread, so its looper is run too. */
