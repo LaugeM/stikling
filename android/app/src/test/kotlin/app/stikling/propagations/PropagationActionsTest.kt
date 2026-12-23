@@ -331,4 +331,93 @@ class PropagationActionsTest {
         press("Mark failed")
         waitFor("It stays in the history")
     }
+
+    @Test
+    fun markingFailedShowsANoticeOnTheProfile() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        press("Mark 2 as failed")
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        waitFor("Marked 2 as failed")
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+        ui.onNodeWithText("Close").performClick()
+        ui.onNodeWithText("Marked 2 as failed").assertDoesNotExist()
+    }
+
+    @Test
+    fun givingAwayShowsANoticeOnTheProfile() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Gave some away")
+        press("Gave some away")
+        waitFor("Who got it?")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        press("Mark 2 as given away")
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        waitFor("Marked 2 as given away")
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPropagationDeletedWhileAFormIsOpenShowsOnlyTheMessage() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        // A sync elsewhere deletes the propagation
+        runBlocking {
+            app.records.open().saveLocal(listOf(batch(",\"deletedAt\":\"2026-03-02T00:00:00Z\"")))
+        }
+        app.collectionView.value = CollectionView(revision = 2)
+        waitFor("doesn't exist or was deleted")
+        // The list behind the sheet reloads too; wait for its Loading to clear
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Loading…").fetchSemanticsNodes().isEmpty() }
+        waitFor("doesn't exist or was deleted")
+        // The form is gone; only the message stays
+        ui.onNodeWithText("It stays in the history").assertDoesNotExist()
+        ui.onNodeWithText("Mark 2 as failed").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPropagationFinishedWhileAFormIsOpenClosesTheSheet() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        // A sync elsewhere finishes the propagation, so the ending actions are no longer offered
+        runBlocking {
+            app.records.open().saveLocal(listOf(batch(",\"stage\":\"Done\"")))
+        }
+        app.collectionView.value = CollectionView(revision = 2)
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("It stays in the history").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromASplitGoesToThePropagationItCameFrom() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Move some to a new batch")
+        press("Move some to a new batch")
+        waitFor("One or more got ahead")
+        press("Split off")
+        ui.waitUntil(10_000) { list("propagations").size == 2 }
+        // The new propagation is shown
+        waitFor("Split off from")
+        // Back goes to the propagation it was split from, not to the list
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Care")
+        ui.onNodeWithText("Split off from").assertDoesNotExist()
+        // A second back goes to the list
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Propagations")
+    }
+
+
 }

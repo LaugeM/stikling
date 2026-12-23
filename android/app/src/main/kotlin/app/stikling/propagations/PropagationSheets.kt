@@ -204,6 +204,11 @@ private fun StageSheet(
                 }))
             }
         }
+    } else if (open.endFailed) {
+        Warning(stringResource(R.string.prop_error))
+        TextButton(onClick = model::reload, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.prop_retry))
+        }
     }
 }
 

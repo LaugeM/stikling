@@ -69,7 +69,30 @@ class BatchEndSheetTest {
             val expected = c.getValue("expected").jsonObject["next"]?.jsonPrimitive?.contentOrNull
             assertEquals(expected, load(c.getValue("input").jsonObject.getValue("days").jsonArray)?.toString())
         }
-        assertFails { load(JsonArray(listOf(JsonPrimitive("MisspelledDay")))) }
+        // A day that can't be read at all means no round days, not a sheet that fails
+        assertNull(load(JsonArray(listOf(JsonPrimitive("MisspelledDay")))))
+    }
+
+    @Test
+    fun roundDaysThatCannotBeReadStillGiveTheChoices() = runTest {
+        suspend fun load(roundDays: JsonElement): BatchEndSheetData {
+            val settings = """{"id":"00000000-0000-0000-0000-000000000001","updatedAt":"2026-12-17T12:00:00Z","roundDays":$roundDays}"""
+            val memory = TodayStore(wireJson.parseToJsonElement("""{"settings":$settings}""").jsonObject)
+            val store = object : RecordStore by memory {
+                override suspend fun find(key: RecordKey) = RawRecord.read(memory.space, "propagations", fresh)
+            }
+            return assertNotNull(BatchEndSheetLoader(store, memory.space, memory.person, TimeZone.UTC)
+                .load(id, CollectionRole.Editor, today))
+        }
+        for (roundDays in listOf(
+            JsonArray(listOf(JsonPrimitive("MisspelledDay"))),
+            JsonArray(listOf(JsonNull)),
+            JsonPrimitive("not an array"),
+        )) {
+            val sheet = load(roundDays)
+            assertEquals(listOf(BatchUnitAction.GiveAway, BatchUnitAction.Split, BatchUnitAction.Failed), sheet.unitActions)
+            assertNull(sheet.reminder.nextRound)
+        }
     }
 
     @Test

@@ -56,9 +56,17 @@ internal fun PropagationRoute(
         var selected by rememberSaveable { mutableStateOf(start) }
         var search by rememberSaveable { mutableStateOf("") }
         var progress by rememberSaveable { mutableStateOf(Progress.Active) }
+        // The propagation a split opened came from, so Back from it returns there once
+        var splitFrom by rememberSaveable { mutableStateOf<String?>(null) }
         val state = rememberLazyListState()
         val scope = rememberCoroutineScope()
-        val back = { if (start == null) selected = null else onBack() }
+        val back = {
+            val from = splitFrom
+            if (from != null) {
+                splitFrom = null
+                selected = from
+            } else if (start == null) selected = null else onBack()
+        }
         BackHandler(enabled = selected != null, onBack = back)
         var refresh by remember { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_START) { refresh++ }
@@ -66,13 +74,6 @@ internal fun PropagationRoute(
         val resources = LocalResources.current
         val text = remember(resources, language) { PropagationText(resources) }
         val actions: PropagationActionsViewModel = viewModel(factory = PropagationActionsViewModel.Factory)
-        // A split opens the propagation it made. The value is cleared here, so a turn of the phone opens nothing.
-        LaunchedEffect(actions.createdBatch) {
-            actions.createdBatch?.let {
-                selected = it
-                actions.createdBatchOpened()
-            }
-        }
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
@@ -87,6 +88,18 @@ internal fun PropagationRoute(
                 val loader = PropagationLoader(app.records.open(), view.space, zone)
                 loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language)
             }) { (loader, list) ->
+                // A split opens the propagation it made, but only on the route that showed the one it came from.
+                // The list must have the new id before it is shown, so "not found" never appears for it.
+                LaunchedEffect(actions.createdBatch, list) {
+                    val created = actions.createdBatch ?: return@LaunchedEffect
+                    if (created.from != selected) {
+                        actions.createdBatchOpened()
+                    } else if (list.filter(Progress.All).any { it.id == created.id }) {
+                        splitFrom = created.from
+                        selected = created.id
+                        actions.createdBatchOpened()
+                    }
+                }
                 if (list.isEmpty) {
                     LaunchedEffect(Unit) { selected = null }
                     empty()
@@ -106,7 +119,10 @@ internal fun PropagationRoute(
                                     progress = filter
                                     scope.launch { state.scrollToItem(0) }
                                 },
-                                onOpen = { selected = it })
+                                onOpen = {
+                                    splitFrom = null
+                                    selected = it
+                                })
                         }
                         if (selected != null) {
                             if (split) VerticalDivider()

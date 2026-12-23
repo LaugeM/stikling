@@ -40,8 +40,17 @@ internal enum class MomentKind { Root, Leaf, Seedling }
 
 internal data class Moment(val kind: MomentKind, val day: Int)
 
+/** A split result: the propagation it came from and the new one it made. */
+internal data class CreatedBatch(val from: String, val id: String)
+
 /** The line the profile shows after something worth telling, as the web does. */
-internal data class Notice(val batchId: String, val moment: Moment? = null, val potted: PottedUp? = null)
+internal data class Notice(
+    val batchId: String,
+    val moment: Moment? = null,
+    val potted: PottedUp? = null,
+    val action: BatchUnitAction? = null,
+    val count: Int = 0,
+)
 
 internal class NoteInput {
     var text by mutableStateOf("")
@@ -136,6 +145,9 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
     /** Set while the Stage sheet shows one of the ending forms, with the choices it was opened from. */
     var end by mutableStateOf<EndInput?>(null)
     var endData by mutableStateOf<BatchEndSheetData?>(null)
+
+    /** Set when the ending choices could not be read, while the rest of the sheet was. */
+    var endFailed by mutableStateOf(false)
 }
 
 /**
@@ -154,8 +166,8 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     var notice by mutableStateOf<Notice?>(null)
         private set
 
-    /** The propagation a split made, held once for the route to open and then cleared. */
-    var createdBatch by mutableStateOf<String?>(null)
+    /** The propagation a split made and the one it came from, held once for the route to open and then cleared. */
+    var createdBatch by mutableStateOf<CreatedBatch?>(null)
         private set
 
     fun createdBatchOpened() {
@@ -205,24 +217,48 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
 
     private fun load(open: SheetState) {
         viewModelScope.launch {
+            val session = open.session ?: session(open.owner).also { open.session = it }
             try {
-                val session = open.session ?: session(open.owner).also { open.session = it }
                 open.data = withContext(Dispatchers.Default) { session.load(open.batchId) }
-                if (open.kind == SheetKind.Stage) {
-                    open.endData = withContext(Dispatchers.Default) { session.loadEnd(open.batchId) }
-                }
-                open.loadFailed = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: BatchGoneException) {
-                open.data = null
-                open.error = ActionError.Gone
+                gone(open)
+                return@launch
             } catch (error: Exception) {
                 log(error)
                 // Choices read before stay, since the writes read the records again anyway
                 open.loadFailed = open.data == null
+                return@launch
+            }
+            open.loadFailed = false
+            if (open.kind != SheetKind.Stage) return@launch
+            try {
+                open.endData = withContext(Dispatchers.Default) { session.loadEnd(open.batchId) }
+                open.endFailed = false
+                // A form whose action is no longer offered closes, as the web does
+                val end = open.end
+                if (end != null && end.action !in open.endData!!.unitActions && sheet === open) {
+                    sheet = null
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: BatchGoneException) {
+                gone(open)
+            } catch (error: Exception) {
+                log(error)
+                open.endFailed = true
             }
         }
+    }
+
+    /** The batch is gone: clear every form so only the message is shown, and keep it. */
+    private fun gone(open: SheetState) {
+        open.data = null
+        open.endData = null
+        open.end = null
+        open.potUp = null
+        open.error = ActionError.Gone
     }
 
     private suspend fun session(owner: ActiveRecords): PropagationSession {
@@ -291,7 +327,7 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     fun backFromPotUp() {
         if (busy) return
         sheet?.let {
-            it.error = null
+            if (it.error != ActionError.Gone) it.error = null
             it.potUp = null
         }
     }
@@ -335,7 +371,7 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     fun backFromEnd() {
         if (busy) return
         sheet?.let {
-            it.error = null
+            if (it.error != ActionError.Gone) it.error = null
             it.end = null
         }
     }
@@ -354,10 +390,14 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
             BatchUnitAction.Split -> BatchEndChange.Split(count, input.stage, input.day, input.newId,
                 app.getString(R.string.today_language))
         }
-        act({ end(it, change) }) { _, _ ->
+        act({ end(it, change) }) { open, _ ->
             sheet = null
-            // A split opens the propagation it made; the others simply close the sheet
-            if (input.action == BatchUnitAction.Split) createdBatch = input.newId
+            when (input.action) {
+                // A split opens the propagation it made; the others show a line on the profile
+                BatchUnitAction.Split -> createdBatch = CreatedBatch(from = open.batchId, id = input.newId)
+                BatchUnitAction.Failed, BatchUnitAction.GiveAway ->
+                    notice = Notice(open.batchId, action = input.action, count = count)
+            }
         }
     }
 
