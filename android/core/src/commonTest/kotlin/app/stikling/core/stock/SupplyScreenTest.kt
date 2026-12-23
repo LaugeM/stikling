@@ -74,6 +74,43 @@ class SupplyScreenTest {
         assertFalse(SupplyScreenRules.raisePot(true,true,JsonPrimitive(0)))
         assertTrue(SupplyScreenRules.raisePot(true,true,JsonPrimitive(1)))
     }
+    @Test fun onlyWhatWasChangedOnTheFormGoesOnTopOfWhatIsStored() {
+        val opened = SupplyForm("LECA",StockKind.Mixing,StockUnit.Litres,notes="Old")
+        val now = opened.copy(name="LECA 8-16 mm",notes="From another device",keepsMonths=6)
+        assertEquals(now.copy(unit=StockUnit.Packs,notes=null),opened.copy(unit=StockUnit.Packs,notes=null).onto(opened,now))
+        assertEquals(now,opened.onto(opened,now))
+    }
+
+    @Test fun onlyWhatWasChangedOnAPurchaseGoesOnTopOfWhatIsStored() {
+        val opened = BoughtStart(StockUnit.Litres,day,"2.5",null,id(1),false)
+        val now = opened.copy(amount="4",price="30",sellerId=id(2))
+        val same = PurchaseDetails(day,stockNumber("2.5"),null,id(1),false)
+        assertEquals(PurchaseDetails(day,stockNumber("4"),stockNumber("30"),id(2),false),same.onto(opened,now))
+        val typed = same.copy(day=LocalDate(2026,12,20),price=stockNumber("12"))
+        assertEquals(PurchaseDetails(LocalDate(2026,12,20),stockNumber("4"),stockNumber("12"),id(2),false),typed.onto(opened,now))
+    }
+
+    @Test fun aCategoryOfANewerVersionDoesNotStopTheStock() = runTest {
+        val store = TodayStore(buildJsonObject {
+            putJsonArray("supplies") {
+                add(buildJsonObject { put("id",id(1)); put("name","Grow light"); put("kind","Lights"); put("unit","Metres") })
+                add(buildJsonObject { put("id",id(2)); put("name","LECA"); put("kind","Mixing"); put("unit","Litres") })
+            }
+        })
+        val shelf = SupplyScreenLoader(store,store.space,day,zone,"en",StockWords(emptyList(),emptyList()) { "Pot" }).stock(CollectionRole.Editor).shelf
+        assertEquals(setOf("Grow light","LECA"),shelf.supplies.map { it.name }.toSet())
+    }
+
+    @Test fun aLineIsTheRecordItStandsFor() {
+        fun row(kind: String, n: Int, more: String = "") = RawRecord.read(space,kind,"""{"id":"${id(n)}"$more}""")
+        val supply = ShelfRow(row("supplies",1),"LECA",SupplyScreenRules.newForm,ShelfLevel.Out,null,null,null,null)
+        val item = row("shoppingItems",2,""","potId":"${id(9)}"""")
+        assertEquals(id(1),ShoppingLine("LECA",supply,null,null).id)
+        assertEquals(id(3),ShoppingLine("LECA",supply,null,row("supplyEntries",3)).id)
+        assertEquals(id(2),ShoppingLine("Pot",null,item,null).id)
+        assertEquals(id(9),ShoppingLine("Pot",null,item,null).potId)
+    }
+
     @Test fun englishAndDanishNamesAndWhitespaceMatchCore() = runTest {
         val cases = wireJson.parseToJsonElement(goldenVectors("stock-screen-review")).jsonObject.getValue("cases").jsonArray
         assertEquals(2,cases.size)

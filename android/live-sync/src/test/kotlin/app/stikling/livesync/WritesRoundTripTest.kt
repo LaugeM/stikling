@@ -32,11 +32,14 @@ import app.stikling.core.propagations.PropagationWrites
 import app.stikling.core.rooms.PlaceWrites
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerWrites
+import app.stikling.core.stock.PurchaseDetails
+import app.stikling.core.stock.ShoppingLine
 import app.stikling.core.stock.StockKind
 import app.stikling.core.stock.StockMark
 import app.stikling.core.stock.StockUnit
 import app.stikling.core.stock.StockWrites
 import app.stikling.core.stock.SupplyForm
+import app.stikling.core.stock.SupplyScreenActions
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
@@ -405,6 +408,42 @@ class WritesRoundTripTest : LiveTest() {
         assertAgree(first, second, keys(listOf(saved, marked, corrected)) + keys(deleted), space)
         assertDeleted(first, supplyKey)
         assertDeleted(second, supplyKey)
+    }
+
+    @Test
+    fun `a shopping line is ticked off here and gets its price and seller on a second device`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val stock = StockWrites(context(space, person.personId()), CollectionRole.Editor)
+
+        val added = stock.addLine("Sticky traps")
+        first.write(added)
+        val lineKey = keys(added).single()
+        first.write(listOf(stock.tick(first.store.find(lineKey)!!)))
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(lineKey), space)
+
+        val ctx = context(space, person.personId())
+        val seller = SellerWrites(emptyList(), ctx, CollectionRole.Editor).choose("Plant shop", SellerKind.Shop)
+        val line = ShoppingLine("Sticky traps", null, second.store.find(lineKey)!!, null)
+        val details = PurchaseDetails(ctx.day(), JsonPrimitive(4), JsonPrimitive(30), seller.sellerId)
+        val priced = seller.writes +
+            SupplyScreenActions(StockWrites(ctx, CollectionRole.Editor), ctx).details(line, details, pot = null)
+        second.write(priced)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(priced), space)
+        assertEquals(JsonPrimitive(seller.sellerId), first.store.find(lineKey)!!.data["sellerId"])
+
+        val removed = StockWrites(context(space, person.personId()), CollectionRole.Editor).deleteLine(first.store.find(lineKey))
+        first.write(removed)
+        first.sync()
+        second.sync()
+        assertDeleted(first, lineKey)
+        assertDeleted(second, lineKey)
     }
 
     @Test
