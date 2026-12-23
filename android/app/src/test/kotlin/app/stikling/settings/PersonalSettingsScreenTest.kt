@@ -8,9 +8,13 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -73,7 +77,7 @@ class PersonalSettingsScreenTest {
         open()
         app.onNodeWithText("Daily round").performScrollTo().assertIsOff().assertHeightIsAtLeast(48.dp).performClick()
         waitForStored("dailyRound", "true")
-        app.onNodeWithText("Daily round").assertIsOn()
+        app.waitUntil(10_000) { app.onAllNodes(hasText("Daily round") and isOn()).fetchSemanticsNodes().isNotEmpty() }
 
         app.activityRule.scenario.recreate()
 
@@ -97,7 +101,7 @@ class PersonalSettingsScreenTest {
         open()
         app.onNodeWithContentDescription("Sunday").performScrollTo().performClick()
         waitForStored("roundDays", """["Sunday"]""")
-        app.onNodeWithContentDescription("Sunday").assertIsSelected()
+        app.waitUntil(10_000) { app.onAllNodes(hasContentDescription("Sunday") and isSelected()).fetchSemanticsNodes().isNotEmpty() }
         tap("Daily notification")
         app.waitUntil(10_000) { app.onAllNodesWithText("Round days").fetchSemanticsNodes().size == 2 }
     }
@@ -111,7 +115,9 @@ class PersonalSettingsScreenTest {
         waitForStored("emptyOuterPotMinutes", "30")
         tap("Remind me to empty the outer pot")
         waitForStored("emptyOuterPotMinutes", "0")
-        app.onNodeWithContentDescription("Remind me after: 30 minutes").assertDoesNotExist()
+        app.waitUntil(10_000) {
+            app.onAllNodesWithContentDescription("Remind me after: 30 minutes").fetchSemanticsNodes().isEmpty()
+        }
     }
 
     @Test

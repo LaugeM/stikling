@@ -15,9 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,6 +39,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.plantform.Dropdown
 import app.stikling.plantform.TextBox
 import app.stikling.rooms.Hint
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
 /** The person's settings as they are stored, and the way to change one of them. */
@@ -175,12 +180,22 @@ private fun PotWarning(settings: PersonalSettings, page: SyncedSettingsPage) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { save() }
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
+    // A page that opens or is turned gives focus to its first text field, and would jump down to this one
+    var typing by rememberSaveable { mutableStateOf(false) }
+    var canFocus by remember { mutableStateOf(typing) }
+    val window = LocalWindowInfo.current
+    LaunchedEffect(window) {
+        snapshotFlow { window.isWindowFocused }.first { it }
+        repeat(2) { withFrameNanos {} }
+        canFocus = true
+    }
     val unit = if (page.lengths == LengthUnit.Inches) stringResource(R.string.plant_form_unit_inch) else "cm"
     TextBox(
         typed ?: stored, { typed = it }, stringResource(R.string.synced_settings_pot_up_warn_box, unit),
-        Modifier.onFocusChanged {
+        Modifier.focusProperties { this.canFocus = canFocus }.onFocusChanged {
             if (focused && !it.hasFocus) save()
             focused = it.hasFocus
+            typing = it.hasFocus
         },
         keyboard = KeyboardType.Decimal, done = { focus.clearFocus() },
     )
