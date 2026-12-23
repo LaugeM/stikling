@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -67,6 +68,15 @@ class SettingsPlaceTest {
         app.runOnIdle { settings = 20 }
         readTheRest()
         app.onNodeWithText("Setting 40").assertIsDisplayed()
+    }
+
+    @Test
+    fun staysStillAfterATouch() {
+        comeBackWith(2)
+        app.onNodeWithText("Setting 1").performTouchInput { click() }
+        readTheRest()
+        app.onNodeWithText("Setting 1").assertIsDisplayed()
+        app.onNodeWithText("Setting 40").assertIsNotDisplayed()
     }
 
     @Test
