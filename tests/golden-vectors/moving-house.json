@@ -1,0 +1,3032 @@
+{
+  "description": "Actual MovingService household moves, with deterministic room and history ids in creation order.",
+  "cases": [
+    {
+      "name": "The whole household moves into a brand new room.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": "  Porch  "
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "nickname": "Plant 21",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Plant 22",
+            "status": "Active",
+            "placeId": null,
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Plant 23",
+            "status": "Died",
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Plant 24",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "wateringSince": null,
+            "livesElsewhere": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": "Batch 30",
+            "stage": "Started",
+            "startedOn": "2026-10-12",
+            "initialCount": 1,
+            "placeId": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Batch 31",
+            "stage": "Done",
+            "startedOn": "2026-10-12",
+            "initialCount": 1,
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 1,
+          "moved": 3,
+          "toPlace": 0,
+          "marked": 4
+        },
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "name": "Porch",
+              "roomId": null,
+              "mergedIntoId": null,
+              "outdoors": false,
+              "frostFree": false,
+              "notes": null,
+              "windows": [],
+              "sunHours": null,
+              "fromWindow": null,
+              "inTheWay": null,
+              "leftOn": null,
+              "roundOrder": null,
+              "map": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000901",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved from Place 1 to Porch",
+              "lines": [
+                {
+                  "key": "MovedFromTo",
+                  "args": [
+                    {
+                      "text": "Place 1",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Porch",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "nickname": "Plant 21",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000901",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved from Place 1 / Place 3 to Porch",
+              "lines": [
+                {
+                  "key": "MovedFromTo",
+                  "args": [
+                    {
+                      "text": "Place 1 / Place 3",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Porch",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000904",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000905",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "nickname": "Plant 22",
+              "status": "Active",
+              "placeId": null,
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000906",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Batch 30",
+              "stage": "Started",
+              "startedOn": "2026-10-12",
+              "initialCount": 1,
+              "placeId": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": "keep"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved from Place 1 / Place 3 to Porch",
+              "lines": [
+                {
+                  "key": "MovedFromTo",
+                  "args": [
+                    {
+                      "text": "Place 1 / Place 3",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Porch",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000907",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000908",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Two rooms share the new room despite casing and spaces.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-10-29",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": "Glass"
+          },
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000002",
+            "move": "GoesTo",
+            "newRoom": " glass "
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000002",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": "Batch 30",
+            "stage": "Started",
+            "startedOn": "2026-10-12",
+            "initialCount": 1,
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 1,
+          "moved": 2,
+          "toPlace": 0,
+          "marked": 2
+        },
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "name": "Glass",
+              "roomId": null,
+              "mergedIntoId": null,
+              "outdoors": false,
+              "frostFree": false,
+              "notes": null,
+              "windows": [],
+              "sunHours": null,
+              "fromWindow": null,
+              "inTheWay": null,
+              "leftOn": null,
+              "roundOrder": null,
+              "map": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": "2026-10-29",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": "2026-10-29",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "name": "Place 2",
+              "roomId": null,
+              "lefton": "2026-10-29",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000901",
+              "wateringSince": "2026-10-29",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-10-29T12:00:00+00:00",
+              "kind": "Change",
+              "text": "Moved from Place 2 to Glass",
+              "lines": [
+                {
+                  "key": "MovedFromTo",
+                  "args": [
+                    {
+                      "text": "Place 2",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Glass",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-10-29T12:00:00+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Batch 30",
+              "stage": "Started",
+              "startedOn": "2026-10-12",
+              "initialCount": 1,
+              "placeId": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": "keep"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-10-29T12:00:00+00:00",
+              "kind": "Change",
+              "text": "Moved from Place 1 to Glass",
+              "lines": [
+                {
+                  "key": "MovedFromTo",
+                  "args": [
+                    {
+                      "text": "Place 1",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Glass",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000904",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-10-29T12:00:00+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000905",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unchosen room is reused as destination.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": "place 2"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 0,
+          "moved": 1,
+          "toPlace": 0,
+          "marked": 1
+        },
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved from Place 1 to Place 2",
+              "lines": [
+                {
+                  "key": "MovedFromTo",
+                  "args": [
+                    {
+                      "text": "Place 1",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Place 2",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A departing room with the same name is not reused.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": "Place 1"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 1,
+          "moved": 1,
+          "toPlace": 0,
+          "marked": 1
+        },
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "name": "Place 1",
+              "roomId": null,
+              "mergedIntoId": null,
+              "outdoors": false,
+              "frostFree": false,
+              "notes": null,
+              "windows": [],
+              "sunHours": null,
+              "fromWindow": null,
+              "inTheWay": null,
+              "leftOn": null,
+              "roundOrder": null,
+              "map": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000901",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The last choice for a duplicate room is decisive.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": "Discard"
+          },
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "PlaceLater",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": "Batch 30",
+            "stage": "Started",
+            "startedOn": "2026-10-12",
+            "initialCount": 1,
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 0,
+          "moved": 0,
+          "toPlace": 2,
+          "marked": 2
+        },
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Batch 30",
+              "stage": "Started",
+              "startedOn": "2026-10-12",
+              "initialCount": 1,
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": "keep"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A cabinet travels intact and future watering baselines are retained.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-10-28",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "CameAlong",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003",
+            "wateringSince": "2026-11-01",
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 0,
+          "moved": 0,
+          "toPlace": 0,
+          "marked": 1
+        },
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-10-28T12:00:00+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A left room remains and can still be counted.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "LeftBehind",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000003",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": "Batch 30",
+            "stage": "Started",
+            "startedOn": "2026-10-12",
+            "initialCount": 1,
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 0,
+          "moved": 0,
+          "toPlace": 2,
+          "marked": 2
+        },
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Place 3",
+              "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": "2026-11-01",
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Batch 30",
+              "stage": "Started",
+              "startedOn": "2026-10-12",
+              "initialCount": 1,
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": "keep"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Preexisting unplaced subjects count even when the plan has no choices.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "nickname": "Plant 20",
+            "status": "Active",
+            "placeId": "abcdef00-1234-4567-89ab-000000000005",
+            "wateringSince": null,
+            "livesElsewhere": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "pin": 7
+            }
+          }
+        ],
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "nickname": "Batch 30",
+            "stage": "Started",
+            "startedOn": "2026-10-12",
+            "initialCount": 1,
+            "placeId": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 0,
+          "moved": 0,
+          "toPlace": 2,
+          "marked": 2
+        },
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Plant 20",
+              "status": "Active",
+              "placeId": "abcdef00-1234-4567-89ab-000000000005",
+              "wateringSince": "2026-11-01",
+              "livesElsewhere": false,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "pin": 7
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000020",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Batch 30",
+              "stage": "Started",
+              "startedOn": "2026-10-12",
+              "initialCount": 1,
+              "placeId": "abcdef00-1234-4567-89ab-000000000005",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": "keep"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000050",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000030",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "kind": "Change",
+              "text": "Moved house",
+              "lines": [
+                {
+                  "key": "MovedHouse",
+                  "args": []
+                }
+              ],
+              "event": "MovedHouse",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An empty household has no histories.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "newRooms": 0,
+          "moved": 0,
+          "toPlace": 0,
+          "marked": 0
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A day in the future is rejected.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-02",
+        "choices": [],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An absent room invalidates the plan before any write.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "PlaceLater",
+            "newRoom": null
+          },
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000099",
+            "move": "PlaceLater",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Spots are not current rooms.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000003",
+            "move": "CameAlong",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A former room is not available as a choice.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000005",
+            "move": "CameAlong",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A slash in a proposed new room is invalid.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": "one/two"
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An absent proposed room name is invalid.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Editor",
+        "day": "2026-11-01",
+        "choices": [
+          {
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "move": "GoesTo",
+            "newRoom": null
+          }
+        ],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot move the collection.",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "role": "Viewer",
+        "day": "2026-11-01",
+        "choices": [],
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Place 2",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Place 3",
+            "roomId": "ABCDEF00-1234-4567-89AB-000000000001",
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Place 4",
+            "roomId": null,
+            "lefton": null,
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Place 5",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            }
+          }
+        ],
+        "plants": [],
+        "batches": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    }
+  ]
+}
