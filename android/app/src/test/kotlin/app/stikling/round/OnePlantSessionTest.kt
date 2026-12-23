@@ -518,6 +518,20 @@ class OnePlantSessionTest {
     }
 
     @Test
+    fun anAnswerDeletedElsewhereIsSavedAsANewOne() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        val visit = one.visit()!!
+        store.put("careLogs", """{"id":"${visit.answers.watered}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(0)}","deletedAt":"$stamp"}""")
+
+        val again = session(earlier = visit)
+        again.load()
+        again.water()
+        assertEquals(2, rawKind("careLogs").map { it["id"] }.toSet().size)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun aPlantWateredElsewhereTodayCanBeWateredAgain() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         store.put("careLogs", """{"id":"${id(60)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(0)}"}""")

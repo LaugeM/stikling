@@ -154,6 +154,7 @@ internal class OnePlantSession(
     suspend fun lookedOver() = onPlant { plant ->
         check(active.canRound)
         if (snapshot.lookedOver) return@onPlant
+        if (isDeleted(RecordKinds.timeline.name, answers.lookedOver)) answers = answers.copy(lookedOver = newId())
         if (!isStored(RecordKinds.timeline.name, answers.lookedOver)) {
             write(listOf(RoundWrites.lookedOver(plant, context().copy(newId = { answers.lookedOver }))))
         }
@@ -168,6 +169,7 @@ internal class OnePlantSession(
         val products = store.list(space, RecordKinds.products.name)
         // The feed is due or not by the care logs now, not by the ones read when the page opened
         val now = data.copy(careLogs = loader.careLogs(space, zone))
+        if (isDeleted(RecordKinds.careLogs.name, answers.watered)) answers = answers.copy(watered = newId())
         if (!isStored(RecordKinds.careLogs.name, answers.watered)) {
             // The watering is the first record, and a feed along with it gets an id of its own
             val ids = generateSequence(answers.watered) { newId() }.iterator()
@@ -177,6 +179,9 @@ internal class OnePlantSession(
     }
 
     private suspend fun isStored(kind: String, id: String) = store.find(RecordKey(space, kind, id))?.isDeleted() == false
+
+    /** Deleted on another device since. What is saved now gets a new id, so that deletion can't take it too. */
+    private suspend fun isDeleted(kind: String, id: String) = store.find(RecordKey(space, kind, id))?.isDeleted() == true
 
     /**
      * A note on the plant it was written about. It doesn't depend on anything else about the plant, so a plant a pull
