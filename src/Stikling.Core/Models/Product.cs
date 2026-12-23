@@ -155,11 +155,14 @@ public sealed class Product : Entity
         return copy;
     }
 
-    /// <summary>Replaces the list with these, in this order. A nutrient that was listed before keeps the fields this version doesn't know.</summary>
-    public void SetNutrients(IEnumerable<(Nutrient Nutrient, decimal Percent)> typed) =>
+    /// <summary>
+    /// Replaces the list with these, in this order. A nutrient that is also in <paramref name="opened"/>,
+    /// the list the form was opened with, keeps the fields this version doesn't know.
+    /// </summary>
+    public void SetNutrients(IEnumerable<(Nutrient Nutrient, decimal Percent)> typed, IReadOnlyList<NutrientAmount> opened) =>
         Nutrients = [.. typed.Select(t =>
         {
-            var amount = Nutrients.FirstOrDefault(n => n.Nutrient == t.Nutrient)?.Copy() ?? new NutrientAmount { Nutrient = t.Nutrient };
+            var amount = opened.FirstOrDefault(n => n.Nutrient == t.Nutrient)?.Copy() ?? new NutrientAmount { Nutrient = t.Nutrient };
             amount.Percent = t.Percent;
             return amount;
         })];

@@ -319,7 +319,9 @@ public class ProductTests
         product.Nutrients[0].ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement("kept") };
 
         var draft = product.Copy();
-        draft.SetNutrients([(Nutrient.Magnesium, 4), (Nutrient.Calcium, 3)]);
+        var opened = draft.Nutrients;
+        draft.SetNutrients([(Nutrient.Iron, 1)], opened);
+        draft.SetNutrients([(Nutrient.Magnesium, 4), (Nutrient.Calcium, 3)], opened);
 
         Assert.Equal([(Nutrient.Magnesium, 4m), (Nutrient.Calcium, 3m)], draft.Nutrients.Select(n => (n.Nutrient, n.Percent)));
         Assert.Null(draft.Nutrients[0].ExtensionData);

@@ -18,8 +18,11 @@ private val waterUnits = listOf("Litres","Millilitres")
 private val productKinds = listOf("Fertiliser","Stimulant","Silica","CalMag","Ph","Other")
 private val nutrients = listOf("Nitrogen","Phosphorus","Potassium","Calcium","Magnesium","Sulphur","Silicon","Iron","Manganese","Zinc","Boron","Copper","Molybdenum")
 
-/** Convert the ordered nutrient text boxes just before saving, as the product page does. */
-internal fun nutrientRows(fields: List<Pair<String,String>>): JsonArray = JsonArray(fields.mapNotNull { (nutrient, input) ->
+/**
+ * Convert the ordered nutrient text boxes just before saving, as the product page does.
+ * A nutrient that was stored before keeps the fields this version doesn't know.
+ */
+internal fun nutrientRows(fields: List<Pair<String,String>>, stored: JsonObject? = null): JsonArray = JsonArray(fields.mapNotNull { (nutrient, input) ->
     require(nutrient in nutrients)
     val token = DotNetText.trim(input).replace(',', '.')
     if (token.isEmpty()) return@mapNotNull null
@@ -31,7 +34,9 @@ internal fun nutrientRows(fields: List<Pair<String,String>>): JsonArray = JsonAr
         suffix + unsigned
     }
     require(Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)""").matches(decimal))
-    buildJsonObject { put("nutrient",nutrient); put("percent",number(JsonPrimitive(decimal))) }
+    val known = buildJsonObject { put("nutrient",nutrient); put("percent",number(JsonPrimitive(decimal))) }
+    val before = stored?.objects("nutrients",true)?.firstOrNull { it.enumValue("nutrient",nutrients) == JsonPrimitive(nutrient) }
+    JsonObject(known + before?.except(known.keys).orEmpty())
 })
 
 private fun JsonObject.enumValue(key: String, allowed: List<String>): JsonElement {
