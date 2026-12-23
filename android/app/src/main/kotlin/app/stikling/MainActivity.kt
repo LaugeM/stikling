@@ -455,10 +455,7 @@ internal fun StiklingApp(
             current = tab
         }
     }
-    fun closeSearch(then: () -> Unit = {}) = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) {
-        searchOpen = false
-        then()
-    }
+    fun closeSearch() = unsaved.ask({ form, _ -> searchOpen && form.place == FormPlace.Search }) { searchOpen = false }
     LaunchedEffect(openToday) {
         // Coming back from a page that covered the tabs is not another tap
         val tapped = openToday > 0 && openToday != seenToday
@@ -506,7 +503,8 @@ internal fun StiklingApp(
                     val colors = MaterialTheme.colorScheme
                     IconButton(
                         onClick = {
-                            unsaved.ask({ form, drawn -> drawn || searchOpen && form.place == FormPlace.Search }) { searchOpen = !searchOpen }
+                            // Opening only covers a form, which comes back as it was. One that is saving stays, to hear how it went.
+                            if (searchOpen) closeSearch() else if (!unsaved.isSaving) searchOpen = true
                         },
                         modifier = Modifier.size(48.dp)
                             .clip(CircleShape)
@@ -532,7 +530,17 @@ internal fun StiklingApp(
         ) {
             HorizontalDivider()
             // A plant's page can also be open from the search, which would otherwise stay on top
-            fun openProblems(page: String) = closeSearch { problems = page }
+            fun openProblems(page: String) {
+                // Another page of problems takes the place of the one under the search, with what was typed on it
+                val replaces = searchOpen && problems != null && problems != page
+                unsaved.ask({ form, _ ->
+                    searchOpen && form.place == FormPlace.Search || replaces && form.place == FormPlace.Problems
+                }) {
+                    if (replaces) problemPages.removeState("problems")
+                    searchOpen = false
+                    problems = page
+                }
+            }
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
                 LocalUnsavedForms provides unsaved,
