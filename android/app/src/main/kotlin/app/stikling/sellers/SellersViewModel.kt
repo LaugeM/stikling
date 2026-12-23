@@ -122,7 +122,12 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
             try {
                 withContext(Dispatchers.Default) { session.save(sellerId, name, kind, notes, opened) }
                 // Still busy until what is stored is on the screen, for the form to start again from
-                if (readAgain(sellerId)) done = SellerDone(sellerId, SellerAction.Saved)
+                if (!readAgain()) {
+                    // What was read is from before the save, so the message for a failed reading takes its place
+                    read = null
+                    failed = true
+                }
+                done = SellerDone(sellerId, SellerAction.Saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -183,15 +188,15 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /** Reads again and waits for it. True when what is stored for [sellerId] is now on the screen. */
-    private suspend fun readAgain(sellerId: String): Boolean {
+    /** Reads again and waits for it. False when the reading failed. */
+    private suspend fun readAgain(): Boolean {
         again()
         // A newer read can take over while this one is under way
         do {
             val job = loading
             job?.join()
         } while (job !== loading)
-        return read?.sellerId == sellerId && shown == generation
+        return shown == generation
     }
 
     /** [done] has been acted on, so it is cleared. */
