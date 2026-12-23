@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -581,7 +582,7 @@ private fun DayCount(days: Int, small: Boolean) {
             color = colors.onPrimaryContainer,
         )
         Text(
-            stringResource(R.string.today_days_unit),
+            pluralStringResource(R.plurals.today_thumb_day_unit, days),
             style = TextStyle(fontSize = 11.sp, lineHeight = 12.sp),
             color = colors.onSurfaceVariant,
         )

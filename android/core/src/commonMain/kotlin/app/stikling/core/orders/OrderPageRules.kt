@@ -14,6 +14,7 @@ import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
+import kotlin.time.Duration.Companion.microseconds
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
@@ -226,7 +227,7 @@ object OrderPageRules {
             // An order that comes back brings all of its items. Otherwise one that wasn't touched stays as another device left it.
             if (fields.isEmpty() && !deleted) null else JsonObject(fields + ("id" to JsonPrimitive(line.id)))
         }
-        val writes = OrderWrites.save(head, lines, draft.removed.toSet(), rows, before, c, role, repriced)
+        val writes = OrderWrites.save(head, lines, draft.removed.toSet(), rows, before, c, role, repriced, apart = 1.microseconds)
         return sellerWrites + writes.filterNot { it is RecordWrite.Edit && it.edits.all { edit -> edit.path == updatedAt(rows, it) } }
     }
 

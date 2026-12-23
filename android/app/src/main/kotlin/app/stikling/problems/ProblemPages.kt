@@ -230,6 +230,7 @@ internal fun UpdatePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     var empty by rememberSaveable { mutableStateOf(false) }
     val on = LocalDate.parse(day)
     val actions = did.split(',').filter { it.isNotEmpty() }.map(UpdateAction::valueOf)
+    WatchForm(nav, trend, actions.sorted(), day, note, again)
 
     Title(words.text(R.string.problems_problem_how_does_it_look))
     Muted(words.joined(row.plant?.let { words.name(it).text }, words.signs(row.problem.knownSigns)))
@@ -265,6 +266,7 @@ internal fun UpdatePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
 internal fun ClosePage(nav: ProblemNav, book: ProblemBook, row: ProblemRead) {
     val words = nav.words
     var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    WatchForm(nav, day)
     val on = LocalDate.parse(day)
 
     Title(words.text(R.string.problems_problem_how_did_it_end))
@@ -297,6 +299,7 @@ internal fun ReportPage(nav: ProblemNav, book: ProblemBook, plantId: String) {
     var again by rememberSaveable { mutableStateOf(7) }
     val on = LocalDate.parse(day)
     val seen = signs.split(',').filter { it.isNotEmpty() }.map(ProblemSign::valueOf)
+    WatchForm(nav, seen.sorted(), day, note, again)
 
     Title(words.text(R.string.problems_problem_somethings_wrong))
     Muted(words.name(plant).text)

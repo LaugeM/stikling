@@ -95,6 +95,17 @@ class SellerWritesTest {
     }
 
     @Test
+    fun aNameInAnotherLetterCaseIsStillAName() {
+        val seller = row("sellers", """{"id":"$id","name":"Oak"}""")
+        val service = SellerWrites(listOf(seller), context, CollectionRole.Editor)
+        val plant = row("plants", """{"id":"$other","Nickname":"P","sellerId":"$id"}""")
+        val batch = row("propagations", """{"id":"$other","Nickname":"B","sellerId":"$id","initialCount":1}""")
+        val written = service.delete(id, listOf(plant), listOf(batch)).filterIsInstance<RecordWrite.Edit>().map { it.key.kind }
+        assertTrue("plants" in written)
+        assertTrue("propagations" in written)
+    }
+
+    @Test
     fun selectingFromAnotherCollectionOrWritingInPersonalSpaceIsRefused() {
         val otherSpace = RecordSpace(RecordOwner.Collection, "elsewhere")
         val seller = row("sellers", """{"id":"$id","name":"Oak"}""", otherSpace)

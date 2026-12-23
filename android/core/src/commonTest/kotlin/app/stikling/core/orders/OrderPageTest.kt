@@ -117,6 +117,16 @@ class OrderPageTest {
     }
 
     @Test
+    fun newItemsStayInTheOrderTheyWereTyped() {
+        val lines = listOf(OrderLineDraft(id(12),"First"),OrderLineDraft(id(10),"Second"),OrderLineDraft(id(11),"Third"))
+        val writes = save(open(OrderDraft(id(4),true,"Shop","2026-05-01",lines=lines)),OrderRows()).map { (it as RecordWrite.New).record }
+        fun of(kind: String) = writes.filter { it.key.kind == kind }
+        val shown = read(OrderRows(of("orders"),of("orderItems"),sellers = of("sellers"))).parcel(id(4))!!.lines
+        assertEquals(listOf(id(12),id(10),id(11)),shown.map { it.id })
+        assertEquals(3,of("orderItems").map { it.data.getValue("createdAt") }.distinct().size)
+    }
+
+    @Test
     fun anOrderDeletedElsewhereComesBackWithItsItems() {
         val gone = "deletedAt" to JsonPrimitive("2026-12-18T00:00:00Z")
         val form = edit(OrderRows(listOf(order()),listOf(item(2,"A"),item(3,"B"))))

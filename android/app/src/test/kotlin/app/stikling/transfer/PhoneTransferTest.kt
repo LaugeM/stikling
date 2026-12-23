@@ -103,7 +103,7 @@ class PhoneTransferTest {
     }
 
     /** Sends as Android does it: once to measure and once more to send, all in one stream. */
-    private suspend fun send(from: Phone, to: Phone, finish: Boolean = true, open: AndroidRecordStorage? = null) {
+    private suspend fun send(from: Phone, to: Phone, finish: Boolean = true, open: AndroidRecordStorage? = null, before: (String) -> Unit = {}): PhoneTransfer {
         val sent = mutableListOf<Pair<String, ByteArray>>()
         val keep = { file: File -> sent += file.relativeTo(from.files.canonicalFile).path to file.readBytes() }
         if (open == null) {
@@ -116,9 +116,13 @@ class PhoneTransferTest {
         assertFalse(File(from.files, "transfer/out").exists())
         val stream = ByteArrayInputStream(sent.fold(byteArrayOf()) { all, file -> all + file.second })
         val receiving = to.transfer()
-        for ((path, bytes) in sent) receiving.receive(stream, bytes.size.toLong(), File(to.files, path))
+        for ((path, bytes) in sent) {
+            before(path)
+            receiving.receive(stream, bytes.size.toLong(), File(to.files, path))
+        }
         assertEquals(0, stream.available())
         if (finish) receiving.received()
+        return receiving
     }
 
     private suspend fun checkArrived(phone: Phone) {
@@ -177,9 +181,9 @@ class PhoneTransferTest {
 
         // Saved after the files came and before they were put in place.
         val between = Phone("between")
-        send(old, between, finish = false)
+        val receiving = send(old, between, finish = false)
         AndroidRecordStorage(context, "between.db").also { it.open().saveLocal(listOf(plant(900))) }.close()
-        between.transfer().received()
+        receiving.received()
         assertEquals(listOf(plant(900).json), between.plants())
         assertTrue(File(between.files, "transfer/in/records.db").exists())
     }
@@ -193,6 +197,218 @@ class PhoneTransferTest {
         assertTrue(new.media().spaces().isEmpty())
         // The next try starts over.
         send(old, new)
+        checkArrived(new)
+    }
+
+    /** What an earlier phone sends: one plant with a photo, both unlike those of [fill]. */
+    private suspend fun Phone.fillLess() {
+        records { it.saveLocal(listOf(plant(900))) }
+        media().putPhoto(main, id(900), byteArrayOf(7), byteArrayOf(8))
+    }
+
+    @Test
+    fun aSecondTransferThatStopsLeavesTheFirstOne() = runBlocking {
+        val old = Phone("old-first").also { it.fill() }
+        val new = Phone("new-first")
+        send(old, new)
+        // The app hasn't been opened on the new phone, and the second transfer never ends.
+        send(Phone("old-second").also { it.fillLess() }, new, finish = false)
+        checkArrived(new)
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+    }
+
+    @Test
+    fun aSecondTransferWithSomethingMissingLeavesTheFirstOne() = runBlocking {
+        val old = Phone("old-room").also { it.fill() }
+        val second = Phone("old-more").also {
+            it.fill()
+            it.records { store -> store.saveLocal(listOf(plant(900))) }
+        }
+        for (missing in listOf("full", "records.db")) {
+            val new = Phone("new-room-$missing")
+            send(old, new)
+            // A folder in the way makes the writing fail, as a full disk does.
+            send(second, new) { path ->
+                val place = if (path.endsWith("records.db")) "records.db" else path
+                if (place.startsWith("media") && missing == "full" || place == missing) File(new.files, "transfer/next/$place").mkdirs()
+            }
+            assertFalse(File(new.files, "transfer/next").exists())
+            checkArrived(new)
+        }
+    }
+
+    @Test
+    fun aFileThatWasLostIsRememberedWhenAndroidStartsTheAgentAgain() = runBlocking {
+        val old = Phone("old-again").also { it.fill() }
+        val second = Phone("old-again-more").also {
+            it.fill()
+            it.records { store -> store.saveLocal(listOf(plant(900))) }
+        }
+        val new = Phone("new-again")
+        send(old, new)
+        send(second, new, finish = false) { path ->
+            if (path.startsWith("media")) File(new.files, "transfer/next/$path").mkdirs()
+        }
+        new.transfer().received()
+        checkArrived(new)
+    }
+
+    @Test
+    fun photosThatWaitForAPlantAreSomethingToKeep() = runBlocking {
+        val photos = Phone("only-photos").also { phone ->
+            assertTrue(phone.plants().isEmpty())
+            for (name in listOf("placing.json", "waiting/${id(8)}/full", "waiting/${id(8)}/photo.json")) {
+                File(phone.files, "photo-inbox/$name").apply { parentFile!!.mkdirs() }.writeText(name)
+            }
+        }
+        val new = Phone("new-photos")
+        send(photos, new)
+        send(Phone("no-photos").also { assertTrue(it.plants().isEmpty()) }, new)
+        assertTrue(new.plants().isEmpty())
+        assertEquals(3, new.files("photo-inbox").size)
+    }
+
+    @Test
+    fun aSecondTransferThatCannotBeUsedLeavesTheFirstOne() = runBlocking {
+        val old = Phone("old-usable").also { it.fill() }
+        val empty = Phone("old-empty").also { assertTrue(it.plants().isEmpty()) }
+        val newer = Phone("old-newer").also { phone ->
+            phone.fillLess()
+            android.database.sqlite.SQLiteDatabase.openDatabase(phone.database.path, null, 0).use { it.version = 99 }
+        }
+        for (second in listOf(empty, newer)) {
+            val new = Phone("new-${second.name}")
+            send(old, new)
+            send(second, new)
+            checkArrived(new)
+        }
+    }
+
+    @Test
+    fun aWholeTransferThatHasNotTakenOverIsKeptWhenAThirdOneBegins() = runBlocking {
+        val old = Phone("old-third").also { it.fill() }
+        val new = Phone("new-third")
+        send(old, new)
+        assertTrue(File(new.files, "transfer/in").renameTo(File(new.files, "transfer/next")))
+        send(Phone("old-stops").also { it.fillLess() }, new, finish = false)
+        checkArrived(new)
+    }
+
+    @Test
+    fun theFirstTransferIsUsedWhenTheSecondCannotTakeOver() = runBlocking {
+        val first = Phone("staged-first").also { send(Phone("old-kept").also { old -> old.fill() }, it) }
+        val second = Phone("staged-second").also { send(Phone("old-lost").also { old -> old.fillLess() }, it) }
+        val (new, transfer) = arrivedAt("kept", first) { from, to ->
+            if (from.name == "next") throw IOException("It can't be moved.")
+            move(from, to)
+        }
+        File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/next"))
+        transfer.adopt()
+        checkArrived(new)
+        assertTrue(new.files("transfer").isEmpty())
+    }
+
+    @Test
+    fun aFirstTransferFromANewerVersionWaitsUnlessTheSecondCanBeUsed() = runBlocking {
+        val newer = Phone("first-newer").also { phone ->
+            phone.fillLess()
+            android.database.sqlite.SQLiteDatabase.openDatabase(phone.database.path, null, 0).use { it.version = 99 }
+        }
+        val empty = Phone("second-empty").also { assertTrue(it.plants().isEmpty()) }
+        val new = Phone("new-newer")
+        send(newer, new)
+        send(empty, new)
+        assertTrue(new.plants().isEmpty())
+        assertTrue(new.files("transfer/in").any { it.contains(id(900)) })
+        // A later one from the same version waits in its place.
+        newer.media().putPhoto(main, id(901), byteArrayOf(7), byteArrayOf(8))
+        send(newer, new)
+        assertTrue(new.files("transfer/in").any { it.contains(id(901)) })
+        send(Phone("third-usable").also { it.fill() }, new)
+        checkArrived(new)
+    }
+
+    @Test
+    fun aStartGoesOnWhereverTheTakeoverStopped() = runBlocking {
+        val first = Phone("stop-first").also { send(Phone("stop-less").also { old -> old.fillLess() }, it) }
+        val second = Phone("stop-second").also { send(Phone("stop-old").also { old -> old.fill() }, it) }
+        // The first one is moved aside, and the second one hasn't or has just been moved.
+        for (place in listOf("next", "in")) {
+            val new = Phone("stop-$place")
+            File(first.files, "transfer/in").copyRecursively(File(new.files, "transfer/earlier"))
+            File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/$place"))
+            checkArrived(new)
+            assertTrue(new.files("transfer").isEmpty())
+            assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+        }
+    }
+
+    @Test
+    fun aSecondTransferThatCannotTakeOverIsKeptWhenTheFirstHeldNothing() = runBlocking {
+        val empty = Phone("nothing-old").also { assertTrue(it.plants().isEmpty()) }
+        val first = Phone("nothing-first").also { send(empty, it) }
+        val second = Phone("nothing-second").also { send(Phone("nothing-more").also { old -> old.fill() }, it) }
+        val (new, transfer) = arrivedAt("nothing", first) { from, to ->
+            if (from.name == "next") throw IOException("It can't be moved.")
+            move(from, to)
+        }
+        File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/next"))
+        transfer.adopt()
+        checkArrived(new)
+    }
+
+    @Test
+    fun theAppOpensWhenNeitherTransferCanBeMovedAndTakesTheSecondLater() = runBlocking {
+        val first = Phone("fixed-first").also { send(Phone("fixed-less").also { old -> old.fillLess() }, it) }
+        val second = Phone("fixed-second").also { send(Phone("fixed-old").also { old -> old.fill() }, it) }
+        val (new, transfer) = arrivedAt("fixed", first) { from, to ->
+            if (from.name != "in") throw IOException("It can't be moved.")
+            move(from, to)
+        }
+        File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/next"))
+        transfer.adopt()
+        assertFalse(new.database.exists())
+        assertTrue(new.files("media").isEmpty())
+        checkArrived(new)
+    }
+
+    @Test
+    fun aSecondTransferThatIsWholeTakesThePlaceOfTheFirst() = runBlocking {
+        val old = Phone("old-whole").also { it.fill() }
+        val new = Phone("new-whole")
+        send(Phone("old-less").also { it.fillLess() }, new)
+        send(old, new)
+        checkArrived(new)
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+        assertFalse(File(new.files, "transfer/next").exists())
+    }
+
+    @Test
+    fun aSecondTransferTakesTheFirstOnesPlaceAlsoWhenItWasHalfwayInPlace() = runBlocking {
+        val staged = Phone("staged-less").also { send(Phone("old-half").also { old -> old.fillLess() }, it) }
+        var moves = 0
+        // The list and one image are moved, and then neither forwards nor back.
+        val (new, transfer) = arrivedAt("half", staged) { from, to ->
+            if (++moves > 2) throw IOException("The disk is gone.")
+            move(from, to)
+        }
+        assertTrue(runCatching { transfer.adopt() }.isFailure)
+        assertEquals(1, new.files("media").size)
+        send(Phone("old-full").also { it.fill() }, new)
+        checkArrived(new)
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+        assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Thumbnail))
+    }
+
+    @Test
+    fun aPhoneThatStopsBeforeTheSecondTransferHasTakenOverDoesItAtTheNextStart() = runBlocking {
+        val old = Phone("old-stop").also { it.fill() }
+        val new = Phone("new-stop")
+        send(old, new)
+        // As it is between the last byte and the takeover, with the first one half deleted.
+        assertTrue(File(new.files, "transfer/in").renameTo(File(new.files, "transfer/next")))
+        File(new.files, "transfer/in").mkdirs()
+        File(new.files, "transfer/in/complete").writeText("")
         checkArrived(new)
     }
 
@@ -414,7 +630,8 @@ class PhoneTransferTest {
         // A stream that ends too soon is an error, not a short file.
         val short = File(new.files, "media/$home/photos/x.full".replace(home.toString(), home.id))
         assertTrue(runCatching { receiving.receive(ByteArrayInputStream(byteArrayOf(1)), 2, short) }.exceptionOrNull() is IOException)
-        assertTrue(new.files.walkTopDown().none { it.isFile })
+        // Only that something was lost is remembered.
+        assertEquals(setOf("transfer/next/lacking"), new.files(""))
     }
 
     @Test

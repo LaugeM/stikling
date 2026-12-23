@@ -93,7 +93,7 @@ internal fun UnpackSheet(
 
     // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
     GuardForm(input.id, model.space.id, makes = null, unsaved = !over && job?.state != OrderWorkState.Done && (input.changed || busy), photos = false,
-        leave = { close(0) })
+        leave = { close(0) }, saving = busy)
     Sheet(
         stringResource(R.string.orders_unpack_title, order.sellerName.orEmpty()),
         if (ticked == 0 && ready) stringResource(R.string.act_save) else pluralStringResource(R.plurals.orders_unpack_button, ticked, ticked),

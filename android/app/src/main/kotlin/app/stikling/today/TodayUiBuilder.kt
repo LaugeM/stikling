@@ -660,7 +660,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         meta = meta,
         thumb = thumb,
         details = details,
-        description = (listOfNotNull(name, badge, alert, meta.ifEmpty { null }) + details).joinToString(", "),
+        description = (listOfNotNull(name, badge, alert, meta.ifEmpty { null }, thumb.days?.let(::days)) + details).joinToString(", "),
     )
 
     private fun thumb(subject: Subject, day: LocalDate) = when (subject) {

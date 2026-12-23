@@ -121,7 +121,8 @@ internal fun OrderForm(
     var asking by rememberSaveable { mutableStateOf(false) }
     val back = { if (busy) Unit else if (unsaved) asking = true else leave() }
     BackHandler(enabled = unsaved || busy, onBack = back)
-    GuardForm(formId, model.space.id, makes = null, unsaved = if (unsaved) true else if (form != null) false else null, photos = false, leave = leave)
+    GuardForm(formId, model.space.id, makes = null, unsaved = if (unsaved) true else if (form != null) false else null, photos = false, leave = leave,
+        saving = busy)
     if (asking) LeaveDialog(stay = { asking = false }) {
         asking = false
         leave()
