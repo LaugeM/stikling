@@ -245,6 +245,7 @@ object OrderWrites {
      * the order and its lines as the form loaded them, empty for a new order. An order or a line deleted on
      * another device since comes back from there, as the web saves its whole copy, because the server strips a
      * deleted record to its id and dates. A deleted one that isn't in [opened] is refused.
+     * The form passes every line it shows, since a deleted line that is left out stays deleted.
      */
     fun save(form: JsonObject, lines: List<JsonObject>, removed: Set<String>, rows: OrderRows, opened: OrderRows,
              context: WriteContext, role: CollectionRole): List<RecordWrite> {
