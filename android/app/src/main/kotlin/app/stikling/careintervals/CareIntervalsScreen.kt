@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -838,8 +840,12 @@ private fun CareIntervalEditScreen(
 
                         // Actions / delete confirmation
                         if (draft.confirmingDelete) {
+                            // It opens where the Delete button was, often at the bottom edge
+                            val question = remember { BringIntoViewRequester() }
+                            LaunchedEffect(question) { question.bringIntoView() }
                             Column(
                                 Modifier.fillMaxWidth()
+                                    .bringIntoViewRequester(question)
                                     .clip(CardShape)
                                     .background(colors.errorContainer)
                                     .border(1.dp, colors.error, CardShape)

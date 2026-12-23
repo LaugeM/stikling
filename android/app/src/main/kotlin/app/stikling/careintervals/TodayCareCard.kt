@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -168,7 +170,7 @@ internal fun LazyListScope.careIntervalCard(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 CareTile(group)
-                Column(Modifier.weight(1f, fill = true).then(cardTarget).semantics(mergeDescendants = true) {}) {
+                Column(Modifier.weight(1f, fill = true).widthIn(min = textsWidth()).then(cardTarget).semantics(mergeDescendants = true) {}) {
                     Text(
                         group.label,
                         style = MaterialTheme.typography.titleMedium,
@@ -223,7 +225,7 @@ internal fun LazyListScope.careIntervalCard(
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 CareTile(group)
-                Column(Modifier.weight(1f, fill = true).then(cardTarget).semantics(mergeDescendants = true) {}) {
+                Column(Modifier.weight(1f, fill = true).widthIn(min = textsWidth()).then(cardTarget).semantics(mergeDescendants = true) {}) {
                     Text(
                         group.label,
                         style = MaterialTheme.typography.titleMedium,
@@ -314,6 +316,13 @@ internal fun LazyListScope.careIntervalCard(
         }
     }
 }
+
+/**
+ * The least room a card's texts get beside its button. With less they break word by word, so the
+ * button goes to a line of its own instead. It grows with the text size.
+ */
+@Composable
+private fun textsWidth() = (90 * LocalDensity.current.fontScale).dp
 
 @Composable
 private fun CareTile(group: CareGroupUi) {

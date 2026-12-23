@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
@@ -42,7 +44,13 @@ import kotlinx.serialization.json.contentOrNull
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
+import app.stikling.today.TodayUi
+import app.stikling.today.SectionUi
+import app.stikling.today.RowUi
+import app.stikling.core.care.CareKind
 import app.stikling.today.TodayRecords
+import app.stikling.today.Thumb
+import app.stikling.today.ThumbKind
 import app.stikling.today.TodayScreen
 import app.stikling.today.careData
 import app.stikling.today.ready
@@ -56,6 +64,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Clock
@@ -417,6 +426,87 @@ class CareIntervalsScreenTest {
                 }
                 StiklingTheme { TodayScreen(ui, onStartRound = null, careActions = actions) }
             }
+        }
+    }
+
+    /** Today with one due group, short enough in its label for the button to crowd the line under it. */
+    private fun showPruneCard(fontScale: Float) {
+        val items = listOf(plant1 to "Fern", plant2 to "Fig").map { (id, name) ->
+            CareItemUi(interval1, id, name, null, RowUi(id, name, thumb = Thumb(ThumbKind.Plant), description = name))
+        }
+        val group = CareGroupUi(
+            "prune", items.map { it.row }, "Prune", "every 4 weeks", CareKind.Pruned, items = items,
+        )
+        val ui = TodayUi.Ready(
+            "Thursday 17 December", "5", null, null, null, listOf(SectionUi("care", "Care", care = listOf(group))), null,
+        )
+        val actions = object : TodayCareActions {
+            override val canLog = true
+            override val careState = TodayCareState()
+            override fun logCare(group: CareGroupUi, items: List<CareItemUi>, all: Boolean) = Unit
+            override fun undoCare(action: DoneCareAction) = Unit
+        }
+        RuntimeEnvironment.setFontScale(fontScale)
+        app.activityRule.scenario.recreate()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = null, careActions = actions) } }
+        }
+    }
+
+    @Test
+    fun atLargeTextDoneForAllGoesUnderTheTexts() {
+        showPruneCard(fontScale = 2f)
+
+        val texts = app.onNodeWithText("2 plants · every 4 weeks").getUnclippedBoundsInRoot()
+        val button = app.onNodeWithText("Done for all").getUnclippedBoundsInRoot()
+        assertTrue("the button is beside the texts: $texts $button", button.top >= texts.bottom)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w360dp-h720dp")
+    fun atNormalTextDoneForAllStaysBesideTheTextsOnANarrowScreen() {
+        showPruneCard(fontScale = 1f)
+
+        val texts = app.onNodeWithText("2 planter · every 4 weeks", substring = true).getUnclippedBoundsInRoot()
+        val button = app.onNodeWithText("Gjort for alle").getUnclippedBoundsInRoot()
+        assertTrue("the button is under the texts: $texts $button", button.top < texts.bottom && button.left >= texts.right)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h480dp")
+    fun theDeleteQuestionIsShownWholeOnAShortScreen() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern"}""",
+            "careIntervals" to """{"id":"$interval1","kind":"Fertilised","every":2,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01"}""",
+        )
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { s },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("All plants (1)")
+        app.onNodeWithText("Fertilise").performClick()
+        waitFor("Edit interval")
+        app.onNodeWithText("Delete").performScrollTo().performClick()
+        waitFor("Delete this interval? Nothing logged is changed.")
+        app.waitForIdle()
+
+        val screen = app.onRoot().getUnclippedBoundsInRoot()
+        for (button in listOf("Delete", "Cancel")) {
+            val bounds = app.onNodeWithText(button).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("$button is cut off: $bounds in $screen", bounds.bottom <= screen.bottom)
         }
     }
 
