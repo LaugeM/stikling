@@ -143,16 +143,20 @@ internal class PhotoRounds(
         return if (reading) stops + 1 else stops
     }
 
-    /** The same for adding the photos of [round] to their plant. */
+    /** The same for adding the photos of [round] to their plant. One that ended doesn't count, however it went. */
     @Synchronized
     fun mayPlace(round: PhotoRound) = try {
-        mayTry(round, PLACE)
+        mayTry(round, PLACE, log(round.id).takeLastWhile { it != PLACED })
     } catch (_: IOException) {
         true
     }
 
-    private fun mayTry(round: PhotoRound, what: String): Boolean {
-        if (log(round.id).count { it == what } >= TRIES) return false
+    /** Adding photos of [round] didn't stop the app, and more of them come later. */
+    @Synchronized
+    fun placeDone(round: PhotoRound) = tell(round, PLACED)
+
+    private fun mayTry(round: PhotoRound, what: String, lines: List<String> = log(round.id)): Boolean {
+        if (lines.count { it == what } >= TRIES) return false
         if (isNoted(round.id)) write(round.id, what)
         return true
     }
@@ -230,11 +234,7 @@ internal class PhotoRounds(
      */
     @Synchronized
     fun end(round: PhotoRound, missing: Int = 0, failure: PhotoFailure? = null, waiting: List<String> = emptyList()) {
-        if (missing > 0 || failure != null) save(
-            JSONObject().put("target", round.target?.toJson()).put("count", missing)
-                .put("failure", failure?.name).put("waiting", JSONArray(waiting)),
-            lost(round.id),
-        )
+        if (missing > 0 || failure != null) tellMissing(round, missing, failure, waiting)
         if (round.target == null) try {
             save(JSONObject().put("rounds", JSONArray((finishedIds() - round.id + round.id).takeLast(REMEMBERED))), finished)
         } catch (_: IOException) {
@@ -242,6 +242,16 @@ internal class PhotoRounds(
         letGo(round.photos, round)
         forget(round.id)
     }
+
+    /** Writes down why the photos of [round] that are [waiting] weren't added, while others of it come later. */
+    @Synchronized
+    fun notAdded(round: PhotoRound, failure: PhotoFailure, waiting: List<String>) = tellMissing(round, 0, failure, waiting)
+
+    private fun tellMissing(round: PhotoRound, missing: Int, failure: PhotoFailure?, waiting: List<String>) = save(
+        JSONObject().put("target", round.target?.toJson()).put("count", missing)
+            .put("failure", failure?.name).put("waiting", JSONArray(waiting)),
+        lost(round.id),
+    )
 
     /**
      * What the person hasn't closed yet. With the ids of the photos that are [waiting], it isn't said any more that some
@@ -354,6 +364,7 @@ internal class PhotoRounds(
         const val IN = "in"
         const val FAILED = "failed"
         const val PLACE = "place"
+        const val PLACED = "placed"
         const val SETTLED = "settled"
         const val LEFT = "left"
         const val SEEN = "seen"

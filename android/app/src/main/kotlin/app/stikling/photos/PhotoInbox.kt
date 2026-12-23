@@ -54,7 +54,7 @@ internal class PhotoInbox(
     private val context: Context,
     private val clock: Clock = Clock.System,
     /** How long another app may bring nothing of a photo before it is given up. */
-    private val patience: Duration = 30.seconds,
+    private val patience: (Uri) -> Duration = { 30.seconds },
     takeRight: (Uri) -> Unit = {
         context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     },
@@ -118,10 +118,11 @@ internal class PhotoInbox(
         }
 
         fun await(): Fetched {
+            val wait = patience(uri).inWholeMilliseconds / WAITS
             var seen = steps.get()
             var quiet = 0
             // Counted in small waits, so time the phone kept the whole app asleep isn't held against the other one
-            while (quiet < WAITS && !ended.await(patience.inWholeMilliseconds / WAITS, TimeUnit.MILLISECONDS)) {
+            while (quiet < WAITS && !ended.await(wait, TimeUnit.MILLISECONDS)) {
                 val now = steps.get()
                 quiet = if (now == seen) quiet + 1 else 0
                 seen = now

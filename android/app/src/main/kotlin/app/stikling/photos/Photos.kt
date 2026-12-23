@@ -88,6 +88,8 @@ internal data class PhotosState(
     val missing: List<MissingPhotos> = emptyList(),
     /** How many photos are on their way to a plant or propagation. They aren't [waiting], since they have a place to go. */
     val coming: Map<PhotoTarget, Int> = emptyMap(),
+    /** What photos are for that the next start tries again, also when the line about them was closed. */
+    val later: Set<PhotoTarget> = emptySet(),
 ) {
     /** The plant a form makes keeps its id, so what is missing also shows on its page. So it does after signing in. */
     fun missingFor(target: PhotoTarget) = missing.filter { one ->
@@ -127,6 +129,8 @@ internal class Photos(
     private val coming = ConcurrentHashMap<String, PhotoRound>()
     /** Rounds that couldn't go on in this process, by their id. The next start tries them again. */
     private val stuck = ConcurrentHashMap<String, MissingPhotos>()
+    /** Those of them the person has closed the line about. */
+    private val closed = ConcurrentHashMap.newKeySet<String>()
     /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
     private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
@@ -308,7 +312,7 @@ internal class Photos(
     /** The person has closed the line about photos that are [missing]. */
     fun missingSeen(missing: List<MissingPhotos>) {
         inbox.rounds.seen(missing)
-        for (one in missing) if (one.again) stuck -= one.round
+        for (one in missing) if (one.again) closed += one.round
         current.update { it.copy(missing = it.missing - missing.toSet()) }
     }
 
@@ -380,11 +384,12 @@ internal class Photos(
         // Nobody gets in line before this has run, so these rounds are first
         line.lock()
         scope.launch(Dispatchers.IO) {
+            val silent = mutableSetOf<String?>()
             try {
                 for (round in rounds) taking(round) {
                     try {
                         // What went wrong is in the note about it, which is told in more places and until it is closed
-                        goOn(round).copy(failure = null)
+                        goOn(round, silent).copy(failure = null)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -398,7 +403,7 @@ internal class Photos(
         }
     }
 
-    private suspend fun goOn(noted: PhotoRound): PhotoResult {
+    private suspend fun goOn(noted: PhotoRound, silent: MutableSet<String?>): PhotoResult {
         if (noted.target != null) signInRead()
         val round = inTurn { noted.withSavedPlant() }
         val target = round.target
@@ -413,7 +418,7 @@ internal class Photos(
             val tries = inbox.rounds.tries(round)
             round.photos.filter { it.id !in settled }.sortedBy { if (inbox.has(it.id)) -1 else tries[it.id] ?: 0 }
         }
-        if (clock.now().toEpochMilliseconds() - round.at <= MONTH || isLeft(round)) return takeInAndPlace(round, rest, again = true)
+        if (clock.now().toEpochMilliseconds() - round.at <= MONTH || isLeft(round)) return takeInAndPlace(round, rest, again = true, silent)
         return inTurn {
             val (here, gone) = rest.partition { inbox.has(it.id) }
             val failure = PhotoFailure.NotSaved.takeIf { here.isNotEmpty() && target?.draft == false }
@@ -426,7 +431,11 @@ internal class Photos(
     private suspend fun PhotoRound.withSavedPlant(): PhotoRound {
         if (target?.draft != true || isLeft(this)) return this
         val space = setOfNotNull(target.space, active()?.space).firstOrNull { openStore().find(target.copy(space = it).key) != null } ?: return this
-        return copy(target = target.copy(space = space, draft = false)).also { coming[id] = it }
+        val settled = inbox.rounds.settled(this)
+        return copy(target = target.copy(space = space, draft = false)).also { round ->
+            coming[id] = round.copy(photos = photos.filter { it.id !in settled })
+            current.update { it.copy(coming = comingCounts()) }
+        }
     }
 
     private fun report(target: PhotoTarget?, result: PhotoResult) =
@@ -451,7 +460,10 @@ internal class Photos(
         val onTheirWay = coming.values.flatMapTo(HashSet()) { round -> round.photos.map { it.id } }
         val waiting = photos.filter { it.id !in onTheirWay }
         // Read inside the update, so one that is closed meanwhile doesn't come back
-        current.update { it.copy(waiting = waiting, missing = inbox.rounds.missing(ids) + stuck.values, readFailed = false) }
+        current.update {
+            it.copy(waiting = waiting, missing = inbox.rounds.missing(ids) + stuck.values.filter { one -> one.round !in closed },
+                later = stuck.values.mapNotNullTo(HashSet()) { one -> one.target }, readFailed = false)
+        }
     } catch (_: IOException) {
         current.update { it.copy(readFailed = true) }
     }
@@ -459,16 +471,17 @@ internal class Photos(
     /**
      * With [again] the app was stopped during the round, and what goes wrong is kept until the person has seen it. A photo
      * that hangs doesn't hold up the others. The note about the round stays, and the next start tries that photo once more.
+     * The apps in [silent] let a photo hang already, so the rest from them are left for the next start without a try.
      */
     private suspend fun takeInAndPlace(
-        round: PhotoRound, photos: List<RoundPhoto> = round.photos, again: Boolean = false,
+        round: PhotoRound, photos: List<RoundPhoto> = round.photos, again: Boolean = false, silent: MutableSet<String?> = mutableSetOf(),
     ): PhotoResult {
         val target = round.target
         val problems = mutableListOf<PhotoProblem>()
         val later = mutableSetOf<String>()
         for (photo in photos) {
             if (isLeft(round)) break
-            takeIn(round, photo, later)?.let { problems += it }
+            takeIn(round, photo, later, silent)?.let { problems += it }
         }
         return inTurn {
             if (isLeft(round)) {
@@ -485,9 +498,11 @@ internal class Photos(
             } else finish(target, here, told)
             if (later.isNotEmpty()) {
                 stuck[round.id] = MissingPhotos(round.id, target, 0, again = true)
-                // How the others went is said now. After a stop it is said when the whole round is done.
-                if (!again) try {
-                    inbox.rounds.settle(round.photos.map { it.id } - later)
+                // How the others went is said now. After a stop, those that can't be read are counted when the whole round is done.
+                try {
+                    inbox.rounds.placeDone(round)
+                    if (!again) inbox.rounds.settle(round.photos.map { it.id } - later)
+                    else result.failure?.let { inbox.rounds.notAdded(round, it, here) }
                 } catch (_: IOException) {
                 }
             } else if (again) inbox.rounds.end(round, problems.size, result.failure, here) else inbox.rounds.end(round)
@@ -497,12 +512,17 @@ internal class Photos(
 
     /**
      * Takes in one photo of [round], and only takes the turn when the other app has handed it over. One that hangs is
-     * put in [later] when the next start tries it again.
+     * put in [later] when the next start tries it again, and its app in [silent].
      */
-    private suspend fun takeIn(round: PhotoRound, photo: RoundPhoto, later: MutableSet<String>): PhotoProblem? {
+    private suspend fun takeIn(round: PhotoRound, photo: RoundPhoto, later: MutableSet<String>, silent: MutableSet<String?>): PhotoProblem? {
         val rounds = inbox.rounds
         if (inTurn { inbox.has(photo.id) || photo.id in rounds.settled(round) }) {
             rounds.readDone(round, photo)
+            return null
+        }
+        // Without a note there is no next start for it, so then it gets its try
+        if (photo.uri.authority in silent && rounds.isNoted(round.id)) {
+            later += photo.id
             return null
         }
         var read = false
@@ -514,6 +534,7 @@ internal class Photos(
                 inbox.fetch(photo.id, photo.uri)
             } catch (e: PhotoHangs) {
                 hangs = true
+                silent += photo.uri.authority
                 throw e
             }
             inTurn {
