@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -79,6 +80,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -298,7 +300,9 @@ internal fun AddPhotosScreen(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    var searchFocused by remember { mutableStateOf(false) }
+
+    BoxWithConstraints(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= WideFrom
         val columns = columns(minOf(maxWidth, 600.dp) - 32.dp)
         when {
@@ -333,24 +337,42 @@ internal fun AddPhotosScreen(
                         Modifier.width(400.dp).fillMaxHeight(),
                         contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap),
                     ) {
-                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton)
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton, onSearchFocus = null)
                     }
                 }
             }
-            else -> Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                LazyColumn(
-                    Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(Gap),
-                ) {
-                    item { Header(onClose, Modifier.padding(bottom = 8.dp)) }
-                    photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
-                    if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
-                    where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null)
+            else -> {
+                // The items before the search field, so a focus on it can scroll it to the top
+                val photoRows = (waiting.size + columns - 1) / columns
+                val beforeSearch = 1 + // Header
+                    (if (lines != null) 1 else 0) + // What happened
+                    1 + // The waiting count
+                    photoRows + // Tile rows
+                    1 + // Choose, take and discard
+                    (if (choices.confirming && ticked.isNotEmpty()) 1 else 0) + // Discard question
+                    (if (access.canAdd) 1 else 0) + // Note and day
+                    1 // The where label
+                val searchShown = access.space != null && access.canAdd && destinations is Destinations.Ready
+                LaunchedEffect(searchFocused) {
+                    if (searchFocused && searchShown) list.scrollToItem(beforeSearch)
                 }
-                if (access.canAdd) Surface {
-                    Column {
-                        HorizontalDivider()
-                        addButton(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+                    LazyColumn(
+                        Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(Gap),
+                    ) {
+                        item { Header(onClose, Modifier.padding(bottom = 8.dp)) }
+                        photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
+                        if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null,
+                            onSearchFocus = { searchFocused = it })
+                    }
+                    // The keyboard covers the bar at the bottom, so it steps out while the search field has focus
+                    if (access.canAdd && !searchFocused) Surface {
+                        Column {
+                            HorizontalDivider()
+                            addButton(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                        }
                     }
                 }
             }
@@ -685,6 +707,7 @@ internal fun DayDialog(today: LocalDate, onCancel: () -> Unit, onPick: (Long) ->
 private fun LazyListScope.where(
     destinations: Destinations, access: PhotoAccess, shown: List<PhotoDestination>, selected: PhotoDestination?,
     choices: PhotoChoices, media: MediaStore, names: SubjectNames, onRetry: () -> Unit, addButton: (@Composable (Modifier) -> Unit)?,
+    onSearchFocus: ((Boolean) -> Unit)?,
 ) {
     val space = access.space
     if (space == null || !access.canAdd) {
@@ -698,7 +721,11 @@ private fun LazyListScope.where(
         is Destinations.Ready -> {
             item {
                 OutlinedTextField(
-                    choices.search, { choices.search = it }, Modifier.fillMaxWidth(), singleLine = true, shape = PhotoControl,
+                    choices.search, { choices.search = it },
+                    Modifier.fillMaxWidth().then(
+                        if (onSearchFocus != null) Modifier.onFocusChanged { onSearchFocus(it.isFocused) } else Modifier,
+                    ),
+                    singleLine = true, shape = PhotoControl,
                     label = { Text(stringResource(R.string.photos_search)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), colors = fieldColors(),
                 )

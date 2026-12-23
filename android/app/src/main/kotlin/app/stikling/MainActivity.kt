@@ -108,6 +108,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        // The counts survive the process ending, so a tap after that is not lost against seenToday.
+        if (savedInstanceState != null) {
+            openToday.intValue = savedInstanceState.getInt(KEY_OPEN_TODAY, 0)
+            openPhotos.intValue = savedInstanceState.getInt(KEY_OPEN_PHOTOS, 0)
+        }
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
@@ -259,11 +264,22 @@ class MainActivity : ComponentActivity() {
         if (opensPhotos(intent)) openPhotos.intValue++
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
+        outState.putInt(KEY_OPEN_PHOTOS, openPhotos.intValue)
+    }
+
     private fun opensPhotos(intent: Intent?) =
         intent?.getBooleanExtra(ShareActivity.EXTRA_OPEN_PHOTOS, false) == true
 
     private fun opensToday(intent: Intent?) =
         intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
+
+    private companion object {
+        const val KEY_OPEN_TODAY = "openToday"
+        const val KEY_OPEN_PHOTOS = "openPhotos"
+    }
 }
 
 private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = null, val emptyText: Int? = null) {

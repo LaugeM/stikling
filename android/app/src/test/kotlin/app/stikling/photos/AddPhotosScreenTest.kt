@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -240,5 +241,21 @@ class AddPhotosScreenTest {
             it.intent = own
         }
         waitForHeading("2 photos waiting")
+    }
+
+    @Test
+    fun focusingTheSearchFieldScrollsItToTheTopOfTheList() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        put("plants", """{"id":"${id(2)}","nickname":"Fig"}""")
+        openWith(gallery("a"), gallery("b"))
+        waitFor("Search your plants and propagations")
+
+        // The note field sits between the photos and the search field, so the search field starts low
+        compose.onNodeWithText("Add a note (optional)").assertIsDisplayed()
+        compose.onNodeWithText("Search your plants and propagations").performClick()
+
+        // The field is scrolled to the top, and the note field above it is out of view
+        compose.onNodeWithText("Search your plants and propagations").assertIsDisplayed()
+        compose.onNodeWithText("Add a note (optional)").assertDoesNotExist()
     }
 }
