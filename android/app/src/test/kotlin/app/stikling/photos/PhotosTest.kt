@@ -245,18 +245,32 @@ class PhotosTest {
     }
 
     @Test
-    fun aCoverThatCannotBeSavedKeepsThePhoto() = runBlocking {
+    fun aCoverThatCannotBeSavedIsSetWhenThePhotoIsTriedAgain() = runBlocking {
         plant()
+        var fail = true
         val store = object : RecordStore by records {
             override suspend fun edit(
                 key: app.stikling.core.storage.RecordKey, edits: List<app.stikling.core.storage.JsonEdit>,
-            ): RawRecord? = throw IllegalStateException("Made up")
+            ): RawRecord? = if (fail) throw IllegalStateException("Made up") else records.edit(key, edits)
+
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                if (fail && records.any { it.key.kind == "plants" }) throw IllegalStateException("Made up")
+                this@PhotosTest.records.saveLocal(records)
+            }
         }
         val photos = photos(store)
         photos.add(listOf(photo("a")), target)!!.join()
-        assertEquals(1, photos.state.value.button!!.added)
-        assertEquals(1, all("photos").size)
-        assertEquals(1, images().size)
+        assertEquals(PhotoFailure.NotSaved, photos.state.value.button!!.failure)
+        val waiting = photos.state.value.waiting!!.single().id
+        assertEquals(0, all("photos").size + all("timeline").size)
+        assertTrue(images().isEmpty())
+
+        fail = false
+        photos.place(listOf(waiting), target, null, null)!!.join()
+        assertEquals(waiting, all("photos").single().key.id)
+        assertEquals(1, all("timeline").size)
+        assertEquals(waiting, all("plants").single().text("coverPhotoId"))
+        assertEquals(0, photos.state.value.waiting!!.size)
     }
 
     @Test
