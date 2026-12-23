@@ -478,6 +478,19 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aFlagRaisedElsewhereIsShownBeforeItIsReplaced() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Spots on a leaf","since":"${day(-1)}"}}""")
+        save()
+        ui.onNodeWithText("It now says: Spots on a leaf.", substring = true).assertExists()
+        assertEquals("Spots on a leaf", plant()["attention"]!!.jsonObject.text("reason"))
+        save()
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
     fun aHelperAndAViewerSeeHowThePlantStandsAndCannotChangeIt() {
         for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
             active = ActiveRecords(Login(null), id(98), id(99), role)

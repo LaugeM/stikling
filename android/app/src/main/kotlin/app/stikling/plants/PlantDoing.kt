@@ -31,6 +31,8 @@ internal data class ActionDraft(
     val wasVerdict: PlantVerdict = PlantVerdict(),
     val verdict: PlantVerdict = PlantVerdict(),
     val wasFlag: PlantFlag? = null,
+    /** Another device changed it while the sheet was open, so saving replaces what is said on the sheet. */
+    val replaces: Boolean = false,
     /** The day the flag was raised, which tells it from one another device raised since. */
     val flagSince: LocalDate? = null,
     val later: Boolean = false,

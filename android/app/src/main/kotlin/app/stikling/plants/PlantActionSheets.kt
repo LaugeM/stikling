@@ -49,7 +49,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     LaunchedEffect(doing.state.problem) {
         if (doing.state.problem == SaveProblem.Changed) doing.change {
             it.copy(wasVerdict = standing.verdict, wasFlag = standing.flag?.let { flag -> PlantFlag(flag.reason, standing.waitsFor(doing.today)) }, flagSince = standing.flagSince,
-                move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count)
+                move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count, replaces = true)
         }
     }
     when (which) {
@@ -95,6 +95,12 @@ private fun ColumnScope.WithOffers(doing: PlantDoing, fields: @Composable Column
         }
         else -> CircularProgressIndicator()
     }
+}
+
+/** What another device wrote while the sheet was open, so it isn't replaced unseen. */
+@Composable
+private fun Replaces(draft: ActionDraft, stored: String?) {
+    if (draft.replaces && stored != null) Text(stringResource(R.string.plant_actions_replaces, stored))
 }
 
 /** A day that has been, today to begin with. */
@@ -197,6 +203,7 @@ private fun VerdictSheet(doing: PlantDoing) {
     val now = draft.verdict
     fun change(change: (PlantVerdict) -> PlantVerdict) = doing.change { it.copy(verdict = change(it.verdict)) }
     ActionSheet(doing, R.string.plant_actions_verdict, R.string.plant_form_save, now.verdict != null, { PlantAction.Verdict(draft.wasVerdict, now) }) {
+        Replaces(draft, doing.standing?.verdict?.let { verdictLine(it) })
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // The sheet's own heading says what these are
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,6 +244,7 @@ private fun FlagSheet(doing: PlantDoing, standing: PlantStanding) {
     ActionSheet(doing, if (standing.flag == null) R.string.plant_actions_flag else R.string.plant_actions_flag_change,
         if (draft.wasFlag == null) R.string.plant_actions_flag else R.string.plant_form_save, draft.text.isNotBlank() && fits,
         { PlantAction.Flag(draft.wasFlag, PlantFlag(draft.text, from.takeIf { draft.later }), draft.flagSince) }) {
+        Replaces(draft, standing.flag?.reason)
         TextBox(draft.text, { typed -> doing.change { it.copy(text = typed) } }, stringResource(R.string.plant_actions_flag_what),
             example = stringResource(R.string.plant_actions_flag_example), done = {})
         Choices(R.string.plant_actions_flag_suggestions) {
