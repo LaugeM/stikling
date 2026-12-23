@@ -244,7 +244,7 @@ private fun PotSize(ui: FormUi) {
     val from = top(was) ?: return
     val to = top(now) ?: return
     val size = stringResource(R.string.plant_form_pot_size, ui.text.length(from), ui.text.length(to))
-    Hint(if (to - from > ui.choices.settings.potUpWarnCm) "$size ${stringResource(R.string.plant_form_pot_size_warn)}" else size)
+    Hint(if (ui.records.muchWider(now, was)) "$size ${stringResource(R.string.plant_form_pot_size_warn)}" else size)
 }
 
 @Composable

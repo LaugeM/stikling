@@ -21,6 +21,7 @@ import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.Subject
+import app.stikling.core.settings.personalUnits
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.BackReason
@@ -90,10 +91,13 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val data = TodayLoader(store, owner.person, kept).load(owner.space, today, zone)
         currentCoroutineContext().ensureActive()
         val sections = TodaySections.forDay(data, today, zone, now, language).shown()
-        return build(data, sections, lastBackup, owner.login != null)
+        val fahrenheit = store.personalUnits(owner.person, zone).fahrenheit
+        return build(data, sections, lastBackup, owner.login != null, fahrenheit)
     }
 
-    fun build(data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false): TodayUi {
+    fun build(
+        data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false, fahrenheit: Boolean = false,
+    ): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
         val propagations = data.propagations.filterNot { it.isDeleted }
@@ -124,7 +128,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             } else null,
             away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
-            todo = if (away == null) todo(data, sections) else emptyList(),
+            todo = if (away == null) todo(data, sections, fahrenheit) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
@@ -208,7 +212,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         )
     }
 
-    private fun todo(data: TodayData, sections: TodaySections): List<SectionUi> {
+    private fun todo(data: TodayData, sections: TodaySections, fahrenheit: Boolean): List<SectionUi> {
         val day = sections.day
         val result = mutableListOf<SectionUi>()
         fun add(key: String, heading: String, rows: List<RowUi>, lead: String? = null) {
@@ -335,7 +339,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                 sections.bringInNow.map { plant ->
                     val place = data.places.nameOf(plant.placeId)
                     val meta = plant.lowestTemperature?.let {
-                        joined(place, text(R.string.today_bring_in_lowest, temperature(it)))
+                        joined(place, text(R.string.today_bring_in_lowest, temperature(it, fahrenheit)))
                     } ?: place.orEmpty()
                     plantRow(plant, day, meta = meta)
                 },
@@ -681,13 +685,14 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         text(R.string.today_flag_from_month, format(from.start, R.string.today_format_month))
     }
 
-    private fun temperature(celsius: Double): String {
+    private fun temperature(celsius: Double, fahrenheit: Boolean): String {
         val number = NumberFormat.getNumberInstance(locale).apply {
             maximumFractionDigits = 1
             isGroupingUsed = false
             roundingMode = RoundingMode.HALF_UP
         }
-        return text(R.string.today_temperature_celsius, number.format(celsius))
+        return if (fahrenheit) text(R.string.today_temperature_fahrenheit, number.format(celsius * 9 / 5 + 32))
+        else text(R.string.today_temperature_celsius, number.format(celsius))
     }
 
     private fun pest(pest: Pest) = text(
