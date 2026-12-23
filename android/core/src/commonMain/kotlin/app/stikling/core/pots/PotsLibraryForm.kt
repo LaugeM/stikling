@@ -96,8 +96,11 @@ data class LibraryPot(
     }
 }
 
-/** A change from another device and this form each held, but not together. [keys] are as from [PotsLibraryForm.errors]. */
-class PotMergeException(val keys: List<String>) : IllegalArgumentException("The pot would be invalid after the merge.")
+/**
+ * A change from another device and this form each held, but not together. [keys] are as from
+ * [PotsLibraryForm.errors], and [latest] is the record the form has to be read together with.
+ */
+class PotMergeException(val keys: List<String>, val latest: RawRecord) : IllegalArgumentException("The pot would be invalid after the merge.")
 
 /** Form actions for the library; photos added in a form are already saved before its pot. */
 object PotsLibraryForm {
@@ -180,7 +183,7 @@ object PotsLibraryForm {
         if (latest != null) {
             val merged = LibraryPot.from(current.edit(save.edits).data)
             val problems = errors(merged)
-            if (problems.isNotEmpty()) throw PotMergeException(problems)
+            if (problems.isNotEmpty()) throw PotMergeException(problems, latest)
         }
         return if (latest == null) RecordWrite.New(requireNotNull(original).edit(save.edits)) else save
     }

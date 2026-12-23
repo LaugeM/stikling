@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -218,7 +219,7 @@ internal fun PotsScreen(
     var formErrors by rememberSaveable(stateSaver = potErrorSaver) { mutableStateOf<List<PotFormIssue>>(emptyList()) }
     var removedPhotos by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
     // The row whose sheet is open, and whether delete is being confirmed
-    var sheetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sheetId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var askingLeave by rememberSaveable { mutableStateOf(false) }
 
@@ -237,6 +238,11 @@ internal fun PotsScreen(
         originalJson?.let { json ->
             runCatching { RawRecord.read(collection.space, "pots", json) }.getOrNull()
         }
+    }
+
+    fun showErrors(errs: List<PotFormIssue>) {
+        formErrors = errs
+        if (errs.any { it.field in setOf("bottomCm", "heightCm", "rimMm") }) detailsOpen = true
     }
 
     fun startNew() {
@@ -326,6 +332,7 @@ internal fun PotsScreen(
         if (draft == null) {
             val (id, raw) = read
             if (raw == null) {
+                model.reportGone(collection.space)
                 model.load(collection, language, generatedName)
             } else {
                 try {
@@ -342,19 +349,32 @@ internal fun PotsScreen(
             }
         }
     }
-    // A sheet whose row is gone is closed, so a failed save is told on the page.
-    LaunchedEffect(data, sheetId) {
-        if (sheetId != null && sheetRow == null) {
+    // The form goes on from the other device's values, so the box that is wrong shows what is in it
+    LaunchedEffect(model.changedElsewhere) {
+        val (id, latest) = model.changedElsewhere ?: return@LaunchedEffect
+        model.clearChangedElsewhere()
+        val d = draft?.takeIf { it.id == id } ?: return@LaunchedEffect
+        val next = d.onto(LibraryPot.from(latest.data))
+        originalJson = latest.json
+        draft = next
+        showErrors(next.errors(text.inches))
+    }
+    // A sheet whose row is gone is closed, and the page says why. While a delete from here runs,
+    // the row can be gone before the delete has ended, so that waits for it.
+    LaunchedEffect(data, sheetId, model.busy) {
+        if (sheetId != null && data != null && sheetRow == null && !model.busy) {
             sheetId = null
             confirmingDelete = false
+            model.reportGone(collection.space)
         }
     }
 
     val readFailed = model.readError(collection.space)
     val gone = model.goneError(collection.space)
-    val saveMessage = remember { BringIntoViewRequester() }
+    val list = rememberLazyListState()
     LaunchedEffect(saveFailed, readFailed, gone, sheetRow == null) {
-        if ((saveFailed || readFailed || gone) && sheetRow == null) saveMessage.bringIntoView()
+        // To the tabs, which the message stands under. Further down the list it isn't composed.
+        if ((saveFailed || readFailed || gone) && sheetRow == null && draft == null) list.animateScrollToItem(3)
     }
     // What the form says when its save didn't get through
     val formFailure = model.mergeProblem(collection.space)?.let { keys ->
@@ -385,8 +405,7 @@ internal fun PotsScreen(
                     val d = draft!!
                     val errs = d.errors(text.inches)
                     if (errs.isNotEmpty()) {
-                        formErrors = errs
-                        if (errs.any { it.field in setOf("bottomCm", "heightCm", "rimMm") }) detailsOpen = true
+                        showErrors(errs)
                     } else {
                         model.save(collection, language, d.id, d.values, original, removedPhotos, generatedName, again)
                     }
@@ -395,6 +414,7 @@ internal fun PotsScreen(
             )
         } else {
             LazyColumn(
+                state = list,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize(),
@@ -446,7 +466,6 @@ internal fun PotsScreen(
                                 else -> R.string.act_save_failed
                             }),
                             error = true,
-                            modifier = Modifier.bringIntoViewRequester(saveMessage),
                         )
                     }
                 }

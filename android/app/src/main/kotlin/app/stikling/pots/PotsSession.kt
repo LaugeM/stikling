@@ -45,9 +45,9 @@ internal class PotsSession(
                      generatedName: (LibraryPot) -> String): PotsLibrary? =
         PotsLibraryLoader.load(store, context(), role, language, savedKind, shownId, active.person, generatedName)
 
-    /** The stored record for a pot, as the form that edits it opened with. */
+    /** The stored record for a pot, as the form that edits it opened with. Null when it was deleted. */
     suspend fun getPot(id: String): RawRecord? =
-        store.find(RecordKey(space, RecordKinds.pots.name, id))
+        store.find(RecordKey(space, RecordKinds.pots.name, id))?.takeUnless { it.isDeleted() }
 
     /**
      * Saves the form for a pot. [original] is the record as the form opened, null for a new pot.

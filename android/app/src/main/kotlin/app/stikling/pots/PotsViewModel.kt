@@ -61,9 +61,14 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     var potRead by mutableStateOf<Pair<String, RawRecord?>?>(null)
         private set
 
+    /** The newest record of a pot whose form didn't hold together with it. The screen acts once. */
+    var changedElsewhere by mutableStateOf<Pair<String, RawRecord>?>(null)
+        private set
+
     fun clearSavedForm() { savedForm = null }
     fun clearRemovedId() { removedId = null }
     fun clearPotRead() { potRead = null }
+    fun clearChangedElsewhere() { changedElsewhere = null }
 
     private var session: PotsSession? = null
     private var owner: ActiveRecords? = null
@@ -87,7 +92,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     /** Whether reading a pot's record for its form failed in this collection. */
     fun readError(space: RecordSpace): Boolean = space in readFailedSpaces
 
-    /** Whether a pot that was going on the shopping list turned out to be gone. */
+    /** Whether the pot whose sheet or form was asked for turned out to be gone. */
     fun goneError(space: RecordSpace): Boolean = space in goneSpaces
 
     /** What would be wrong with the pot if the form and another device's change were both kept. */
@@ -118,6 +123,11 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
     /** Tells the view model that a record read for a form could not be parsed, from the screen. */
     fun reportReadError(space: RecordSpace) {
         failRead(space)
+    }
+
+    /** Tells the view model that the pot the screen had open was deleted on another device. */
+    fun reportGone(space: RecordSpace) {
+        goneSpaces = goneSpaces + space
     }
 
     /** Reads the stored record for a pot, so a form that edits it opens with the original. */
@@ -196,6 +206,7 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                 throw cancelled
             } catch (error: PotMergeException) {
                 mergeProblems = mergeProblems + (view.space to error.keys)
+                changedElsewhere = potId to error.latest
             } catch (error: Exception) {
                 log(error)
                 fail(view.space)

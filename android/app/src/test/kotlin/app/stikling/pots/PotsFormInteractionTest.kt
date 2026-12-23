@@ -255,6 +255,33 @@ class PotsFormInteractionTest {
     }
 
     @Test
+    fun aValueFromAnotherDeviceThatIsWrongHereStandsInItsBox() {
+        show(clear13())
+        openRow()
+        app.onNodeWithText("Edit").performClick()
+        waitFor("Edit pot")
+        type("Across the top, outside (cm)", "12")
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                pot(1, """"name":"Clear pot","group":"Inner","colour":"Green","topCm":"21","bottomCm":"20""""),
+            ))
+        }
+        app.onNodeWithText("Save").performScrollTo().performClick()
+
+        waitFor("This pot was changed on another device")
+        val bottom = "Across the bottom, outside (cm)"
+        box(bottom).assertTextContains("20")
+        box(bottom).assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "The bottom can't be wider than the top."))
+        assertEquals("21", pots().single().text("topCm"))
+
+        type(bottom, "10")
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitForGone("Edit pot")
+        val stored = pots().single()
+        assertEquals(listOf("12", "10", "Green"), listOf("topCm", "bottomCm", "colour").map { stored.text(it) })
+    }
+
+    @Test
     fun afterAnotherSizeNothingIsUnsavedAndTheMaterialStays() {
         openNew()
         type("How many", "5")
@@ -294,6 +321,50 @@ class PotsFormInteractionTest {
 
         waitFor("That pot isn't there any more.")
         assertEquals(0, runBlocking { application.records.open().list(space, "shoppingItems") }.size)
+    }
+
+    private fun deletedElsewhere() = runBlocking {
+        application.records.open().saveLocal(listOf(
+            pot(1, """"name":"Clear pot","group":"Inner","topCm":"13","deletedAt":"2024-01-20T00:00:00Z""""),
+        ))
+    }
+
+    @Test
+    fun aPotDeletedElsewhereWhileItsSheetIsOpenIsSaidToBeGone() {
+        runBlocking { application.records.open().saveLocal(listOf(clear13())) }
+        var view by mutableStateOf(CollectionView(space, revision = System.nanoTime()))
+        application.collectionView.value = view
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent { StiklingTheme { PotsScreen(view, onBack = {}) } }
+        }
+        openRow()
+        deletedElsewhere()
+        app.runOnIdle { view = CollectionView(space, revision = System.nanoTime()) }
+
+        waitFor("That pot isn't there any more.")
+        app.onNodeWithText("Add to shopping list").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPotDeletedElsewhereIsNotOpenedForEditing() {
+        show(clear13())
+        openRow()
+        deletedElsewhere()
+        app.onNodeWithText("Edit").performClick()
+
+        waitFor("That pot isn't there any more.")
+        app.onNodeWithText("Edit pot").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPotDeletedHereIsNotSaidToBeGone() {
+        show(clear13())
+        openRow()
+        app.onNodeWithText("Delete").performClick()
+        app.onNodeWithText("Delete").performClick()
+
+        waitFor("No nursery pots yet.")
+        app.onNodeWithText("That pot isn't there any more.").assertDoesNotExist()
     }
 
     @Test
