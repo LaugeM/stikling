@@ -1,0 +1,958 @@
+{
+  "description": "What the name search box finds, in the web's order, for everyday and botanical names.",
+  "cases": [
+    {
+      "name": "shared",
+      "input": {
+        "kind": "shared",
+        "data": {
+          "genera": [
+            {
+              "name": "Alocasia",
+              "family": null,
+              "now": null,
+              "species": [
+                "× mortfontanensis",
+                "zebrina"
+              ],
+              "synonyms": {},
+              "cultivars": [
+                {
+                  "name": "Polly",
+                  "species": null
+                }
+              ]
+            },
+            {
+              "name": "Crassula",
+              "family": null,
+              "now": null,
+              "species": [
+                "ovata",
+                "perforata"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Dracaena",
+              "family": null,
+              "now": null,
+              "species": [
+                "fragrans",
+                "trifasciata"
+              ],
+              "synonyms": {},
+              "cultivars": [
+                {
+                  "name": "Moonshine",
+                  "species": "trifasciata"
+                }
+              ]
+            },
+            {
+              "name": "Epipremnum",
+              "family": null,
+              "now": null,
+              "species": [
+                "aureum",
+                "pinnatum"
+              ],
+              "synonyms": {},
+              "cultivars": [
+                {
+                  "name": "Marble Queen",
+                  "species": "aureum"
+                },
+                {
+                  "name": "N'Joy",
+                  "species": "aureum"
+                }
+              ]
+            },
+            {
+              "name": "Hoya",
+              "family": null,
+              "now": null,
+              "species": [
+                "carnosa",
+                "obovata"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Pachira",
+              "family": null,
+              "now": null,
+              "species": [
+                "aquatica"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Philodendron",
+              "family": null,
+              "now": null,
+              "species": [
+                "hederaceum"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Pothos",
+              "family": null,
+              "now": null,
+              "species": [
+                "scandens"
+              ],
+              "synonyms": {},
+              "cultivars": []
+            },
+            {
+              "name": "Sansevieria",
+              "family": null,
+              "now": "Dracaena",
+              "species": [],
+              "synonyms": {
+                "trifasciata": "Dracaena trifasciata"
+              },
+              "cultivars": []
+            },
+            {
+              "name": "Thaumatophyllum",
+              "family": null,
+              "now": "Philodendron",
+              "species": [],
+              "synonyms": {},
+              "cultivars": []
+            }
+          ]
+        },
+        "everyday": [
+          {
+            "language": "en",
+            "sources": [],
+            "plants": [
+              {
+                "genus": "Crassula",
+                "species": "ovata",
+                "cultivar": null,
+                "names": [
+                  "Jade plant",
+                  "Money tree"
+                ],
+                "common": true
+              },
+              {
+                "genus": "Dracaena",
+                "species": "trifasciata",
+                "cultivar": null,
+                "names": [
+                  "Snake plant",
+                  "Mother-in-law's tongue"
+                ],
+                "common": true
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": null,
+                "names": [
+                  "Pothos",
+                  "Devil's ivy"
+                ],
+                "common": true
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": "Marble Queen",
+                "names": [
+                  "Marble queen pothos"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": null,
+                "cultivar": null,
+                "names": [
+                  "Wax plant"
+                ],
+                "common": true
+              },
+              {
+                "genus": "Hoya",
+                "species": "carnosa",
+                "cultivar": null,
+                "names": [
+                  "Hoya carnosa",
+                  "Porcelain flower"
+                ]
+              },
+              {
+                "genus": "Pachira",
+                "species": "aquatica",
+                "cultivar": null,
+                "names": [
+                  "Money tree"
+                ]
+              }
+            ]
+          },
+          {
+            "language": "da",
+            "sources": [],
+            "plants": [
+              {
+                "genus": "Crassula",
+                "species": "ovata",
+                "cultivar": null,
+                "names": [
+                  "Pengetræ"
+                ]
+              },
+              {
+                "genus": "Dracaena",
+                "species": "trifasciata",
+                "cultivar": null,
+                "names": [
+                  "Svigermors tunge"
+                ]
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "cultivar": null,
+                "names": [
+                  "Gyldenranke"
+                ]
+              }
+            ]
+          }
+        ],
+        "used": [
+          {
+            "genus": "Crassula",
+            "species": "perforata",
+            "cultivar": null
+          },
+          {
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": "'Home Made'"
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "search 1: snake",
+      "input": {
+        "kind": "search",
+        "text": "snake",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 2: snake plant",
+      "input": {
+        "kind": "search",
+        "text": "snake plant",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 3: tongue",
+      "input": {
+        "kind": "search",
+        "text": "tongue",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Mother-in-law's tongue"
+        }
+      ]
+    },
+    {
+      "name": "search 4: mother in law",
+      "input": {
+        "kind": "search",
+        "text": "mother in law",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Mother-in-law's tongue"
+        }
+      ]
+    },
+    {
+      "name": "search 5: mother-in-law",
+      "input": {
+        "kind": "search",
+        "text": "mother-in-law",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Mother-in-law's tongue"
+        }
+      ]
+    },
+    {
+      "name": "search 6: dracaena tri",
+      "input": {
+        "kind": "search",
+        "text": "dracaena tri",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Snake plant"
+        },
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": "Moonshine",
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 7:  DRACAENA   TRI ",
+      "input": {
+        "kind": "search",
+        "text": " DRACAENA   TRI ",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Snake plant"
+        },
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": "Moonshine",
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 8: Sansevieria tri",
+      "input": {
+        "kind": "search",
+        "text": "Sansevieria tri",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": "Sansevieria trifasciata",
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 9: sansevieria",
+      "input": {
+        "kind": "search",
+        "text": "sansevieria",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": null,
+          "cultivar": null,
+          "formerly": "Sansevieria",
+          "everyday": null
+        },
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": "Sansevieria trifasciata",
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 10: pothos",
+      "input": {
+        "kind": "search",
+        "text": "pothos",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Pothos"
+        },
+        {
+          "genus": "Pothos",
+          "species": null,
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        },
+        {
+          "genus": "Pothos",
+          "species": "scandens",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        },
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": "Marble Queen",
+          "formerly": null,
+          "everyday": "Marble queen pothos"
+        }
+      ]
+    },
+    {
+      "name": "search 11: crassula",
+      "input": {
+        "kind": "search",
+        "text": "crassula",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Crassula",
+          "species": "perforata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        },
+        {
+          "genus": "Crassula",
+          "species": null,
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        },
+        {
+          "genus": "Crassula",
+          "species": "ovata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Jade plant"
+        }
+      ]
+    },
+    {
+      "name": "search 12: perforata",
+      "input": {
+        "kind": "search",
+        "text": "perforata",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Crassula",
+          "species": "perforata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        }
+      ]
+    },
+    {
+      "name": "search 13: home",
+      "input": {
+        "kind": "search",
+        "text": "home",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Hoya",
+          "species": "carnosa",
+          "cultivar": "Home Made",
+          "formerly": null,
+          "everyday": "Porcelain flower"
+        }
+      ]
+    },
+    {
+      "name": "search 14: svigermor",
+      "input": {
+        "kind": "search",
+        "text": "svigermor",
+        "shown": "da",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Svigermors tunge"
+        }
+      ]
+    },
+    {
+      "name": "search 15: svigermors tunge",
+      "input": {
+        "kind": "search",
+        "text": "svigermors tunge",
+        "shown": "da",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Svigermors tunge"
+        }
+      ]
+    },
+    {
+      "name": "search 16: PENGETRÆ",
+      "input": {
+        "kind": "search",
+        "text": "PENGETRÆ",
+        "shown": "da",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Crassula",
+          "species": "ovata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Pengetræ"
+        }
+      ]
+    },
+    {
+      "name": "search 17: pengetræ",
+      "input": {
+        "kind": "search",
+        "text": "pengetræ",
+        "shown": "da",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Crassula",
+          "species": "ovata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Pengetræ"
+        }
+      ]
+    },
+    {
+      "name": "search 18: 'Marble Queen'",
+      "input": {
+        "kind": "search",
+        "text": "'Marble Queen'",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": "Marble Queen",
+          "formerly": null,
+          "everyday": "Marble queen pothos"
+        }
+      ]
+    },
+    {
+      "name": "search 19: marble queen",
+      "input": {
+        "kind": "search",
+        "text": "marble queen",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": "Marble Queen",
+          "formerly": null,
+          "everyday": "Marble queen pothos"
+        }
+      ]
+    },
+    {
+      "name": "search 20: marble queen pothos",
+      "input": {
+        "kind": "search",
+        "text": "marble queen pothos",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": "Marble Queen",
+          "formerly": null,
+          "everyday": "Marble queen pothos"
+        }
+      ]
+    },
+    {
+      "name": "search 21: dracaena trifasciata 'Moonshine'",
+      "input": {
+        "kind": "search",
+        "text": "dracaena trifasciata 'Moonshine'",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": "Moonshine",
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 22: moonshine",
+      "input": {
+        "kind": "search",
+        "text": "moonshine",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": "Moonshine",
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 23: mort",
+      "input": {
+        "kind": "search",
+        "text": "mort",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Alocasia",
+          "species": "× mortfontanensis",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        }
+      ]
+    },
+    {
+      "name": "search 24: × mort",
+      "input": {
+        "kind": "search",
+        "text": "× mort",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Alocasia",
+          "species": "× mortfontanensis",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        }
+      ]
+    },
+    {
+      "name": "search 25: alocasia × mortfontanensis",
+      "input": {
+        "kind": "search",
+        "text": "alocasia × mortfontanensis",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Alocasia",
+          "species": "× mortfontanensis",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        }
+      ]
+    },
+    {
+      "name": "search 26: s",
+      "input": {
+        "kind": "search",
+        "text": "s",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": []
+    },
+    {
+      "name": "search 27: æ",
+      "input": {
+        "kind": "search",
+        "text": "æ",
+        "shown": "da",
+        "max": 8
+      },
+      "expected": []
+    },
+    {
+      "name": "search 28:  ",
+      "input": {
+        "kind": "search",
+        "text": " ",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": []
+    },
+    {
+      "name": "search 29:    ",
+      "input": {
+        "kind": "search",
+        "text": "   ",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": []
+    },
+    {
+      "name": "search 30: zz",
+      "input": {
+        "kind": "search",
+        "text": "zz",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": []
+    },
+    {
+      "name": "search 31: not a plant",
+      "input": {
+        "kind": "search",
+        "text": "not a plant",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": []
+    },
+    {
+      "name": "search 32: n joy",
+      "input": {
+        "kind": "search",
+        "text": "n joy",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": "N'Joy",
+          "formerly": null,
+          "everyday": "Pothos"
+        }
+      ]
+    },
+    {
+      "name": "search 33: n’joy",
+      "input": {
+        "kind": "search",
+        "text": "n’joy",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": "N'Joy",
+          "formerly": null,
+          "everyday": "Pothos"
+        }
+      ]
+    },
+    {
+      "name": "search 34: thaumatophyllum",
+      "input": {
+        "kind": "search",
+        "text": "thaumatophyllum",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Philodendron",
+          "species": null,
+          "cultivar": null,
+          "formerly": "Thaumatophyllum",
+          "everyday": null
+        }
+      ]
+    },
+    {
+      "name": "search 35: philodendron",
+      "input": {
+        "kind": "search",
+        "text": "philodendron",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Philodendron",
+          "species": null,
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        },
+        {
+          "genus": "Philodendron",
+          "species": "hederaceum",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        }
+      ]
+    },
+    {
+      "name": "search 36: wax plant",
+      "input": {
+        "kind": "search",
+        "text": "wax plant",
+        "shown": "en",
+        "max": 8
+      },
+      "expected": [
+        {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Wax plant"
+        }
+      ]
+    },
+    {
+      "name": "search 37: snake",
+      "input": {
+        "kind": "search",
+        "text": "snake",
+        "shown": "en",
+        "max": 1
+      },
+      "expected": [
+        {
+          "genus": "Dracaena",
+          "species": "trifasciata",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Snake plant"
+        }
+      ]
+    },
+    {
+      "name": "search 38: pothos",
+      "input": {
+        "kind": "search",
+        "text": "pothos",
+        "shown": "en",
+        "max": 2
+      },
+      "expected": [
+        {
+          "genus": "Epipremnum",
+          "species": "aureum",
+          "cultivar": null,
+          "formerly": null,
+          "everyday": "Pothos"
+        },
+        {
+          "genus": "Pothos",
+          "species": null,
+          "cultivar": null,
+          "formerly": null,
+          "everyday": null
+        }
+      ]
+    }
+  ]
+}

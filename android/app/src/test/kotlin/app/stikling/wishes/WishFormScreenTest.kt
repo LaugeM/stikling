@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,13 @@ class WishFormScreenTest {
         ui.onNode(hasText(text) and hasClickAction()).performClick()
 
     private fun goBack() = ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+    private fun awaitDescription(text: String) = ui.waitUntil("Shows $text", 10_000) {
+        ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun tapDescription(text: String) {
+        awaitDescription(text)
+        ui.onNodeWithContentDescription(text).performScrollTo().performClick()
+    }
 
     @Test
     fun aWishIsAddedFromTheListAndSeenInTheList() {
@@ -212,6 +220,67 @@ class WishFormScreenTest {
         type("Genus", "Monstera")
         type("Species", "deliciosa")
         await("Everyday name: Swiss cheese plant")
+    }
+
+    @Test
+    fun aSearchResultFillsAllThreeNameBoxesInTheWishForm() {
+        showPage(listOf("wish-new:|${id(2)}"),
+            plant(1, """"genus":"Testus","species":"hidden","cultivar":"Chosen""""))
+        await("Genus")
+        type("Your own name for it", "Keep me")
+        type("What plant is it?", "testus")
+        tapDescription("Testus hidden 'Chosen'")
+
+        box("Genus").assertTextContains("Testus")
+        box("Species").assertTextContains("hidden")
+        box("Cultivar / variety").assertTextContains("Chosen")
+        box("Your own name for it").assertTextContains("Keep me")
+        assertEquals("", box("What plant is it?").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+    }
+
+    @Test
+    fun aSearchPickFillsHiddenSpeciesAndLeavesTheQualifierAndOtherText() {
+        showPage(listOf("wish-new:|${id(2)}"),
+            plant(1, """"genus":"Testus","species":"hidden","cultivar":"Chosen""""))
+        await("Genus")
+        type("Your own name for it", "Keep me")
+        tap("Not sure of the name?")
+        ui.onNodeWithContentDescription("How sure: Sure").performClick()
+        ui.onNodeWithText("sp. (species not known)").performClick()
+        box("Species").assertDoesNotExist()
+
+        type("What plant is it?", "testus")
+        tapDescription("Testus hidden 'Chosen'")
+
+        box("Genus").assertTextContains("Testus")
+        box("Species").assertDoesNotExist()
+        box("Cultivar / variety").assertTextContains("Chosen")
+        box("Your own name for it").assertTextContains("Keep me")
+        ui.onNodeWithContentDescription("How sure: sp. (species not known)").assertExists()
+
+        ui.onNodeWithContentDescription("How sure: sp. (species not known)").performClick()
+        ui.onNodeWithText("cf. (looks like this species)").performClick()
+        box("Species").assertTextContains("hidden")
+    }
+
+    @Test
+    fun anOldNameInTheWishFormFillsTheCurrentName() {
+        showPage(listOf("wish-new:|${id(2)}"))
+        await("Genus")
+        type("What plant is it?", "Scindapsus aureus")
+        tapDescription("Scindapsus aureus, now Epipremnum aureum")
+
+        box("Genus").assertTextContains("Epipremnum")
+        box("Species").assertTextContains("aureum")
+    }
+
+    @Test
+    fun aSearchAloneDoesNotAskBeforeLeavingTheWishForm() {
+        showPage(listOf("wish-new:|${id(2)}"))
+        await("Genus")
+        type("What plant is it?", "snake")
+        goBack()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
     }
 
     @Test

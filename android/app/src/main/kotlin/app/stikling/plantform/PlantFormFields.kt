@@ -192,6 +192,13 @@ internal fun NameBoxes(
         }?.let { focus.getValue(it).requestFocus() }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NameSearchBox(suggester, onPick = { name ->
+            change(mapOf(
+                "genus" to name.genus,
+                "species" to name.species.orEmpty(),
+                "cultivar" to name.cultivar.orEmpty(),
+            ))
+        })
         for ((field, key, words) in buildList {
             add(Triple(NameField.Genus, "genus", genusLabel to genusExample))
             if (showSpecies) add(Triple(NameField.Species, "species", speciesLabel to speciesExample))

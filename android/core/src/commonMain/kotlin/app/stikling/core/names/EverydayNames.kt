@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class EverydayPlant(
     val genus: String, val species: String? = null, val cultivar: String? = null, val names: List<String> = emptyList(),
+    val common: Boolean = false,
 )
 
 /** The names people call plants by in one language, as in the web's `everyday-names.da.json`. */
