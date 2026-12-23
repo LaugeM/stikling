@@ -67,6 +67,50 @@ class CareFormTest {
     }
 
     @Test
+    fun numbersReadThousandsInTheLanguagesOwnMarks() {
+        val danish = form.copy(danish = true)
+        assertEquals("1500", danish.copy(water = "1.500").entry(day(0)).waterLitres)
+        assertEquals("1.5", danish.copy(water = "1,5").entry(day(0)).waterLitres)
+        assertEquals("1500", form.copy(water = "1,500").entry(day(0)).waterLitres)
+        assertEquals("1.5", form.copy(water = "1.5").entry(day(0)).waterLitres)
+
+        val harvest = form.pick(CareKind.Harvested)
+        assertEquals("1500", harvest.copy(danish = true, harvest = "1.500").entry(day(0)).harvestAmount)
+        assertEquals("1.5", harvest.copy(danish = true, harvest = "1,5").entry(day(0)).harvestAmount)
+        assertEquals("1500", harvest.copy(harvest = "1,500").entry(day(0)).harvestAmount)
+        assertEquals("1.5", harvest.copy(harvest = "1.5").entry(day(0)).harvestAmount)
+
+        val fed = form.toggleFeed(mix)
+        assertEquals("1500", fed.copy(danish = true).amount(0, "1.500").entry(day(0)).products[0]["amount"].toString())
+        assertEquals("1.5", fed.copy(danish = true).amount(0, "1,5").entry(day(0)).products[0]["amount"].toString())
+        assertEquals("1500", fed.amount(0, "1,500").entry(day(0)).products[0]["amount"].toString())
+        assertEquals("1.5", fed.amount(0, "1.5").entry(day(0)).products[0]["amount"].toString())
+
+        assertFalse(danish.copy(water = "-1.500").ready)
+        assertFalse(form.copy(water = "-1,500").ready)
+    }
+
+    @Test
+    fun danishThousandsOfMillilitresAreSavedAsLitres() {
+        assertEquals("1.5", form.copy(danish = true, water = "1.500", millilitres = true).entry(day(0)).waterLitres)
+    }
+
+    @Test
+    fun ecAndPhHaveNoThousandsInEitherLanguage() {
+        for (danish in listOf(true, false)) {
+            val inLanguage = form.copy(danish = danish)
+            assertEquals("6.5", inLanguage.copy(ec = "6.5").entry(day(0)).ec)
+            assertEquals("6.5", inLanguage.copy(ec = "6,5").entry(day(0)).ec)
+            assertEquals("6.5", inLanguage.copy(ph = "6.5").entry(day(0)).ph)
+            assertEquals("6.5", inLanguage.copy(ph = "6,5").entry(day(0)).ph)
+            // A group of three digits reads as thousands and is out of range, so it is refused
+            val thousands = if (danish) "6.500" else "6,500"
+            assertFalse(inLanguage.copy(ec = thousands).ready)
+            assertFalse(inLanguage.copy(ph = thousands).ready)
+        }
+    }
+
+    @Test
     fun aFormThatCannotBeSavedIsNotReady() {
         assertTrue(form.ready)
         for (wrong in listOf(form.copy(water = "a lot"), form.copy(water = "-1"), form.copy(ec = "21"), form.copy(ph = "14.1"),
