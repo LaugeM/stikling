@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.storage.mentioning
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.TimelineEvent
@@ -33,7 +34,7 @@ data class BatchHistory(val entries: List<BatchEntry>, val care: List<BatchCare>
 /** Only load the history when a profile opens. Photos have their own dated strip. */
 suspend fun PropagationLoader.history(batch: Batch): BatchHistory {
     val photos = batch.photos.mapTo(mutableSetOf()) { it.id }
-    val entries = store.list(space, RecordKinds.timeline.name).mapNotNull { raw ->
+    val entries = store.mentioning(space, RecordKinds.timeline.name, batch.id).mapNotNull { raw ->
         val data = raw.data
         if (!data.ownEntry() || data.id("subjectId") != batch.id) return@mapNotNull null
         val ids = data["photoIds"] as? JsonArray
@@ -48,7 +49,7 @@ suspend fun PropagationLoader.history(batch: Batch): BatchHistory {
             TimelineEvent.entries.find { it.name.equals(data.text("event"), true) }, lines)
     }.sortedWith(compareByDescending<BatchEntry> { it.occurred }.thenByDescending { it.created })
 
-    val care = store.list(space, RecordKinds.propagationCareLogs.name).mapNotNull { raw ->
+    val care = store.mentioning(space, RecordKinds.propagationCareLogs.name, batch.id).mapNotNull { raw ->
         val data = raw.data
         if (data.hasValue("deletedAt") || data.id("propagationId") != batch.id) return@mapNotNull null
         BatchCare(data.day("occurredOn") ?: return@mapNotNull null, timestamp(data.text("createdAt"), zone),

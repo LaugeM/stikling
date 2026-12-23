@@ -40,3 +40,11 @@ tasks.named<Test>("test") {
 
 // Run the migration check with the tests, so a schema change without a migration fails the usual checks.
 tasks.named("test") { dependsOn("verifySqlDelightMigration") }
+
+// Run by hand only. No check depends on it.
+tasks.register<JavaExec>("benchmark") {
+    description = "Measures the screens with a large made-up collection. See BENCHMARK.md."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "app.stikling.storage.perf.BenchmarkKt"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}

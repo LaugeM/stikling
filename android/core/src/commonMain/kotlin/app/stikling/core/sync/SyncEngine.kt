@@ -311,19 +311,18 @@ class SyncEngine(
     private suspend fun save(space: RecordSpace, records: List<SyncRecord>): Int {
         var received = 0
         for ((kind, group) in records.groupBy { it.kind }) {
-            val winners = mutableMapOf<String, String>()
+            val winners = mutableMapOf<String, SyncVersion>()
             for (record in group) {
-                val json = record.withCreatedBy()
-                val id = RecordStamp.read(json, zone)?.id ?: continue
-                val best = winners[id]
-                if (best == null || SyncRules.replaces(json, best, zone)) winners[id] = json
+                val version = record.withCreatedBy(zone) ?: continue
+                val best = winners[version.stamp.id]
+                if (best == null || version.replaces(best)) winners[version.stamp.id] = version
             }
 
             val here = store.findReadable(space, kind, winners.keys).associateBy { it.key.id }
-            val copies = winners.mapNotNull { (id, json) ->
+            val copies = winners.mapNotNull { (id, version) ->
                 val local = here[id]
-                if (!SyncRules.shouldApplyPull(json, local?.json, zone)) return@mapNotNull null
-                ServerCopy(RawRecord.read(space, kind, json), storedUpdatedAt(local))
+                if (!SyncRules.shouldApplyPull(version, local?.json, zone)) return@mapNotNull null
+                ServerCopy(RawRecord.read(space, kind, version.json, version.data), storedUpdatedAt(local))
             }
             // SyncService counts the winners even if a concurrent edit prevents a write.
             if (copies.isNotEmpty()) {
@@ -337,10 +336,11 @@ class SyncEngine(
         return received
     }
 
-    private fun SyncRecord.withCreatedBy(): String {
-        if (kind !in HelperSync.kinds) return data
-        val fields = data.recordObject() ?: return data
-        return JsonObject(fields + ("createdBy" to JsonPrimitive(guid(createdBy)))).toString()
+    private fun SyncRecord.withCreatedBy(zone: TimeZone): SyncVersion? {
+        val fields = data.recordObject() ?: return null
+        if (kind !in HelperSync.kinds) return SyncVersion.of(data, fields, zone)
+        val signed = JsonObject(fields + ("createdBy" to JsonPrimitive(guid(createdBy))))
+        return SyncVersion.of(signed.toString(), signed, zone)
     }
 
     companion object {
