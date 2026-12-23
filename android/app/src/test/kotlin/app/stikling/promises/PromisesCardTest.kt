@@ -38,12 +38,11 @@ import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.pressBackInSheet
+import app.stikling.reminders.reminderScope
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
@@ -66,7 +65,8 @@ private class HeldStore(private val inner: RecordStore) : RecordStore by inner {
     @Volatile var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun saveLocal(records: List<RawRecord>) {
-        saves.incrementAndGet()
+        // The person's preference goes in a call of its own, and isn't a second promise
+        if (records.any { it.key.space == MainSpaces.collection }) saves.incrementAndGet()
         gate?.await()
         inner.saveLocal(records)
     }
@@ -83,19 +83,20 @@ class PromisesCardTest {
     private var held: HeldStore? = null
     private var model: PromisesViewModel? = null
 
+    // Nothing may be left running: the scope is the whole process's, and later tests wait for it
     @After
     fun closeStore() {
-        // A save still under way is let through and waited for, for a while, before the records close
         held?.gate?.complete(Unit)
-        val deadline = System.nanoTime() + 10_000_000_000
-        while (model?.busy == true && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(10)
+        // The app is still on the screen, so its timer would keep running
+        application.sync.hidden()
+        // A sign-in keeps a sync loop going until it is signed out of
+        if (application is PromisesViewer) runBlocking { withTimeout(10_000) { application.account.signOut() } }
+        try {
+            val scope = checkNotNull(reminderScope.coroutineContext[Job])
+            await { model?.busy != true && scope.children.none() }
+        } finally {
+            runBlocking { withTimeout(10_000) { application.records.close() } }
         }
-        val records = application.records
-        // Waited for from the outside, so a close that is stuck can't hold up the run
-        val closing = CoroutineScope(Dispatchers.IO).async { records.close() }
-        runBlocking { withTimeout(10_000) { closing.await() } }
     }
 
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
