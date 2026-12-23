@@ -276,7 +276,7 @@ class SellersSessionTest {
     }
 
     @Test
-    fun aFailedSaveLeavesNothingHalfDone() {
+    fun aSaveThatCantBeWrittenChangesNothing() {
         seller(1, "Plant shop")
         plant(11, 1, "Plant shop")
         val opened = opened(id(1))

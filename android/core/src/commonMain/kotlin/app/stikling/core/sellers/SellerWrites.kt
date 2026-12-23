@@ -200,7 +200,10 @@ class SellerWrites(
     // Leave previously invalid records unchanged as TrySaveAsync does. An unreadable record is not an invalid edit.
     private fun canSave(row: RawRecord): Boolean {
         val plant = row.key.kind == "plants"
-        val d = sellerValidationView(row.data, plant)
+        val view = sellerValidationView(row.data, plant)
+        // Core reads a field in any letter case, and the name rules below ask for the exact spelling
+        val d = JsonObject(view + listOf("nickname", "genus", "species")
+            .mapNotNull { name -> view.webField(name)?.let { name to it } })
         strictSaveFields(d, plant)
         if (plant) {
             requireNotNull(reader.decode<Plant>(d))

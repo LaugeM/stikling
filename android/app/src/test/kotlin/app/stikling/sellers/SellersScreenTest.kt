@@ -30,7 +30,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.stikling.CollectionView
 import app.stikling.MainActivity
@@ -72,6 +76,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -80,11 +85,19 @@ import org.robolectric.annotation.GraphicsMode
 private class HeldStore(private val inner: RecordStore) : RecordStore by inner {
     val saves = AtomicInteger()
     @Volatile var gate: CompletableDeferred<Unit>? = null
+    @Volatile var failReads = false
+    @Volatile var failReadsAfterSave = false
+
+    override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+        if (failReads) throw IOException()
+        return inner.list(space, kind)
+    }
 
     override suspend fun saveLocal(records: List<RawRecord>) {
         saves.incrementAndGet()
         gate?.await()
         inner.saveLocal(records)
+        if (failReadsAfterSave) failReads = true
     }
 }
 
@@ -444,10 +457,10 @@ class SellersScreenTest {
         assertEquals("Plant shop", rows("sellers").single().text("name"))
     }
 
-    // Point 2: the list and each seller keep their state
+    // The list and each seller keep their state
 
     @Test
-    fun aSellerLeftStartsOverAndTheListKeepsItsPlace() {
+    fun aSellerLeftStartsOver() {
         show(seller(1, "Plant shop"), seller(2, "Garden centre"))
         openSeller("Plant shop")
         field("Name").performTextReplacement("Typed but not saved")
@@ -461,22 +474,6 @@ class SellersScreenTest {
         // Opening the same seller again starts over from what is stored
         openSeller("Plant shop")
         field("Name").assertTextContains("Plant shop")
-    }
-
-    // Point 3: after a save the form starts from what is stored now
-
-    @Test
-    fun afterASaveTheFormNoLongerCountsAsChanged() {
-        show(seller(1, "Plant shop"))
-        openSeller("Plant shop")
-        field("Name").performTextReplacement("Garden centre")
-        tap("Save changes")
-        await { rows("sellers").single().text("name") == "Garden centre" }
-        app.waitForIdle()
-        // Leaving now doesn't ask, because what is typed is what is stored
-        pressBack()
-        waitFor("Sellers")
-        waitForGone("Leave without saving?")
     }
 
     // Point 4: a merged seller opens the one it was merged into
@@ -648,6 +645,147 @@ class SellersScreenTest {
         pressBack()
         app.waitForIdle()
         waitFor("Garden centre")
+    }
+
+    // What is typed is never dropped without a word
+
+    /** The pages opened again after Android stopped the app, with [store] behind a new model. */
+    private fun restarted(store: HeldStore): () -> UnsavedForms {
+        var forms: UnsavedForms? = null
+        var registry by mutableStateOf(SaveableStateRegistry(null) { true })
+        var alive by mutableStateOf(true)
+        var owner by mutableStateOf<ViewModelStoreOwner>(app.activity)
+        show(seller(1, "Plant shop")) { view ->
+            if (alive) CompositionLocalProvider(LocalSaveableStateRegistry provides registry,
+                LocalViewModelStoreOwner provides owner) {
+                val guard = rememberUnsavedForms()
+                forms = guard
+                CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.More) {
+                    SellersScreen(view, onBack = {})
+                }
+            }
+        }
+        openSeller("Plant shop")
+        field("Name").performTextReplacement("Garden centre")
+        app.waitForIdle()
+        val saved = app.runOnUiThread { registry.performSave() }
+        app.runOnUiThread { alive = false }
+        app.waitForIdle()
+        app.runOnUiThread {
+            val fresh = object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+                override val viewModelStore = ViewModelStore()
+                override val defaultViewModelProviderFactory get() = app.activity.defaultViewModelProviderFactory
+                override val defaultViewModelCreationExtras get() = app.activity.defaultViewModelCreationExtras
+            }
+            ViewModelProvider(fresh, SellersViewModel.Factory)[SellersViewModel::class.java].openStore = { store }
+            owner = fresh
+            registry = SaveableStateRegistry(saved) { true }
+            alive = true
+        }
+        return { checkNotNull(forms) }
+    }
+
+    @Test
+    fun backBeforeTheRestoredFormIsDrawnAsks() {
+        val store = HeldStore(runBlocking { application.records.open() })
+        store.failReads = true
+        val guard = restarted(store)
+        val form = "seller|${space.id}|${id(1)}"
+        waitFor("Try again")
+
+        pressBack()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        waitForGone("Leave without saving?")
+        assertTrue(guard().knows(form))
+
+        pressBack()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
+        waitForGone("Leave without saving?")
+        assertFalse(guard().knows(form))
+    }
+
+    @Test
+    fun aMergeWithAChangedFormAsksFirst() {
+        show(seller(1, "Plant shop"), seller(2, "Garden centre"))
+        openSeller("Plant shop")
+        field("Name").performTextReplacement("Typed but not saved")
+        tap("Merge into…")
+        tap("Garden centre")
+        tap("Merge")
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        waitForGone("Leave without saving?")
+        assertEquals(2, rows("sellers").size)
+        tap("Merge")
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
+        await { rows("sellers").none { it.text("id") == id(1) } }
+    }
+
+    @Test
+    fun aDeleteQuestionSaysThatWhatIsTypedIsNotSaved() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        field("Name").performTextReplacement("Typed but not saved")
+        tap("Delete")
+        waitFor("What you changed here isn't saved yet.")
+        tap("Delete")
+        await { rows("sellers").isEmpty() }
+        waitFor("No sellers yet.")
+        assertFalse(seen("Leave without saving?"))
+    }
+
+    @Test
+    fun aSaveThatEndsUnderAPlantReachesTheGuard() {
+        val store = heldStore()
+        val guard = showGuarded(seller(1, "Plant shop"), plant(11, 1, "Plant shop"))
+        openSeller("Plant shop")
+        field("Name").performTextReplacement("Garden centre")
+        store.gate = CompletableDeferred()
+        tap("Save changes")
+        await { store.saves.get() == 1 }
+        tap("P11")
+        app.waitUntil(10_000) { app.onAllNodes(hasContentDescription("Edit plant")).fetchSemanticsNodes().isNotEmpty() }
+        val form = "seller|${space.id}|${id(1)}"
+        assertTrue(guard().knows(form))
+        release(store)
+        assertFalse(guard().knows(form))
+    }
+
+    @Test
+    fun aReadingThatFailsAfterASaveSaysSo() {
+        val store = heldStore()
+        val guard = showGuarded(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        field("Name").performTextReplacement("Garden centre")
+        store.failReadsAfterSave = true
+        tap("Save changes")
+        waitFor("Couldn't load your supplies.")
+        assertEquals("Garden centre", rows("sellers").single().text("name"))
+        assertFalse(guard().knows("seller|${space.id}|${id(1)}"))
+        store.failReadsAfterSave = false
+        store.failReads = false
+        app.onNodeWithText("Try again").performClick()
+        waitFor("HOW THEY HAVE DONE")
+        field("Name").assertTextContains("Garden centre")
+        pressBack()
+        waitFor("Everyone your plants came from")
+        assertFalse(seen("Leave without saving?"))
+    }
+
+    @Test
+    fun anOrderRowLeavesRoomForTheCountAtLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        show(seller(1, "Plant shop"), RawRecord.read(space, "orders",
+            """{"id":"${id(31)}","sellerId":"${id(1)}","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}"""))
+        openSeller("Plant shop")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("0 plants", substring = true))
+        val state = app.onNode(hasText("· arrived", substring = true) or hasText("· on the way", substring = true),
+            useUnmergedTree = true).fetchSemanticsNode()
+        val count = app.onNodeWithText("0 plants", useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(count.size.width > state.size.width)
     }
 
     // Point 8: a viewer sees no form

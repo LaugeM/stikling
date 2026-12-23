@@ -127,10 +127,18 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
         guard?.forget(sellerForm(collection.space, sellerId))
     }
 
+    val pages = model.data(collection.space, openSellerId)
+
     // A merge or delete that ended acts once. A save is for the seller's own form.
     val done = model.done
-    LaunchedEffect(done, openSellerId) {
-        if (done == null || done.action == SellerAction.Saved) return@LaunchedEffect
+    val formHidden = openPages.isNotEmpty() || pages == null
+    LaunchedEffect(done, openSellerId, formHidden) {
+        if (done == null) return@LaunchedEffect
+        if (done.action == SellerAction.Saved) {
+            // The form can't take it while it isn't drawn, and what was typed in it is stored
+            if (formHidden || done.sellerId != openSellerId) guard?.forget(sellerForm(collection.space, done.sellerId))
+            return@LaunchedEffect
+        }
         model.clearDone()
         drop(done.sellerId)
         // Another one is open by now: read it again, since what it shows may have changed
@@ -141,8 +149,6 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
         // The target after a merge, and the list after a delete
         openSellerId = done.targetId
     }
-
-    val pages = model.data(collection.space, openSellerId)
 
     // A seller that was merged opens the one it was merged into. Done here, where the open
     // seller is known, so a late reading of the old id cannot close the target.
@@ -161,16 +167,26 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
         if (gone) openSellerId?.let { guard?.forget(sellerForm(collection.space, it)) }
     }
 
+    var askingUndrawn by rememberSaveable(openSellerId) { mutableStateOf(false) }
+    // A seller that is left starts over the next time
+    fun leaveSeller(sellerId: String) {
+        drop(sellerId)
+        openSellerId = null
+    }
     val back: () -> Unit = {
         model.clearProblem()
+        val id = openSellerId
         if (openPages.isNotEmpty()) openPages = openPages.dropLast(1)
-        else if (openSellerId != null) {
-            // A seller that is left starts over the next time
-            holder.removeState("seller|$openSellerId")
-            openSellerId = null
-        } else onBack()
+        else if (id == null) onBack()
+        // Before the form is drawn, only the guard knows that something was typed in it
+        else if (pages == null && guard?.knows(sellerForm(collection.space, id)) == true) askingUndrawn = true
+        else leaveSeller(id)
     }
     BackHandler(onBack = back)
+    if (askingUndrawn) LeaveDialog(stay = { askingUndrawn = false }) {
+        askingUndrawn = false
+        openSellerId?.let(::leaveSeller)
+    }
 
     if (openPages.isNotEmpty()) {
         OpenPages(app, collection, openPages, R.string.promises_sellers_supplies_seller_back) { openPages = it }
@@ -282,6 +298,7 @@ private fun SellerDetail(
     var nameError by rememberSaveable(sellerId) { mutableStateOf(false) }
     var pickAnother by rememberSaveable(sellerId) { mutableStateOf(false) }
     var asking by rememberSaveable(sellerId) { mutableStateOf(false) }
+    var askingMerge by rememberSaveable(sellerId) { mutableStateOf(false) }
 
     // The draft opens from what is stored, and a new reading replaces it when nothing is typed.
     // After a save it starts again from what is stored, as on the web. The fields are locked until
@@ -330,6 +347,12 @@ private fun SellerDetail(
         BackHandler { closeForm() }
     }
     if (asking) LeaveDialog(stay = { asking = false }) { leaveForm() }
+    val merge: () -> Unit = { mergeTarget?.let { model.merge(collection, sellerId, it) } }
+    // The merge takes the form with it, so what was typed is asked about first
+    if (askingMerge) LeaveDialog(stay = { askingMerge = false }) {
+        askingMerge = false
+        merge()
+    }
 
     // The error is beside the button that was tapped, and brought into view when it comes
     val problem = model.problem?.takeIf { it.sellerId == sellerId }
@@ -424,10 +447,10 @@ private fun SellerDetail(
                     val (state, count) = text.order(order, today)
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp)
                         .semantics(mergeDescendants = true) {},
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(state, style = MaterialTheme.typography.bodyMedium)
-                        Text(count, style = MaterialTheme.typography.bodyMedium,
+                        Text(state, Modifier.weight(2f), style = MaterialTheme.typography.bodyMedium)
+                        Text(count, Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -529,10 +552,7 @@ private fun SellerDetail(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    onClick = {
-                                        val target = mergeTarget
-                                        if (target != null) model.merge(collection, sellerId, target)
-                                    },
+                                    onClick = { if (changed) askingMerge = true else merge() },
                                     Modifier.heightIn(min = 48.dp),
                                     enabled = !model.busy && mergeTarget != null && !pickedGone,
                                 ) {
@@ -553,6 +573,8 @@ private fun SellerDetail(
                     SellerMode.Deleting -> item {
                         Text(stringResource(R.string.promises_sellers_supplies_seller_delete_confirm, entry.seller.name))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            // One question for both: deleting also drops what was typed
+                            if (changed) Text(stringResource(R.string.plant_form_leave_text))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(
                                     onClick = { model.remove(collection, sellerId, sellerId) },
