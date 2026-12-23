@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -39,7 +40,8 @@ class MainActivityOpenTodayTest {
     }
 
     private fun tapWidget() {
-        val open = Intent(app, MainActivity::class.java)
+        // The scenario only knows the activity while its intent is like the one it was started with
+        val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java))
             .putExtra(ReminderNotification.EXTRA_OPEN_TODAY, true)
         compose.activityRule.scenario.onActivity {
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open)
