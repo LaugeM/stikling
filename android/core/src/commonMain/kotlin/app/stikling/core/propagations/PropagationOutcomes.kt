@@ -114,5 +114,14 @@ class PropagationOutcomes(private val ctx:WriteContext, private val role:Collect
     }
     fun splitOff(row:RawRecord,count:Int,stage:PropagationStage,on:LocalDate?,newId:String,language:String = "en"):List<RecordWrite> =
         splitBatch(batch(row),count,stage,on,newId,language)
-    fun deleteEntry(row:RawRecord?,entry:RawRecord):RemovedBatchEntry = removeBatchEntry(row,entry,role,ctx)
+
+    /**
+     * Deletes a history entry with its photos and, for an editor, its measurements, as the web's timeline does.
+     * The batch loses a first root or leaf the entry told of, and its cover when that was one of the photos.
+     * [row] is the batch, or null when it is gone. [stored] is a fresh read of the collection's photos and
+     * measurements. A helper only deletes the photos they added and leaves the batch and the measurements,
+     * so a cover that is gone is shown as the newest photo.
+     */
+    fun deleteEntry(row:RawRecord?,entry:RawRecord,stored:List<RawRecord>):RemovedBatchEntry =
+        removeBatchEntry(row,entry,stored,role,ctx)
 }

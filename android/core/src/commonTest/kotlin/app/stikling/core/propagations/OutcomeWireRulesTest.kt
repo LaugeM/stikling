@@ -40,13 +40,13 @@ class OutcomeWireRulesTest {
                 }
                 "creator" in i -> {
                     val r = entry("Note",i.getValue("creator").jsonPrimitive.content,"water")
-                    val got = runCatching { PropagationOutcomes(ctx,CollectionRole.Helper).deleteEntry(null,r) }
+                    val got = runCatching { PropagationOutcomes(ctx,CollectionRole.Helper).deleteEntry(null,r,emptyList()) }
                     assertEquals(e.getValue("allowed").jsonPrimitive.boolean,got.isSuccess)
                     val deleted = got.getOrNull()?.writes?.singleOrNull() as? RecordWrite.Edit
                     assertEquals(e.getValue("removed").jsonPrimitive.boolean,deleted?.let { r.edit(it.edits).data["deletedAt"] != null } ?: false)
                 }
                 "text" in i -> {
-                    val got = editor.deleteEntry(batch(""""firstRootOn":"2026-12-08""""),entry("Change",person,i.getValue("text").jsonPrimitive.content))
+                    val got = editor.deleteEntry(batch(""""firstRootOn":"2026-12-08""""),entry("Change",person,i.getValue("text").jsonPrimitive.content),emptyList())
                     assertEquals(e.getValue("count").jsonPrimitive.int,got.cleared.size)
                 }
                 "size" in i -> {
@@ -56,6 +56,46 @@ class OutcomeWireRulesTest {
                 else -> fail("Unknown edge case.")
             }
         }
+    }
+
+    private fun n(last:Int) = "abcdef00-1234-4567-89ab-" + last.toString().padStart(12,'0')
+    private fun photo(last:Int, creator:String = person) =
+        RawRecord.read(space,"photos","""{"id":"${n(last)}","subjectId":"$id","createdBy":"$creator","future":1}""")
+    private fun measurement(last:Int, entry:Int) =
+        RawRecord.read(space,"measurements","""{"id":"${n(last)}","subjectId":"$id","entryId":"${n(entry)}","value":2}""")
+    private fun noteWithPhotos(kind:String, text:String) = RawRecord.read(space,"timeline",JsonObject(entry(kind,person,text).data +
+        ("photoIds" to JsonArray(listOf(n(31),n(32).uppercase(),n(33),n(31)).map(::JsonPrimitive)))).toString())
+    private val stored = listOf(photo(31),photo(32,n(8)),photo(34),measurement(41,129),measurement(42,130),
+        RawRecord.read(space,"measurements","""{"id":"${n(43)}","entryId":"${n(129)}","deletedAt":"2026-12-10T10:00:00Z"}"""))
+    private fun RemovedBatchEntry.keys() = writes.map { it as RecordWrite.Edit; it.key.kind + " " + it.key.id.takeLast(3) }
+
+    @Test fun anEditorDeletesAnEntryWithItsPhotosMeasurementsAndTheCover() {
+        val batch = batch(""""firstRootOn":"2026-12-08","coverPhotoId":"${n(32)}","future":1""")
+        val editor = PropagationOutcomes(ctx,CollectionRole.Editor)
+        val rooted = editor.deleteEntry(batch,noteWithPhotos("Change","First root on day 2"),stored)
+        assertEquals(listOf("photos 031","photos 032","propagations 101","timeline 129","measurements 041"),rooted.keys())
+        assertEquals(listOf(PropagationMilestone.FirstRoot),rooted.cleared)
+        val after = batch.edit((rooted.writes[2] as RecordWrite.Edit).edits).data
+        assertEquals(listOf(JsonNull,JsonNull,JsonPrimitive(1)),listOf("firstRootOn","coverPhotoId","future").map(after::get))
+        val gone = stored.first().edit((rooted.writes.first() as RecordWrite.Edit).edits).data
+        assertEquals(gone["updatedAt"],gone["deletedAt"])
+        assertEquals(JsonPrimitive(1),gone["future"])
+
+        val other = batch(""""coverPhotoId":"${n(34)}"""")
+        assertEquals(listOf("photos 031","photos 032","timeline 129","measurements 041"),editor.deleteEntry(other,noteWithPhotos("Note","Hi"),stored).keys())
+        assertEquals(listOf("photos 031","photos 032","timeline 129","measurements 041"),editor.deleteEntry(null,noteWithPhotos("Note","Hi"),stored).keys())
+    }
+
+    @Test fun aBatchThatCouldNotBeSavedStillLosesItsCoverWithTheEntry() {
+        val faulty = batch(""""failedCount":9,"coverPhotoId":"${n(31)}"""")
+        val removed = PropagationOutcomes(ctx,CollectionRole.Editor).deleteEntry(faulty,noteWithPhotos("Note","Hi"),stored)
+        assertEquals(JsonNull,faulty.edit((removed.writes[2] as RecordWrite.Edit).edits).data["coverPhotoId"])
+    }
+
+    @Test fun aHelperDeletesOnlyTheirOwnPhotosAndNoMeasurements() {
+        val batch = batch(""""coverPhotoId":"${n(31)}"""")
+        val removed = PropagationOutcomes(ctx,CollectionRole.Helper).deleteEntry(batch,noteWithPhotos("Note","Hi"),stored)
+        assertEquals(listOf("photos 031","timeline 129"),removed.keys())
     }
 
     @Test fun newlySoldCuttingsKeepTheScaleOfTheTypedPrice() {
