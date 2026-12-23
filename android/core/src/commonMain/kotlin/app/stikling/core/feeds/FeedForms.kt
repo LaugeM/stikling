@@ -132,7 +132,8 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
                 val pct = number(it.webField("percent"),0)
                 val v = requireNotNull(pct.dec())
                 if (save) require(!v.startsWith('-') && compareDecimal(v,"100") <= 0)
-                buildJsonObject { put("nutrient",key); put("percent",pct) }
+                val known = buildJsonObject { put("nutrient",key); put("percent",pct) }
+                JsonObject(known + it.except(known.keys))
             }
             if (save) require(rows.distinctBy { it["nutrient"] }.size == rows.size)
             put("nutrients",JsonArray(rows))
@@ -154,8 +155,7 @@ internal fun feedForm(kind: String, row: JsonObject, rename: Map<String,String>,
                 val amount = if (save && u == JsonPrimitive("None")) JsonNull else rawAmount
                 if (save) require(amount.dec()?.startsWith('-') != true)
                 val known = buildJsonObject { put("name",(if (save) nm?.let(DotNetText::trim) else nm).j()); put("amount",amount); put("supplyId",i.idAt("supplyId").j()) }
-                // SoilMix.Tidy creates fresh ingredients; extension members do not transfer in the web model.
-                if (save) known else JsonObject(known + i.except(known.keys))
+                JsonObject(known + i.except(known.keys))
             }
             if (save) require(rows.isNotEmpty())
             put("ingredients",JsonArray(rows)); put("retiredOn",row.text("retiredOn")?.let(::day).j())

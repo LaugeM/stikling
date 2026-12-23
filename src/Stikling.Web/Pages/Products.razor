@@ -321,7 +321,7 @@ else
     /// <summary>Builds the list from what was typed. A box or row left empty is dropped.</summary>
     private bool TryReadNutrients(Product product)
     {
-        var read = new List<NutrientAmount>();
+        var read = new List<(Nutrient, decimal)>();
         foreach (var nutrient in listed)
         {
             var text = TextOf(nutrient).Trim().Replace(',', '.');
@@ -333,9 +333,9 @@ else
                 showErrors = true;
                 return false;
             }
-            read.Add(new NutrientAmount { Nutrient = nutrient, Percent = percent });
+            read.Add((nutrient, percent));
         }
-        product.Nutrients = read;
+        product.SetNutrients(read);
         return true;
     }
 

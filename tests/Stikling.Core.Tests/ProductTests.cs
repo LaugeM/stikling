@@ -313,6 +313,21 @@ public class ProductTests
     }
 
     [Fact]
+    public void Typing_the_label_again_keeps_what_a_newer_version_stored_on_a_nutrient()
+    {
+        var product = With((Nutrient.Calcium, 2), (Nutrient.Iron, 1));
+        product.Nutrients[0].ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement("kept") };
+
+        var draft = product.Copy();
+        draft.SetNutrients([(Nutrient.Magnesium, 4), (Nutrient.Calcium, 3)]);
+
+        Assert.Equal([(Nutrient.Magnesium, 4m), (Nutrient.Calcium, 3m)], draft.Nutrients.Select(n => (n.Nutrient, n.Percent)));
+        Assert.Null(draft.Nutrients[0].ExtensionData);
+        Assert.Equal("kept", draft.Nutrients[1].ExtensionData!["future"].GetString());
+        Assert.Equal(2, product.Nutrients[0].Percent);
+    }
+
+    [Fact]
     public void A_product_saved_before_nutrients_reads_with_none()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);

@@ -33,6 +33,8 @@ public sealed class MixIngredient
     /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+
+    public MixIngredient Copy() => (MixIngredient)MemberwiseClone();
 }
 
 /// <summary>One ingredient and how many litres of it go into a batch.</summary>
@@ -135,7 +137,7 @@ public sealed class SoilMix : Entity
     public SoilMix Copy()
     {
         var copy = (SoilMix)MemberwiseClone();
-        copy.Ingredients = [.. Ingredients.Select(i => new MixIngredient { Name = i.Name, Amount = i.Amount, SupplyId = i.SupplyId })];
+        copy.Ingredients = [.. Ingredients.Select(i => i.Copy())];
         return copy;
     }
 
@@ -169,11 +171,12 @@ public sealed class SoilMix : Entity
     /// </summary>
     public void Tidy()
     {
-        Ingredients = [.. Named().Select(i => new MixIngredient
+        Ingredients = [.. Named().Select(i =>
         {
-            Name = i.Name.Trim(),
-            Amount = Unit == MixUnit.None ? null : i.Amount,
-            SupplyId = i.SupplyId
+            var tidy = i.Copy();
+            tidy.Name = i.Name.Trim();
+            tidy.Amount = Unit == MixUnit.None ? null : i.Amount;
+            return tidy;
         })];
     }
 
