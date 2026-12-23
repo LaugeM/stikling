@@ -3,7 +3,6 @@ package app.stikling.problems
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,10 +82,9 @@ internal fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScop
 }
 
 @Composable
-internal fun BackButton(label: String, onClick: () -> Unit, interactionSource: MutableInteractionSource? = null) {
+internal fun BackButton(label: String, onClick: () -> Unit) {
     // Moved out so the arrow lines up with the text below
-    TextButton(onClick, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), contentPadding = ButtonDefaults.TextButtonContentPadding,
-        interactionSource = interactionSource) {
+    TextButton(onClick, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), contentPadding = ButtonDefaults.TextButtonContentPadding) {
         Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(label)

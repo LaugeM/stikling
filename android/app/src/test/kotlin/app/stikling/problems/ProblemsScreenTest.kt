@@ -281,12 +281,9 @@ class ProblemsScreenTest {
         show(model)
         val back = app.onNodeWithText("Back")
         back.performTouchInput { down(center) }
-        // A press inside a page that scrolls is only felt after a moment
-        app.mainClock.advanceTimeBy(300)
 
         gate.complete(Unit)
-        app.waitUntil(10_000) { model.state.value.book != null }
-        app.waitForIdle()
+        waitFor("Due now (1)")
         back.performTouchInput { up() }
 
         app.waitUntil(5_000) { closed }
