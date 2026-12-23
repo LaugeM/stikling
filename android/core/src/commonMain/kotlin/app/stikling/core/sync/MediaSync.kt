@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.select
 import app.stikling.core.storage.RecordOwner as SpaceOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -428,9 +429,9 @@ class MediaSync(
     // have sent it. A few are fetched at a time, since a newly signed in device has them all to get.
     private suspend fun downloadThumbnails(collectionId: String, space: RecordSpace): Int {
         val here = media.photosWithThumbnail(space)
-        val wanted = records.list(space, SyncKinds.PHOTOS)
-            .filter { !it.data.hasValue("deletedAt") && it.key.id !in here }
-            .map { it.key.id }
+        val wanted = records.select(space, SyncKinds.PHOTOS) { photo ->
+            photo.key.id.takeIf { !photo.data.hasValue("deletedAt") && it !in here }
+        }
             .sorted()
 
         var downloaded = 0

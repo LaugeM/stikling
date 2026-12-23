@@ -4,6 +4,7 @@ import app.stikling.ActiveRecords
 import app.stikling.core.care.TimelineActivity
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Plant
+import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
@@ -76,13 +77,14 @@ internal class OnePlantSession(
     private val active: ActiveRecords = ActiveRecords(),
     private val isCurrent: () -> Boolean = { true },
     private val saved: () -> Unit = {},
+    private val kept: ReadRecords = ReadRecords(),
 ) {
     @Volatile
     var snapshot = OnePlantSnapshot()
         private set
 
     private val space = active.space
-    private val loader = TodayLoader(store, active.person)
+    private val loader = TodayLoader(store, active.person, kept)
     private var data = TodayData()
 
     // The plants shown in this visit, held here and nowhere else

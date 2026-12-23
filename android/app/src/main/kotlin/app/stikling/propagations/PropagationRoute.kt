@@ -88,7 +88,7 @@ internal fun PropagationRoute(
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
                 val batch = remember(list, selected) { list.filter(Progress.All).find { it.id == selected } }
                 val photos = remember { LocalPhotos(app.media, view.space, zone) { app.sync.fetchFullPhoto(view.space, it) } }
-                BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
+                BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize().imePadding()) {
                     val split = maxWidth >= 840.dp && selected != null && start == null
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
                         if (selected == null || split) {

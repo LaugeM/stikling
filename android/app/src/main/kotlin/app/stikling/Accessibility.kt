@@ -17,6 +17,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,6 +31,11 @@ import kotlinx.coroutines.delay
 /** Text set so large that things which sit side by side need a line each. */
 @Composable
 internal fun largeText(): Boolean = LocalDensity.current.fontScale >= 1.3f
+
+/** A phone on its side, or a window as low as that. */
+@Composable
+internal fun lowScreen(): Boolean =
+    with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
 
 /**
  * Reads out what appears or changes inside. It stays on screen also when it is empty, since TalkBack

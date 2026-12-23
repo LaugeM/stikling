@@ -130,6 +130,22 @@ class PlantFormScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land")
+    fun onAPhoneOnItsSideSaveIsBesideTheTitle() {
+        seed(fern)
+        openEdit()
+        type("Nickname", "Fred")
+        val title = ui.onNode(hasText("Edit plant") and !hasClickAction()).getUnclippedBoundsInRoot()
+        val save = ui.onNode(hasText("Save") and hasClickAction()).assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+        assertTrue(save.top < title.bottom && save.bottom > title.top)
+        tap("Save")
+
+        // The rest of the plant's page is below the edge of so low a screen, and not there yet
+        await(hasContentDescription("Edit plant"))
+        assertEquals("Fred", plants().single().text("nickname"))
+    }
+
+    @Test
     fun aYoungPlantIsMadeFromItsParentsPage() {
         seed(fern)
         openPlant()
