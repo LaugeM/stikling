@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -114,6 +116,32 @@ class PlantFormScreenTest {
     }
 
     @Test
+    fun anOpenExplanationStaysOpenWhenThePhoneIsTurned() {
+        openNew()
+        ui.onNode(hasText("Watering") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithContentDescription("What is the reading to water at?").performScrollTo().performClick()
+        val help = "The moisture meter reading you water at"
+        ui.onNodeWithText(help, substring = true).assertExists()
+
+        for (turned in listOf("+w907dp-h412dp-land", "+w412dp-h907dp-port")) {
+            RuntimeEnvironment.setQualifiers(turned)
+            ui.activityRule.scenario.recreate()
+            await(hasSetTextAction() and hasText("Genus"))
+            ui.onNodeWithText(help, substring = true).assertExists()
+        }
+    }
+
+    @Test
+    fun theLetterIsLevelWithTheFieldItExplains() {
+        openNew()
+        ui.onNode(hasText("Watering") and hasClickAction()).performScrollTo().performClick()
+        val letter = ui.onNodeWithContentDescription("What is the reading to water at?").performScrollTo().fetchSemanticsNode()
+        val field = box("Water at").fetchSemanticsNode()
+        // Half of the label's line of 16 dp sits over the edge of the field
+        assertEquals(field.positionInRoot.y + (field.size.height + 8) / 2f, letter.positionInRoot.y + letter.size.height / 2f, 1f)
+    }
+
+    @Test
     fun anEditIsSavedAndBackIsThePlantsPage() {
         seed(fern)
         openEdit()
@@ -179,6 +207,24 @@ class PlantFormScreenTest {
         val above = ui.onNode(hasContentDescription("Vækstsæson", substring = true)).getUnclippedBoundsInRoot()
         assertTrue("The label is under the field above", ui.onNode(hasText(label) and !hasSetTextAction(), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().top >= above.bottom)
+    }
+
+    @Test
+    fun humidityHelpIsHiddenAndShownByItsInfoButton() {
+        openNew()
+        ui.onNode(hasText("What it likes") and hasClickAction()).performScrollTo().performClick()
+        val help = "Low is a normal room, under about 40%. High is 60% or more, like a cabinet or next to a humidifier."
+        val button = ui.onNodeWithContentDescription("What is the difference between low and high humidity?")
+        ui.onNodeWithText(help).assertDoesNotExist()
+        button.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+
+        button.performScrollTo().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        ui.onNodeWithText(help).performScrollTo().assertIsDisplayed()
+        button.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+
+        button.performScrollTo().performClick()
+        ui.onNodeWithText(help).assertDoesNotExist()
+        button.assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
     }
 
     @Test
