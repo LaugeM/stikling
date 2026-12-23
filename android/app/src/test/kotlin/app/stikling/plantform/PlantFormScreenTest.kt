@@ -389,12 +389,18 @@ class PlantFormScreenTest {
         }
         for (out in listOf(""","pottedWithPlantId":"${id(3)}"}""", ""","livesElsewhere":true}""")) {
             show(fern.replace("}", out))
-            ui.onNode(more).assertDoesNotExist()
+            await(more)
+            ui.onNode(more).performClick()
+            await("Delete plant")
+            ui.onNodeWithText("It's not here any more").assertDoesNotExist()
+            ui.onNodeWithText("It died").assertDoesNotExist()
         }
         show(fern)
         await(more)
         ui.onNode(more).performClick()
-        ui.onNodeWithText("It died").assertExists()
+        await("It's not here any more")
+        ui.onNodeWithText("It's not here any more").performScrollTo().performClick()
+        await("It died")
     }
 
     @Test
