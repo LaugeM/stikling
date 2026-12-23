@@ -674,7 +674,8 @@ class OwnKindsScreenTest {
         app.onNodeWithText("Add").performTouchInput { down(center); up(); down(center); up() }
         app.waitForIdle()
         store.gate.complete(Unit)
-        waitFor("Misted")
+        // The row's line, since the name stands in the sheet's field before anything is saved
+        waitFor("Counts as neither")
         app.waitForIdle()
         assertEquals(1, store.saves.get())
         val kinds = runBlocking { application.records.open().list(space, "ownCareKinds") }
