@@ -28,7 +28,7 @@ class PhotoDestinationsTest {
     }
 
     @Test
-    fun aRecordThatCannotBeReadIsLeftOutAndTheCoverIsTheChosenPhotoOrTheNewest() = runTest {
+    fun aRecordThatCannotBeReadIsLeftOutAndChosenCoversAreKept() = runTest {
         val collection = wireJson.parseToJsonElement(
             """{"plants":[
                 {"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"A","coverPhotoId":"abcdef00-1234-4567-89ab-0000000000a1"},
@@ -41,7 +41,7 @@ class PhotoDestinationsTest {
                 {"id":"abcdef00-1234-4567-89ab-0000000000b2","subjectId":"abcdef00-1234-4567-89ab-000000000002","takenAt":"2026-02-01T10:00:00+00:00"},
                 {"id":"abcdef00-1234-4567-89ab-0000000000b3","subjectId":"abcdef00-1234-4567-89ab-000000000002","takenAt":"2026-03-01T10:00:00+00:00","isReference":true}]}""",
         ) as JsonObject
-        assertEquals(listOf("A" to "abcdef00-1234-4567-89ab-0000000000a1", "B" to "abcdef00-1234-4567-89ab-0000000000b2"),
+        assertEquals(listOf("A" to "abcdef00-1234-4567-89ab-0000000000a1", "B" to "abcdef00-1234-4567-89ab-0000000000ff"),
             load(collection).all.map { it.subject.nickname to it.coverId })
     }
 }

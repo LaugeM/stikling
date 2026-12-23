@@ -16,21 +16,6 @@ import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
-/** Defaults and field order come from UserSettings, not the current person's collection. */
-internal fun newPromiseSettings(stamp: String) = buildJsonObject {
-    put("theme", "System"); put("language", JsonNull); put("easyDay", JsonNull)
-    for (field in listOf("photoReminder", "goodMonthsLine", "stocktakeReminder")) put(field, false)
-    put("promisesOnToday", true); put("firstFrost", JsonNull); put("lastFrost", JsonNull)
-    for (field in listOf("googlePhotos", "errorReportsOff", "dailyRound", "wateringReminder")) put(field, false)
-    for (field in listOf("everydayNames", "recentChangesDays", "yearHiddenFor", "backListLength", "waterCheck",
-        "roundDays", "cleanWeeks", "latitude", "quarantineDays", "potUpWarnCm", "emptyOuterPotMinutes")) put(field, JsonNull)
-    put("quarantineNewPlants", false); put("calendarFeed", false); put("calendarLeaveOut", JsonNull)
-    put("notifyAt", JsonNull); put("notifyOn", "EveryDay")
-    for (field in listOf("notifyWeekdays", "ghostOpacity", "lengths", "temperatures", "dates", "clock", "textSize")) put(field, JsonNull)
-    put("highContrast", false); put("reduceMotion", false); put("largeButtons", false); put("keepScreenOn", JsonNull)
-    put("id", SETTINGS_ID); put("createdAt", stamp); put("updatedAt", stamp); put("deletedAt", JsonNull)
-}
-
 internal object PromiseHandover {
     /** CapacityAsync must be able to read the subject before the promise is written. */
     fun requireReadableBatch(data: JsonObject) {

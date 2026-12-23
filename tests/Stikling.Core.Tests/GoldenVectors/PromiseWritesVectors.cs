@@ -61,7 +61,7 @@ public partial class GoldenVectors
             var cases = new List<Case>();
             async Task Example(string name, string action, string type = "SeedLot", object? subjectChange = null,
                 object? copyChange = null, object? storedChange = null, object? other = null,
-                string state = "Reserved", bool missing = false, bool? setting = null, bool savedSettings = false,
+                string state = "Reserved", bool missing = false, bool stripped = false, bool? setting = null, bool savedSettings = false,
                 bool sold = false, bool companion = false, bool badCompanion = false, bool partial = false, CollectionRole role = CollectionRole.Editor, bool refused = false, object? wireChange = null)
             {
                 var old = Row(new { id = Id(101), of = type, subjectId = Id(21), to = "Rae", count = (int?)null,
@@ -69,6 +69,9 @@ public partial class GoldenVectors
                     future = new { preserve = true } });
                 if (storedChange != null) old = Change(old, storedChange);
                 var draft = copyChange == null ? old : Change(old, copyChange);
+                // The server keeps only the id and the dates of a deleted record
+                if (stripped)
+                    old = Row(new { id = Id(101), createdAt = Old, updatedAt = Old.AddHours(1), deletedAt = Old.AddHours(1) });
                 var existing = action == "create" || (missing && action == "delete") ? new List<JsonElement>() : [old];
                 if (other != null) existing.Add(Change(old, other));
                 var rawSubject = Row(new { id = Id(21), createdAt = Old, updatedAt = Old, future = "unchanged" });
@@ -164,6 +167,12 @@ public partial class GoldenVectors
             await Example("A second promise leaves preferences alone.", "create", other: new { id = Id(102) });
             await Example("A deleted promise does not count as the first live one.", "create", other: new { id = Id(103), deletedAt = Old });
             await Example("A save trims the recipient and clears a blank note.", "edit", copyChange: new { to = "  Rae  ", note = "   " }, storedChange: new { note = "old" });
+            await Example("Saving an open form restores a deleted promise, including the first-promise preference.", "edit",
+                storedChange: new { deletedAt = Old }, copyChange: new { deletedAt = (DateTimeOffset?)null, note = "Restored" });
+            await Example("A stripped promise comes back with everything the form had, unknown fields too.", "edit",
+                stripped: true, copyChange: new { note = "Restored" });
+            await Example("A deleted promise cannot be restored if its subject is missing.", "edit", missing: true,
+                storedChange: new { deletedAt = Old }, copyChange: new { deletedAt = (DateTimeOffset?)null }, refused: true);
             await Example("A stale save does not overwrite the next change.", "edit", copyChange: new { updatedAt = Old.AddTicks(-1) }, refused: true);
             await Example("An equivalent timestamp with a different offset is current.", "edit", copyChange: new { updatedAt = Old.ToOffset(TimeSpan.FromHours(-4)) });
             await Example("An edit cannot reassign the subject.", "edit", copyChange: new { subjectId = Id(24) }, refused: true);

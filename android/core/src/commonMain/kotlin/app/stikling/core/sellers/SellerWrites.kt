@@ -162,6 +162,8 @@ class SellerWrites(
         return buildList {
             addAll(relink(target, null, null, plants, propagations))
             if (instant(seller.data, "deletedAt") == null) add(change(seller, emptyMap(), deleting = true))
+            // The deletion is valid even when a legacy blank name cannot create a valid stand-in.
+            if (clean(name) == null) return@buildList
             val stable = idFor(name)
             if (stable != target && stable !in byId) {
                 val standIn = newSeller(stable, name, SellerKind.Shop)

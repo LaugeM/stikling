@@ -245,4 +245,177 @@ class PropagationActionsTest {
         ui.waitForIdle()
         ui.onNodeWithContentDescription("Stage: Started. Change stage or pot up").assertExists()
     }
+
+    @Test
+    fun markingFailedFromTheStageSheetSavesOnceAndCloses() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        ui.onNodeWithText("Rotted").performScrollTo().performClick()
+        ui.onNodeWithText("Mark 2 as failed").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) {
+                it()
+                it()
+            }
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        ui.waitForIdle()
+        Thread.sleep(300)
+        assertEquals(1, list("timeline").size)
+        assertEquals("2", text(list("propagations").single()["failedCount"]))
+        assertEquals("Rotted", text(list("timeline").single()["failReason"]))
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun givingAwayWithAPriceFromTheStageSheetSavesThePrice() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Gave some away")
+        press("Gave some away")
+        waitFor("Who got it?")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        ui.onNode(hasSetTextAction() and hasText("Who got it?", substring = true))
+            .performScrollTo().performTextInput("Mette")
+        press("They were sold")
+        ui.onNode(hasSetTextAction() and hasText("Price for all of them", substring = true))
+            .performScrollTo().performTextInput("125,50")
+        press("Mark 2 as given away")
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        assertEquals("2", text(list("propagations").single()["givenAwayCount"]))
+        val line = list("timeline").single()
+        assertEquals("GaveAway", text(line["event"]))
+        assertEquals("125.50", text(line["price"]))
+        assertTrue(text(line["text"])!!.contains("Mette"))
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSplitFromTheStageSheetOpensTheNewPropagation() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Move some to a new batch")
+        press("Move some to a new batch")
+        waitFor("One or more got ahead")
+        ui.onNode(hasSetTextAction() and hasText("How many (up to 2)")).performScrollTo().performTextReplacement("2")
+        press("Rooted")
+        press("Split off 2")
+        ui.waitUntil(10_000) { list("propagations").size == 2 }
+        waitFor("Split off from")
+        val batches = list("propagations")
+        val child = batches.single { text(it["splitFromId"]) != null }
+        assertEquals("2", text(child["initialCount"]))
+        assertEquals("Rooted", text(child["stage"]))
+        assertEquals("2", text(batches.single { text(it["splitFromId"]) == null }["splitOffCount"]))
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromAnEndFormWritesNothing() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        // The profile behind the sheet has its own Back button at the top, so the sheet's is the lower one
+        val backs = ui.onAllNodes(hasText("Back") and hasClickAction()).fetchSemanticsNodes()
+        assertEquals(2, backs.size)
+        val lower = backs.indices.maxBy { backs[it].boundsInRoot.bottom }
+        ui.onAllNodes(hasText("Back") and hasClickAction())[lower].performScrollTo().performClick()
+        waitFor("How far along")
+        assertTrue(list("timeline").isEmpty())
+        assertNull(text(list("propagations").single()["failedCount"]))
+        press("Mark failed")
+        waitFor("It stays in the history")
+    }
+
+    @Test
+    fun markingFailedShowsANoticeOnTheProfile() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        press("Mark 2 as failed")
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        waitFor("Marked 2 as failed")
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+        ui.onNodeWithText("Close").performClick()
+        ui.onNodeWithText("Marked 2 as failed").assertDoesNotExist()
+    }
+
+    @Test
+    fun givingAwayShowsANoticeOnTheProfile() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Gave some away")
+        press("Gave some away")
+        waitFor("Who got it?")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        press("Mark 2 as given away")
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        waitFor("Marked 2 as given away")
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPropagationDeletedWhileAFormIsOpenShowsOnlyTheMessage() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        // A sync elsewhere deletes the propagation
+        runBlocking {
+            app.records.open().saveLocal(listOf(batch(",\"deletedAt\":\"2026-03-02T00:00:00Z\"")))
+        }
+        app.collectionView.value = CollectionView(revision = 2)
+        waitFor("doesn't exist or was deleted")
+        // The list behind the sheet reloads too; wait for its Loading to clear
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Loading…").fetchSemanticsNodes().isEmpty() }
+        waitFor("doesn't exist or was deleted")
+        // The form is gone; only the message stays
+        ui.onNodeWithText("It stays in the history").assertDoesNotExist()
+        ui.onNodeWithText("Mark 2 as failed").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPropagationFinishedWhileAFormIsOpenClosesTheSheet() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        // A sync elsewhere finishes the propagation, so the ending actions are no longer offered
+        runBlocking {
+            app.records.open().saveLocal(listOf(batch(",\"stage\":\"Done\"")))
+        }
+        app.collectionView.value = CollectionView(revision = 2)
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("It stays in the history").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromASplitGoesToThePropagationItCameFrom() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Move some to a new batch")
+        press("Move some to a new batch")
+        waitFor("One or more got ahead")
+        press("Split off")
+        ui.waitUntil(10_000) { list("propagations").size == 2 }
+        // The new propagation is shown
+        waitFor("Split off from")
+        // Back goes to the propagation it was split from, not to the list
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Care")
+        ui.onNodeWithText("Split off from").assertDoesNotExist()
+        // A second back goes to the list
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Propagations")
+    }
 }

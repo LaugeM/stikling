@@ -26,14 +26,29 @@ internal val settingDefaults: Map<String, JsonElement> =
         mapOf("theme" to JsonPrimitive("System"), "notifyOn" to JsonPrimitive("EveryDay"))
 
 /**
- * Whether [local] is a record as the web app saves it, with every field in it. The web app has
- * written these two since its first version, and this app writes neither on its own.
+ * Whether [local] is a record as the web app saves it, with every field its version knew. Every
+ * version of the web app writes `deletedAt`, also when it is null. This app leaves it out of the
+ * settings it creates, so the answer is right for an older web version with fewer fields and for a
+ * phone where many settings were picked.
  */
-internal fun holdsEverySetting(local: JsonObject): Boolean = "theme" in local && "photoReminder" in local
+internal fun holdsEverySetting(local: JsonObject): Boolean = "deletedAt" in local
 
 /**
- * Whether a field of a record with every setting was changed here, as SyncService.Merge decides it. A
- * field this version doesn't know has no default to compare with, so the one in [theirs] is kept.
+ * The settings in [local] that were picked by the person and go on top of [theirs]. In a sparse
+ * record that is every field, also one with the default value. In a record from the web app or a
+ * backup a default can't be told from a field nobody touched, so [theirs] is kept there, as in
+ * SyncService.Merge. The same goes for a field this version doesn't know that both have. A field
+ * that an older web version left out was never picked there.
  */
-internal fun settingChanged(name: String, value: JsonElement, theirs: JsonObject): Boolean =
-    settingDefaults[name]?.let { it != value } ?: (name !in theirs)
+internal fun pickedSettings(local: JsonObject, theirs: JsonObject): Map<String, JsonElement> {
+    val whole = holdsEverySetting(local)
+    return local.filter { (name, value) ->
+        name !in SyncRules.keptWhenDeleted &&
+            (!whole || settingDefaults[name]?.let { it != value } ?: (name !in theirs))
+    }
+}
+
+/** The first settings record made on this device. It holds only what was picked. */
+internal fun firstSettings(id: String, stamp: String, name: String, value: JsonElement) = JsonObject(
+    mapOf("id" to JsonPrimitive(id), name to value, "createdAt" to JsonPrimitive(stamp), "updatedAt" to JsonPrimitive(stamp)),
+)

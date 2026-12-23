@@ -2,6 +2,7 @@ package app.stikling
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ fun FirstRunCard(
     text: String,
     modifier: Modifier = Modifier,
     drawing: @Composable () -> Unit = { PlantDrawing() },
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -64,6 +66,7 @@ fun FirstRunCard(
                 color = colors.onPrimaryContainer,
                 textAlign = TextAlign.Center,
             )
+            if (actions != null) actions()
         }
     }
 }

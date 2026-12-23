@@ -69,4 +69,15 @@ internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave
         }
     })
 }
+
+/**
+ * The fields that bring back a row deleted elsewhere while its form was open, as the web does by saving
+ * its whole copy. The deletion can have stripped the row to its id and dates, so every field comes from
+ * [opened], the row as the form loaded it, with [changed] on top.
+ */
+internal fun restored(opened: JsonObject, changed: Map<String, JsonElement>): JsonObject {
+    val replaced = changed.keys.map { it.lowercase() }.toSet() + setOf("id", "updatedat", "deletedat")
+    return JsonObject(opened.filterKeys { it.lowercase() !in replaced } + changed + ("deletedAt" to JsonNull))
+}
+
 internal fun remove(row: RawRecord, c: WriteContext) = edit(row, JsonObject(emptyMap()), c, firstSave = false, deleting = true)

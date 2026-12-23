@@ -13,6 +13,7 @@ using Stikling.Core.Products;
 using Stikling.Core.Settings;
 using Stikling.Core.Stock;
 using Stikling.Core.Timeline;
+using Stikling.Web.Components;
 using Stikling.Web.Services;
 
 using PotsPage = Stikling.Web.Pages.Pots;
@@ -68,6 +69,21 @@ public class PotsPageTests : RoomMapTestSupport
             Assert.Equal("Delete", actions.Last().TextContent.Trim());
             Assert.Contains("danger", actions.Last().ClassName ?? "");
         });
+    }
+
+    [Fact]
+    public void The_picker_lists_the_smallest_pot_first_and_those_without_a_size_last()
+    {
+        Pot[] pots =
+        [
+            new() { Name = "Loose", TopCm = null }, new() { Name = "Clear", TopCm = 13 },
+            new() { Name = "Terracotta", TopCm = 8.5m }, new() { Name = "Black", TopCm = 13 },
+        ];
+
+        var picker = Render<PotPicker>(parameters => parameters.Add(p => p.Pots, pots));
+
+        var names = picker.FindAll(".chip-row .chip:not(.new)").Skip(1).Select(chip => chip.TextContent.Split(',')[0]);
+        Assert.Equal(["Terracotta", "Black", "Clear", "Loose"], names);
     }
 
     private sealed class InMemoryPots : InMemoryRecords<Pot>, IPotRepository

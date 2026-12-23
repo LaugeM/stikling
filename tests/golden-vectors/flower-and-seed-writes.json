@@ -2,6 +2,435 @@
   "description": "Synthetic writes from FloweringService, CrossService and PollenService. All dates use UTC+01:00.",
   "cases": [
     {
+      "name": "lot from cross: known parent",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": null,
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": null
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null,
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "source": null,
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true,
+              "note": null,
+              "usedUpOn": null,
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: unidentified species",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": null,
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": "Sp"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "source": null,
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true,
+              "note": null,
+              "usedUpOn": null,
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: missing parent",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": null,
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": null,
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "source": null,
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true,
+              "note": null,
+              "usedUpOn": null,
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: existing lot",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": {
+          "id": "42db61e6-6940-53d8-996e-454b594250de",
+          "genus": "Keep my edit",
+          "note": "old note",
+          "future": 1,
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": null
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "genus": "Keep my edit",
+              "note": "old note",
+              "future": 1,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: deleted lot",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": {
+          "id": "42db61e6-6940-53d8-996e-454b594250de",
+          "genus": "Keep my edit",
+          "note": "old note",
+          "future": 1,
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": null
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "genus": "Hoya",
+              "note": null,
+              "future": 1,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "species": "carnosa",
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "collectedOn": "2026-12-16",
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: numeric qualifier",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": null,
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": 2
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null,
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "source": null,
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true,
+              "note": null,
+              "usedUpOn": null,
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: lowercase qualifier",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": null,
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": "sp"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null,
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "source": null,
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true,
+              "note": null,
+              "usedUpOn": null,
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "lot from cross: quoted numeric qualifier",
+      "input": {
+        "kind": "seedLots",
+        "action": "lotFromCross",
+        "fields": {},
+        "row": null,
+        "cross": {
+          "id": "abcdef00-1234-4567-89ab-000000000805",
+          "podParentPlantId": "abcdef00-1234-4567-89ab-000000000801",
+          "seedRipeOn": "2026-12-16",
+          "seedAmount": 1.25,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": "2"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "crossId": "abcdef00-1234-4567-89ab-000000000805",
+              "source": null,
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 1.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": true,
+              "note": null,
+              "usedUpOn": null,
+              "id": "42db61e6-6940-53d8-996e-454b594250de",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "crosses: Create a valid record",
       "input": {
         "kind": "crosses",

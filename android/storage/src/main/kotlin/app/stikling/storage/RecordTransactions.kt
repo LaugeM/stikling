@@ -24,6 +24,14 @@ private val directoryJson = Json { ignoreUnknownKeys = true }
 internal class StoredRow(val kind: String, val id: String, val body: String) {
     fun read(space: RecordSpace): RawRecord =
         RawRecord.read(space, kind, body).also { check(it.key.id == id) { "A stored record does not match its key." } }
+
+    fun readOrNull(space: RecordSpace): RawRecord? = try {
+        read(space)
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    }
 }
 
 internal interface RecordReader {
@@ -35,6 +43,9 @@ internal interface RecordReader {
     fun readDirectory(personId: String): CollectionDirectory?
 
     fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
+
+    /** As [many] without the rows that can't be read, for the server's copies to take their place. */
+    fun readable(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
     /** Up to 250 stored rows of the space after the given one, in key order, read or not. */
     fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow>
@@ -165,10 +176,15 @@ internal class RecordTransactions(
         }
 
         override fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
+            rows(space, kind, ids).map { it.read(space) }
+
+        override fun readable(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
+            rows(space, kind, ids).mapNotNull { it.readOrNull(space) }
+
+        private fun rows(space: RecordSpace, kind: String, ids: Collection<String>): List<StoredRow> =
             ids.distinct().chunked(500).flatMap { batch ->
-                queries.selectMany(space.owner.storedKey, space.id, kind, batch).executeAsList().map {
-                    checked(RecordKey(space, kind, it.record_id), it.body)
-                }
+                queries.selectMany(space.owner.storedKey, space.id, kind, batch) { id, body -> StoredRow(kind, id, body) }
+                    .executeAsList()
             }
 
         override fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow> {
@@ -274,6 +290,8 @@ internal class RecordTransactions(
                 PendingChange(key, mark, body?.let { checked(key, it) })
             } catch (_: IllegalArgumentException) {
                 PendingChange(key, mark, null, unreadable = true)
+            } catch (_: IllegalStateException) {
+                PendingChange(key, mark, null, unreadable = true)
             }
         }
 
@@ -300,8 +318,8 @@ internal class RecordTransactions(
         override fun queueSpace(space: RecordSpace) {
             queries.queueAll(space.owner.storedKey, space.id)
             queries.deleteListed(space.droppedKey, space.id)
-            // Their bytes go on the upload list again.
-            queries.deleteListed(MEDIA_NOTES, space.id)
+            // Only a collection puts its bytes back on the upload list.
+            if (space.owner == RecordOwner.Collection) queries.deleteListed(MEDIA_NOTES, space.id)
         }
 
         override fun put(record: RawRecord) {

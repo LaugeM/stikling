@@ -49,6 +49,11 @@ class FlowerAndSeedWritesTest {
             }
             fun run(): List<RecordWrite> {
                 val action = input["action"].string
+                if (action == "lotFromCross") {
+                    val cross = requireNotNull(raw("cross", "crosses"))
+                    val form = CrossWrites.lotFromCross(cross, listOfNotNull(row), listOfNotNull(plant))
+                    return listOf(CrossWrites.saveLotFromCross(form, fields, context, role))
+                }
                 if (kind != "floweringMarks") {
                     val type = SeedRecordKind.entries.first { it.wire == kind }
                     return if (action == "delete") CrossWrites.delete(type, row, context, role)
@@ -84,6 +89,42 @@ class FlowerAndSeedWritesTest {
             }
             assertEquals(ids.size, index, name)
         }
+    }
+
+    @Test
+    fun distinctCrossesRemainDistinctAcrossIndependentSnapshots() {
+        fun id(suffix: String): String {
+            val cross = RawRecord.read(space, "crosses", """{"id":"abcdef00-1234-4567-89ab-000000000$suffix"}""")
+            return CrossWrites.lotFromCross(cross, emptyList(), emptyList()).id
+        }
+        assertEquals(id("805"), id("805"))
+        assertTrue(id("805") != id("806"))
+    }
+
+    @Test
+    fun aRestoredLotIsStampedPastADeletionFromAClockThatIsAhead() {
+        val cross = RawRecord.read(space, "crosses", """{"id":"abcdef00-1234-4567-89ab-000000000805"}""")
+        val gone = "2026-12-18T07:18:00Z"
+        val id = CrossWrites.lotFromCross(cross, emptyList(), emptyList()).id
+        val lot = RawRecord.read(space, "seedLots", """{"id":"$id","updatedAt":"$gone","deletedAt":"$gone"}""")
+        val form = CrossWrites.lotFromCross(cross, listOf(lot), emptyList())
+        val write = CrossWrites.saveLotFromCross(form, buildJsonObject {}, ctx, CollectionRole.Editor) as RecordWrite.Edit
+        val row = lot.edit(write.edits).data
+        assertEquals(JsonNull, row["deletedAt"])
+        assertTrue(Instant.parse(row["updatedAt"].string!!) > Instant.parse(gone))
+    }
+
+    @Test
+    fun aNanosecondClockChoosesUtcRatherThanTheOldOffset() {
+        val row = RawRecord.read(space, "pollen",
+            """{"id":"abcdef00-1234-4567-89ab-000000000800","fromName":"X","updatedAt":"2026-12-17T10:00:00+03:00"}""")
+        val write = CrossWrites.save(SeedRecordKind.Pollen, row, buildJsonObject {}, ctx.copy(
+            now = Instant.parse("2026-12-18T07:15:42.123456789Z")), CollectionRole.Editor) as RecordWrite.Edit
+        // .NET's RoundNow is this same clock rounded down to its representable tick.
+        val cases = wireJson.parseToJsonElement(goldenVectors("flower-and-seed-writes")).jsonObject.getValue("cases").jsonArray
+        val example = cases.single { it.jsonObject["name"].string == "pollen: Edit only the note" }.jsonObject
+        val written = example.getValue("expected").jsonObject.getValue("writes").jsonArray.single().jsonObject
+        assertEquals(written.getValue("record").jsonObject["updatedAt"], row.edit(write.edits).data["updatedAt"])
     }
 
     @Test

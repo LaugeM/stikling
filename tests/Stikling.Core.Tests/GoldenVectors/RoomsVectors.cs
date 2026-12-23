@@ -27,9 +27,10 @@ public partial class GoldenVectors
             ("deletedAt", deleted ? Now : null));
 
     private static JsonElement PlantRecord(int n, string nickname, int? place = null, string? status = null,
-        bool livesElsewhere = false, bool deleted = false) =>
+        bool livesElsewhere = false, bool deleted = false, int? pottedWith = null) =>
         Record(("id", Id(n)), ("nickname", nickname), ("placeId", place is { } p ? Id(p) : null),
             ("status", status), ("livesElsewhere", livesElsewhere ? true : null),
+            ("pottedWithPlantId", pottedWith is { } w ? Id(w) : null),
             ("deletedAt", deleted ? Now : null));
 
     private static JsonElement PropagationRecord(int n, string nickname, int? place = null,
@@ -123,6 +124,25 @@ public partial class GoldenVectors
             ],
             [27, 28]);
 
+        yield return new("gone plants and finished cuttings on a spot",
+            [
+                PlaceRecord(43, "Office"),
+                PlaceRecord(44, "Desk", room: 43, created: 1),
+            ],
+            [
+                PlantRecord(45, "Active fern", place: 44),
+                PlantRecord(46, "Dead fig", place: 44, status: "Died"),
+                PlantRecord(47, "Given palm", place: 44, status: "GivenAway"),
+                PlantRecord(48, "Potted in with the fern", place: 44, pottedWith: 45),
+                PlantRecord(49, "Dead ivy", place: 43, status: "Died"),
+            ],
+            [
+                PropagationRecord(50, "Rooting cutting", place: 44, stage: "Rooting"),
+                PropagationRecord(51, "Finished cutting", place: 44, stage: "Done"),
+                PropagationRecord(52, "Failed cutting", place: 43, stage: "Failed"),
+            ],
+            [43, 44]);
+
         yield return new("names that sort differently by case",
             [
                 PlaceRecord(37, "apple room"),
@@ -200,6 +220,7 @@ public partial class GoldenVectors
             var places = await placeRepository.GetPlacesAsync();
             var list = Room.List(places, await plantRepository.GetAllAsync(), await propagationRepository.GetAllAsync());
             var service = new RoomService(placeRepository, plantRepository, propagationRepository);
+            var home = await service.GetHomeAsync();
             var asked = pages.Select(Id).ToList();
             var views = new List<RoomPageView?>();
             foreach (var id in asked)
@@ -212,10 +233,14 @@ public partial class GoldenVectors
             }, new
             {
                 list = list.Select(RoomJson).ToList(),
+                // What the web's Rooms page counts, which leaves out what has left and what is finished
+                home = home.Rooms.OrderBy(r => r.Room.Id)
+                    .Select(r => new { id = r.Room.Id, plants = r.Plants, propagations = r.Propagations })
+                    .ToList(),
                 inUse = Room.InUse(list).Select(RoomJson).ToList(),
                 pages = asked.Zip(views).Select(p => PageJson(p.First, p.Second)).ToList(),
             }));
         }
-        Check("rooms.json", "Room.List, Room.InUse and RoomService.GetPageAsync over a collection of places, plants and propagations.", cases);
+        Check("rooms.json", "Room.List, Room.InUse, RoomService.GetHomeAsync and RoomService.GetPageAsync over a collection of places, plants and propagations.", cases);
     }
 }

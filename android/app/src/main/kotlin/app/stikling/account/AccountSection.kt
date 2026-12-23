@@ -145,7 +145,7 @@ internal fun SignInEndedCard(signIn: SignIn, modifier: Modifier = Modifier) {
 
 /** Why the button is off while a sign-in is finishing, or that it didn't finish. */
 @Composable
-private fun SignInStatus(busy: Boolean, failed: Boolean) {
+internal fun SignInStatus(busy: Boolean, failed: Boolean) {
     Announced {
         Column {
             if (busy) {
