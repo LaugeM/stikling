@@ -2,6 +2,7 @@ package app.stikling.core.propagations
 
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
+import app.stikling.core.plantform.formText
 import app.stikling.core.rooms.Room
 import app.stikling.core.settings.personalUnits
 import app.stikling.core.storage.*
@@ -23,6 +24,11 @@ data class PlantChoice(val id: String, val name: String, val sameGenus: Boolean)
 data class PotChoice(
     val id: String, val name: String?, val group: String?, val material: String?, val colour: String?,
     val topCm: Double?, val selfWatering: Boolean,
+)
+
+fun potChoice(id: String, data: JsonObject) = PotChoice(
+    id, formText(data["name"].string), data["group"].string, data["material"].string, data["colour"].string,
+    (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
 )
 
 data class MixChoice(val id: String, val name: String, val recipe: String, val retired: Boolean)
@@ -125,10 +131,7 @@ class PropagationSheetLoader(
             (data["forPropagation"] as? JsonPrimitive)?.booleanOrNull != true && data["group"].string != "Outer"
         }
         .map { (id, data) ->
-            PotChoice(
-                id, data.words("name"), data["group"].string, data["material"].string, data["colour"].string,
-                (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
-            )
+            potChoice(id, data)
         }
 
     private suspend fun care(batchId: String, role: CollectionRole, personId: String?): List<CareRow> =
@@ -156,6 +159,11 @@ class PropagationSheetLoader(
 
     private fun JsonObject.words(key: String) = get(key).string?.trim()?.ifEmpty { null }
 }
+
+/** Whether [person] has chosen inches for lengths. */
+suspend fun RecordStore.usesInches(person: RecordSpace): Boolean = list(person, RecordKinds.settings.name).map { it.data }
+    .filterNot { it.hasValue("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
+    ?.get("lengths").string == "Inches"
 
 /** `SoilMix.Recipe`: what is in it, in the order of the mix. */
 internal fun soilMixRecipe(mix: JsonObject): String {

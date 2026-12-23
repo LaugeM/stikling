@@ -129,17 +129,21 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
         return result()
     }
 
-    fun setLightCheck(id: String, sun: SunHours?, distance: WindowDistance?, shade: Shade?): List<RawRecord> {
+    fun setLightCheck(id: String, sun: SunHours?, distance: WindowDistance?, shade: Shade?): List<RawRecord> =
+        setLightCheck(id) { it.copy(sunHours = sun, fromWindow = distance, inTheWay = shade) }
+
+    /** The light check with what [answer] changes in it as it is stored. The other answers stay. */
+    fun setLightCheck(id: String, answer: (PlaceDetails) -> PlaceDetails): List<RawRecord> {
         allowed()
         val place = find(id)
-        val now = details(place.id)
-        if (now.sunHours == sun && now.fromWindow == distance && now.inTheWay == shade) return result()
-        save(
-            place.id,
-            "sunHours" to name(sun),
-            "fromWindow" to name(distance),
-            "inTheWay" to name(shade),
-        )
+        val stored = details(place.id)
+        val now = answer(stored)
+        val changes = buildList<Pair<String, JsonElement>> {
+            if (now.sunHours != stored.sunHours) add("sunHours" to name(now.sunHours))
+            if (now.fromWindow != stored.fromWindow) add("fromWindow" to name(now.fromWindow))
+            if (now.inTheWay != stored.inTheWay) add("inTheWay" to name(now.inTheWay))
+        }
+        if (changes.isNotEmpty()) save(place.id, *changes.toTypedArray())
         return result()
     }
 

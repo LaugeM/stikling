@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
+import app.stikling.core.care.SubjectType
 import app.stikling.core.photos.StoredPhoto
 import java.io.File
 import java.io.FileNotFoundException
@@ -14,7 +15,14 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.thread
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import org.json.JSONArray
 import org.json.JSONException
@@ -29,6 +37,8 @@ internal data class WaitingPhoto(
     val taken: Boolean,
     /** The new plant whose form the photo was chosen in, while that isn't saved. */
     val draft: String? = null,
+    /** What the form the photo waits for is for, so a wish is said to be a wish. */
+    val draftType: SubjectType? = null,
 ) {
     val id = photo.id
     val full = File(folder, "full")
@@ -46,6 +56,10 @@ internal data class WaitingPhoto(
 internal class PhotoInbox(
     private val context: Context,
     private val clock: Clock = Clock.System,
+    /** How long another app may bring nothing of a photo before it is given up. */
+    private val patience: (Uri) -> Duration = { 30.seconds },
+    /** The same for an app that let a photo hang already, when this one can't wait for the next start. */
+    private val shortPatience: Duration = 3.seconds,
     takeRight: (Uri) -> Unit = {
         context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     },
@@ -71,38 +85,89 @@ internal class PhotoInbox(
     /** A copy of a photo from another app, before it is an image Stikling can keep. */
     class Fetched(val copy: File, val name: String?, val date: Instant)
 
-    fun add(id: String, uri: Uri, draft: String? = null) = add(id, fetch(id, uri), draft)
+    fun add(id: String, uri: Uri, draft: String? = null, draftType: SubjectType? = null) = add(id, fetch(id, uri), draft, draftType)
 
     /**
      * Copies the photo behind [uri] first, since the right to read it can end at any moment. This can take as long as the
-     * other app likes, so unlike the rest it can run while something else uses the inbox, once [tidy] has.
+     * other app likes, so unlike the rest it can run while something else uses the inbox, once [tidy] has. When nothing
+     * comes for as long as the [patience], or the [shortPatience] when it is [hurried], it ends with [PhotoHangs]. A slow
+     * photo that still comes is waited for.
      */
-    fun fetch(id: String, uri: Uri): Fetched {
+    fun fetch(id: String, uri: Uri, hurried: Boolean = false): Fetched {
         // Only what another app hands over. A file path or our own provider would let it point at Stikling's files.
         // Android also reads an authority with a user in front, like "0@app.stikling.photos".
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority?.substringAfterLast('@') == authority(context)) {
             throw PhotoException(PhotoProblem.Gone)
         }
-        val about = about(uri)
-        val copy = File(folder(tmp), "$id.original")
-        try {
-            val stream = try {
+        // The name is its own each time, so one that was given up can't write in the file of the next try
+        return Fetch(uri, File(folder(tmp), "$id-${UUID.randomUUID()}.original")).await(hurried)
+    }
+
+    /** Nothing can stop a call to an app that doesn't answer, so it has a thread of its own, which can be left behind. */
+    private inner class Fetch(private val uri: Uri, private val file: File) {
+        private val ended = CountDownLatch(1)
+        private val steps = AtomicLong()
+        private val lock = Any()
+        private var outcome: Result<Fetched>? = null
+        @Volatile private var stream: InputStream? = null
+        @Volatile private var givenUp = false
+
+        init {
+            thread(isDaemon = true, name = "photo-fetch") {
+                val result = runCatching { read() }
+                synchronized(lock) {
+                    outcome = result
+                    if (givenUp || result.isFailure) file.delete()
+                }
+                ended.countDown()
+            }
+        }
+
+        fun await(hurried: Boolean): Fetched {
+            val longest = patience(uri).let { if (hurried) minOf(it, shortPatience) else it }
+            val wait = longest.inWholeMilliseconds / WAITS
+            var seen = steps.get()
+            var quiet = 0
+            // Counted in small waits, so time the phone kept the whole app asleep isn't held against the other one
+            while (quiet < WAITS && !ended.await(wait, TimeUnit.MILLISECONDS)) {
+                val now = steps.get()
+                quiet = if (now == seen) quiet + 1 else 0
+                seen = now
+            }
+            synchronized(lock) {
+                outcome?.let { return it.getOrThrow() }
+                givenUp = true
+            }
+            // Closing can wake the read that hangs, or hang as well
+            thread(isDaemon = true) { try { stream?.close() } catch (_: Exception) { } }
+            throw PhotoHangs()
+        }
+
+        private fun read(): Fetched {
+            val about = about(uri)
+            step()
+            val from = try {
                 context.contentResolver.openInputStream(uri)
             } catch (e: IOException) {
                 throw PhotoException(PhotoProblem.Gone, e)
             } catch (e: RuntimeException) {
                 throw PhotoException(PhotoProblem.Gone, e)
             } ?: throw PhotoException(PhotoProblem.Gone)
-            stream.use { copy(it, copy) }
-        } catch (e: Exception) {
-            copy.delete()
-            throw e
+            from.use {
+                stream = it
+                copy(it, file, ::step)
+            }
+            return Fetched(file, about.first, about.second)
         }
-        return Fetched(copy, about.first, about.second)
+
+        private fun step() {
+            if (givenUp) throw PhotoHangs()
+            steps.incrementAndGet()
+        }
     }
 
-    fun add(id: String, fetched: Fetched, draft: String? = null) = try {
-        add(id, fetched.copy, fetched.name, fetched.date, taken = false, draft)
+    fun add(id: String, fetched: Fetched, draft: String? = null, draftType: SubjectType? = null) = try {
+        add(id, fetched.copy, fetched.name, fetched.date, taken = false, draft, draftType)
     } finally {
         fetched.copy.delete()
     }
@@ -116,13 +181,13 @@ internal class PhotoInbox(
     }
 
     /** Takes in a photo from Stikling's own camera button. The camera's file stays until the photo is safe here. */
-    fun addTaken(id: String, file: File, draft: String? = null) {
+    fun addTaken(id: String, file: File, draft: String? = null, draftType: SubjectType? = null) {
         val date = file.lastModified().takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds) ?: clock.now()
-        add(id, file, name = null, date, taken = true, draft)
+        add(id, file, name = null, date, taken = true, draft, draftType)
         file.delete()
     }
 
-    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean, draft: String?) {
+    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean, draft: String?, draftType: SubjectType?) {
         val made = PhotoConverter.convert(source)
         val folder = File(tmp, id)
         try {
@@ -134,7 +199,7 @@ internal class PhotoInbox(
                 .put("width", made.width).put("height", made.height)
                 .put("cameraDate", made.cameraDate).put("fileName", name).put("fileDate", date.toString())
                 .put("addedAt", clock.now().toEpochMilliseconds()).put("taken", taken)
-                .put("draft", draft)
+                .put("draft", draft).put("draftType", draftType?.name)
             write(File(folder, ABOUT), about.toString().toByteArray())
             folder(waiting)
             move(folder, File(waiting, id))
@@ -179,6 +244,7 @@ internal class PhotoInbox(
             StoredPhoto(folder.name, about.getInt("width"), about.getInt("height"), text("cameraDate"), text("fileName"),
                 Instant.parse(about.getString("fileDate"))),
             folder, about.getLong("addedAt"), about.getBoolean("taken"), text("draft"),
+            SubjectType.entries.firstOrNull { it.name == text("draftType") },
         )
     } catch (_: JSONException) {
         null
@@ -204,7 +270,7 @@ internal class PhotoInbox(
     private fun Cursor.number(name: String) =
         getColumnIndex(name).takeIf { it >= 0 && !isNull(it) }?.let(::getLong)?.takeIf { it in 1..MAX_SECONDS_OR_MILLIS }
 
-    private fun copy(from: InputStream, to: File) {
+    private fun copy(from: InputStream, to: File, step: () -> Unit) {
         val out = try { FileOutputStream(to) } catch (e: IOException) { throw PhotoException(PhotoProblem.Full, e) }
         out.use {
             val buffer = ByteArray(64 * 1024)
@@ -217,6 +283,7 @@ internal class PhotoInbox(
                 } catch (e: RuntimeException) {
                     throw PhotoException(PhotoProblem.Gone, e)
                 }
+                step()
                 if (read < 0) return
                 total += read
                 if (total > MAX_BYTES) throw PhotoException(PhotoProblem.Unreadable)
@@ -261,6 +328,7 @@ internal class PhotoInbox(
     companion object {
         private const val ABOUT = "photo.json"
         private const val MOVE_TRIES = 4
+        private const val WAITS = 30
         private const val MAX_BYTES = 256L * 1024 * 1024
         private const val MAX_SECONDS_OR_MILLIS = 253_402_300_799_000L
 

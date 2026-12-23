@@ -81,7 +81,7 @@ internal fun MissingPhotosCard(app: StiklingApplication, active: ActiveRecords?,
  * photos. It keeps its id when a form saves it and when signing in moves it.
  */
 internal suspend fun List<MissingPhotos>.pageIn(store: RecordStore, space: RecordSpace): String? = withContext(Dispatchers.Default) {
-    if (any { it.failure != null || it.again }) return@withContext null
+    if (any { it.failure != null || it.again || it.target?.type == SubjectType.Wish }) return@withContext null
     val (kind, id) = map { one -> one.target?.key?.let { it.kind to it.id } }.distinct().singleOrNull() ?: return@withContext null
     val record = store.find(RecordKey(space, kind, id)) ?: return@withContext null
     if ((record.data["deletedAt"] ?: JsonNull) != JsonNull) null

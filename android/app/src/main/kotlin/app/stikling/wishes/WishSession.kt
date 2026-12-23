@@ -1,7 +1,6 @@
 package app.stikling.wishes
 
 import app.stikling.ActiveRecords
-import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -12,6 +11,7 @@ import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishScreenActions
 import app.stikling.core.wishes.WishScreenData
 import app.stikling.core.wishes.WishScreenLoader
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
@@ -51,27 +51,6 @@ internal class WishSession(
         }
     }
 
-    /**
-     * Builds the writes from what is stored now and saves them in one transaction, so a failure
-     * leaves nothing half done and the screen can simply be tried again.
-     */
-    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> {
-        val result = store.withPullLock {
-            check(isCurrent()) { "The collection was closed." }
-            val result = build()
-            val changed = linkedMapOf<RecordKey, RawRecord>()
-            for (write in result.first) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw WishGoneException()
-                    changed[write.key] = base.edit(write.edits)
-                }
-            }
-            check(isCurrent()) { "The collection was closed." }
-            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
-            result
-        }
-        if (result.first.isNotEmpty()) saved()
-        return result
-    }
+    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>) =
+        store.saveWrites(isCurrent, saved, ::WishGoneException, build)
 }

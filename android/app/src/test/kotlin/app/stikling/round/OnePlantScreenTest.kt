@@ -59,7 +59,7 @@ class OnePlantScreenTest {
 
         show(showing(canLookOver = true), elsewhere = PhotoResult(added = 2, failure = PhotoFailure.SubjectGone))
         app.onNodeWithText("2 photos added.").assertDoesNotExist()
-        app.onNodeWithText("The plant or propagation is no longer here", substring = true).assertExists()
+        app.onNodeWithText("What the photos were for is no longer here", substring = true).assertExists()
     }
 
     @Test

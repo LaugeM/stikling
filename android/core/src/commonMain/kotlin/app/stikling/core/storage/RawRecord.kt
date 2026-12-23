@@ -14,6 +14,9 @@ data class RecordSpace(val owner: RecordOwner, val id: String) {
     init {
         require(id.isNotBlank()) { "A record space needs an id." }
     }
+
+    // The same in every process, since Compose names a page's saved state from it. An enum's own hash is not.
+    override fun hashCode(): Int = owner.ordinal * 31 + id.hashCode()
 }
 
 /** Kind is the case-sensitive wire name, including kinds this app doesn't recognise. */

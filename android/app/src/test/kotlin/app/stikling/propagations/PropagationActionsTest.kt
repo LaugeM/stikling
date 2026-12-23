@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
@@ -479,6 +480,42 @@ class PropagationActionsTest {
         ui.pressBackInSheet()
         ui.waitUntil(10_000) { ui.onAllNodesWithText("How far along").fetchSemanticsNodes().isEmpty() }
         assertNull(text(list("propagations").single()["outcome"]))
+    }
+
+    @Test
+    fun aDayThatWasPickedIsAskedAboutBeforeAStageOrTheOtherDateAndKeptByTheForms() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Saw a new leaf")
+        val model = ViewModelProvider(ui.activity)[PropagationActionsViewModel::class.java]
+        val input = model.sheet!!.stage
+        val picked = LocalDate(2026, 3, 9)
+        press("Add the date")
+        ui.runOnUiThread { input.pick(picked) }
+
+        press("Saw a new leaf")
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.runOnIdle { assertEquals(PropagationDate.FirstRoot to picked, input.editing to input.draft) }
+
+        // The forms don't take its place, so it is there again on the way back
+        press("Pot up")
+        ui.waitUntil(10_000) { model.sheet!!.potUp != null }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.runOnUiThread { model.backFromPotUp() }
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.runOnUiThread { model.backFromEnd() }
+        waitFor("How far along")
+        ui.runOnIdle { assertEquals(PropagationDate.FirstRoot to picked, input.editing to input.draft) }
+
+        press("Rooted")
+        waitFor("Leave without saving?")
+        assertEquals("Started", text(list("propagations").single()["stage"]))
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(10_000) { text(list("propagations").single()["stage"]) == "Rooted" }
     }
 
     @Test

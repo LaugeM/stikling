@@ -82,7 +82,17 @@ class PlantActionPlanTest {
     fun whatIsAlreadyUnderWayIsNotStartedOver() {
         val quarantined = records(fern(""","quarantinedSince":"2026-12-01","quarantineDays":14"""))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(today, 21), quarantined))
+        // Once the day from elsewhere was shown it can be replaced, and the length from there is kept
+        val replaced = after(PlantAction.Quarantine(today, 21, LocalDate(2026, 12, 1)), quarantined)
+        assertEquals(listOf("$today", "14"), listOf("quarantinedSince", "quarantineDays").map { replaced.text(it) })
+        // The same day with another length isn't saved without a word
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(LocalDate(2026, 12, 1), 21), quarantined))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Quarantine(LocalDate(2026, 12, 1), 14), quarantined))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Rest(today), records(fern(""","dormantSince":"2026-12-01""""))))
+        // Once the day from elsewhere was shown it can be replaced, and the same day needs nothing
+        val resting = records(fern(""","dormantSince":"2026-12-01""""))
+        assertEquals("$today", after(PlantAction.Rest(today, LocalDate(2026, 12, 1)), resting).text("dormantSince"))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Rest(LocalDate(2026, 12, 1)), resting))
         val moving = records(fern(""","transitionSince":"2026-12-01","transitionTo":"Leca","rootsWashedOn":"2026-12-02""""))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.StartMove(today, "Pon", 6), moving))
         // A settled one is over, so the next can start
@@ -91,7 +101,17 @@ class PlantActionPlanTest {
         // Ending what has ended writes nothing
         assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.EndQuarantine, records(fern())))
         assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.WakeUp, records(fern())))
-        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.ClearFlag(today), records(fern())))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.ClearFlag(today, "Look closer"), records(fern())))
+    }
+
+    @Test
+    fun theLengthOfAQuarantineThatWasShownCanBeReplacedOnTheSameDay() {
+        val quarantined = records(fern(""","quarantinedSince":"$today","quarantineDays":30"""))
+        assertOnlyChanged(quarantined, after(PlantAction.Quarantine(today, 45, today, 30), quarantined), "quarantineDays")
+        assertEquals("45", after(PlantAction.Quarantine(today, 45, today, 30), quarantined).text("quarantineDays"))
+        // Yet another device gave it another length since
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(today, 45, today, 21), quarantined))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Quarantine(today, 30, today, 21), quarantined))
     }
 
     @Test
@@ -111,7 +131,7 @@ class PlantActionPlanTest {
         val stored = records(fern(""","attention":{"reason":"Look closer","since":"2026-12-10","more":7},"attentionLater":{"flagSince":"2026-12-10","from":"2027-02"}"""))
         val raised = LocalDate(2026, 12, 10)
         // It said "Repot soon" when the sheet was opened, and was reworded on another device
-        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Repot soon", "2027-03"), raised), stored)
+        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-02"), PlantFlag("Repot soon", "2027-03"), raised), stored)
         assertEquals("Look closer", onlyWhen["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-03", onlyWhen["attentionLater"]!!.jsonObject.text("from"))
         assertEquals(JsonPrimitive(7), onlyWhen["attention"]!!.jsonObject["more"])
@@ -122,8 +142,10 @@ class PlantActionPlanTest {
         assertEquals("Needs a stake", onlyWhy["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-02", onlyWhy["attentionLater"]!!.jsonObject.text("from"))
         // Done was tapped on another flag
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(LocalDate(2026, 12, 1)), stored))
-        assertEquals(JsonNull, after(PlantAction.ClearFlag(LocalDate(2026, 12, 10)), stored)["attention"])
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(LocalDate(2026, 12, 1), "Look closer"), stored))
+        // Or on this one before another device reworded it
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(raised, "Repot soon"), stored))
+        assertEquals(JsonNull, after(PlantAction.ClearFlag(raised, " Look closer "), stored)["attention"])
         // It was marked done on another device while it was changed here
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake")), records(fern())))
         // It had none when the sheet opened here, and was flagged for later on another device
@@ -133,21 +155,47 @@ class PlantActionPlanTest {
     }
 
     @Test
-    fun aVerdictKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
+    fun aDayAFlagWaitsForThatBothChangedIsShownBeforeItIsReplaced() {
+        val raised = LocalDate(2026, 12, 10)
+        fun waiting(from: String) =
+            records(fern(""","attention":{"reason":"Repot soon","since":"$raised"},"attentionLater":{"flagSince":"$raised","from":"$from"}"""))
+        fun flag(was: String?, now: String?) = PlantAction.Flag(PlantFlag("Repot soon", was), PlantFlag("Repot soon", now), raised)
+        fun JsonObject.from() = (this["attentionLater"] as? JsonObject)?.text("from")
+
+        assertEquals(PlantActionOutcome.Changed, plan(flag("2027-01", "2027-03"), waiting("2027-02")))
+        assertEquals(PlantActionOutcome.Changed, plan(flag("2027-01", null), waiting("2027-02")))
+        // Saving again is about what is there now, so it goes through
+        assertEquals("2027-03", after(flag("2027-02", "2027-03"), waiting("2027-02")).from())
+        assertEquals(null, after(flag("2027-02", null), waiting("2027-02")).from())
+
+        // The sheet shows a flag whose day has come as one that doesn't wait
+        val passed = waiting("2026-12-15")
+        assertEquals("2027-03", after(flag(null, "2027-03"), passed).from())
+        assertEquals("Needs a stake", after(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake"), raised), passed)["attention"]!!.jsonObject.text("reason"))
+        // The day came while the sheet was open
+        assertEquals("2027-03", after(flag("2026-12-15", "2027-03"), passed).from())
+        assertEquals(PlantActionOutcome.Changed, plan(flag("2027-01", "2027-03"), passed))
+    }
+
+    @Test
+    fun aVerdictsAnswerReasonAndRatingAreFollowedOrReplacedTogether() {
         val stored = records(fern(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2"""))
+        val shown = PlantVerdict("Keep", "Weak roots", 2)
         val was = PlantVerdict("Keep", "Dark leaves", 4)
-        val rated = after(PlantAction.Verdict(was, was.copy(rating = 5)), stored)
-        assertEquals(listOf("Keep", "Weak roots", "5"), listOf("verdict", "verdictReason", "verdictRating").map { rated.text(it) })
-        val cleared = after(PlantAction.Verdict(was, PlantVerdict()), stored)
-        assertEquals(listOf(null, null, null), listOf("verdict", "verdictReason", "verdictRating").map { cleared.text(it) })
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), records(fern())))
-        // Both changed the reason, so the other device's is shown before it is replaced
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), stored))
-        assertEquals("Lovely leaves", after(PlantAction.Verdict(was.copy(reason = "Weak roots"), was.copy(reason = "Lovely leaves")), stored).text("verdictReason"))
-        // A reason for keeping it isn't put on another device's Pass
-        val passed = records(fern(""","verdict":"Pass""""))
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), passed))
-        assertEquals("Pass", after(PlantAction.Verdict(was, was.copy(verdict = "Pass")), passed).text("verdict"))
+        fun verdict(row: JsonObject) = listOf("verdict", "verdictReason", "verdictRating").map { row.text(it) }
+
+        // Nothing was changed here, so what is stored stays
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Verdict(was, was), stored))
+        // Whichever was changed here, the other device's is shown first, and then all three are saved as the sheet has them
+        for (now in listOf(was.copy(verdict = "Pass"), was.copy(reason = "Lovely leaves"), was.copy(rating = 5), PlantVerdict())) {
+            assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, now), stored), "$now")
+            assertEquals(listOf(now.verdict, now.reason, now.rating?.toString()), verdict(after(PlantAction.Verdict(shown, now), stored)))
+        }
+        // Another device cleared it, or gave the opposite answer
+        val edited = was.copy(reason = "Lovely leaves")
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, edited), records(fern())))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, edited), records(fern(""","verdict":"Pass""""))))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Verdict(was, shown), stored))
     }
 
     @Test

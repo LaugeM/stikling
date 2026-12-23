@@ -42,13 +42,15 @@
     <string name="photos_not_allowed">You can’t change this in %1$s. The owner can give you more rights.</string>
     <string name="photos_this_collection">this collection</string>
     <string name="photos_other_collection">Another collection was opened, so the photos weren’t added.</string>
-    <string name="photos_subject_gone">The plant or propagation is no longer here, so the photos weren’t added.</string>
+    <string name="photos_subject_gone">What the photos were for is no longer here, so they weren’t added.</string>
     <string name="photos_no_space">There isn’t enough space on the phone to add the photos.</string>
     <string name="photos_not_saved">Couldn’t add the photos.</string>
     <string name="photos_still_waiting">They are still waiting.</string>
     <string name="photos_waiting_in_more">They are waiting on the Add photos page under More.</string>
-    <string name="photos_for_form">Chosen for a plant you haven\'t saved yet</string>
-    <string name="photos_for_form_note">They are saved with the plant. Tick them only if you want to use them for something else.</string>
+    <string name="photos_for_form">Chosen for a plant or propagation you haven\'t saved yet</string>
+    <string name="photos_for_form_note">They are saved with it. Tick them only if you want to use them for something else.</string>
+    <string name="photos_for_form_wish">Chosen for a wish that wasn\'t saved</string>
+    <string name="photos_for_form_wish_note">Tick the ones you want to add to a plant or a propagation, or discard.</string>
     <plurals name="photos_waiting">
         <item quantity="one">%1$d photo waiting</item>
         <item quantity="other">%1$d photos waiting</item>
@@ -92,8 +94,8 @@
         <item quantity="other">%1$d photos are on their way to %2$s.</item>
     </plurals>
     <plurals name="photos_coming_somewhere">
-        <item quantity="one">%1$d photo is on its way to a plant or propagation.</item>
-        <item quantity="other">%1$d photos are on their way to a plant or propagation.</item>
+        <item quantity="one">%1$d photo is still being added.</item>
+        <item quantity="other">%1$d photos are still being added.</item>
     </plurals>
     <plurals name="photos_missing">
         <item quantity="one">%1$d photo didn’t come along. Choose it again.</item>
