@@ -4,6 +4,10 @@ import app.stikling.core.care.CareKind
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_DAY
+import app.stikling.core.model.inAnyCase
+import app.stikling.core.model.timelineFields
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import kotlinx.datetime.LocalDate
@@ -82,13 +86,13 @@ data class PlantCareEntry(
     internal companion object {
         const val RESERVOIR_ID = "3271b0ba-716f-4e1d-9872-565911c5d149"
 
-        private val known = setOf(
+        val known = setOf(
             "createdBy", "plantId", "occurredOn", "kind", "moisture", "products", "feedId", "feedName",
             "waterLitres", "ec", "ph", "ownKindId", "ownKindName", "reservoirLevel", "harvestAmount",
             "harvestUnit", "notes", "outerPotEmptiedAt", "id", "createdAt", "updatedAt", "deletedAt",
         )
 
-        fun read(row: JsonObject) = PlantCareEntry(
+        fun read(stored: JsonObject) = careLogFields(stored).let { row -> PlantCareEntry(
             occurredOn = row["occurredOn"].string?.let(LocalDate::parse) ?: MIN_DAY,
             kind = row["kind"].string?.let { name -> CareKind.entries.first { it.name.equals(name, true) } } ?: CareKind.Watered,
             moisture = row["moisture"]?.jsonPrimitive?.intOrNull,
@@ -105,8 +109,29 @@ data class PlantCareEntry(
             harvestUnit = row["harvestUnit"].string?.let { DotNetEnum.parse(it, HarvestUnit.entries) },
             notes = row["notes"].string,
             extra = JsonObject(row.filterKeys { it !in known }),
-        )
+        ) }
     }
+}
+
+/**
+ * A care log, its doses too, with the names the app reads. Core takes a field in any letter case and the last one
+ * wins, so everything that reads a stored log goes through this.
+ */
+fun careLogFields(stored: JsonObject): JsonObject {
+    val log = stored.inAnyCase(careLogNames)
+    val doses = log["products"] as? JsonArray ?: return log
+    val read = doses.map { if (it is JsonObject) it.inAnyCase(doseFields) else it }
+    if (read.indices.all { read[it] === doses[it] }) return log
+    return JsonObject(log + ("products" to JsonArray(read)))
+}
+
+private val careLogNames = PlantCareEntry.known - "id"
+
+/** A stored record's fields as they are read: care logs and history lines take any letter case. */
+fun RawRecord.dataAsRead(): JsonObject = when (key.kind) {
+    RecordKinds.careLogs.name -> careLogFields(data)
+    RecordKinds.timeline.name -> timelineFields(data)
+    else -> data
 }
 
 internal fun cleanCareText(text: String?) = text?.let(DotNetText::trim)?.takeIf { it.isNotEmpty() }

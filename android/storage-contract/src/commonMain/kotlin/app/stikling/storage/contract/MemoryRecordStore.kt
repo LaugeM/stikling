@@ -262,7 +262,8 @@ class MemoryRecordStore : SignInStore {
         restoreIds.keys.removeAll(::belongs)
         directories.remove(personId)
         removed = removed + spaces
-        lost = lost.filterNot { belongs(it.key.space) }.toSet() + uploads
+        val replaced = uploads.map { it.key }.toSet()
+        lost = lost.filterNot { it.key in replaced }.toSet() + uploads
         true
     }
 
