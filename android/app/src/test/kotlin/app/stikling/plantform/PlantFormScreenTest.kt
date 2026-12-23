@@ -130,6 +130,21 @@ class PlantFormScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land")
+    fun onAPhoneOnItsSideSaveIsBesideTheTitle() {
+        seed(fern)
+        openEdit()
+        type("Nickname", "Fred")
+        val title = ui.onNode(hasText("Edit plant") and !hasClickAction()).getUnclippedBoundsInRoot()
+        val save = ui.onNode(hasText("Save") and hasClickAction()).assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+        assertTrue(save.top < title.bottom && save.bottom > title.top)
+        tap("Save")
+
+        await("Fred")
+        assertEquals("Fred", plants().single().text("nickname"))
+    }
+
+    @Test
     fun aYoungPlantIsMadeFromItsParentsPage() {
         seed(fern)
         openPlant()
