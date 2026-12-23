@@ -440,8 +440,10 @@ internal fun StiklingApp(
         },
         bottomBar = {
             BottomNavigation(current) { tab ->
-                // The tab that is shown already keeps its page
-                if (tab == current && !searchOpen && problems == null && pagesOnToday.isEmpty()) selectTab(tab) else unsaved.leave { selectTab(tab) }
+                // The tab that is shown already keeps its page, so it only asks when that would close one
+                val closes = searchOpen || problems != null || pagesOnToday.isNotEmpty() || help != null || roomsOpen ||
+                    careIntervalsOpen || wishlistOpen || backupOpen || settingsOpen
+                if (tab == current && !closes) selectTab(tab) else unsaved.leave { selectTab(tab) }
             }
         },
     ) { insets ->

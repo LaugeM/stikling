@@ -24,11 +24,14 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
         }
     }
 
+    /** [shown] with the sign the person's language has for the decimals, as a box shows it. */
+    fun boxed(key: String, value: JsonElement?) = shown(key, value).let { if (danish) it.replace('.', ',') else it }
+
     /** The value to store for what was typed. Null when it isn't a number. */
     fun read(key: String, typed: String): JsonElement? {
         val text = typed.trim().ifEmpty { return JsonNull }
         if (key in whole) return text.toIntOrNull()?.takeIf { text.all { c -> c in '0'..'9' || c == '-' } }?.let(::JsonPrimitive)
-        val plain = (if (key == PRICE) pricePlain(text) else plain(text, thousands = key in weights)) ?: return null
+        val plain = (if (key in prices) pricePlain(text) else plain(text, thousands = key in weights)) ?: return null
         val at = plain.toDouble()
         return when {
             key in weights -> rounded(if (inches) rounded(at * GRAMS_PER_OUNCE, 1) else at, 0)
@@ -60,8 +63,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
     private companion object {
         const val CM_PER_INCH = 2.54
         const val GRAMS_PER_OUNCE = 28.349523125
-        /** The key a price is read under, in the wish form and the plant form alike. */
-        const val PRICE = "pricePaid"
+        val prices = setOf("pricePaid", "soldPrice")
         val weights = setOf("dryWeightGrams", "wateredWeightGrams")
         val whole = setOf("count", "waterAt", "quarantineDays")
         val shape = Regex("([-+]?)([0-9]*)(?:[.,]([0-9]*))?")

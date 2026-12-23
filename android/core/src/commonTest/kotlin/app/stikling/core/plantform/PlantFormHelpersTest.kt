@@ -297,6 +297,18 @@ class PlantFormHelpersTest {
     }
 
     @Test
+    fun aNumberBoxIsUntouchedOnlyWhenItSaysWhatItShowedInThePersonsLanguage() {
+        val here = all(plant(""""nickname":"Fern","origin":"Purchased","pricePaid":1.500"""))
+        val danish = PlantFormUnits(danish = true)
+        val opened = here.edit(plantId)!!
+        assertFalse(opened.number("pricePaid", "1,500", danish).changed)
+        val typed = opened.number("pricePaid", "1.500", danish)
+        assertEquals("1500", typed.values.getValue("pricePaid").jsonPrimitive.content)
+        assertEquals("1.500", typed.shown("pricePaid", danish))
+        assertFalse(typed.number("pricePaid", "1,500", danish).changed)
+    }
+
+    @Test
     fun aRecordThisVersionCannotReadIsLeftOutOfTheChoicesAndNotEdited() {
         val broken = all(plant(""""nickname":"Fern","medium":"Cloud""""))
         assertFailsWith<IllegalArgumentException> { broken.edit(plantId) }
