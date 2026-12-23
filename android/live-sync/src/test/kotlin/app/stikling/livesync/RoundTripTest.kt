@@ -1,11 +1,23 @@
 package app.stikling.livesync
 
+import app.stikling.core.model.Weekday
+import app.stikling.core.settings.saveSetting
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.adoptSettings
+import app.stikling.core.sync.SyncEngine
+import app.stikling.core.today.WriteContext
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
 class RoundTripTest : LiveTest() {
@@ -106,5 +118,38 @@ class RoundTripTest : LiveTest() {
         assertEquals(parse(edited), first.fields(key))
         assertEquals(emptyList(), first.pendingIds(space))
         assertEquals(emptyList(), second.pendingIds(space))
+    }
+
+    @Test
+    fun `a default picked signed out stays at sign-in and a setting picked signed in reaches the other device`() = runBlocking<Unit> {
+        val person = person()
+        val space = personSpace(person.personId())
+        val first = device(person)
+        val key = first.create(space, "settings", """{"id":"5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51","createdAt":"${minute(0)}",""" +
+            """"updatedAt":"${minute(0)}","deletedAt":null,"dailyRound":true,"cleanWeeks":8,"roundDays":["Monday",7]}""")
+        first.sync()
+
+        val second = device(person)
+        fun context(space: RecordSpace, personId: String?) =
+            WriteContext(space, Clock.System.now(), TimeZone.UTC, personId) { error("Settings have an id already.") }
+        assertTrue(second.store.saveSetting(context(MainSpaces.person, null), null) { setDailyRound(false) })
+        // What a sign-in does before the first sync
+        val engine = SyncEngine(second.store, second.server, TimeZone.UTC, now = { Clock.System.now() })
+        assertEquals(1, engine.pullSettings(space))
+        assertEquals(0, second.store.adoptSettings(space, TimeZone.UTC, Clock.System.now()))
+        second.sync()
+        first.sync()
+        for (device in listOf(first, second)) {
+            assertEquals(JsonPrimitive(false), device.fields(key)["dailyRound"])
+            assertEquals(JsonPrimitive(8), device.fields(key)["cleanWeeks"])
+        }
+
+        assertTrue(first.store.saveSetting(context(space, space.id), { error("There are settings.") }) { setRoundDay(Weekday.Friday, true) })
+        first.sync()
+        second.sync()
+        for (device in listOf(first, second)) {
+            assertEquals(listOf(JsonPrimitive("Monday"), JsonPrimitive("Friday"), JsonPrimitive(7)), device.fields(key)["roundDays"]?.jsonArray?.toList())
+            assertEquals(emptyList(), device.pendingIds(space))
+        }
     }
 }

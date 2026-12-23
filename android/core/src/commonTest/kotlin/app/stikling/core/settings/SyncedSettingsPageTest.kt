@@ -1,178 +1,163 @@
 package app.stikling.core.settings
 
-import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.goldenVectors
 import app.stikling.core.model.Weekday
 import app.stikling.core.storage.*
-import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.TodayStore
 import app.stikling.core.today.WriteContext
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
 class SyncedSettingsPageTest {
-    private val today = LocalDate(2028, 2, 29)
-    private val ctx = WriteContext(MainSpaces.person, Instant.parse("2028-02-29T12:00:00Z"), TimeZone.UTC, null) { error("No new id.") }
-    private val id = "abcdef00-1234-4567-89ab-000000000001"
-    private val deleted = """"deletedAt":"2028-02-28T12:00:00Z""""
+    private val context = WriteContext(MainSpaces.person, Instant.parse("2026-11-01T12:00:00Z"), TimeZone.UTC, null) { error("No new id.") }
 
-    private fun row(fields: String, kind: String = "settings") =
-        RawRecord.read(if (kind == "settings") MainSpaces.person else MainSpaces.collection, kind,
-            """{"id":"${if (kind == "settings") SETTINGS_ID else id}",$fields}""")
+    /** Keeps the settings it is given, and has care and promises only to read. */
+    private class SettingsStore(settings: List<JsonObject>, private val others: Map<String, JsonArray> = emptyMap()) :
+        RecordStore by TodayStore(JsonObject(emptyMap())) {
+        val rows = settings.map { RawRecord.read(MainSpaces.person, "settings", it.toString()) }.toMutableList()
+        var writes = 0
 
-    private suspend fun page(fields: String? = null, promise: String? = null, log: String? = null, secondLog: String? = null): SyncedSettingsPage {
-        val store = object : RecordStore by TodayStore(JsonObject(emptyMap())) {
-            override suspend fun find(key: RecordKey): RawRecord? {
-                assertEquals(RecordKey(MainSpaces.person, "settings", SETTINGS_ID), key)
-                return fields?.let { row(it) }
-            }
-            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
-                assertEquals(MainSpaces.collection, space)
-                return listOfNotNull(when (kind) {
-                    "promises" -> promise
-                    "careLogs" -> log
-                    else -> error("Read an unrelated kind.")
-                }?.let { row(it, kind) }) + if (kind == "careLogs" && secondLog != null)
-                    listOf(RawRecord.read(space, kind, """{"id":"abcdef00-1234-4567-89ab-000000000002",$secondLog}""")) else emptyList()
+        override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+            assertEquals(if (kind == "settings") MainSpaces.person else MainSpaces.collection, space)
+            return if (kind == "settings") rows.toList()
+            else others[kind].orEmpty().map { RawRecord.read(space, kind, it.toString()) }
+        }
+
+        override suspend fun saveLocal(records: List<RawRecord>) {
+            writes++
+            for (record in records) {
+                val _ = rows.removeAll { it.key == record.key }
+                val _ = rows.add(record)
             }
         }
-        return SyncedSettingsLoader(store, MainSpaces.collection, ctx).load(today)
-    }
 
-    private fun actions(page: SyncedSettingsPage) = SyncedSettingsActions(SettingsWrites(ctx, null), page)
-    private fun RecordWrite?.saved(field: String) = assertIs<RecordWrite.New>(this).record.data.getValue(field)
-
-    @Test
-    fun untouchedSettingsComeFromWebDefaultsAndThePromiseSwitchWaitsForALivePromise() = runTest {
-        val p = page()
-        assertEquals(LengthUnit.Centimetres, p.lengths)
-        assertEquals(TemperatureUnit.Celsius, p.temperatures)
-        assertEquals(DateStyle.DayFirst, p.dates)
-        assertTrue(p.showOuterPotWait)
-        assertEquals(60, p.outerPotMinutes)
-        assertEquals("5", p.potWarningCm)
-        assertEquals(4, p.cleanWeeks)
-        assertEquals(14, p.quarantineDays)
-        assertFalse(p.dailyRound || p.wateringReminder || p.photoReminder || p.goodMonthsLine || p.stocktakeReminder || p.quarantineNewPlants)
-        assertEquals(SyncedSettingsField.entries.filter { it != SyncedSettingsField.PromisesOnToday }, p.visibleSettings())
-        assertFalse(SyncedSettingsField.OuterPotWait in p.copy(outerPotMinutes = 0).visibleSettings())
-        assertEquals(SyncedSettingsField.entries.toList(), p.copy(promisesOnToday = false).visibleSettings())
-        assertNull(p.promisesOnToday)
-        assertNull(actions(p).promisesOnToday(true))
-        assertEquals(false, page(promise = """"future":1""").promisesOnToday)
-        assertNull(page(promise = deleted).promisesOnToday)
-        assertEquals(false, page(""""promisesOnToday":false""").promisesOnToday)
-        assertEquals(true, page(""""promisesOnToday":true""").promisesOnToday)
-        assertEquals(p, page("""$deleted,"dailyRound":true"""))
-    }
-
-    @Test
-    fun selectedValuesSurviveWireSpellingAndOnlyOfferedDaysAndWeeksCanBeChosen() = runTest {
-        val p = page(""""dailyRound":true,"DAILYROUND":false,"quarantineDays":"21","lengths":"Inches","dates":1,"temperatures":"future","roundDays":[4,"monday"],"emptyOuterPotMinutes":-2,"potUpWarnCm":"3.175","cleanWeeks":"06"""")
-        assertFalse(p.dailyRound)
-        assertEquals(21, p.quarantineDays)
-        assertEquals(LengthUnit.Inches, p.lengths)
-        assertEquals(DateStyle.DayFirst, p.dates)
-        assertEquals(TemperatureUnit.Celsius, p.temperatures)
-        assertEquals(listOf(Weekday.Friday, Weekday.Monday), p.roundDays)
-        assertEquals("3.175", p.potWarningCm)
-        assertEquals(6, p.cleanWeeks)
-        assertFalse(p.showOuterPotWait)
-        assertEquals(JsonPrimitive(60), actions(p).outerPot(true).saved("emptyOuterPotMinutes"))
-        assertNull(actions(p).outerPotWait("30"))
-        assertEquals(JsonArray(listOf(JsonPrimitive("Friday"))), actions(p).roundDay(Weekday.Monday).saved("roundDays"))
-        assertEquals(JsonPrimitive(21), actions(p).quarantineWeeks(3).saved("quarantineDays"))
-        assertFailsWith<IllegalArgumentException> { actions(p).quarantineWeeks(5) }
-        assertEquals(listOf(2, 4, 6, 8), SyncedSettingsPage.cleanWeekChoices)
-        assertEquals(listOf(1, 2, 3, 4), SyncedSettingsPage.quarantineWeekChoices)
-        assertEquals(listOf(15, 30, 60, 120, 180), SyncedSettingsPage.outerPotChoices)
-        assertNull(actions(page()).outerPotWait("not a number"))
-        assertEquals(JsonPrimitive(30), actions(page()).outerPotWait(" 30 ").saved("emptyOuterPotMinutes"))
-        assertFailsWith<IllegalArgumentException> { page(""""cleanWeeks":"bad"""") }
-    }
-
-    @Test
-    fun meterHistoryAndThePersonsChoiceDriveTheWaterCheckOnTheLoggingPage() = runTest {
-        assertEquals(WaterCheck.Soil, page().waterCheck)
-        assertEquals(WaterCheck.Meter, page(log = """"KiNd":"moisturereading"""").waterCheck)
-        assertEquals(WaterCheck.Soil, page(log = """$deleted,"kind":"MoistureReading"""").waterCheck)
-        val p = page(""""waterCheck":"sOil"""", log = """"kind":9""")
-        assertEquals(WaterCheck.Soil, p.waterCheck)
-        assertNull(actions(p).waterCheck(WaterCheck.Meter, CollectionRole.Viewer))
-        assertNull(actions(p).waterCheck(WaterCheck.Soil, CollectionRole.Editor))
-        assertEquals(JsonPrimitive("Meter"), actions(p).waterCheck(WaterCheck.Meter, CollectionRole.Helper).saved("waterCheck"))
-    }
-
-    @Test
-    fun unknownCareNumbersAreNotMeterReadingsAndDoNotHideARealOne() = runTest {
-        assertEquals(WaterCheck.Soil, page(log = """"kind":99""").waterCheck)
-        assertEquals(WaterCheck.Meter, page(log = """"kind":99""", secondLog = """"kind":"MoistureReading"""").waterCheck)
-        assertFailsWith<IllegalArgumentException> { page(log = """"kind":"NotAKnownCareName"""") }
-    }
-
-    @Test
-    fun anExplicitFutureWaterCheckHasNoSelectedButtonButCanBeReplaced() = runTest {
-        val fields = """"waterCheck":42,"future":"kept""""
-        val p = page(fields, log = """"kind":9""")
-        assertNull(p.waterCheck)
-        val old = row(fields)
-        for (choice in listOf(WaterCheck.Meter, WaterCheck.Soil)) {
-            val result = SyncedSettingsActions(SettingsWrites(ctx, old), p).waterCheck(choice, CollectionRole.Helper)
-            val updated = old.edit(assertIs<RecordWrite.Edit>(result).edits)
-            assertEquals(JsonPrimitive(choice.name), updated.data["waterCheck"])
-            assertEquals(JsonPrimitive("kept"), updated.data["future"])
+        override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? {
+            writes++
+            val at = rows.indexOfFirst { it.key == key }
+            if (at < 0) return null
+            rows[at] = rows[at].edit(edits)
+            return rows[at]
         }
-        assertFailsWith<IllegalArgumentException> { page(""""waterCheck":"UnknownName"""") }
+    }
+
+    private fun cases(file: String) = wireJson.parseToJsonElement(goldenVectors(file)).jsonObject.getValue("cases").jsonArray
+        .map { it.jsonObject }.also { assertTrue(it.isNotEmpty()) }
+
+    private val JsonObject.name get() = getValue("name").jsonPrimitive.content
+    private val JsonObject.input get() = getValue("input").jsonObject
+    private fun stored(input: JsonObject) = listOfNotNull(input.getValue("settings") as? JsonObject)
+    private fun loader(store: RecordStore) = SyncedSettingsLoader(store, MainSpaces.collection, context)
+
+    private fun shown(page: SyncedSettingsPage, check: WaterCheck?) = buildJsonObject {
+        put("lengths", page.lengths.name)
+        put("temperatures", page.temperatures.name)
+        put("photoReminder", page.photoReminder)
+        put("goodMonthsLine", page.goodMonthsLine)
+        put("stocktakeReminder", page.stocktakeReminder)
+        put("promisesOnToday", page.promisesOnToday)
+        put("wateringReminder", page.wateringReminder)
+        put("outerPotMinutes", page.outerPotMinutes)
+        put("dailyRound", page.dailyRound)
+        put("roundDays", JsonArray(page.roundDays.map { JsonPrimitive(it.name) }))
+        put("potWarningCm", page.potWarningCm)
+        put("cleanWeeks", page.cleanWeeks)
+        put("quarantineDays", page.quarantineDays)
+        put("quarantineNewPlants", page.quarantineNewPlants)
+        put("waterCheck", check?.name)
     }
 
     @Test
-    fun aKnownDayCanBeToggledWithoutShowingOrDroppingAnUnnamedDay() = runTest {
-        val fields = """"RoUnDdAyS":[0,7],"future":"kept""""
-        val p = page(fields)
-        assertEquals(listOf(Weekday.Monday), p.roundDays)
-        val old = row(fields)
-        val change = SyncedSettingsActions(SettingsWrites(ctx, old), p).roundDay(Weekday.Tuesday)
-        val updated = old.edit(assertIs<RecordWrite.Edit>(change).edits)
-        val expected = listOf(JsonPrimitive("Monday"), JsonPrimitive("Tuesday"), JsonPrimitive(7))
-        assertEquals(JsonArray(expected), updated.data["RoUnDdAyS"])
-        assertFalse("roundDays" in updated.data)
-        assertEquals(JsonPrimitive("kept"), updated.data["future"])
-        assertEquals(JsonArray(listOf(JsonPrimitive(7))), actions(p).roundDay(Weekday.Monday).saved("roundDays"))
-        val mixed = page(""""roundDays":[7,0,-1,7]""")
-        assertEquals(JsonArray(listOf(JsonPrimitive(-1), JsonPrimitive(7))), actions(mixed).roundDay(Weekday.Monday).saved("roundDays"))
-        assertFailsWith<IllegalArgumentException> { page(""""roundDays":["Someday"]""") }
+    fun thePageShowsWhatTheWebShows() = runTest {
+        for (case in cases("settings-page")) {
+            val input = case.input
+            val store = SettingsStore(stored(input), mapOf("careLogs" to input.getValue("careLogs").jsonArray,
+                "promises" to input.getValue("promises").jsonArray))
+            val expected = case.getValue("expected").jsonObject
+            val page = try {
+                shown(loader(store).load(), loader(store).waterCheck())
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+            assertEquals(expected.getValue("refused").jsonPrimitive.boolean, page == null, case.name)
+            assertEquals(expected.getValue("page"), page ?: JsonNull, case.name)
+            assertEquals(0, store.writes, case.name)
+        }
     }
 
     @Test
-    fun easyDayIsPersonalAndExpiresAtMidnightWithoutErasingTheStoredDate() = runTest {
-        val p = page(""""easyDay":"2028-02-28"""")
-        assertFalse(p.isEasyToday)
-        assertNull(actions(p).easyDay(true, away = true, hasPlantsOrBatches = true))
-        assertNull(actions(p).easyDay(true, away = false, hasPlantsOrBatches = false))
-        assertEquals(JsonPrimitive(today.toString()), actions(p).easyDay(true, false, true).saved("easyDay"))
-        val active = page(""""easyDay":"2028-02-29"""")
-        assertTrue(active.isEasyToday)
-        assertEquals(JsonNull, actions(active).easyDay(false, false, true).saved("easyDay"))
+    fun oneRoundDayIsPickedAtATimeAndADayWithNoNameStays() = runTest {
+        for (case in cases("settings-round-days")) {
+            val input = case.input
+            val store = SettingsStore(stored(input))
+            val day = Weekday.valueOf(input.getValue("day").jsonPrimitive.content)
+            assertTrue(store.saveSetting(context, null) { setRoundDay(day, input.getValue("picked").jsonPrimitive.boolean) }, case.name)
+            assertEquals(case.getValue("expected"), store.rows.single().data["roundDays"], case.name)
+        }
     }
 
     @Test
-    fun inchInputDoesNotRoundTripAnUnchangedLimitAndThePersonalWriterClampsActualEdits() = runTest {
-        val p = page(""""lengths":"Inches","potUpWarnCm":"5"""")
-        assertEquals("1.97", p.potWarningText())
-        assertNull(p.cmFromPotInput(" 1.97 "))
-        assertNull(p.cmFromPotInput(""))
-        assertNull(p.cmFromPotInput("invalid"))
-        assertEquals("3.81", p.cmFromPotInput("1.5"))
-        assertEquals(JsonPrimitive(20), actions(p).potWarningCm(p.cmFromPotInput("80")).saved("potUpWarnCm"))
-        assertEquals(JsonPrimitive(1), actions(p).potWarningCm(p.cmFromPotInput("-0.5")).saved("potUpWarnCm"))
-        assertEquals("1", p.copy(potWarningCm = "2.5527").potWarningText())
-        assertEquals("1.02", p.copy(potWarningCm = "2.5781").potWarningText())
-        assertEquals("2028-02-29", syncedDateExample(today, DateStyle.YearFirst, "feb.", true))
-        assertEquals("29. feb. 2028", syncedDateExample(today, DateStyle.DayFirst, "feb.", true))
-        assertEquals("Feb 29, 2028", syncedDateExample(today, DateStyle.MonthFirst, "Feb", false))
+    fun thePotWarningIsShownAndTypedInThePersonsUnit() = runTest {
+        for (case in cases("settings-pot-warning")) {
+            val input = case.input
+            val store = SettingsStore(stored(input))
+            val page = loader(store).load().copy(lengths = LengthUnit.valueOf(input.getValue("unit").jsonPrimitive.content))
+            val expected = case.getValue("expected").jsonObject
+            assertEquals(expected.getValue("shown").jsonPrimitive.content, page.potWarningText(), case.name)
+            val saved = page.cmFromPotInput(input.getValue("typed").jsonPrimitive.content)?.let { cm ->
+                assertTrue(store.saveSetting(context, null) { setPotUpWarnCm(cm) }, case.name)
+                store.rows.single().data.getValue("potUpWarnCm").jsonPrimitive.double
+            }
+            assertEquals(expected.getValue("saved").jsonPrimitive.doubleOrNull, saved, case.name)
+        }
+    }
+
+    @Test
+    fun aDefaultPickedTheFirstTimeIsSavedAndTheSameChoiceAgainIsNot() = runTest {
+        val store = SettingsStore(emptyList())
+        assertTrue(store.saveSetting(context, null) { setLengths(LengthUnit.Centimetres) })
+        assertEquals(setOf("id", "lengths", "createdAt", "updatedAt"), store.rows.single().data.keys)
+        assertFalse(store.saveSetting(context, null) { setLengths(LengthUnit.Centimetres) })
+        assertEquals(1, store.writes)
+        assertTrue(store.saveSetting(context, null) { setDailyRound(false) })
+        assertEquals(JsonPrimitive(false), store.rows.single().data["dailyRound"])
+        assertFalse("deletedAt" in store.rows.single().data)
+    }
+
+    @Test
+    fun theNewestRecordIsShownAndChangedWhateverItsId() = runTest {
+        fun row(id: Int, day: Int, weeks: Int) = wireJson.parseToJsonElement(
+            """{"id":"abcdef00-1234-4567-89ab-00000000000$id","updatedAt":"2026-10-0${day}T00:00:00Z","cleanWeeks":$weeks,"future":{"kept":1}}""",
+        ).jsonObject
+        val store = SettingsStore(listOf(row(1, 1, 2), row(2, 5, 6), row(3, 2, 8)))
+        assertEquals(6, loader(store).load().cleanWeeks)
+        assertTrue(store.saveSetting(context, null) { setCleanWeeks(4) })
+        assertEquals(listOf(2, 4, 8), store.rows.map { it.data.getValue("cleanWeeks").jsonPrimitive.int })
+        assertEquals(4, loader(store).load().cleanWeeks)
+        assertEquals(buildJsonObject { put("kept", 1) }, store.rows[1].data["future"])
+    }
+
+    @Test
+    fun aDeletedRecordStartsAgain() = runTest {
+        val gone = wireJson.parseToJsonElement("""{"id":"abcdef00-1234-4567-89ab-000000000001","updatedAt":"2026-10-01T00:00:00Z",
+            "deletedAt":"2026-10-01T00:00:00Z","dailyRound":true}""").jsonObject
+        val store = SettingsStore(listOf(gone))
+        assertFalse(loader(store).load().dailyRound)
+        assertTrue(store.saveSetting(context, null) { setCleanWeeks(6) })
+        val page = loader(store).load()
+        assertFalse(page.dailyRound)
+        assertEquals(6, page.cleanWeeks)
+    }
+
+    @Test
+    fun whatCanNotBeReadIsNotWrittenOver() = runTest {
+        val store = SettingsStore(listOf(wireJson.parseToJsonElement("""{"id":"abcdef00-1234-4567-89ab-000000000001","cleanWeeks":"bad"}""").jsonObject))
+        val change: SettingsWrites.() -> RecordWrite = { setDailyRound(true) }
+        assertFailsWith<IllegalArgumentException> { store.saveSetting(context, null, change) }
+        assertEquals(0, store.writes)
     }
 }

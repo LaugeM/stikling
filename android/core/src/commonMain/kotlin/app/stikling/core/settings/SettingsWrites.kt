@@ -76,6 +76,12 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
     fun setFirstFrost(value: String?): RecordWrite = write("firstFrost", JsonPrimitive(value))
     fun setLastFrost(value: String?): RecordWrite = write("lastFrost", JsonPrimitive(value))
     fun setRoundDays(value: Collection<Weekday>): RecordWrite = write("roundDays", days(value))
+
+    /** Picks or drops one day against what is stored, so two quick taps both count. A day without a name here stays. */
+    fun setRoundDay(day: Weekday, picked: Boolean): RecordWrite {
+        val others = storedDays(live?.data?.webField("roundDays")).filterNot { it == day.ordinal }
+        return write("roundDays", dayNumbers(if (picked) others + day.ordinal else others))
+    }
     fun setNotifyAt(value: LocalTime): RecordWrite = write("notifyAt", JsonPrimitive(DailyReminder.stored(value)))
     fun setNotifyOn(value: NotifyDays): RecordWrite = write("notifyOn", JsonPrimitive(value.name))
     fun setNotifyWeekdays(value: Collection<Weekday>): RecordWrite = write("notifyWeekdays", days(value))
@@ -127,8 +133,12 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
         return RecordWrite.Edit(row.key, edits)
     }
 
-    private fun days(value: Collection<Weekday>): JsonElement =
-        if (value.isEmpty()) JsonNull else JsonArray(value.distinct().sorted().map { JsonPrimitive(it.name) })
+    private fun days(value: Collection<Weekday>): JsonElement = dayNumbers(value.map { it.ordinal })
+
+    private fun dayNumbers(value: List<Int>): JsonElement =
+        if (value.isEmpty()) JsonNull else JsonArray(value.distinct().sorted().map { number ->
+            Weekday.entries.getOrNull(number)?.let { JsonPrimitive(it.name) } ?: JsonPrimitive(number)
+        })
 
     private fun latitude(input: Double?): JsonElement {
         if (input == null || input.isNaN()) return JsonNull

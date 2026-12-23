@@ -107,6 +107,9 @@ private fun canonical(field: String, e: JsonElement): JsonElement {
     }
 }
 
+/** Weekdays by number. A newer web app can have saved one this version has no name for. */
+internal fun storedDays(value: JsonElement?): List<Int> = (value as? JsonArray).orEmpty().map { enumIndex(it, weekdays) }
+
 internal fun sameSetting(name: String, old: JsonElement, wanted: JsonElement): Boolean =
     canonical(name, old) == canonical(name, wanted)
 

@@ -6,9 +6,9 @@ import app.stikling.core.model.RecordReader
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday
+import app.stikling.core.settings.withSettings
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
-import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -18,7 +18,6 @@ import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.latestSettings
-import app.stikling.core.sync.settingsReady
 import app.stikling.core.sync.string
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodayNotice
@@ -222,14 +221,7 @@ class DailyReminders(
         write(it, now, "notifyWeekdays", if (chosen.isEmpty()) JsonNull else JsonArray(chosen.map { JsonPrimitive(it.name) }))
     }
 
-    private suspend fun <T> change(edit: suspend (RawRecord?) -> T): T {
-        check(store.settingsReady(person))
-        if (person != MainSpaces.person && store.latestSettings(person, zone) == null) {
-            // A cached 204 is enough for the alarm, but another device may have created settings since.
-            checkNotNull(recheck).invoke()
-        }
-        return store.withPullLock { edit(store.latestSettings(person, zone)) }
-    }
+    private suspend fun <T> change(edit: suspend (RawRecord?) -> T): T = store.withSettings(person, zone, recheck, edit)
 
     private suspend fun write(current: RawRecord?, now: Instant, name: String, value: JsonElement) {
         val previous = current?.let { RecordStamp.read(it.data, zone)?.updatedAt }

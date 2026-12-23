@@ -11,6 +11,7 @@ import app.stikling.core.propagations.FeedChoice
 import app.stikling.core.propagations.soilMixRecipe
 import app.stikling.core.rooms.Room
 import app.stikling.core.sellers.SellerWrites
+import app.stikling.core.settings.unitsIn
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -106,7 +107,7 @@ class PlantFormRecords internal constructor(
         val data = settingsRecord?.data?.takeUnless { it.hasValue("deletedAt") } ?: JsonObject(emptyMap())
         fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
         PlantFormSettings(flag("quarantineNewPlants"), (data["quarantineDays"] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 } ?: 14,
-            flag("wateringReminder"), PlantFormUnits(data["lengths"].string == "Inches", data["temperatures"].string == "Fahrenheit"),
+            flag("wateringReminder"), unitsIn(data),
             (data["potUpWarnCm"] as? JsonPrimitive)?.doubleOrNull ?: 5.0)
     }
 

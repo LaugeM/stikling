@@ -1,16 +1,7 @@
 package app.stikling.core.settings
 
 import app.stikling.core.stock.storedDecimal
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonPrimitive
-
-/** The short month name comes from the same locale as the page, e.g. "Feb" or "feb.". */
-fun syncedDateExample(day: LocalDate, style: DateStyle, shortMonth: String, danish: Boolean): String =
-    when (style) {
-        DateStyle.DayFirst -> day.day.toString() + (if (danish) ". " else " ") + shortMonth + " " + day.year.toString().padStart(4, '0')
-        DateStyle.MonthFirst -> shortMonth + " " + day.day + ", " + day.year.toString().padStart(4, '0')
-        DateStyle.YearFirst -> day.toString()
-    }
 
 /** A fixed decimal shift and a small integer are enough to convert inches without a binary floating point step. */
 private fun scaled(digits: String, scale: Int, negative: Boolean): String {
