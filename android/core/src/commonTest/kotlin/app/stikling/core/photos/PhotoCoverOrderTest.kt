@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.serialization.json.jsonPrimitive
 
+/** Guards which photo becomes the first cover. It does not show a fault that was fixed. */
 class PhotoCoverOrderTest {
     @Test
     fun settingTheFirstCoverUsesTheNewerInstantWithinTheSameMillisecond() {

@@ -39,7 +39,11 @@ internal data class WaitingPhoto(
  * It is written in `tmp` and then moved, so a photo is here whole or not at all. The caller makes sure only one call
  * runs at a time, off the main thread.
  */
-internal class PhotoInbox(private val context: Context, private val clock: Clock = Clock.System) {
+internal class PhotoInbox(
+    private val context: Context,
+    private val clock: Clock = Clock.System,
+    private val moveOnce: (File, File) -> Unit = { from, to -> Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE) },
+) {
     private val root = File(context.filesDir, "photo-inbox")
     private val waiting = File(root, "waiting")
     private val tmp = File(root, "tmp")
@@ -204,13 +208,13 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
     private fun move(from: File, to: File) {
         repeat(MOVE_TRIES - 1) {
             try {
-                Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE)
+                moveOnce(from, to)
                 return
             } catch (_: IOException) {
                 Thread.sleep(50)
             }
         }
-        Files.move(from.toPath(), to.toPath(), ATOMIC_MOVE)
+        moveOnce(from, to)
     }
 
     private fun folder(folder: File): File {

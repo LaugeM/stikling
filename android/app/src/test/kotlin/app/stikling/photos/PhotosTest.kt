@@ -273,6 +273,35 @@ class PhotosTest {
         assertEquals(0, photos.state.value.waiting!!.size)
     }
 
+    /** An inbox where the first [failures] moves are refused, and how many times it tried to move something. */
+    private fun refusing(failures: Int): Pair<PhotoInbox, () -> Int> {
+        var tries = 0
+        return PhotoInbox(context, clock) { from, to ->
+            if (++tries <= failures) throw IOException("Refused")
+            java.nio.file.Files.move(from.toPath(), to.toPath())
+        } to { tries }
+    }
+
+    @Test
+    fun aMoveThatIsRefusedTwiceIsTriedAgainAndThePhotoWaits() {
+        val (inbox, tries) = refusing(2)
+        inbox.add(id(5), photo("a"))
+        assertEquals(3, tries())
+        val waiting = inbox.list().single()
+        assertEquals(id(5), waiting.id)
+        assertTrue(waiting.full.length() > 0 && waiting.thumbnail.length() > 0)
+    }
+
+    @Test
+    fun aMoveThatIsAlwaysRefusedSaysThePhoneIsFullAndLeavesNothingHalfDone() {
+        val (inbox, tries) = refusing(Int.MAX_VALUE)
+        val problem = org.junit.Assert.assertThrows(PhotoException::class.java) { inbox.add(id(5), photo("a")) }
+        assertEquals(PhotoProblem.Full, problem.problem)
+        assertEquals(4, tries())
+        assertTrue(inbox.list().isEmpty())
+        assertEquals(0, File(context.filesDir, "photo-inbox/tmp").list()!!.size)
+    }
+
     @Test
     fun aFullPhoneSaysSoAndThePhotosWait() = runBlocking {
         plant()
