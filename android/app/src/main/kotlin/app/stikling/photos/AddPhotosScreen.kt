@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -74,15 +76,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -135,6 +138,7 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
 
 private const val DAY_MILLIS = 86_400_000L
+private const val SearchKey = "search"
 private val WideFrom = 840.dp
 private val Tile = 88.dp
 private val Gap = 8.dp
@@ -241,6 +245,7 @@ internal class PhotoChoices(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddPhotosScreen(
     state: PhotosState,
@@ -342,19 +347,11 @@ internal fun AddPhotosScreen(
                 }
             }
             else -> {
-                // The items before the search field, so a focus on it can scroll it to the top
-                val photoRows = (waiting.size + columns - 1) / columns
-                val beforeSearch = 1 + // Header
-                    (if (lines != null) 1 else 0) + // What happened
-                    1 + // The waiting count
-                    photoRows + // Tile rows
-                    1 + // Choose, take and discard
-                    (if (choices.confirming && ticked.isNotEmpty()) 1 else 0) + // Discard question
-                    (if (access.canAdd) 1 else 0) + // Note and day
-                    1 // The where label
-                val searchShown = access.space != null && access.canAdd && destinations is Destinations.Ready
-                LaunchedEffect(searchFocused) {
-                    if (searchFocused && searchShown) list.scrollToItem(beforeSearch)
+                val typing = searchFocused && WindowInsets.isImeVisible
+                // Again when the keyboard is up, since a short list can't scroll that far before
+                LaunchedEffect(searchFocused, typing) {
+                    val search = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == SearchKey }
+                    if (searchFocused && search != null) list.scrollToItem(search.index)
                 }
                 Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
                     LazyColumn(
@@ -367,8 +364,8 @@ internal fun AddPhotosScreen(
                         where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null,
                             onSearchFocus = { searchFocused = it })
                     }
-                    // The keyboard covers the bar at the bottom, so it steps out while the search field has focus
-                    if (access.canAdd && !searchFocused) Surface {
+                    // The results need the room while someone searches
+                    if (access.canAdd && !typing) Surface {
                         Column {
                             HorizontalDivider()
                             addButton(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
@@ -719,7 +716,7 @@ private fun LazyListScope.where(
         Destinations.Loading -> item { Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Destinations.Failed -> item { ErrorLine(stringResource(R.string.photos_destinations_failed), onRetry) }
         is Destinations.Ready -> {
-            item {
+            item(key = SearchKey) {
                 OutlinedTextField(
                     choices.search, { choices.search = it },
                     Modifier.fillMaxWidth().then(
@@ -739,7 +736,10 @@ private fun LazyListScope.where(
                 }
             }
             items(shown, key = { it.id }) { row ->
+                val focus = LocalFocusManager.current
                 DestinationRow(row, row.id == selected?.id, space, media, names) {
+                    // Closes the keyboard, so the button that adds the photos is there
+                    focus.clearFocus()
                     choices.selected = if (row.id == selected?.id) null else row.id
                 }
             }

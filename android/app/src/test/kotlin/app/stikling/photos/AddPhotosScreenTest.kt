@@ -11,7 +11,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -244,18 +247,20 @@ class AddPhotosScreenTest {
     }
 
     @Test
-    fun focusingTheSearchFieldScrollsItToTheTopOfTheList() {
-        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
-        put("plants", """{"id":"${id(2)}","nickname":"Fig"}""")
+    fun searchingPutsTheFieldAtTheTopAndAChoiceEndsTheSearch() {
+        // Enough plants for the list to scroll
+        for (n in 1..15) put("plants", """{"id":"${id(n)}","nickname":"Plant $n"}""")
         openWith(gallery("a"), gallery("b"))
-        waitFor("Search your plants and propagations")
-
-        // The note field sits between the photos and the search field, so the search field starts low
+        val search = "Search your plants and propagations"
+        waitFor(search)
         compose.onNodeWithText("Add a note (optional)").assertIsDisplayed()
-        compose.onNodeWithText("Search your plants and propagations").performClick()
 
-        // The field is scrolled to the top, and the note field above it is out of view
-        compose.onNodeWithText("Search your plants and propagations").assertIsDisplayed()
-        compose.onNodeWithText("Add a note (optional)").assertDoesNotExist()
+        compose.onNodeWithText(search).performClick()
+        compose.onNodeWithText(search).assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithText("Add a note (optional)").assertIsNotDisplayed()
+
+        compose.onNodeWithText("Plant 1").performClick()
+        compose.onNodeWithText(search).assertIsNotFocused()
+        compose.onNodeWithText("Add 2 photos").assertIsDisplayed().assertIsEnabled()
     }
 }
