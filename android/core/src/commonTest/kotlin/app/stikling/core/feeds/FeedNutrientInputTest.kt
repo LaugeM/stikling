@@ -1,6 +1,7 @@
 package app.stikling.core.feeds
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
@@ -50,5 +51,21 @@ class FeedNutrientInputTest {
             assertFalse(expected.getValue("refused").jsonPrimitive.boolean,name)
             assertEquals(expected["record"],result.record.data,name)
         }
+    }
+
+    @Test
+    fun typingTheLabelAgainKeepsWhatANewerVersionStoredOnANutrient() {
+        val space = RecordSpace(RecordOwner.Collection,"nutrient-test")
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val ctx = WriteContext(space,Instant.parse("2026-11-01T12:00:00Z"),TimeZone.UTC,null) { id }
+        val prior = RawRecord.read(space,"products","""{"id":"$id","name":"Label","updatedAt":"2026-10-01T12:00:00+00:00","deletedAt":null,
+            "nutrients":[{"nutrient":"calcium","percent":2,"future":"kept"},{"nutrient":"Iron","percent":1,"future":"gone"}]}""")
+
+        val write = FeedWrites(ctx,CollectionRole.Editor)
+            .saveProduct(JsonObject(emptyMap()),listOf("Magnesium" to "4","Calcium" to "3"),prior) as RecordWrite.Edit
+
+        assertEquals(wireJson.parseToJsonElement(
+            """[{"nutrient":"Magnesium","percent":4},{"nutrient":"Calcium","percent":3,"future":"kept"}]"""),
+            prior.edit(write.edits).data["nutrients"])
     }
 }
