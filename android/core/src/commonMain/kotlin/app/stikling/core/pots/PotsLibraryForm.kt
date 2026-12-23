@@ -3,6 +3,8 @@ package app.stikling.core.pots
 import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
+import app.stikling.core.plantform.formEpoch
+import app.stikling.core.plantform.formStamp
 import app.stikling.core.stock.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -22,7 +24,10 @@ internal inline fun <reified E : Enum<E>> JsonObject.option(name: String, defaul
     val value = webField(name) ?: return default
     if (value == JsonNull && default == null) return null
     require(value is JsonPrimitive && value != JsonNull)
-    return requireNotNull(DotNetEnum.parse(value.content, enumValues<E>().toList(), ignoreCase = true)) { "Unreadable $name." }
+    val known = DotNetEnum.parse(value.content, enumValues<E>().toList(), ignoreCase = true)
+    // JsonStringEnumConverter accepts undefined Int32 values, but not unrecognised words.
+    if (known == null) require(value.content.trim().toIntOrNull() != null) { "Unreadable $name." }
+    return known
 }
 
 /** Measurements are exact centimetres, except the rim which is in millimetres. */
@@ -31,6 +36,8 @@ data class LibraryPot(
     val material: LibraryMaterial = LibraryMaterial.Plastic, val colour: LibraryColour? = null,
     val topCm: String? = null, val bottomCm: String? = null, val heightCm: String? = null, val rimMm: String? = null,
     val owned: Int = 1, val watering: LibraryWatering? = null, val notes: String? = null,
+    /** Values written by a newer version are preserved until the user actually chooses that field. */
+    val unknownOptions: Map<String,JsonPrimitive> = emptyMap(),
 ) {
     val isContainer get() = kind == LibraryKind.Propagation
     val hasDetails get() = bottomCm != null || heightCm != null || rimMm != null || watering != null ||
@@ -39,33 +46,52 @@ data class LibraryPot(
 
     fun pickKind(picked: LibraryKind, editing: Boolean, materialPicked: Boolean): LibraryPot {
         require(picked in PotsLibraryForm.kinds(if (editing) kind else null))
-        return copy(kind = picked, rimMm = rimMm.takeUnless { picked == LibraryKind.Propagation },
+        return copy(kind = picked, unknownOptions = unknownOptions - "group", rimMm = rimMm.takeUnless { picked == LibraryKind.Propagation },
             material = if (editing || materialPicked) material else if (picked == LibraryKind.Outer) LibraryMaterial.Ceramic else LibraryMaterial.Plastic)
     }
 
-    fun toggleColour(picked: LibraryColour) = copy(colour = picked.takeUnless { it == colour })
-    fun selfWatering(enabled: Boolean) = copy(watering = LibraryWatering.Wick.takeIf { enabled })
+    fun pickMaterial(picked: LibraryMaterial) = copy(material = picked, unknownOptions = unknownOptions - "material")
+    fun toggleColour(picked: LibraryColour) = copy(colour = picked.takeUnless { it == colour && "colour" !in unknownOptions }, unknownOptions = unknownOptions - "colour")
+    fun pickWatering(picked: LibraryWatering) = copy(watering = picked, unknownOptions = unknownOptions - "selfWatering")
+    fun selfWatering(enabled: Boolean) = copy(watering = LibraryWatering.Wick.takeIf { enabled }, unknownOptions = unknownOptions - "selfWatering")
     fun anotherSize() = copy(topCm = null, bottomCm = null, heightCm = null)
 
     internal fun fields(coverId: String?) = buildJsonObject {
         fun textField(name: String, text: String?) = put(name, text?.let(::JsonPrimitive) ?: JsonNull)
         fun size(name: String, text: String?) = put(name, storedDecimal(text?.let(::JsonPrimitive))?.let { Json.parseToJsonElement(it) } ?: JsonNull)
-        put("group", if (isContainer) "Standalone" else kind.name); put("forPropagation", isContainer)
-        textField("name", name); put("material", material.name); textField("colour", colour?.name)
+        fun choice(key: String, displayed: String?, fallback: Boolean) {
+            val unknown = unknownOptions[key]?.takeIf { fallback }
+            if (unknown != null) put(key,unknown) else textField(key,displayed)
+        }
+        choice("group", if (isContainer) "Standalone" else kind.name, kind == LibraryKind.Standalone || isContainer)
+        put("forPropagation", isContainer)
+        textField("name", name); choice("material", material.name, material == LibraryMaterial.Plastic)
+        choice("colour", colour?.name, colour == LibraryColour.Patterned)
         size("topCm", topCm); size("bottomCm", bottomCm); size("heightCm", heightCm); size("rimMm", rimMm)
-        put("owned", owned); textField("selfWatering", watering?.name); textField("notes", notes); textField("coverPhotoId", coverId)
+        put("owned", owned); choice("selfWatering", watering?.name, watering == LibraryWatering.Submerged); textField("notes", notes); textField("coverPhotoId", coverId)
     }
 
     companion object {
         fun from(data: JsonObject): LibraryPot {
-            val group = data.option("group", LibraryGroup.Inner)!!
+            val unknown = mutableMapOf<String,JsonPrimitive>()
+            fun <E: Enum<E>> presented(field: String, known: E?, unknownDisplay: E): E? {
+                if (known != null) return known
+                val raw = data.webField(field) as? JsonPrimitive ?: return null
+                if (raw == JsonNull) return null
+                unknown[field] = raw
+                return unknownDisplay
+            }
+            val group = presented("group",data.option("group", LibraryGroup.Inner),LibraryGroup.Standalone)!!
+            val material = presented("material",data.option("material",LibraryMaterial.Plastic),LibraryMaterial.Plastic)!!
+            val colour = presented("colour",data.option<LibraryColour>("colour"),LibraryColour.Patterned)
+            val watering = presented("selfWatering",data.option<LibraryWatering>("selfWatering"),LibraryWatering.Submerged)
             val container = data.bool("forPropagation") ?: false
             return LibraryPot(if (container) LibraryKind.Propagation else LibraryKind.valueOf(group.name), data.text("name"),
-                data.option("material", LibraryMaterial.Plastic)!!, data.option<LibraryColour>("colour"),
+                material, colour,
                 storedDecimal(data.webField("topCm")), storedDecimal(data.webField("bottomCm")),
                 storedDecimal(data.webField("heightCm")), storedDecimal(data.webField("rimMm")),
                 data.webField("owned")?.let { requireNotNull((it as? JsonPrimitive)?.intOrNull) } ?: 1,
-                data.option<LibraryWatering>("selfWatering"), data.text("notes"))
+                watering, data.text("notes"),unknown.toMap())
         }
     }
 }
@@ -117,16 +143,21 @@ object PotsLibraryForm {
         }
         val old = LibraryPot.from(original.data)
         require(pot.kind in kinds(old.kind))
-        val current = requireNotNull(latest) { "The edited pot is missing." }
+        // SaveAsync uses the copy made when the form opened; a missing latest row only clears its cover.
+        val current = latest ?: original
         val tombstone = !current.live(context)
         // The web saves the form that was open. A remote delete may have stripped all its fields.
         val before = if (tombstone) null else LibraryPot.from(current.data).fields(current.data.idAt("coverPhotoId"))
         // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
         val changed = buildJsonObject {
             pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
-            if (tombstone) put("deletedAt",JsonNull)
+            if (tombstone || latest == null) put("deletedAt",JsonNull)
+            val creation = if (original.data.instant("createdAt",context) != formEpoch)
+                original.data.webField("createdAt")!! else JsonPrimitive(formStamp(context.now))
+            put("createdAt",creation)
         }
-        return edit(current, changed, context)
+        val save = edit(current, changed, context, firstSave = false)
+        return if (latest == null) RecordWrite.New(original.edit(save.edits)) else save
     }
 
     fun addToShopping(pot: RawRecord, shopping: List<RawRecord>, family: (RawRecord) -> String, c: WriteContext, role: CollectionRole) =

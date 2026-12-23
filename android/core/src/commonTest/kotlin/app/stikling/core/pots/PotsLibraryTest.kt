@@ -110,6 +110,64 @@ class PotsLibraryTest {
         assertEquals(JsonPrimitive(true),saved["futureFlag"])
     }
 
+    private fun savedOriginal() = row("pots",1,
+        """"name":"Jar","owned":4,"createdAt":"2023-01-02T00:00:00Z","coverPhotoId":"${id(9)}","future":true""")
+
+    @Test fun aRestoredPotKeepsTheCreationDateOfTheOpenForm() {
+        val old = savedOriginal()
+        val latest = row("pots",1,""""deletedAt":"2025-01-01T00:00:00Z","futureColour":15""")
+        val edited = LibraryPot.from(old.data).copy(notes="Restored")
+        val write = PotsLibraryForm.save(id(1),edited,old,latest,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = latest.edit(write.edits).data
+        assertEquals(old.data["createdAt"],saved["createdAt"])
+        assertEquals(JsonPrimitive(15),saved["futureColour"])
+        assertEquals(edited,LibraryPot.from(saved))
+    }
+
+    @Test fun savingAnOpenFormUpsertsAMissingPot() {
+        val old = savedOriginal()
+        val edited = LibraryPot.from(old.data).copy(notes="Recovered")
+        val saved = (PotsLibraryForm.save(id(1),edited,old,null,emptySet(),ctx,editor) as RecordWrite.New).record
+        assertEquals(id(1),saved.key.id)
+        assertEquals(old.data["createdAt"],saved.data["createdAt"])
+        assertEquals(JsonPrimitive(true),saved.data["future"])
+        assertEquals(JsonNull,saved.data["coverPhotoId"])
+        assertEquals(edited,LibraryPot.from(saved.data))
+    }
+
+    @Test fun futurePotEnumsDoNotHideTheLibraryOrChangeOnANoteEdit() {
+        val future = row("pots",1,""""name":"Jar","group":99,"material":99,"future":true""")
+        val usual = row("pots",2,""""name":"Box","group":"Inner","material":"Plastic"""")
+        val library = PotsLibraryLoader.read(listOf(future,usual),emptyList(),emptyList(),emptyList(),emptyList(),
+            ctx,editor,"da",null,null,false) { error("Named pot") }!!
+        val edited = library.families.getValue(LibraryKind.Standalone).single().rows.single().pot.copy(notes="Seen")
+        assertEquals(id(2),library.families.getValue(LibraryKind.Inner).single().rows.single().potId)
+        val write = PotsLibraryForm.save(id(1),edited,future,future,emptySet(),ctx,editor) as RecordWrite.Edit
+        val saved = future.edit(write.edits).data
+        assertEquals(JsonPrimitive(99),saved["group"])
+        assertEquals(JsonPrimitive(99),saved["material"])
+        assertEquals(JsonPrimitive("Seen"),saved["notes"])
+        assertEquals(JsonPrimitive(true),saved["future"])
+        val changed = edited.pickKind(LibraryKind.Standalone,true,true).pickMaterial(LibraryMaterial.Ceramic)
+        val change = PotsLibraryForm.save(id(1),changed,future,future,emptySet(),ctx,editor) as RecordWrite.Edit
+        val chosen = future.edit(change.edits).data
+        assertEquals(JsonPrimitive("Standalone"),chosen["group"])
+        assertEquals(JsonPrimitive("Ceramic"),chosen["material"])
+        assertFailsWith<IllegalArgumentException> { LibraryPot.from(row("pots",3,""""group":"bogus"""").data) }
+    }
+
+    private fun assertPunctuationOrder(language: String) {
+        val pots = listOf("PotB","Pot-A","Pot A","PotA","Pot B","Pot-B").mapIndexed { i,n -> row("pots",i+1,""""name":"$n"""") }
+        val library = PotsLibraryLoader.read(pots,emptyList(),emptyList(),emptyList(),emptyList(),ctx,editor,
+            language,null,null,false) { error("Named pot") }!!
+        val expected = listOf("Pot A","Pot B","Pot-A","Pot-B","PotA","PotB")
+        assertEquals(expected,library.names.getValue(LibraryKind.Inner))
+        assertEquals(expected,library.families.getValue(LibraryKind.Inner).map { it.name })
+    }
+
+    @Test fun danishPunctuationKeepsNamesInWebOrder() = assertPunctuationOrder("da-DK")
+    @Test fun englishPunctuationKeepsNamesInWebOrder() = assertPunctuationOrder("en")
+
     @Test fun anEditPreservesUnknownFieldsDecimalTextAndTheLatestCover() {
         val original = row("pots",1,""""future":"kept","TopCm":"2.50","NaMe":"Old","coverPhotoId":"${id(4)}"""")
         val latest = row("pots",1,""""future":"kept","TopCm":"2.50","NaMe":"Old","coverPhotoId":"${id(5)}"""")
