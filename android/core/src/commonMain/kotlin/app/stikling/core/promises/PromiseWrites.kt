@@ -143,7 +143,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
     fun setState(copy: JsonObject, state: PromiseState): List<RecordWrite> {
         permit()
         require(state !in handed)
-        val record = requireNotNull(live(requireNotNull(copy.text("id"))))
+        val record = live(requireNotNull(copy.text("id"))) ?: throw PromiseRefused.Stale()
         val before = current(record, copy, true)
         if (state == before.state) return emptyList()
         val changed = before.copy(state = state)
@@ -155,9 +155,10 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 
     fun handOver(copy: JsonObject, sold: Boolean): HandOver {
         permit()
-        val record = live(requireNotNull(copy.text("id"))) ?: throw PromiseRefused.SubjectGone()
+        val record = live(requireNotNull(copy.text("id"))) ?: throw PromiseRefused.Stale()
+        // Asked in the C# service's order, so a settled one is told as not open here
+        if (!read(record.data).isOpen) throw PromiseRefused.NotOpen()
         val entry = current(record, copy, true)
-        if (!entry.isOpen) throw PromiseRefused.NotOpen()
         require(entry.of != null)
         val subject = requireNotNull(checkSubject(entry, true, record.key.id))
         val writes = mutableListOf<RecordWrite>(stateWrite(record, entry.copy(state = if (sold) PromiseState.Sold else PromiseState.HandedOver)))

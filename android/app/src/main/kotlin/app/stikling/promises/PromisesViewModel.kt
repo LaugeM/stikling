@@ -19,6 +19,7 @@ import app.stikling.core.promises.PromiseCardDraft
 import app.stikling.core.promises.PromiseCardRow
 import app.stikling.core.promises.PromiseRefused
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -27,14 +28,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
-/** What a write did, for the card that acts on it once and clears it. */
+/** What a write did, for the sheets that act on it once and clear it. */
 internal enum class PromiseAction { Saved, HandedOver, Dropped, Deleted }
 
-/** The result of the last write: which promise and which action. */
-internal data class PromiseDone(val promiseId: String, val action: PromiseAction, val partlySaved: Boolean = false)
-
 /** A write that was refused, with the reason the rules gave, for the text the card shows. */
-internal data class PromiseProblem(val promiseId: String?, val action: PromiseAction, val refused: PromiseRefused?)
+internal data class PromiseProblem(val action: PromiseAction, val refused: PromiseRefused?)
 
 /** What was read for the card, and which subject it is for. */
 internal data class PromisesRead(val space: RecordSpace, val subjectId: String, val card: PromiseCard)
@@ -48,18 +46,21 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
+    var openStore: suspend () -> RecordStore = { app.records.open() }
     val zone: TimeZone = TimeZone.currentSystemDefault()
 
     private var read by mutableStateOf<PromisesRead?>(null)
-    var failed by mutableStateOf(false)
-        private set
     var busy by mutableStateOf(false)
         private set
     var problem by mutableStateOf<PromiseProblem?>(null)
         private set
 
     /** The result of the last write, cleared by the card that acts on it. */
-    var done by mutableStateOf<PromiseDone?>(null)
+    var done by mutableStateOf<PromiseAction?>(null)
+        private set
+
+    /** Who the promise was to when a hand over saved it but not its subject. Stays until the next one. */
+    var partly by mutableStateOf<String?>(null)
         private set
 
     /** Set when the menu asks for the form, so the card opens it. Cleared by the card. */
@@ -98,7 +99,7 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
             try {
                 if (owner != active) {
                     session = PromisesSession(
-                        app.records.open(), active, clock, zone,
+                        openStore(), active, clock, zone,
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                     )
@@ -108,86 +109,54 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
                 val card = withContext(Dispatchers.Default) { session.load(of, subjectId, asksCount, showWhenEmpty) }
                 if (gen != generation) return@launch
                 read = PromisesRead(view.space, subjectId, card)
-                failed = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                if (gen != generation) return@launch
-                log(error)
                 // What was read before stays, since the next revision reads the records again anyway
-                failed = data(view.space, subjectId) == null
+                log(error)
             }
         }
     }
 
-    /** Saves a new promise or an edit of one. [card] and [row] are from the last read. */
-    fun save(view: CollectionView, card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?) {
-        val session = session ?: return
-        if (busy) return
-        busy = true
-        problem = null
-        done = null
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.Default) { session.save(card, draft, row) }
-                done = PromiseDone(row?.promise?.id ?: "", PromiseAction.Saved)
-                again()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                val refused = error as? PromiseRefused
-                if (refused == null) log(error)
-                problem = PromiseProblem(row?.promise?.id, PromiseAction.Saved, refused)
-                if (refused != null) again()
-            } finally {
-                busy = false
-            }
-        }
-    }
+    /** Saves a new promise or an edit of one. [card] and [row] are as the form was opened on them. */
+    fun save(card: PromiseCard, draft: PromiseCardDraft, row: PromiseCardRow?): Unit =
+        write(PromiseAction.Saved) { save(card, draft, row) }
 
-    /** Hands a promise over. [card] and [row] are from the last read. */
-    fun handOver(view: CollectionView, card: PromiseCard, row: PromiseCardRow, paid: Boolean) {
-        val session = session ?: return
-        if (busy) return
-        busy = true
-        problem = null
-        done = null
-        viewModelScope.launch {
-            try {
-                val partlySaved = withContext(Dispatchers.Default) { session.handOver(card, row, paid) }
-                done = PromiseDone(row.promise.id, PromiseAction.HandedOver, partlySaved)
-                again()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                val refused = error as? PromiseRefused
-                if (refused == null) log(error)
-                problem = PromiseProblem(row.promise.id, PromiseAction.HandedOver, refused)
-                if (refused != null) again()
-            } finally {
-                busy = false
-            }
+    /** Hands a promise over. [card] and [row] are as the sheet was opened on them. */
+    fun handOver(card: PromiseCard, row: PromiseCardRow, paid: Boolean): Unit =
+        write(PromiseAction.HandedOver) {
+            if (handOver(card, row, paid)) partly = row.promise.to.orEmpty()
         }
-    }
 
     /** Drops a promise. [card] and [row] are from the last read. */
-    fun drop(view: CollectionView, card: PromiseCard, row: PromiseCardRow) {
+    fun drop(card: PromiseCard, row: PromiseCardRow): Unit =
+        write(PromiseAction.Dropped) { drop(card, row) }
+
+    /** Deletes a promise. [card] and [row] are as the question was opened on them. */
+    fun remove(card: PromiseCard, row: PromiseCardRow, confirmedId: String?): Unit =
+        write(PromiseAction.Deleted) { remove(card, row, confirmedId) }
+
+    /**
+     * Runs one write and keeps its result as state. A second tap while one runs, or before the sheet
+     * it came from has closed, does nothing.
+     */
+    private fun write(action: PromiseAction, work: suspend PromisesSession.() -> Unit) {
         val session = session ?: return
-        if (busy) return
+        if (busy || done != null) return
         busy = true
         problem = null
-        done = null
+        if (action != PromiseAction.Saved) partly = null
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.Default) { session.drop(card, row) }
-                done = PromiseDone(row.promise.id, PromiseAction.Dropped)
+                withContext(Dispatchers.Default) { session.work() }
+                done = action
                 again()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 val refused = error as? PromiseRefused
                 if (refused == null) log(error)
-                problem = PromiseProblem(row.promise.id, PromiseAction.Dropped, refused)
+                problem = PromiseProblem(action, refused)
                 if (refused != null) again()
             } finally {
                 busy = false
@@ -195,32 +164,7 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
-    /** Deletes a promise. [card] and [row] are from the last read. */
-    fun remove(view: CollectionView, card: PromiseCard, row: PromiseCardRow, confirmedId: String?) {
-        val session = session ?: return
-        if (busy) return
-        busy = true
-        problem = null
-        done = null
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.Default) { session.remove(card, row, confirmedId) }
-                done = PromiseDone(row.promise.id, PromiseAction.Deleted)
-                again()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                val refused = error as? PromiseRefused
-                if (refused == null) log(error)
-                problem = PromiseProblem(row.promise.id, PromiseAction.Deleted, refused)
-                if (refused != null) again()
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    /** The card has acted on [done], so it is cleared. */
+    /** The sheets have acted on [done], so it is cleared. */
     fun clearDone() {
         done = null
     }

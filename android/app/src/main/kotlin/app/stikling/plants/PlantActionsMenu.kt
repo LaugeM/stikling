@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.core.model.PromiseOf
+import app.stikling.promises.PromiseMenuRow
 import app.stikling.R
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.PlantAction
@@ -137,10 +139,7 @@ private fun Swap(doing: PlantDoing, standing: PlantStanding) {
         Hint(stringResource(R.string.plant_actions_swap_note))
     }
     // The way to promise the plant to someone, as on the web's swap sheet
-    app.stikling.promises.PromiseMenuRow(
-        app.stikling.core.model.PromiseOf.Plant, doing.page.row.plant.id,
-        closeMenu = { doing.close() },
-    )
+    PromiseMenuRow(PromiseOf.Plant, doing.page.row.plant.id, closeMenu = { doing.close() })
 }
 
 @Composable

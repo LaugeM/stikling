@@ -14,28 +14,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.stikling.CollectionView
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.model.PromiseState
-import app.stikling.core.promises.PromiseCard
+import app.stikling.core.promises.PromiseCardLoader
 import app.stikling.core.promises.PromiseCardRow
+import app.stikling.core.sync.CollectionRole
+import app.stikling.plants.DiaryText
 import app.stikling.plants.Meta
+import app.stikling.plants.ProblemLine
 import app.stikling.rooms.LinkButton
-import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /** The state of a promise, in the words of the language. */
 @Composable
@@ -80,42 +81,17 @@ internal fun handOverNote(row: PromiseCardRow): String {
 /**
  * The card of what is promised to someone from a plant, a batch of cuttings, a seed lot or pollen.
  * Each promise is a row with who, how many, price, state, note and day, and for the one who may edit
- * the buttons the row allows. The sheets for the form, the hand over and the delete are here too.
+ * the buttons the row allows.
  */
 @Composable
-internal fun PromisesCard(
-    card: PromiseCard,
-    model: PromisesViewModel,
-    view: CollectionView,
-    danish: Boolean,
-    today: LocalDate,
-    modifier: Modifier = Modifier,
-) {
-    if (!card.visible) return
-    // The open sheet: "new", "edit:<id>", "handover:<id>" or "delete:<id>"
-    var sheet by rememberSaveable(card.subjectId) { mutableStateOf<String?>(null) }
-    // What was typed in the form, kept through a turn of the phone
-    var draft by rememberSaveable(card.subjectId, stateSaver = PromiseDraft.Saver) { mutableStateOf<PromiseDraft?>(null) }
-    var paid by rememberSaveable(card.subjectId) { mutableStateOf(false) }
-
-    // A write that ended closes the sheet it was sent from
-    val done = model.done
-    LaunchedEffect(done) {
-        if (done == null) return@LaunchedEffect
-        model.clearDone()
-        sheet = null
-        draft = null
-    }
-
-    // The plant's menu asked for the form
-    LaunchedEffect(model.formRequested) {
-        if (!model.formRequested) return@LaunchedEffect
-        model.clearFormRequest()
-        sheet = "new"
-        draft = PromiseDraft.new()
-    }
-
-    val problem = model.problem
+internal fun PromisesCard(promises: Promises, modifier: Modifier = Modifier) {
+    val model = promises.model ?: return
+    val card = promises.card?.takeIf { it.visible } ?: return
+    val language = stringResource(R.string.today_language)
+    val danish = language == "da"
+    val resources = LocalResources.current
+    val words = remember(resources, language) { DiaryText(resources, language) }
+    val today = Clock.System.now().toLocalDateTime(model.zone).date
 
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -124,12 +100,12 @@ internal fun PromisesCard(
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
             // A hand over that only partly saved says so on the card, as the web does
-            val partly = done?.takeIf { it.partlySaved }
-            if (partly != null) {
-                val row = card.rows.firstOrNull { it.promise.id == partly.promiseId }
-                Text(stringResource(R.string.promises_sellers_promises_partly_saved, row?.promise?.to.orEmpty()),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.error)
+            model.partly?.let {
+                ProblemLine(stringResource(R.string.promises_sellers_promises_partly_saved, it))
+            }
+            // A drop has no sheet to say why it was refused
+            model.problem?.takeIf { it.action == PromiseAction.Dropped }?.let {
+                ProblemLine(promiseProblemText(it))
             }
 
             if (card.rows.isEmpty()) {
@@ -139,69 +115,101 @@ internal fun PromisesCard(
             } else {
                 for ((index, row) in card.rows.withIndex()) {
                     if (index > 0) HorizontalDivider()
-                    PromiseRow(row, card, model, view, danish,
-                        openForm = { sheet = "edit:${row.promise.id}"; draft = PromiseDraft.of(row, danish) },
-                        openHandOver = { sheet = "handover:${row.promise.id}"; paid = false },
-                        openDelete = { sheet = "delete:${row.promise.id}" })
+                    PromiseRow(row, words.date(row.promise.madeOn, today), danish, model.busy,
+                        handOver = { promises.open("handover", row) },
+                        drop = { model.drop(card, row) },
+                        edit = { promises.open("edit", row, PromiseDraft.of(row, danish)) },
+                        delete = { promises.open("delete", row) })
                 }
             }
 
             if (card.mayAdd) {
-                OutlineButton({
-                    sheet = "new"
-                    draft = PromiseDraft.new()
-                }, Modifier.heightIn(min = 48.dp)) {
+                OutlineButton({ promises.open("new", form = PromiseDraft()) },
+                    Modifier.heightIn(min = 48.dp), enabled = !model.busy) {
                     Text(stringResource(R.string.promises_sellers_promises_add))
                 }
             }
         }
     }
+}
 
-    // The sheets, outside the card so they sit above it
-    val which = sheet
-    if (which != null) {
-        val id = which.substringAfter(':', "")
-        val row = card.rows.firstOrNull { it.promise.id == id }
-        when {
-            which == "new" || which.startsWith("edit:") -> {
-                val current = draft
-                if (current != null) {
-                    PromiseFormSheet(
-                        card = card,
-                        draft = current,
-                        editing = which.startsWith("edit:"),
-                        danish = danish,
-                        busy = model.busy,
-                        problem = problem?.takeIf { it.action == PromiseAction.Saved },
-                        change = { draft = it },
-                        close = { sheet = null; draft = null; model.clearProblem() },
-                        submit = { model.save(view, card, current.toCardDraft(danish), row) },
-                    )
-                }
-            }
-            which.startsWith("handover:") && row != null -> {
-                PromiseHandOverSheet(
-                    row = row,
-                    danish = danish,
-                    paid = paid,
-                    busy = model.busy,
-                    problem = problem?.takeIf { it.action == PromiseAction.HandedOver },
-                    setPaid = { paid = it },
-                    close = { sheet = null; model.clearProblem() },
-                    submit = { model.handOver(view, card, row, paid) },
-                )
-            }
-            which.startsWith("delete:") && row != null -> {
-                PromiseDeleteDialog(
-                    row = row,
-                    busy = model.busy,
-                    problem = problem?.takeIf { it.action == PromiseAction.Deleted },
-                    close = { sheet = null; model.clearProblem() },
-                    submit = { model.remove(view, card, row, row.promise.id) },
-                )
-            }
-            else -> LaunchedEffect(which) { sheet = null }
+/**
+ * The form, the hand over and the delete, and what reads the card. A page draws this outside its
+ * list, so it is there also when the card is hidden or scrolled away.
+ */
+@Composable
+internal fun PromisesSheets(promises: Promises) {
+    LoadPromises(promises)
+    val model = promises.model ?: return
+    val card = promises.card ?: return
+    val danish = stringResource(R.string.today_language) == "da"
+
+    // A write that ended closes the sheet it was sent from
+    val done = model.done
+    LaunchedEffect(done) {
+        if (done == null) return@LaunchedEffect
+        val from = when (done) {
+            PromiseAction.Saved -> listOf("new", "edit")
+            PromiseAction.HandedOver -> listOf("handover")
+            PromiseAction.Deleted -> listOf("delete")
+            PromiseAction.Dropped -> emptyList()
         }
+        if (promises.sheet.value in from) promises.close()
+        model.clearDone()
+    }
+
+    // The plant's menu asked for the form
+    LaunchedEffect(model.formRequested) {
+        if (!model.formRequested) return@LaunchedEffect
+        model.clearFormRequest()
+        if (card.mayAdd) promises.open("new", form = PromiseDraft())
+    }
+
+    val sheet = promises.sheet.value ?: return
+    if (!card.mayAdd) return
+
+    // The row is the one the sheet was opened on, not what was read since. A write on top of a change
+    // is then refused, where the newest row would write over it without a word.
+    val opened = promises.opened.value
+    val then = remember(opened, card.subjectId) {
+        opened?.let {
+            PromiseCardLoader.read(listOf(Json.parseToJsonElement(it).jsonObject), model.zone,
+                CollectionRole.Editor, card.of, card.subjectId, card.asksCount)
+        }
+    }
+    val row = then?.rows?.singleOrNull()
+    val problem = model.problem
+
+    if (sheet == "new" || sheet == "edit" && row != null) {
+        val draft = promises.draft.value ?: return
+        PromiseFormSheet(
+            card = card,
+            draft = draft,
+            danish = danish,
+            busy = model.busy,
+            problem = problem?.takeIf { it.action == PromiseAction.Saved },
+            change = { promises.draft.value = it },
+            close = promises::close,
+            submit = { model.save(then ?: card, draft.toCardDraft(danish), row) },
+        )
+    } else if (sheet == "handover" && then != null && row != null) {
+        PromiseHandOverSheet(
+            row = row,
+            danish = danish,
+            paid = promises.paid.value,
+            busy = model.busy,
+            problem = problem?.takeIf { it.action == PromiseAction.HandedOver },
+            setPaid = { promises.paid.value = it },
+            close = promises::close,
+            submit = { model.handOver(then, row, promises.paid.value) },
+        )
+    } else if (sheet == "delete" && then != null && row != null) {
+        PromiseDeleteDialog(
+            busy = model.busy,
+            problem = problem?.takeIf { it.action == PromiseAction.Deleted },
+            close = promises::close,
+            submit = { model.remove(then, row, row.promise.id) },
+        )
     }
 }
 
@@ -209,13 +217,13 @@ internal fun PromisesCard(
 @Composable
 private fun PromiseRow(
     row: PromiseCardRow,
-    card: PromiseCard,
-    model: PromisesViewModel,
-    view: CollectionView,
+    day: String,
     danish: Boolean,
-    openForm: () -> Unit,
-    openHandOver: () -> Unit,
-    openDelete: () -> Unit,
+    busy: Boolean,
+    handOver: () -> Unit,
+    drop: () -> Unit,
+    edit: () -> Unit,
+    delete: () -> Unit,
 ) {
     val promise = row.promise
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -233,27 +241,22 @@ private fun PromiseRow(
         row.note?.takeIf { it.isNotBlank() }?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Meta(promise.madeOn.toString())
+        Meta(day)
 
         // The buttons, each only when the row allows it
         if (row.canHandOver || row.canDrop || row.canEdit || row.canDelete) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (row.canHandOver) {
-                    LinkButton(stringResource(R.string.promises_sellers_promises_hand_over), openHandOver,
-                        enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp))
+                    LinkButton(stringResource(R.string.promises_sellers_promises_hand_over), handOver, enabled = !busy)
                 }
                 if (row.canDrop) {
-                    LinkButton(stringResource(R.string.promises_sellers_promises_drop), {
-                        model.drop(view, card, row)
-                    }, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp))
+                    LinkButton(stringResource(R.string.promises_sellers_promises_drop), drop, enabled = !busy)
                 }
                 if (row.canEdit) {
-                    LinkButton(stringResource(R.string.rooms_edit), openForm,
-                        enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp))
+                    LinkButton(stringResource(R.string.rooms_edit), edit, enabled = !busy)
                 }
                 if (row.canDelete) {
-                    LinkButton(stringResource(R.string.plant_page_delete_yes), openDelete,
-                        enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp))
+                    LinkButton(stringResource(R.string.plant_page_delete_yes), delete, enabled = !busy)
                 }
             }
         }

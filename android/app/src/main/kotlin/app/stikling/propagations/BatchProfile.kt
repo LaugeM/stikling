@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -22,10 +22,14 @@ import androidx.compose.ui.unit.dp
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.model.PromiseOf
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
+import app.stikling.promises.PromisesCard
+import app.stikling.promises.PromisesSheets
+import app.stikling.promises.rememberPromises
 
 /** What the person may do on a profile, and the line about what was just done. */
 internal class ProfileActions(
@@ -50,6 +54,9 @@ internal fun BatchProfile(
     val list = rememberLazyListState()
     // The line about what was just done is at the top, so it is brought into view
     LaunchedEffect(actions.notice) { if (actions.notice != null) list.scrollToItem(0) }
+    // Outside the list, so a sheet stays when the card scrolls away
+    val promises = rememberPromises(PromiseOf.Propagation, batch.id, asksCount = true, showWhenEmpty = true)
+    PromisesSheets(promises)
     LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
@@ -82,12 +89,7 @@ internal fun BatchProfile(
                 Text(value)
             }
         }
-        item(key = "promises") {
-            app.stikling.promises.PromisesRoute(
-                app.stikling.core.model.PromiseOf.Propagation, batch.id,
-                asksCount = true, showWhenEmpty = true,
-            )
-        }
+        item(key = "promises") { PromisesCard(promises) }
     }
     actions.doing?.let { BatchStatusLine(it) }
     Dock(batch, actions)

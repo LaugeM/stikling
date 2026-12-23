@@ -3,7 +3,6 @@ package app.stikling.promises
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,12 +15,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +35,7 @@ import app.stikling.core.promises.PromiseCard
 import app.stikling.core.promises.PromiseCardDraft
 import app.stikling.core.promises.PromiseCardRow
 import app.stikling.core.promises.PromiseRefused
+import app.stikling.plantform.SwitchRow
 import app.stikling.plants.ControlShape
 import app.stikling.plants.ProblemLine
 import app.stikling.rooms.Hint
@@ -53,43 +51,52 @@ internal data class PromiseDraft(
     val price: String = "",
     val state: String = PromiseState.Reserved.name,
     val note: String = "",
-    /** The price as the form opened with it, so an untouched price is saved as it was stored. */
-    val openedPrice: String = "",
+    /** The price as it is stored, and as the form opened with it, so an untouched one is saved as it was. */
+    val storedPrice: String? = null,
+    val shownPrice: String = "",
+    /** Save was tapped, so what is wrong is said under its box. */
+    val tried: Boolean = false,
+    /** The form as it opened, or null for a new promise. */
+    val from: PromiseDraft? = null,
 ) {
     val pickedState: PromiseState get() = PromiseState.valueOf(state)
 
+    /** Whether closing would lose something. */
+    val changed: Boolean get() = copy(tried = false, from = null) != (from ?: PromiseDraft())
+
     /** The price to save: the stored one when the box was not touched, else what was typed. */
-    fun savedPrice(danish: Boolean): String? {
-        if (price == openedPrice) return openedPrice.ifEmpty { null }
-        return PlantFormUnits(danish = danish).inOwnMarks(price)?.takeUnless { it.startsWith('-') }
+    fun savedPrice(danish: Boolean): String? = when {
+        price == shownPrice -> storedPrice
+        price.isBlank() -> null
+        else -> PlantFormUnits(danish = danish).inOwnMarks(price)
     }
 
     fun toCardDraft(danish: Boolean): PromiseCardDraft = PromiseCardDraft(
         to = to.trim().ifEmpty { null },
-        count = count.toIntOrNull(),
+        count = count.trim().toIntOrNull(),
         price = savedPrice(danish),
         state = pickedState,
         note = note.trim().ifEmpty { null },
     )
 
     companion object {
-        val Saver = Saver<PromiseDraft?, String>(
-            { it?.let { draft -> Json.encodeToString(PromiseDraft.serializer(), draft) } },
-            { Json.decodeFromString(PromiseDraft.serializer(), it) },
+        val Kept = Saver<PromiseDraft?, String>(
+            { it?.let { draft -> Json.encodeToString(serializer(), draft) } },
+            { Json.decodeFromString(serializer(), it) },
         )
 
-        fun new() = PromiseDraft()
-
         fun of(row: PromiseCardRow, danish: Boolean): PromiseDraft {
-            val price = row.price.orEmpty()
-            return PromiseDraft(
+            val shown = displayPrice(row.price.orEmpty(), danish)
+            val opened = PromiseDraft(
                 to = row.promise.to.orEmpty(),
                 count = row.promise.count?.toString().orEmpty(),
-                price = displayPrice(price, danish),
+                price = shown,
                 state = (row.promise.state ?: PromiseState.Reserved).name,
                 note = row.note.orEmpty(),
-                openedPrice = displayPrice(price, danish),
+                storedPrice = row.price,
+                shownPrice = shown,
             )
+            return opened.copy(from = opened)
         }
     }
 }
@@ -121,7 +128,6 @@ internal fun promiseProblemText(problem: PromiseProblem): String {
 internal fun PromiseFormSheet(
     card: PromiseCard,
     draft: PromiseDraft,
-    editing: Boolean,
     danish: Boolean,
     busy: Boolean,
     problem: PromiseProblem?,
@@ -129,29 +135,28 @@ internal fun PromiseFormSheet(
     close: () -> Unit,
     submit: () -> Unit,
 ) {
-    // Client-side validation, so the errors are under the box they belong to
-    val toError = draft.to.trim().let {
+    val name = draft.to.trim()
+    val toError = when {
+        name.isEmpty() -> R.string.promises_sellers_promises_err_needs_to
+        name.length > 120 -> R.string.promises_sellers_promises_err_to_too_long
+        else -> null
+    }
+    val countError = if (!card.asksCount || draft.count.isBlank() || (draft.count.trim().toIntOrNull() ?: 0) >= 1) null
+    else R.string.promises_sellers_promises_err_count
+    val priceError = if (draft.price.isBlank() || draft.price == draft.shownPrice) null else {
+        val plain = PlantFormUnits(danish = danish).inOwnMarks(draft.price)
         when {
-            it.isEmpty() -> stringResource(R.string.promises_sellers_promises_err_needs_to)
-            it.length > 120 -> stringResource(R.string.promises_sellers_promises_err_to_too_long)
+            plain == null -> R.string.plant_form_err_not_number
+            plain.startsWith('-') -> R.string.promises_sellers_promises_err_price
             else -> null
         }
     }
-    val countError = if (!card.asksCount) null else draft.count.let {
-        if (it.isBlank()) null
-        else it.toIntOrNull()?.let { n -> if (n < 1) stringResource(R.string.promises_sellers_promises_err_count) else null }
-            ?: stringResource(R.string.promises_sellers_promises_err_count)
-    }
-    val priceError = if (draft.price.isBlank() || draft.price == draft.openedPrice) null
-    else PlantFormUnits(danish = danish).inOwnMarks(draft.price)?.let {
-        if (it.startsWith('-')) stringResource(R.string.promises_sellers_promises_err_price) else null
-    } ?: stringResource(R.string.promises_sellers_promises_err_price)
-
     val ready = toError == null && countError == null && priceError == null
-    val changed = draft.to.isNotBlank() || draft.count.isNotBlank() || draft.note.isNotBlank() ||
-        draft.price != draft.openedPrice || draft.pickedState != PromiseState.Reserved
+    val shownTo = toError.takeIf { draft.tried }
+    val shownCount = countError.takeIf { draft.tried }
+    val shownPrice = priceError.takeIf { draft.tried }
 
-    FormSheet(close, changed = changed && !busy, saving = busy) {
+    FormSheet(close, changed = draft.changed, saving = busy) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -166,8 +171,8 @@ internal fun PromiseFormSheet(
                 label = { Text(stringResource(R.string.promises_sellers_promises_to)) },
                 singleLine = true,
                 enabled = !busy,
-                isError = toError != null,
-                supportingText = toError?.let { { Text(it) } },
+                isError = shownTo != null,
+                supportingText = shownTo?.let { { Text(stringResource(it)) } },
                 shape = ControlShape,
             )
 
@@ -181,8 +186,8 @@ internal fun PromiseFormSheet(
                     placeholder = { Text(stringResource(R.string.plant_page_optional)) },
                     singleLine = true,
                     enabled = !busy,
-                    isError = countError != null,
-                    supportingText = countError?.let { { Text(it) } },
+                    isError = shownCount != null,
+                    supportingText = shownCount?.let { { Text(stringResource(it)) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = ControlShape,
                 )
@@ -197,8 +202,8 @@ internal fun PromiseFormSheet(
                 placeholder = { Text(stringResource(R.string.plant_page_optional)) },
                 singleLine = true,
                 enabled = !busy,
-                isError = priceError != null,
-                supportingText = priceError?.let { { Text(it) } },
+                isError = shownPrice != null,
+                supportingText = shownPrice?.let { { Text(stringResource(it)) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 shape = ControlShape,
             )
@@ -231,7 +236,8 @@ internal fun PromiseFormSheet(
             // A refused write says why, above the buttons
             problem?.let { ProblemLine(promiseProblemText(it)) }
 
-            Button(submit, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready && !busy, shape = ControlShape) {
+            Button({ if (ready) submit() else change(draft.copy(tried = true)) },
+                Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, shape = ControlShape) {
                 Text(stringResource(R.string.plant_page_save))
             }
         }
@@ -264,12 +270,8 @@ internal fun PromiseHandOverSheet(
 
             // "They paid" only when there is a price
             row.price?.let { price ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Switch(checked = paid, onCheckedChange = { if (!busy) setPaid(it) }, enabled = !busy)
-                    Text(stringResource(R.string.promises_sellers_promises_they_paid, displayPrice(price, danish)),
-                        Modifier.weight(1f))
+                SwitchRow(stringResource(R.string.promises_sellers_promises_they_paid, displayPrice(price, danish)), paid) {
+                    if (!busy) setPaid(it)
                 }
             }
 
@@ -287,14 +289,13 @@ internal fun PromiseHandOverSheet(
 /** Deleting a promise asks first, as the app's other pages do. */
 @Composable
 internal fun PromiseDeleteDialog(
-    row: PromiseCardRow,
     busy: Boolean,
     problem: PromiseProblem?,
     close: () -> Unit,
     submit: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = close,
+        onDismissRequest = { if (!busy) close() },
         confirmButton = {
             TextButton(submit, enabled = !busy,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
