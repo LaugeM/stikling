@@ -25,6 +25,7 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
@@ -363,6 +364,52 @@ class RoomsEditTest {
         app.onNodeWithText("Use the usual order").performClick()
         waitFor("Back to the usual order.")
         assertEquals(JsonNull, named("Office")["roundOrder"])
+    }
+
+    private fun backAsksAndKeepsThenLeaves(gone: String) {
+        app.pressBackInSheet()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        waitForGone("Leave without saving?")
+        app.onNodeWithText(gone).assertExists()
+        app.pressBackInSheet()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
+        waitForGone(gone)
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun backAsksBeforeANewRoomOrNameIsDropped() {
+        show(room(1, "Office"))
+        waitFor("Add a room")
+        app.onNodeWithText("Add a room").performClick()
+        app.pressBackInSheet()
+        waitForGone("New room")
+
+        app.onNodeWithText("Add a room").performClick()
+        field("New room").performTextInput("Hall")
+        backAsksAndKeepsThenLeaves("New room")
+
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        app.pressBackInSheet()
+        waitForGone("New name for Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("Study")
+        backAsksAndKeepsThenLeaves("New name for Office")
+    }
+
+    @Test
+    fun backAsksBeforeTheAnswersOfTheLightCheckAreDropped() {
+        show(room(1, "Balcony"))
+        openPage("Balcony")
+        openAbout()
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().performClick()
+        backAsksAndKeepsThenLeaves("Some")
     }
 
     @Test

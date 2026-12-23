@@ -1,6 +1,5 @@
 package app.stikling.careintervals
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,11 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.Announced
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
@@ -185,13 +183,9 @@ internal fun LazyListScope.careIntervalCard(
                         color = colors.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(
+                OutlineButton(
                     onClick = { careActions?.undoCare(allDone) },
                     enabled = !busy,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                    border = BorderStroke(1.dp, colors.primary),
-                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.ci_card_undo))
                 }
@@ -240,13 +234,9 @@ internal fun LazyListScope.careIntervalCard(
                     )
                 }
                 if (!group.coming && remaining.size >= 2 && canLog) {
-                    OutlinedButton(
+                    OutlineButton(
                         onClick = { careActions.logCare(group, remaining, all = true) },
                         enabled = !busy,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                        border = BorderStroke(1.dp, colors.primary),
-                        modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.ci_card_done_for_all))
                     }

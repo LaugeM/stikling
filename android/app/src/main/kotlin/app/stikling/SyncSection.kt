@@ -4,10 +4,9 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,7 +73,7 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
             }
             if (status.signedOutLeft) Text(stringResource(R.string.sync_signed_out_left))
         }
-        OutlinedButton(onClick = refresh, enabled = !status.running, modifier = Modifier.heightIn(min = 48.dp)) {
+        OutlineButton(onClick = refresh, enabled = !status.running, shape = ButtonDefaults.outlinedShape) {
             Text(stringResource(when {
                 status.running -> R.string.sync_running
                 status.failed -> R.string.sync_retry

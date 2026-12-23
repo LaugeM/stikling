@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.R
@@ -265,5 +266,26 @@ class ProblemsScreenTest {
         app.waitUntil(10_000) { app.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() && closed }
         assertEquals(1, saves)
         assertEquals(1, all("problemUpdates").size)
+    }
+
+    @Test
+    fun aTapOnBackCountsAlsoWhenThePageGetsReadyUnderTheFinger() {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : RecordStore by store {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                gate.await()
+                return store.list(space, kind)
+            }
+        }
+        val model = model(slow)
+        show(model)
+        val back = app.onNodeWithText("Back")
+        back.performTouchInput { down(center) }
+
+        gate.complete(Unit)
+        waitFor("Due now (1)")
+        back.performTouchInput { up() }
+
+        app.waitUntil(5_000) { closed }
     }
 }

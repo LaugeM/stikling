@@ -18,6 +18,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
+import app.stikling.FormSheet
+import app.stikling.LeaveDialog
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
@@ -30,25 +33,17 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 
 /** The open sheet of a propagation. It sits outside the list, so a change from elsewhere doesn't close it. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText) {
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
-    val busy by rememberUpdatedState(model.busy)
     key(open) {
-        ModalBottomSheet(
-            onDismissRequest = model::close,
-            // A sheet that is saving stays, so a failure is seen
-            sheetState = rememberModalBottomSheetState(
-                skipPartiallyExpanded = true, confirmValueChange = { !(busy && it == SheetValue.Hidden) },
-            ),
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            // Each form in the sheet starts at its top, however far down the choice was that opened it
-            val scroll = key(open.end != null, open.potUp != null) { rememberScrollState() }
+        FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
+            // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
+            val choices = rememberScrollState()
+            val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(scroll)
+                Modifier.fillMaxWidth().verticalScroll(if (open.end == null && open.potUp == null) choices else form)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -192,10 +187,9 @@ private fun StageSheet(
     }
     if (endData != null) {
         for (action in endData.unitActions) {
-            OutlinedButton(
-                shape = ControlShape,
+            OutlineButton(
                 onClick = { model.startEnd(action) }, enabled = !model.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(when (action) {
                     BatchUnitAction.GiveAway -> if (endData.batch.remainingCount == 1)
@@ -233,14 +227,13 @@ private fun DateRow(
     Column {
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         fun begin() {
-            input.draft = day ?: today
-            input.editing = field
+            input.edit(field, day ?: today)
         }
         when {
             input.editing == field -> {
                 val draft = input.draft ?: today
                 val from = data.batch.startedOn
-                DateField(stringResource(R.string.act_date), draft, from, today, text) { input.draft = it }
+                DateField(stringResource(R.string.act_date), draft, from, today, text) { input.pick(it) }
                 Actions {
                     Button(
                         shape = ControlShape,
@@ -380,6 +373,19 @@ internal fun Actions(content: @Composable FlowRowScope.() -> Unit) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), content = content)
 }
 
+/** A form's own way back to the choices. It asks before something [changed] is dropped, as Android's Back does. */
+@Composable
+internal fun FormBack(changed: Boolean, enabled: Boolean, back: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    TextButton({ if (changed) asking = true else back() }, Modifier.heightIn(min = 48.dp), enabled) {
+        Text(stringResource(R.string.back))
+    }
+    if (asking) LeaveDialog(stay = { asking = false }) {
+        asking = false
+        back()
+    }
+}
+
 /** A day within what the record allows, picked from a calendar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -391,10 +397,9 @@ internal fun DateField(
     val shown = text.date(day)
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(
-            shape = ControlShape,
+        OutlineButton(
             onClick = { picking = true },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $shown" },
+            modifier = Modifier.semantics { contentDescription = "$label: $shown" },
         ) { Text(shown, Modifier.clearAndSetSemantics {}) }
     }
     if (!picking) return

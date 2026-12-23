@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PropagationStage
@@ -93,11 +94,11 @@ private fun Dock(batch: Batch, actions: ProfileActions) {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = name },
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        OutlinedButton({ actions.open(SheetKind.Note) }, Modifier.heightIn(min = 48.dp), shape = ControlShape) {
+        OutlineButton({ actions.open(SheetKind.Note) }) {
             Text(stringResource(R.string.prop_tl_kind_note))
         }
         if (!active) return@FlowRow
-        OutlinedButton({ actions.open(SheetKind.Care) }, Modifier.heightIn(min = 48.dp), shape = ControlShape) {
+        OutlineButton({ actions.open(SheetKind.Care) }) {
             Text(stringResource(R.string.prop_care))
         }
         val stage = batch.stage

@@ -224,8 +224,8 @@ internal class OnePlantSession(
         update { it.copy(noted = it.plant?.id == note.plantId) }
     }
 
-    /** Photos were added to the plant on screen, so its first one may show now. */
-    suspend fun photosAdded() {
+    /** Reads again which photo the plant on screen is shown by. Another device may have picked one, or it was just added. */
+    suspend fun refreshPhoto() {
         val plant = snapshot.plant ?: return
         val photoId = withContext(Dispatchers.Default) { photoOf(plant) }
         update { if (it.plant?.id == plant.id) it.copy(photoId = photoId) else it }

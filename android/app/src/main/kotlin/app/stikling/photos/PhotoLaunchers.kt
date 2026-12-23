@@ -54,7 +54,11 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 val state = activity.savedStateRegistry.consumeRestoredStateForKey(KEY)
-                if (state == null) app.photos.recoverCamera() else restore(state)
+                if (state == null) app.photos.recoverCamera() else {
+                    restore(state)
+                    // The camera can still be writing its file, but photos that were cut off on their way in go on
+                    app.photos.load()
+                }
             }
         })
     }

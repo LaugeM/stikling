@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -142,15 +143,18 @@ private fun Ready(
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
     val drafts = rememberDrafts()
+    val acting = rememberActionDraft()
+    val unsaved = rememberActionDraft()
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var writes by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(state.writes) {
         // Only the form that was sent closes. One that was opened while another tap was being saved stays.
         if (state.writes > writes && sent != null) {
             drafts.clear(sent!!)
+            if (unsaved.value.sheet == sent) unsaved.value = ActionDraft()
             if (sheet == sent) sheet = null
             if ((state.saved as? JustSaved.Action)?.action?.leadsToGone() == true) state.departure?.let { stored ->
-                drafts.departure = stored.to(PlantStatus.Died).pick("leftBecause", "Culled")
+                drafts.leaving(stored.to(PlantStatus.Died).pick("leftBecause", "Culled"))
                 sheet = "gone"
             }
             sent = null
@@ -167,14 +171,21 @@ private fun Ready(
         write()
     }
 
-    val acting = rememberActionDraft()
-    val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, show = ::open, sending = ::send, close = {
+    val close = {
+        // What was typed for the diary stays until it is saved. The other sheets start over, but not while one is being
+        // saved, since that can still fail.
+        if (!state.busy) sheet?.let { closed ->
+            if (closed != "note" && closed != "care") drafts.clear(closed)
+            if (unsaved.value.sheet == closed) unsaved.value = ActionDraft()
+        }
         sheet = null
         actions.messageSeen()
-    }, leave = { sheet = null })
+    }
+    val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, unsaved, show = ::open, sending = ::send,
+        close = close, leave = { sheet = null })
 
     val diaryActions = DiaryActions({ viewer = it }, correct = {
-        drafts.start(it, page.diary.first { day -> it in day.entries }.day)
+        drafts.start(it, page.dayOf(it))
         open("correct:${it.id}")
     }, delete = { open("delete:${it.id}") })
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
@@ -219,10 +230,6 @@ private fun Ready(
     }
 
     viewer?.let { PhotoViewer(page.row.pictures, it, name, text, today, photos) { viewer = null } }
-    val close = {
-        sheet = null
-        actions.messageSeen()
-    }
     // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
     val busy = state.busy
     val which = sheet ?: return
@@ -245,7 +252,8 @@ private fun Ready(
         }
         which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> CorrectNoteSheet(entry, drafts.correction.text,
             drafts.correction.date ?: today, today, text, busy, state.problem,
-            { words, day -> drafts.correction = NoteDraft(words, day.toString()) }, close) {
+            { words, day -> drafts.correction = NoteDraft(words, day.toString()) },
+            drafts.correction != NoteDraft(entry.text.orEmpty(), page.dayOf(entry)?.toString()), close) {
             send { actions.correctNote(entry.id, drafts.correction.text, drafts.correction.date ?: today) }
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
@@ -258,15 +266,25 @@ private fun Ready(
             send { actions.delete(entry) }
         }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
-            PlantLeaving({ status -> drafts.departure = stored.to(status); open("gone") }) { close(); actions.setStatus(PlantDeparture.back) }
+            PlantLeaving({ status ->
+                // One that was sent and not saved is gone on with
+                val same = (drafts.departure?.status == PlantStatus.Died) == (status == PlantStatus.Died)
+                if (!drafts.leavingSent || !same) drafts.leaving(stored.to(status))
+                open("gone")
+            }) { close(); actions.setStatus(PlantDeparture.back) }
         })
         which == "gone" && links.edit != null && canMark && drafts.departure != null -> drafts.departure?.let { form ->
-            GoneSheet(form, busy, state.problem, { drafts.departure = it }, close) { send { actions.setStatus(form.changes) } }
+            GoneSheet(form, busy, state.problem, { drafts.departure = it }, drafts.isLeavingChanged, close) {
+                drafts.leavingSent = true
+                send { actions.setStatus(form.changes) }
+            }
         }
         // The entry is gone, or the person may no longer change it
         else -> LaunchedEffect(which) { sheet = null }
     }
 }
+
+private fun PlantPage.dayOf(entry: DiaryEntry) = diary.find { day -> day.entries.any { it.id == entry.id } }?.day
 
 @Serializable
 private data class NoteDraft(val text: String = "", val day: String? = null) {
@@ -274,15 +292,28 @@ private data class NoteDraft(val text: String = "", val day: String? = null) {
     val date get() = day?.let(LocalDate::parse)
 }
 
-/** What is typed. It stays when a sheet is closed or the phone is turned, until it is saved. */
+/** What is typed. A note and care stay when the sheet is closed or the phone is turned, until they are saved. */
 private class Drafts(
     note: MutableState<NoteDraft>, care: MutableState<String>, correction: MutableState<NoteDraft>, correctedCare: MutableState<String>,
-    correcting: MutableState<String?>, departure: MutableState<String>,
+    correcting: MutableState<String?>, departure: MutableState<String>, opened: MutableState<String>,
+    leavingSent: MutableState<Boolean>,
 ) {
     private var savedDeparture by departure
     var departure: PlantDeparture?
         get() = savedDeparture.ifEmpty { null }?.let { Json.decodeFromString(it) }
         set(value) { savedDeparture = value?.let { Json.encodeToString(it) }.orEmpty() }
+    private var openedDeparture by opened
+    val isLeavingChanged get() = savedDeparture != openedDeparture
+
+    /** How the plant left was sent, and isn't saved yet. */
+    var leavingSent by leavingSent
+
+    /** How a plant left starts over each time its sheet opens. */
+    fun leaving(form: PlantDeparture) {
+        leavingSent = false
+        departure = form
+        openedDeparture = savedDeparture
+    }
 
     /** The entry the correction is for. */
     private var correcting by correcting
@@ -300,12 +331,12 @@ private class Drafts(
     private fun read(saved: String): CareForm? = saved.ifEmpty { null }?.let { Json.decodeFromString(it) }
     private fun write(form: CareForm?) = form?.let { Json.encodeToString(it) }.orEmpty()
 
-    /** A correction starts from the entry as it is, or goes on where the same one was closed. */
-    fun start(entry: DiaryEntry, day: LocalDate) {
+    /** A correction starts from the entry as it is, or goes on with one that was sent and not saved. */
+    fun start(entry: DiaryEntry, day: LocalDate?) {
         if (correcting == entry.id) return
         correcting = entry.id
         when (entry) {
-            is DiaryNote -> correction = NoteDraft(entry.text.orEmpty(), day.toString())
+            is DiaryNote -> correction = NoteDraft(entry.text.orEmpty(), day?.toString())
             is DiaryCare -> correctedCare = null
         }
     }
@@ -314,6 +345,7 @@ private class Drafts(
         if (sheet == "note") note = NoteDraft()
         if (sheet == "care") care = null
         if (sheet.startsWith("correct:")) correcting = null
+        if (sheet == "gone") leavingSent = false
     }
 }
 
@@ -325,7 +357,9 @@ private fun rememberDrafts(): Drafts {
     val correctedCare = rememberSaveable { mutableStateOf("") }
     val correcting = rememberSaveable { mutableStateOf<String?>(null) }
     val departure = rememberSaveable { mutableStateOf("") }
-    return remember { Drafts(note, care, correction, correctedCare, correcting, departure) }
+    val opened = rememberSaveable { mutableStateOf("") }
+    val leavingSent = rememberSaveable { mutableStateOf(false) }
+    return remember { Drafts(note, care, correction, correctedCare, correcting, departure, opened, leavingSent) }
 }
 
 /** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */
@@ -396,7 +430,7 @@ private fun LazyListScope.profile(
     item(key = "report") {
         val report = LocalReportProblem.current
         if (report != null && page.row.plant.inCollection) {
-            OutlinedButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp), shape = ControlShape) {
+            OutlineButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp)) {
                 Text(stringResource(R.string.problems_problem_somethings_wrong))
             }
         }

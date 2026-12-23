@@ -115,7 +115,10 @@ class PlantActionPlanTest {
         assertEquals("Look closer", onlyWhen["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-03", onlyWhen["attentionLater"]!!.jsonObject.text("from"))
         assertEquals(JsonPrimitive(7), onlyWhen["attention"]!!.jsonObject["more"])
-        val onlyWhy = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Needs a stake", "2027-01"), raised), stored)
+        // Both reworded it, so the other device's words are shown before they are replaced
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Needs a stake", "2027-01"), raised), stored))
+        assertEquals("Look closer", after(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Look closer"), raised), stored)["attention"]!!.jsonObject.text("reason"))
+        val onlyWhy = after(PlantAction.Flag(PlantFlag("Look closer", "2027-01"), PlantFlag("Needs a stake", "2027-01"), raised), stored)
         assertEquals("Needs a stake", onlyWhy["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-02", onlyWhy["attentionLater"]!!.jsonObject.text("from"))
         // Done was tapped on another flag
@@ -138,6 +141,9 @@ class PlantActionPlanTest {
         val cleared = after(PlantAction.Verdict(was, PlantVerdict()), stored)
         assertEquals(listOf(null, null, null), listOf("verdict", "verdictReason", "verdictRating").map { cleared.text(it) })
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), records(fern())))
+        // Both changed the reason, so the other device's is shown before it is replaced
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), stored))
+        assertEquals("Lovely leaves", after(PlantAction.Verdict(was.copy(reason = "Weak roots"), was.copy(reason = "Lovely leaves")), stored).text("verdictReason"))
         // A reason for keeping it isn't put on another device's Pass
         val passed = records(fern(""","verdict":"Pass""""))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), passed))

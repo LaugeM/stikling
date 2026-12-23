@@ -47,7 +47,15 @@ internal data class ActionDraft(
     val wasCount: Int? = null,
     /** The plant's form, for the sheets that change it the same way. Null until it is read. */
     val form: PlantFormDraft? = null,
-)
+    /** What the sheet opened with. */
+    val opened: ActionDraft? = null,
+    /** The sheet it is for. */
+    val sheet: String? = null,
+) {
+    /** True when something was typed or picked that isn't saved. What comes from another device doesn't count. */
+    val isChanged get() = opened != null && (day != opened.day || number != opened.number || text != opened.text || pick != opened.pick ||
+        verdict != opened.verdict || later != opened.later || from != opened.from || pickDay != opened.pickDay || form?.changed == true)
+}
 
 @Composable
 internal fun rememberActionDraft(): MutableState<ActionDraft> = rememberSaveable(stateSaver = Saver(
@@ -57,11 +65,14 @@ internal fun rememberActionDraft(): MutableState<ActionDraft> = rememberSaveable
 internal class PlantDoing(
     val page: PlantPage, val state: PlantPageState, val text: DiaryText, val names: SubjectNames, val danish: Boolean,
     val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>,
+    /** What was sent and isn't saved yet. It is shown again if that fails after the sheet was closed. */
+    unsaved: MutableState<ActionDraft>,
     private val show: (String) -> Unit, private val sending: (() -> Unit) -> Unit, val close: () -> Unit,
     /** Closes a sheet that no longer fits the plant. How the last save went is still said on the page. */
     val leave: () -> Unit,
 ) {
     var draft by saved
+    private var unsaved by unsaved
     val standing = state.standing
     val today = state.today
     val busy = state.busy
@@ -71,14 +82,17 @@ internal class PlantDoing(
     val day get() = draft.day ?: today
 
     fun open(sheet: String, start: ActionDraft = ActionDraft()) {
-        draft = start
+        draft = unsaved.takeIf { it.sheet == sheet && it.step == start.step } ?: start.copy(opened = start, sheet = sheet)
         show(sheet)
     }
 
     fun change(change: (ActionDraft) -> ActionDraft) { draft = change(draft) }
 
     /** Saves what the open sheet has. The sheet closes when it went through. */
-    fun send(action: PlantAction) = sending { actions.act(action) }
+    fun send(action: PlantAction) {
+        unsaved = draft
+        sending { actions.act(action) }
+    }
 
     /** Does it straight away. How it went is said at the bottom of the page. */
     fun now(action: PlantAction) {

@@ -1,7 +1,6 @@
 package app.stikling.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,12 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -49,6 +46,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
@@ -76,8 +75,10 @@ import app.stikling.core.search.SearchLoader
 import app.stikling.core.search.TextRange
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.plants.DiaryText
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.propagations.PropagationText
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.datetime.TimeZone
@@ -118,6 +119,7 @@ internal fun SearchScreen(
 ) {
     val language = stringResource(R.string.today_language)
     val zone = remember { TimeZone.currentSystemDefault() }
+    val resources = LocalResources.current
 
     // Switching collections discards the query, open hit, loaded index and thumbnails together.
     key(collection.space.id) {
@@ -132,7 +134,11 @@ internal fun SearchScreen(
 
         LaunchedEffect(collection, language, retry) {
             session.load(collection.space, query) {
-                SearchLoader(openStore(), collection.space, zone).load(language)
+                val plants = DiaryText(resources, language)
+                val propagations = PropagationText(resources)
+                SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines ->
+                    if (type == SubjectType.Propagation) propagations.lines(saved, lines) else plants.lines(saved, lines)
+                }).load(language)
             }
         }
 
@@ -560,14 +566,6 @@ private fun FailedBox(onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
         )
-        OutlinedButton(
-            onClick = onRetry,
-            modifier = Modifier.heightIn(min = 48.dp),
-            shape = ThumbRadius,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-        ) {
-            Text(stringResource(R.string.search_retry))
-        }
+        OutlineButton(stringResource(R.string.search_retry), onRetry)
     }
 }

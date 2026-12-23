@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareIntervalData
@@ -907,13 +908,10 @@ private fun CareIntervalEditScreen(
                                     Text(stringResource(R.string.cancel))
                                 }
                                 if (!isNew) {
-                                    OutlinedButton(
+                                    OutlineButton(
                                         onClick = { onDraftChange(draft.copy(confirmingDelete = true)) },
                                         enabled = !saving,
-                                        shape = ControlShape,
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
-                                        border = BorderStroke(1.dp, colors.error),
-                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        color = colors.error,
                                     ) {
                                         Text(stringResource(R.string.ci_delete))
                                     }
@@ -1236,14 +1234,6 @@ private fun ErrorRetry(message: String, onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.error,
         )
-        OutlinedButton(
-            onClick = onRetry,
-            shape = ControlShape,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.ci_try_again))
-        }
+        OutlineButton(stringResource(R.string.ci_try_again), onRetry)
     }
 }

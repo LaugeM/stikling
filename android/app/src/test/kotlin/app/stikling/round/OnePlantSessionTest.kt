@@ -398,7 +398,7 @@ class OnePlantSessionTest {
         // As adding a photo saves it: the photo, and the plant with its new cover
         store.put("photos", photo(80))
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern","coverPhotoId":"${id(80)}","updatedAt":"${clock.now()}"}""")
-        one.photosAdded()
+        one.refreshPhoto()
         assertEquals(id(80), one.snapshot.photoId)
 
         one.water()
@@ -429,7 +429,7 @@ class OnePlantSessionTest {
         })
         one.load()
         broken = true
-        one.photosAdded()
+        one.refreshPhoto()
         one.water()
         assertEquals(OnePlantPhase.Plant, one.snapshot.phase)
         assertNull(one.snapshot.photoId)

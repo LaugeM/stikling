@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
@@ -13,11 +14,13 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
@@ -66,15 +69,18 @@ class PlantPageScreenTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "") {
+    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf"): PlantPage {
         val store = MemoryRecordStore()
-        val page = runBlocking {
+        return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
-            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf","occurredAt":"${day(-1)}T10:00:00Z"}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(-1)}T10:00:00Z"}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"Rain"}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
-        state = PlantPageState(PlantPagePhase.Ready, page, TodayRecords.today)
+    }
+
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "") {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
@@ -264,5 +270,60 @@ class PlantPageScreenTest {
         ui.onNodeWithContentDescription("Kitchen. Open the room").assertDoesNotExist()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         await(hasContentDescription("Kitchen. Open the room"))
+    }
+
+    @Test
+    fun aFingerThatSlidesOffBackWhileThePageLoadsStaysOnThePage() {
+        show()
+        val ready = state
+        state = PlantPageState(today = TodayRecords.today)
+        val back = ui.onNodeWithContentDescription(app.getString(R.string.plants_back))
+        back.performTouchInput {
+            down(center)
+            moveTo(Offset(center.x, height * 6f))
+        }
+        ui.waitForIdle()
+
+        state = ready
+        ui.waitForIdle()
+        back.performTouchInput { up() }
+        ui.waitForIdle()
+
+        assertTrue(asked.isEmpty())
+        ui.onNodeWithText("Fern").assertExists()
+    }
+
+    @Test
+    fun backAsksBeforeACorrectionIsDropped() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Two leaves")
+
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        assertTrue(asked.isEmpty())
+        // What was dropped isn't there the next time
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).assertTextContains("New leaf")
+    }
+
+    @Test
+    fun backClosesACorrectionThatChangesNothing() {
+        show()
+        menu("Note", "Correct entry")
+        ui.pressBackInSheet()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        assertTrue(asked.isEmpty())
+
+        // Another device changed the note since, and the next correction starts from that
+        state = state.copy(page = page(note = "Three leaves"))
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).assertTextContains("Three leaves")
     }
 }

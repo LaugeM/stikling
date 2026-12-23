@@ -10,10 +10,14 @@ import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.BatchHistory
+import app.stikling.core.propagations.PotUpStart
 import app.stikling.core.propagations.Progress
+import app.stikling.core.propagations.PropagationDate
 import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.storage.*
+import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -325,6 +329,8 @@ class PropagationActionsTest {
         assertEquals(2, backs.size)
         val lower = backs.indices.maxBy { backs[it].boundsInRoot.bottom }
         ui.onAllNodes(hasText("Back") and hasClickAction())[lower].performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Leave").performClick()
         waitFor("How far along")
         assertTrue(list("timeline").isEmpty())
         assertNull(text(list("propagations").single()["failedCount"]))
@@ -428,5 +434,89 @@ class PropagationActionsTest {
         // A second back goes to the list
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Propagations")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land")
+    fun backFromAFormLeadsToWhereTheChoicesWere() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        ui.onNodeWithText("Mark failed").assertIsNotDisplayed()
+        press("Mark failed")
+        waitFor("It stays in the history")
+        // The profile behind the sheet has a Back button too
+        ui.onNode(hasText("Back") and hasClickAction() and hasAnyAncestor(hasAnyDescendant(hasText("It stays in the history", substring = true))))
+            .performScrollTo().performClick()
+        waitFor("How far along")
+        ui.onNodeWithText("Mark failed").assertIsDisplayed()
+    }
+
+    @Test
+    fun backAsksBeforeWhatWasPickedOnAFormIsDropped() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        press("Rotted")
+        val formsBack = hasText("Back") and hasClickAction() and
+            hasAnyAncestor(hasAnyDescendant(hasText("It stays in the history", substring = true)))
+        // The form's own button and Android's Back both ask
+        ui.onNode(formsBack).performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.pressBackInSheet()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+
+        ui.onNode(formsBack).performScrollTo().performClick()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Leave").performClick()
+        waitFor("How far along")
+        // What was dropped isn't asked about again
+        ui.pressBackInSheet()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("How far along").fetchSemanticsNodes().isEmpty() }
+        assertNull(text(list("propagations").single()["outcome"]))
+    }
+
+    @Test
+    fun whateverIsPickedInASheetCounts() {
+        val today = LocalDate(2026, 12, 17)
+        fun potUp(change: PotUpInput.() -> Unit) = PotUpInput(PotUpStart(null, GrowingMedium.Soil, null, null, null, mediumChosen = false), today).also {
+            assertFalse(it.isChanged)
+            it.change()
+        }.isChanged
+        assertTrue(potUp { pickMedium(GrowingMedium.Leca) })
+        assertTrue(potUp { place = "Kitchen" })
+        assertTrue(potUp { intoPlantId = id })
+        assertTrue(potUp { date = LocalDate(2026, 12, 16) })
+        assertTrue(potUp { mode = PotMode.Into })
+        assertFalse(potUp { changeMedium = true })
+
+        val stage = StageInput()
+        stage.edit(PropagationDate.FirstRoot, today)
+        assertFalse(stage.isChanged)
+        stage.pick(LocalDate(2026, 12, 16))
+        assertTrue(stage.isChanged)
+    }
+
+    @Test
+    fun backAsksBeforeATypedNoteIsDropped() {
+        openProfile()
+        ui.onNodeWithText("Note").performClick()
+        waitFor("Add a note")
+        ui.onNode(hasSetTextAction()).performTextInput("Roots showing")
+        ui.pressBackInSheet()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Roots showing")
+
+        ui.pressBackInSheet()
+        waitFor("Leave without saving?")
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Add a note").fetchSemanticsNodes().isEmpty() }
+        assertTrue(list("timeline").isEmpty())
     }
 }

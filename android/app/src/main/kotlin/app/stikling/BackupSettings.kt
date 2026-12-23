@@ -14,10 +14,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -129,7 +129,7 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                     Text(stringResource(R.string.backup_make))
                 }
                 if (active.canEdit) {
-                    OutlinedButton(
+                    OutlineButton(
                         onClick = {
                             try {
                                 open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
@@ -137,7 +137,7 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                                 model.pickerFailed()
                             }
                         },
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = ButtonDefaults.outlinedShape,
                     ) { Text(stringResource(R.string.backup_restore)) }
                     Text(stringResource(R.string.backup_parts), style = MaterialTheme.typography.bodyMedium)
                 }

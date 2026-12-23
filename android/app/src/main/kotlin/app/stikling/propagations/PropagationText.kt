@@ -5,6 +5,7 @@ import app.stikling.R
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.propagations.*
+import app.stikling.plants.DiaryText
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.datetime.LocalDate
@@ -12,6 +13,8 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.serialization.json.*
 
 internal class PropagationText(private val resources: Resources) {
+    // The history also has lines that plants and propagations share
+    private val diary = DiaryText(resources, resources.getString(R.string.today_language))
     private val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(resources.configuration.locales[0])
     fun date(day: LocalDate): String = day.toJavaLocalDate().format(format)
@@ -134,9 +137,12 @@ internal class PropagationText(private val resources: Resources) {
 
     // The web saves the English text alongside the lines. Keep it when a line is newer than this reader.
     fun body(entry: BatchEntry): String? {
-        if (entry.lines.isEmpty() || entry.kind == TimelineKind.Note) return entry.text
-        return entry.lines.map { line(it) ?: return entry.text }.joinToString("\n")
+        if (entry.kind == TimelineKind.Note) return entry.text
+        return lines(entry.text, entry.lines)
     }
+
+    fun lines(saved: String?, lines: List<JsonObject>): String? =
+        if (lines.isEmpty()) saved else lines.map { line(it) ?: diary.line(it) ?: return saved }.joinToString("\n")
 
     private fun line(line: JsonObject): String? {
         val key = (line["key"] as? JsonPrimitive)?.content

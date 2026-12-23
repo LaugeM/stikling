@@ -1,20 +1,25 @@
 package app.stikling.plants
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plantform.*
 import app.stikling.plantform.*
 import app.stikling.rooms.Hint
-import app.stikling.rooms.OutlineButton
 import java.time.format.DateTimeFormatter
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -76,7 +81,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
 
 @Composable
 private fun ActionSheet(doing: PlantDoing, title: Int, save: Int, ready: Boolean, action: () -> PlantAction, fields: @Composable ColumnScope.() -> Unit) =
-    Sheet(stringResource(title), stringResource(save), ready, doing.busy, doing.state.problem, doing.close, { doing.send(action()) }, fields)
+    Sheet(stringResource(title), stringResource(save), ready, doing.busy, doing.state.problem, doing.close, { doing.send(action()) }, doing.draft.isChanged, fields = fields)
 
 /** Reads what there is to pick from, once for the sheet that needs it. */
 @Composable
@@ -100,7 +105,11 @@ private fun ColumnScope.WithOffers(doing: PlantDoing, fields: @Composable Column
 /** What another device wrote while the sheet was open, so it isn't replaced unseen. */
 @Composable
 private fun Replaces(draft: ActionDraft, stored: String?) {
-    if (draft.replaces && stored != null) Text(stringResource(R.string.plant_actions_replaces, stored))
+    if (!draft.replaces || stored == null) return
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(stored) { requester.bringIntoView() }
+    Text(stringResource(R.string.plant_actions_replaces, stored),
+        Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 /** A day that has been, today to begin with. */
@@ -244,7 +253,10 @@ private fun FlagSheet(doing: PlantDoing, standing: PlantStanding) {
     ActionSheet(doing, if (standing.flag == null) R.string.plant_actions_flag else R.string.plant_actions_flag_change,
         if (draft.wasFlag == null) R.string.plant_actions_flag else R.string.plant_form_save, draft.text.isNotBlank() && fits,
         { PlantAction.Flag(draft.wasFlag, PlantFlag(draft.text, from.takeIf { draft.later }), draft.flagSince) }) {
-        Replaces(draft, standing.flag?.reason)
+        Replaces(draft, standing.flag?.let { flag ->
+            val waits = standing.waitsFor(today)?.let { stringResource(R.string.plant_actions_flag_from, flagStart(it, today, doing.text)) }
+            listOfNotNull(flag.reason, waits).joinToString(", ")
+        })
         TextBox(draft.text, { typed -> doing.change { it.copy(text = typed) } }, stringResource(R.string.plant_actions_flag_what),
             example = stringResource(R.string.plant_actions_flag_example), done = {})
         Choices(R.string.plant_actions_flag_suggestions) {
