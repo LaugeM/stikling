@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,10 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
+import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.core.sellers.SellerDetailData
 import app.stikling.core.sellers.SellerEntry
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerPages
@@ -57,6 +61,7 @@ import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
+import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
 import app.stikling.plants.Retry
@@ -94,6 +99,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
     // The open seller, or null for the list. The pages opened from a seller, the last one shown.
     var openSellerId by rememberSaveable { mutableStateOf<String?>(null) }
     var openPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val holder = rememberSaveableStateHolder()
     val load = { model.load(collection, language, openSellerId) }
     LaunchedEffect(collection, active, openSellerId, language) {
         load()
@@ -101,29 +107,49 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
 
     GuardFormPlace(FormPlace.More)
 
-    // A save, merge or delete that ended acts on the screen that is shown now, once.
+    // A save, merge or delete that ended acts on the screen that is shown now, once, and only
+    // when the seller it was asked for is still the one open.
     val done = model.done
-    LaunchedEffect(done) {
+    LaunchedEffect(done, openSellerId) {
         if (done == null) return@LaunchedEffect
         model.clearDone()
+        if (done.sellerId != openSellerId) return@LaunchedEffect
         when (done.action) {
             SellerAction.Saved -> Unit // The detail stays, with the saved values read again
             SellerAction.Merged -> {
+                holder.removeState("seller|${done.sellerId}")
                 openPages = emptyList()
                 openSellerId = done.targetId
             }
             SellerAction.Deleted -> {
+                holder.removeState("seller|${done.sellerId}")
                 openPages = emptyList()
                 openSellerId = null
             }
         }
     }
 
+    val pages = model.data(collection.space, openSellerId)
+
+    // A seller that was merged opens the one it was merged into. Done here, where the open
+    // seller is known, so a late reading of the old id cannot close the target.
+    val redirect = pages?.redirect
+    LaunchedEffect(redirect, openSellerId) {
+        if (redirect != null && redirect != openSellerId) {
+            holder.removeState("seller|$openSellerId")
+            openPages = emptyList()
+            openSellerId = redirect
+        }
+    }
+
     val back: () -> Unit = {
         model.clearProblem()
         if (openPages.isNotEmpty()) openPages = openPages.dropLast(1)
-        else if (openSellerId != null) openSellerId = null
-        else onBack()
+        else if (openSellerId != null) {
+            // A seller that is left starts over the next time
+            holder.removeState("seller|$openSellerId")
+            openSellerId = null
+        } else onBack()
     }
     BackHandler(onBack = back)
 
@@ -132,18 +158,23 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
         return
     }
 
-    val pages = model.data(collection.space, openSellerId)
     val openId = openSellerId
-    when {
-        model.failed && pages == null -> Retry(R.string.supplies_failed, load)
-        pages == null -> Loading(Modifier.padding(32.dp))
-        openId == null -> SellersList(pages, text, back) { id ->
-            model.clearProblem()
-            openSellerId = id
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        when {
+            model.failed && pages == null -> Retry(R.string.supplies_failed, load)
+            pages == null -> Loading(Modifier.padding(32.dp))
+            openId == null -> holder.KeepPage("list") {
+                SellersList(pages, text, back) { id ->
+                    model.clearProblem()
+                    openSellerId = id
+                }
+            }
+            else -> holder.KeepPage("seller|$openId") {
+                SellerDetail(pages, text, model, collection, openId, back,
+                    openPlant = { openPages = listOf("plant:$it") },
+                    openPropagation = { openPages = listOf("propagation:$it") })
+            }
         }
-        else -> SellerDetail(pages, text, model, collection, openId, back,
-            openPlant = { openPages = listOf("plant:$it") },
-            openPropagation = { openPages = listOf("propagation:$it") })
     }
 }
 
@@ -156,7 +187,7 @@ private fun SellersList(
     open: (String) -> Unit,
 ) {
     LazyColumn(
-        Modifier.widthIn(max = 600.dp).fillMaxSize(),
+        Modifier.widthIn(max = 600.dp).fillMaxSize().imePadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -217,7 +248,6 @@ private fun SellerDetail(
     openPlant: (String) -> Unit,
     openPropagation: (String) -> Unit,
 ) {
-    val redirect = pages.redirect
     val detail = pages.detail
     val entry = detail?.entry
     val today = model.clock.now().toLocalDateTime(model.zone).date
@@ -229,48 +259,68 @@ private fun SellerDetail(
     var mode by rememberSaveable(sellerId, stateSaver = sellerModeSaver) { mutableStateOf(SellerMode.None) }
     var mergeTarget by rememberSaveable(sellerId) { mutableStateOf<String?>(null) }
     var nameError by rememberSaveable(sellerId) { mutableStateOf(false) }
+    var asking by rememberSaveable(sellerId) { mutableStateOf(false) }
 
-    // The draft opens from what is stored, once, and a new read never touches what is typed
+    // The draft opens from what is stored. A new reading replaces it when nothing is typed, and
+    // after a save it starts from what is stored now, so leaving doesn't ask about what is saved.
     LaunchedEffect(detail) {
-        if (draft == null && detail != null) {
-            val e = detail.entry
-            draft = SellerDraft(sellerId,
-                OpenedSeller(e.seller.name, e.kind, e.notes),
-                e.seller.name, e.kind, e.notes.orEmpty())
+        if (detail == null) return@LaunchedEffect
+        val e = detail.entry
+        val stored = OpenedSeller(e.seller.name, e.kind, e.notes)
+        val current = draft
+        when {
+            current == null ->
+                draft = SellerDraft(sellerId, stored, e.seller.name, e.kind, e.notes.orEmpty())
+            current.name.trim() == e.seller.name && current.kind == e.kind &&
+                current.notes.trim() == e.notes.orEmpty() -> {
+                // What would be saved matches what is stored: a save went through
+                if (current.opened != stored) draft = current.copy(opened = stored)
+            }
+            !current.changed ->
+                draft = SellerDraft(sellerId, stored, e.seller.name, e.kind, e.notes.orEmpty())
+            // Something is typed that differs from what is stored: the draft stays
         }
-    }
-
-    // A seller that was merged opens the one it was merged into
-    LaunchedEffect(redirect) {
-        if (redirect != null && redirect != sellerId) back()
     }
 
     val current = draft
     val changed = current?.changed == true
-    val leave = {
+    val leaveForm = {
         guard?.forget(formId)
         draft = null
         mode = SellerMode.None
+        asking = false
         back()
+    }
+    val closeForm = {
+        if (model.busy) Unit
+        else if (changed) asking = true
+        else leaveForm()
     }
     if (current != null && detail?.editable == true) {
         GuardForm(formId, collection.space.id, makes = null, unsaved = changed || model.busy,
-            photos = false, leave = leave)
+            photos = false, leave = leaveForm)
+        // Back from the form asks before what was changed is dropped, and does nothing while a save runs
+        BackHandler { closeForm() }
+    }
+    if (asking) LeaveDialog(stay = { asking = false }) { leaveForm() }
+
+    // The error is beside the button that was tapped, and brought into view when it comes
+    val problem = model.problem?.takeIf { it.sellerId == sellerId }
+    val errorRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(problem) {
+        if (problem != null) errorRequester.bringIntoView()
     }
 
     LazyColumn(
-        Modifier.widthIn(max = 600.dp).fillMaxSize(),
+        Modifier.widthIn(max = 600.dp).fillMaxSize().imePadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { BackButton(stringResource(R.string.promises_sellers_supplies_seller_back), back) }
-        if (redirect != null && redirect != sellerId) {
-            item {
-                Text(stringResource(R.string.promises_sellers_supplies_seller_gone),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else if (detail == null || entry == null) {
+        item {
+            BackButton(stringResource(R.string.promises_sellers_supplies_seller_back),
+                if (current != null && detail?.editable == true) closeForm else back)
+        }
+        if (detail == null || entry == null) {
             item {
                 Text(stringResource(R.string.promises_sellers_supplies_seller_missing),
                     style = MaterialTheme.typography.bodyMedium,
@@ -284,16 +334,6 @@ private fun SellerDetail(
                     entry.notes?.takeIf { it.isNotBlank() }).joinToString(" · ")
                 Text(kindAndNotes, style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
-            // The error is shown where the save was asked for, with what was typed still there
-            val problem = model.problem?.takeIf { it.sellerId == sellerId }
-            if (problem != null) item {
-                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
-                    else R.string.act_save_failed), error = true)
-            }
-            if (nameError) item {
-                Message(stringResource(R.string.promises_sellers_supplies_seller_needs_name), error = true)
             }
 
             item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_how_they_did)) }
@@ -367,6 +407,9 @@ private fun SellerDetail(
                         singleLine = true,
                         enabled = !model.busy,
                         isError = nameError,
+                        supportingText = if (nameError) {
+                            { Text(stringResource(R.string.promises_sellers_supplies_seller_needs_name)) }
+                        } else null,
                     )
                     Hint(stringResource(R.string.promises_sellers_supplies_seller_rename_hint))
                 }
@@ -393,21 +436,28 @@ private fun SellerDetail(
                     )
                 }
                 item {
-                    Button(
-                        onClick = {
-                            val name = current.savedName
-                            if (name == null) {
-                                nameError = true
-                            } else {
-                                nameError = false
-                                model.save(collection, sellerId, name, current.kind,
-                                    current.notes.trim().ifEmpty { null }, current.toOpened())
-                            }
-                        },
-                        Modifier.heightIn(min = 48.dp),
-                        enabled = !model.busy,
-                    ) {
-                        Text(stringResource(R.string.promises_sellers_supplies_save_changes))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Button(
+                            onClick = {
+                                val name = current.savedName
+                                if (name == null) {
+                                    nameError = true
+                                } else {
+                                    nameError = false
+                                    model.save(collection, sellerId, name, current.kind,
+                                        current.notes.trim().ifEmpty { null }, current.toOpened())
+                                }
+                            },
+                            Modifier.heightIn(min = 48.dp),
+                            enabled = !model.busy,
+                        ) {
+                            Text(stringResource(R.string.promises_sellers_supplies_save_changes))
+                        }
+                        if (problem != null && problem.action == SellerAction.Saved) {
+                            Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                                else R.string.act_save_failed), error = true,
+                                modifier = Modifier.bringIntoViewRequester(errorRequester))
+                        }
                     }
                 }
 
@@ -425,32 +475,46 @@ private fun SellerDetail(
                             }
                         }
                         Hint(stringResource(R.string.promises_sellers_supplies_seller_merge_hint, entry.seller.name))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    val target = mergeTarget
-                                    if (target != null) model.merge(collection, sellerId, target)
-                                },
-                                Modifier.heightIn(min = 48.dp),
-                                enabled = !model.busy && mergeTarget != null,
-                            ) {
-                                Text(stringResource(R.string.promises_sellers_supplies_seller_merge))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = {
+                                        val target = mergeTarget
+                                        if (target != null) model.merge(collection, sellerId, target)
+                                    },
+                                    Modifier.heightIn(min = 48.dp),
+                                    enabled = !model.busy && mergeTarget != null,
+                                ) {
+                                    Text(stringResource(R.string.promises_sellers_supplies_seller_merge))
+                                }
+                                LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
                             }
-                            LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
+                            if (problem != null && problem.action == SellerAction.Merged) {
+                                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                                    else R.string.act_save_failed), error = true,
+                                    modifier = Modifier.bringIntoViewRequester(errorRequester))
+                            }
                         }
                     }
                     SellerMode.Deleting -> item {
                         Text(stringResource(R.string.promises_sellers_supplies_seller_delete_confirm, entry.seller.name))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(
-                                onClick = { model.remove(collection, sellerId, sellerId) },
-                                Modifier.heightIn(min = 48.dp),
-                                enabled = !model.busy,
-                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            ) {
-                                Text(stringResource(R.string.plant_page_delete_yes))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(
+                                    onClick = { model.remove(collection, sellerId, sellerId) },
+                                    Modifier.heightIn(min = 48.dp),
+                                    enabled = !model.busy,
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                ) {
+                                    Text(stringResource(R.string.plant_page_delete_yes))
+                                }
+                                LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
                             }
-                            LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
+                            if (problem != null && problem.action == SellerAction.Deleted) {
+                                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                                    else R.string.act_save_failed), error = true,
+                                    modifier = Modifier.bringIntoViewRequester(errorRequester))
+                            }
                         }
                     }
                     SellerMode.None -> item {

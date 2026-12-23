@@ -29,8 +29,8 @@ internal enum class SellerAction { Saved, Merged, Deleted }
 
 internal data class SellerDone(val sellerId: String, val action: SellerAction, val targetId: String? = null)
 
-/** A change that was not saved. [sellerId] says which seller, so it is told where it was asked for. */
-internal data class SellerProblem(val sellerId: String, val gone: Boolean)
+/** A change that was not saved. [sellerId] says which seller, and [action] which button was tapped. */
+internal data class SellerProblem(val sellerId: String, val gone: Boolean, val action: SellerAction)
 
 /** What was read for the pages, and which seller the detail is for. */
 internal data class SellersRead(val space: RecordSpace, val sellerId: String?, val pages: SellerPages)
@@ -119,7 +119,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
             } catch (error: Exception) {
                 val gone = error is SellerGoneException
                 if (gone) again() else log(error)
-                problem = SellerProblem(sellerId, gone)
+                problem = SellerProblem(sellerId, gone, SellerAction.Saved)
             } finally {
                 busy = false
             }
@@ -143,7 +143,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
             } catch (error: Exception) {
                 val gone = error is SellerGoneException
                 if (gone) again() else log(error)
-                problem = SellerProblem(sellerId, gone)
+                problem = SellerProblem(sellerId, gone, SellerAction.Merged)
             } finally {
                 busy = false
             }
@@ -167,7 +167,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
             } catch (error: Exception) {
                 val gone = error is SellerGoneException
                 if (gone) again() else log(error)
-                problem = SellerProblem(sellerId, gone)
+                problem = SellerProblem(sellerId, gone, SellerAction.Deleted)
             } finally {
                 busy = false
             }
