@@ -20,7 +20,7 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.core.plantform.PlantVerdict
+import app.stikling.core.plantform.PlantFlag
 import app.stikling.core.propagations.BatchAction
 import app.stikling.core.propagations.BatchEndMenu
 import app.stikling.core.propagations.BatchStanding
@@ -35,19 +35,18 @@ internal class BatchDoing(
     val state: BatchMenuState, text: DiaryText, val language: String, canEdit: Boolean, val signedIn: Boolean,
     /** The sheet that is open. */
     val sheet: String?,
-    saved: MutableState<ActionDraft>, unsaved: MutableState<ActionDraft>, act: (BatchAction) -> Unit, val retry: () -> Unit, val seen: () -> Unit,
+    saved: MutableState<ActionDraft>, unsaved: MutableState<List<ActionDraft>>, act: (BatchAction) -> Unit, val retry: () -> Unit, val seen: () -> Unit,
     show: (String) -> Unit, sending: (() -> Unit) -> Unit, close: () -> Unit, leave: () -> Unit,
 ) : PageDoing<BatchAction>(state.today, state.busy, state.problem, text, canEdit, saved, unsaved, act, show, sending, close, leave) {
     val standing = state.standing
-    override val flag get() = standing?.flag
-    override val flagSince get() = standing?.flagSince
-    override val flagWaits get() = standing?.waitsFor(today)
-    override val verdict get() = standing?.verdict ?: PlantVerdict()
+    override val marks: StoredMarks = standing?.let { stored ->
+        StoredMarks(stored.flag?.let { PlantFlag(it.reason, stored.waitsFor(today)) }, stored.flagSince, stored.verdict,
+            stored.data.batch.dormantSince.takeIf { stored.isActive }, stored.data.spare)
+    } ?: StoredMarks()
 
     val offered get() = standing?.data?.spare ?: 0
-    override val restingSince get() = standing?.takeIf { it.isActive }?.data?.batch?.dormantSince
     /** A finished one has nothing left to do, so its flag isn't shown. */
-    val raised get() = standing?.takeIf { it.isActive }?.flag
+    val raised get() = flag.takeIf { standing?.isActive == true }
     val hasMarks get() = raised != null || restingSince != null || offered > 0 || verdict.verdict != null
     val isDeleting get() = state.busy || state.saved == BatchAction.Delete
 }
@@ -77,14 +76,14 @@ internal fun rememberBatchDoing(model: BatchMenuViewModel, active: ActiveRecords
     val text = remember(resources, language) { DiaryText(resources, language) }
 
     val draft = rememberActionDraft()
-    val unsaved = rememberActionDraft()
+    val unsaved = rememberUnsaved()
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var writes by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(state.writes) {
         // Only the sheet that was sent closes. One that was opened while another tap was being saved stays.
         if (state.writes > writes && sent != null) {
-            if (unsaved.value.sheet == sent) unsaved.value = ActionDraft()
+            unsaved.value = unsaved.value.filterNot { it.sheet == sent }
             if (sheet == sent) sheet = null
             sent = null
         }
@@ -106,7 +105,7 @@ internal fun rememberBatchDoing(model: BatchMenuViewModel, active: ActiveRecords
         },
         close = {
             // What was chosen is dropped, but not while it is being saved, since that can still fail
-            if (!state.busy && unsaved.value.sheet == sheet) unsaved.value = ActionDraft()
+            if (!state.busy) unsaved.value = unsaved.value.filterNot { it.sheet == sheet }
             sheet = null
             model.messageSeen()
         },
@@ -194,7 +193,7 @@ private fun ActionSheets(which: String, doing: BatchDoing) {
     }
     // After a change that came in the meantime, saving again is about what is there now
     LaunchedEffect(doing.problem) {
-        if (doing.problem == SaveProblem.BatchChanged) doing.change { doing.after(it).copy(wasCount = doing.offered) }
+        if (doing.problem == SaveProblem.BatchChanged) doing.catchUp()
     }
     when (which) {
         "act:flag" -> FlagSheet(doing, listOf(R.string.today_change_water, R.string.plant_actions_flag_look, R.string.batch_end_propagations_attention_reason_pot_up),

@@ -23,7 +23,7 @@ internal class StoredFlag(data: JsonObject) {
     }
 
     /** The month or the day the flag waits for, or null when it counts already. */
-    fun waitsFor(today: LocalDate): String? = flag?.from?.takeIf { from -> looseStart(from)?.let { it > today } == true }
+    fun waitsFor(today: LocalDate): String? = flag?.from?.takeIf { stillAhead(it, today) }
 }
 
 /**
@@ -35,21 +35,25 @@ internal object MarkChanges {
         // What was typed belongs to the answer it was typed for
         val answers = listOf(was.verdict, now.verdict)
         // Taking the answer away takes its reason too, whatever that says
-        val reworded = now.verdict != null && bothChanged(formText(was.reason), formText(now.reason), formText(stored.reason))
+        val reworded = now.verdict != null && (bothChanged(formText(was.reason), formText(now.reason), formText(stored.reason)) ||
+            bothChanged(was.rating, now.rating, stored.rating))
         if (stored.verdict !in answers || reworded) return null
         return PlantVerdict(pick(was.verdict, now.verdict, stored.verdict),
             pick(formText(was.reason), formText(now.reason), stored.reason), pick(was.rating, now.rating, stored.rating))
     }
 
     /** [since] is the day the flag that was changed had been raised. */
-    fun flag(was: PlantFlag?, now: PlantFlag, since: LocalDate?, stored: StoredFlag): PlantFlag? {
+    fun flag(was: PlantFlag?, now: PlantFlag, since: LocalDate?, stored: StoredFlag, today: LocalDate): PlantFlag? {
         val flag = stored.flag
         // The flag that was changed is gone, or another device raised another one since
         val another = (was == null) != (flag == null) || was != null && stored.since != since
-        val reworded = was != null && bothChanged(formText(was.reason), formText(now.reason), formText(flag?.reason))
+        // A day that has come counts as none on every side, as the sheet shows it
+        fun waits(from: String?) = from?.takeIf { stillAhead(it, today) }
+        val reworded = was != null && (bothChanged(formText(was.reason), formText(now.reason), formText(flag?.reason)) ||
+            bothChanged(waits(was.from), waits(now.from), waits(flag?.from)))
         val reason = pick(was?.reason?.let(::formText), formText(now.reason), flag?.reason)
         if (reason == null || another || reworded) return null
-        return PlantFlag(reason, pick(was?.from, now.from, flag?.from))
+        return PlantFlag(reason, if (waits(now.from) == waits(was?.from)) flag?.from else now.from)
     }
 
     /** Whether the day it went dormant can be written: it is as the sheet showed it, or already what was picked. */

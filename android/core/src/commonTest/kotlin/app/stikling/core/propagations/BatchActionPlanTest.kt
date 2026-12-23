@@ -100,6 +100,33 @@ class BatchActionPlanTest {
     }
 
     @Test
+    fun aDayAFlagWaitsForThatBothChangedIsShownBeforeItIsReplaced() {
+        val raised = LocalDate(2026, 12, 10)
+        fun waiting(from: String) = batch(""","attention":{"reason":"Look closer","since":"$raised"},"attentionLater":{"flagSince":"$raised","from":"$from"}""")
+        fun flag(was: String?, now: String?) = BatchAction.Flag(PlantFlag("Look closer", was), PlantFlag("Look closer", now), raised)
+        fun JsonObject.from() = part("attentionLater")?.text("from")
+
+        assertNull(plan(flag("2027-01", "2027-03"), waiting("2027-02")))
+        assertNull(plan(flag("2027-01", null), waiting("2027-02")))
+        assertEquals("2027-03", after(flag("2027-02", "2027-03"), waiting("2027-02")).from())
+        assertNull(after(flag("2027-02", null), waiting("2027-02")).from())
+        // The sheet shows a flag whose day has come as one that doesn't wait
+        assertEquals("2027-03", after(flag(null, "2027-03"), waiting("2026-12-15")).from())
+        assertNull(plan(flag("2027-01", "2027-03"), waiting("2026-12-15")))
+    }
+
+    @Test
+    fun aRatingThatBothChangedIsShownBeforeItIsReplaced() {
+        val stored = batch(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2""")
+        val was = PlantVerdict("Keep", "Weak roots", 4)
+        assertNull(plan(BatchAction.Verdict(was, was.copy(rating = 5)), stored))
+        assertEquals("5", after(BatchAction.Verdict(was.copy(rating = 2), was.copy(rating = 5)), stored).text("verdictRating"))
+        assertEquals(emptyList(), plan(BatchAction.Verdict(was, was.copy(rating = 2)), stored))
+        // One that wasn't touched here follows what is stored
+        assertEquals("2", after(BatchAction.Verdict(was, was.copy(verdict = "Pass")), stored).text("verdictRating"))
+    }
+
+    @Test
     fun noMoreAreOfferedThanAreLeft() {
         assertEquals("4", after(BatchAction.Spares(0, 4), batch()).text("spareCount"))
         assertNull(plan(BatchAction.Spares(0, 5), batch()))

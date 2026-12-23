@@ -3,11 +3,13 @@ package app.stikling.plants
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import app.stikling.core.plantform.MoveOver
 import app.stikling.core.plantform.MoveStep
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantFlag
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantOffers
+import app.stikling.core.plantform.PlantStanding
 import app.stikling.core.plantform.PlantVerdict
 import app.stikling.core.plants.PlantPage
 import app.stikling.today.SubjectNames
@@ -59,7 +61,47 @@ internal data class ActionDraft(
     /** True when something was typed or picked that isn't saved. What comes from another device doesn't count. */
     val isChanged get() = opened != null && (day != opened.day || number != opened.number || text != opened.text || pick != opened.pick ||
         verdict != opened.verdict || later != opened.later || from != opened.from || pickDay != opened.pickDay || form?.changed == true)
+
+    fun isFor(sheet: String?, step: MoveStep?) = this.sheet == sheet && this.step == step
+
+    /** Saving again is about what is [stored] now. What the person left alone follows it, so an old value isn't put over a new one. */
+    fun after(stored: StoredMarks, today: LocalDate): ActionDraft {
+        val steppedOn = step?.let { stored.move?.steps?.get(it) }
+        fun follow(draft: ActionDraft): ActionDraft {
+            var next = draft
+            val flag = stored.flag
+            if (flag != null && wasFlag != null && stored.flagSince == flagSince) {
+                if (text == wasFlag.reason) next = next.copy(text = flag.reason)
+                if (later == (wasFlag.from != null) && (!later || from == wasFlag.from)) next = next.copy(later = flag.from != null, from = flag.from, pickDay = false)
+            }
+            // With no answer there is no reason either, so one that was typed keeps the answer it was typed for
+            if (verdict.verdict == wasVerdict.verdict && stored.verdict.verdict != null) next = next.copy(verdict = next.verdict.copy(verdict = stored.verdict.verdict))
+            if (verdict.reason == wasVerdict.reason) next = next.copy(verdict = next.verdict.copy(reason = stored.verdict.reason))
+            if (verdict.rating == wasVerdict.rating) next = next.copy(verdict = next.verdict.copy(rating = stored.verdict.rating))
+            val shownDay = day ?: today
+            if (step != null && shownDay == was) next = next.copy(day = steppedOn)
+            if (sheet == "act:dormant" && shownDay == wasResting) next = next.copy(day = stored.restingSince)
+            if (sheet == "act:quarantine" && shownDay == wasQuarantined) next = next.copy(day = stored.quarantinedSince)
+            return next
+        }
+        return follow(this).copy(opened = opened?.let(::follow), wasVerdict = stored.verdict, wasFlag = stored.flag, flagSince = stored.flagSince,
+            wasResting = stored.restingSince, wasQuarantined = stored.quarantinedSince, move = stored.move?.since, was = steppedOn, wasCount = stored.count, replaces = true)
+    }
 }
+
+/** What is stored now of what a sheet shows, for a plant or a propagation. */
+internal class StoredMarks(
+    /** Its day is null once it has come. */
+    val flag: PlantFlag? = null, val flagSince: LocalDate? = null, val verdict: PlantVerdict = PlantVerdict(), val restingSince: LocalDate? = null,
+    val count: Int? = null, val quarantinedSince: LocalDate? = null, val move: MoveOver? = null,
+)
+
+internal fun PlantStanding.marks(today: LocalDate) =
+    StoredMarks(flag?.let { PlantFlag(it.reason, waitsFor(today)) }, flagSince, verdict, dormantSince, count, quarantinedSince, move)
+
+@Composable
+internal fun rememberUnsaved(): MutableState<List<ActionDraft>> = rememberSaveable(stateSaver = Saver(
+    { Json.encodeToString(it) }, { Json.decodeFromString<List<ActionDraft>>(it) })) { mutableStateOf(emptyList()) }
 
 @Composable
 internal fun rememberActionDraft(): MutableState<ActionDraft> = rememberSaveable(stateSaver = Saver(
@@ -68,17 +110,13 @@ internal fun rememberActionDraft(): MutableState<ActionDraft> = rememberSaveable
 /** The plant as it stands and what can be done with it, for the menu, the sheets and the marks on the page. */
 internal class PlantDoing(
     val page: PlantPage, val state: PlantPageState, text: DiaryText, val names: SubjectNames, val danish: Boolean,
-    val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>, unsaved: MutableState<ActionDraft>,
+    val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>, unsaved: MutableState<List<ActionDraft>>,
     show: (String) -> Unit, sending: (() -> Unit) -> Unit, close: () -> Unit, leave: () -> Unit,
 ) : PageDoing<PlantAction>(state.today, state.busy, state.problem, text, links.edit != null, saved, unsaved, actions::act, show, sending, close, leave) {
     val standing = state.standing
     val name = names.plant(page.row.plant).text
     val offers: PlantOffers? = (state.offers as? OffersState.Ready)?.offers
-    override val flag get() = standing?.flag
-    override val flagSince get() = standing?.flagSince
-    override val flagWaits get() = standing?.waitsFor(today)
-    override val restingSince get() = standing?.dormantSince
-    override val verdict get() = standing?.verdict ?: PlantVerdict()
+    override val marks: StoredMarks = standing?.marks(state.today) ?: StoredMarks()
 
     fun openStep(step: MoveStep, on: LocalDate) =
         open("act:step", ActionDraft(day = on, step = step, move = standing?.move?.since, was = on))

@@ -14,8 +14,12 @@ import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.care.CareKind
+import app.stikling.core.plantform.MoveStep
 import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plantform.PlantStanding
+import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.plants.DiaryNote
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -78,8 +82,8 @@ class PlantActionsScreenTest {
         override fun addNote(text: String, day: LocalDate) = run { addNote(text, day) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
-        override fun correctCare(logId: String, entry: PlantCareEntry) = run { correctCare(logId, entry) }
-        override fun correctNote(entryId: String, text: String?, day: LocalDate) = run { correctNote(entryId, text, day) }
+        override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }
+        override fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = run { correctNote(entryId, correct) }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
         override fun act(action: PlantAction) = run { act(action) }
@@ -601,6 +605,26 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun twoActionsThatFailAreBothStillThere() {
+        show(""","verdict":"Undecided"""")
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        saveAndLeaveBeforeItFails("Flag it")
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Weak roots")
+        saveAndLeaveBeforeItFails("Save")
+
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).assertTextContains("Weak roots")
+        save()
+        assertEquals("Weak roots", plant().text("verdictReason"))
+    }
+
+    @Test
     fun aFlagThatFailedAndWasDroppedStartsOver() {
         show()
         menu("Health", "Flag it")
@@ -667,7 +691,7 @@ class PlantActionsScreenTest {
         put("plants", """{"id":"${id(1)}","nickname":"Fern","quarantinedSince":"${day(-4)}","quarantineDays":30}""")
         save("Put in quarantine")
         says("It now says: Quarantine · Since")
-        says("day 4 of 30")
+        says("day 4 of 30. If you save, yours replaces it.")
         // The length from the other device is kept, so there is none to write
         ui.onNode(hasSetTextAction()).assertDoesNotExist()
         assertEquals("${day(-4)}", plant().text("quarantinedSince"))
@@ -726,8 +750,178 @@ class PlantActionsScreenTest {
 
         restart()
         says("It now says: Kept · 4 of 5.")
+        // Only the reason was typed here, so the answer and the rating are the other device's
         save()
-        assertEquals(listOf("Undecided", "Weak roots"), listOf("verdict", "verdictReason").map { plant().text(it) })
+        assertEquals(listOf("Keep", "Weak roots", "4"), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun anAnswerPickedHereLeavesTheRatingFromElsewhere() {
+        show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
+        menu("Health", "Keep or pass")
+        tap("Undecided")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Pass","verdictReason":"Dark leaves","verdictRating":2}""")
+        save()
+        says("It now says: Passed")
+        save()
+        assertEquals(listOf("Undecided", "2"), listOf("verdict", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun aStepAnotherDeviceGaveAnotherDayIsShownBeforeItIsUnticked() {
+        fun moving(washed: Int) = """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-10)}","transitionTo":"Leca","rootsWashedOn":"${day(washed)}"}"""
+        show(""","transitionSince":"${day(-10)}","transitionTo":"Leca","rootsWashedOn":"${day(-3)}"""")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Stop tracking"))
+        ui.onNode(hasText("Roots washed") and isToggleable()).performClick()
+        put("plants", moving(-6))
+        tap("Untick")
+        says("It now says: 11 December.")
+        assertEquals("${day(-6)}", plant().text("rootsWashedOn"))
+        // Nothing was picked here, so there is nothing to save
+        tappable("Save").assertIsNotEnabled()
+        tap("Untick")
+        assertNull(plant().text("rootsWashedOn"))
+    }
+
+    @Test
+    fun aPickedDayStaysAndOneThatWasLeftAloneFollowsTheStep() {
+        val stored = record("plants", """{"id":"${id(1)}","nickname":"Fern","transitionSince":"${day(-10)}","transitionTo":"Leca","rootsWashedOn":"${day(-6)}"}""")
+        val standing = PlantStanding.read(stored, emptyList(), TimeZone.UTC)!!
+        val start = ActionDraft(day = day(-3), step = MoveStep.RootsWashed, move = day(-10), was = day(-3))
+        val opened = start.copy(opened = start)
+
+        val left = opened.after(standing.marks(day(0)), day(0))
+        assertEquals(day(-6) to day(-6), left.day to left.was)
+        assertFalse(left.isChanged)
+        val picked = opened.copy(day = day(-1)).after(standing.marks(day(0)), day(0))
+        assertEquals(day(-1) to day(-6), picked.day to picked.was)
+        assertTrue(picked.isChanged && picked.replaces)
+    }
+
+    @Test
+    fun aDayOfQuarantineOrRestThatWasLeftAloneFollowsWhatIsStored() {
+        fun start(sheet: String, day: LocalDate?) = ActionDraft(day = day, sheet = sheet).let { it.copy(opened = it) }
+        val first = StoredMarks(restingSince = day(-6))
+        // Today is what was chosen when nothing was stored, so it stays
+        val resting = start("act:dormant", null).after(first, day(0))
+        assertEquals(null to day(-6), resting.day to resting.wasResting)
+        // The day that was shown is no choice of its own
+        val left = resting.copy(day = day(-6)).after(StoredMarks(restingSince = day(-8)), day(0))
+        assertEquals(day(-8) to day(-8), left.day to left.wasResting)
+
+        val quarantined = start("act:quarantine", day(-6)).after(StoredMarks(quarantinedSince = day(-6)), day(0)).after(StoredMarks(quarantinedSince = day(-8)), day(0))
+        assertEquals(day(-8) to day(-8), quarantined.day to quarantined.wasQuarantined)
+        val picked = start("act:quarantine", day(-1)).after(StoredMarks(quarantinedSince = day(-6)), day(0)).after(StoredMarks(quarantinedSince = day(-8)), day(0))
+        assertEquals(day(-1) to day(-8), picked.day to picked.wasQuarantined)
+    }
+
+    private fun note(text: String, on: Int = -1) = put("timeline",
+        """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$text","occurredAt":"${day(on)}T10:00:00Z"}""")
+
+    private fun care(kind: String, more: String) =
+        put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"$kind","occurredOn":"${day(-2)}",$more}""")
+
+    private fun correct(entry: String) {
+        val more = hasContentDescription("$entry. More about this entry")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(more)
+        ui.onNode(more).performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+    }
+
+    private fun stored(kind: String) = runBlocking { memory.list(active.space, kind) }.single().data
+
+    @Test
+    fun correctionsToTwoEntriesThatFailAreBothStillThere() {
+        note("New leaf")
+        care("Watered", """"notes":"Rain"""")
+        show()
+        correct("Note")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        saveAndLeaveBeforeItFails("Save")
+        correct("Watered")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Tap water")
+        saveAndLeaveBeforeItFails("Save")
+
+        correct("Note")
+        ui.onNode(hasSetTextAction()).assertTextContains("Two leaves")
+        save()
+        assertEquals("Two leaves", stored("timeline").text("text"))
+        correct("Watered")
+        ui.onNode(hasSetTextAction()).assertTextContains("Tap water")
+        save()
+        assertEquals("Tap water", stored("careLogs").text("notes"))
+    }
+
+    @Test
+    fun aCorrectionGoesOverTheEntryAsItIsStoredAndNotAsThePageHasIt() {
+        note("New leaf")
+        care("Watered", """"notes":"Rain"""")
+        show()
+        // Both are saved by a sync that the page hasn't read yet
+        correct("Note")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        note("New leaf", on = -3)
+        save()
+        assertEquals("Two leaves", stored("timeline").text("text"))
+        assertTrue(stored("timeline").text("occurredAt")!!.startsWith("${day(-3)}"))
+
+        correct("Watered")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Tap water")
+        put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-5)}","notes":"Rain"}""")
+        save()
+        assertEquals(listOf("Tap water", "${day(-5)}"), listOf("notes", "occurredOn").map { stored("careLogs").text(it) })
+    }
+
+    @Test
+    fun anAmountIsSavedTogetherWithItsUnit() {
+        care("Harvested", """"harvestAmount":100,"harvestUnit":"Grams"""")
+        show()
+        correct("Harvested")
+        ui.onNode(hasSetTextAction() and hasText("Amount (g)")).performTextReplacement("5")
+        care("Harvested", """"harvestAmount":3,"harvestUnit":"Pieces"""")
+        save()
+        assertEquals(listOf("5", "Grams"), listOf("harvestAmount", "harvestUnit").map { stored("careLogs").text(it) })
+    }
+
+    @Test
+    fun aRatingFromElsewhereIsShownAndOnlyWhatWasPickedHereReplacesIt() {
+        show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
+        menu("Health", "Keep or pass")
+        tap("5")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2}""")
+        save()
+        says("It now says: Kept · 2 of 5")
+        assertEquals("2", plant().text("verdictRating"))
+        save()
+        assertEquals(listOf("Weak roots", "5"), listOf("verdictReason", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun aMonthFromElsewhereIsShownBeforeTheFlagStopsWaiting() {
+        fun fern(reason: String, from: String) = """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"$reason","since":"${day(-3)}"},
+            "attentionLater":{"flagSince":"${day(-3)}","from":"$from"}}"""
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"2027-01"}""")
+        menu("Health", "Change the flag")
+        tap("Now")
+        put("plants", fern("Spots on a leaf", "2027-03"))
+        save()
+        says("It now says: Spots on a leaf, from March 2027.")
+        assertEquals("2027-03", plant()["attentionLater"]!!.jsonObject.text("from"))
+        // The words weren't touched here, so they are the other device's
+        save()
+        assertEquals("Spots on a leaf", plant()["attention"]!!.jsonObject.text("reason"))
+        assertEquals(JsonNull, plant()["attentionLater"])
+    }
+
+    @Test
+    fun aFlagWhoseDayHasComeIsSavedTheFirstTime() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"${day(-1)}"}""")
+        menu("Health", "Change the flag")
+        tap("Later")
+        save()
+        assertEquals("2027-01", plant()["attentionLater"]!!.jsonObject.text("from"))
+        assertEquals("Look closer", plant()["attention"]!!.jsonObject.text("reason"))
     }
 
     @Test

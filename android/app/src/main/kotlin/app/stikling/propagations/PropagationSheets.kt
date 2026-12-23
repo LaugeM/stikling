@@ -149,13 +149,23 @@ private fun StageSheet(
     endData: BatchEndSheetData?, text: PropagationText,
 ) {
     val input = open.stage
+    // What to go on with once it is known that the day that was picked may go. The forms leave it, for the way back.
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val ask: (() -> Unit) -> Unit = { go -> if (input.isChanged) next = go else go() }
+    next?.let { go ->
+        LeaveDialog(stay = { next = null }) {
+            next = null
+            input.editing = null
+            go()
+        }
+    }
     val batch = data.batch
     val seed = batch.type == PropagationType.Seed
     Text(stringResource(R.string.act_stage), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (stage in listOf(PropagationStage.Started, PropagationStage.Rooting, PropagationStage.Rooted)) {
             Chip(batch.stage == stage, text.stage(stage, seed), enabled = !model.busy) {
-                if (batch.stage != stage) model.setStage(stage)
+                if (batch.stage != stage) ask { model.setStage(stage) }
             }
         }
     }
@@ -168,13 +178,13 @@ private fun StageSheet(
         text.date(batch.startedOn), PropagationSheetLoader.daysSinceStart(batch, model.today())))
     if (seed) {
         DateRow(model, open, data, text, PropagationDate.FirstGerminated, R.string.prop_det_first_seedling_up,
-            data.firstGerminatedOn, R.string.act_add_date)
+            data.firstGerminatedOn, R.string.act_add_date, ask)
     } else {
         DateRow(model, open, data, text, PropagationDate.FirstRoot, R.string.prop_first_root,
-            data.firstRootOn, R.string.act_add_date)
+            data.firstRootOn, R.string.act_add_date, ask)
     }
     DateRow(model, open, data, text, PropagationDate.FirstLeaf, R.string.prop_first_leaf,
-        data.firstLeafOn, R.string.act_saw_leaf)
+        data.firstLeafOn, R.string.act_saw_leaf, ask)
     data.rootedOn?.let { Fact(stringResource(R.string.act_rooted_on), text.date(it)) }
     Button(
         shape = ControlShape,
@@ -219,16 +229,14 @@ private fun Fact(label: String, value: String) {
 @Composable
 private fun DateRow(
     model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData, text: PropagationText,
-    field: PropagationDate, label: Int, day: LocalDate?, add: Int,
+    field: PropagationDate, label: Int, day: LocalDate?, add: Int, ask: (() -> Unit) -> Unit,
 ) {
     val input = open.stage
     val name = stringResource(label)
     val today = model.today()
     Column {
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        fun begin() {
-            input.edit(field, day ?: today)
-        }
+        fun begin() = ask { input.edit(field, day ?: today) }
         when {
             input.editing == field -> {
                 val draft = input.draft ?: today

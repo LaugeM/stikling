@@ -10,6 +10,7 @@ import app.stikling.core.sync.hasValue
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -112,7 +113,7 @@ object PlantActionPlan {
             is PlantAction.Verdict -> MarkChanges.verdict(action.was, action.now, standing(plant, ctx).verdict)?.let { now ->
                 save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
             } ?: changed
-            is PlantAction.Flag -> MarkChanges.flag(action.was, action.now, action.since, StoredFlag(plant.data))?.let { now ->
+            is PlantAction.Flag -> MarkChanges.flag(action.was, action.now, action.since, StoredFlag(plant.data), ctx.now.toLocalDateTime(ctx.zone).date)?.let { now ->
                 save(PlantActionWrites.setAttention(plant, now.reason, now.from, role, ctx))
             } ?: changed
             is PlantAction.ClearFlag -> {

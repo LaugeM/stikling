@@ -253,6 +253,9 @@ private fun isoDay(text: String): LocalDate? {
     return try { LocalDate.parse(text) } catch (_: IllegalArgumentException) { null }
 }
 
+/** Whether a month or a day hasn't come yet. */
+internal fun stillAhead(from: String, today: LocalDate) = looseStart(from)?.let { it > today } == true
+
 /** The first day of a `LooseDate` written as a year, a month or a day. */
 internal fun looseStart(text: String): LocalDate? = when (text.length) {
     4 -> isoDay("$text-01-01")

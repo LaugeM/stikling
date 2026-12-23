@@ -209,6 +209,35 @@ class BatchMenuTest {
     }
 
     @Test
+    fun aRatingFromElsewhereIsShownAndOnlyWhatWasPickedHereReplacesIt() {
+        show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
+        menu("Keep or pass")
+        tap("5")
+        put(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2""")
+        save()
+        says("It now says: Kept · 2 of 5")
+        assertEquals("2", batch().text("verdictRating"))
+        save()
+        says("It's saved.")
+        assertEquals(listOf("Weak roots", "5"), listOf("verdictReason", "verdictRating").map { batch().text(it) })
+    }
+
+    @Test
+    fun aMonthFromElsewhereIsShownBeforeTheFlagStopsWaiting() {
+        fun flag(from: String) = ""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"$from"}"""
+        show(flag("2027-01"))
+        menu("Change the flag")
+        tap("Now")
+        put(flag("2027-03"))
+        save()
+        says("It now says: Look closer, from March 2027.")
+        assertEquals("2027-03", batch()["attentionLater"]!!.jsonObject.text("from"))
+        save()
+        says("It's saved.")
+        assertNull(batch()["attentionLater"] as? JsonObject)
+    }
+
+    @Test
     fun aRestFromElsewhereIsShownAndCanBeReplaced() {
         show()
         menu("Dormant")

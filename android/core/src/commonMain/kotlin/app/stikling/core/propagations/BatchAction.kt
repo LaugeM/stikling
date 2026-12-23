@@ -78,7 +78,7 @@ object BatchActionPlan {
             is BatchAction.Verdict -> MarkChanges.verdict(action.was, action.now, now.verdict)?.let {
                 save(BatchEndChange.Verdict(it.verdict?.let(BatchVerdict::valueOf), it.reason, it.rating))
             }
-            is BatchAction.Flag -> MarkChanges.flag(action.was, action.now, action.since, StoredFlag(outcomeView(row.data)))?.let {
+            is BatchAction.Flag -> MarkChanges.flag(action.was, action.now, action.since, StoredFlag(outcomeView(row.data)), today)?.let {
                 save(BatchEndChange.Attention(it.reason, it.from?.let(::LooseDate)))
             }
             is BatchAction.ClearFlag -> when {

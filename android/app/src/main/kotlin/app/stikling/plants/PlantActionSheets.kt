@@ -53,9 +53,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     }
     // After a change that came in the meantime, saving again is about what is there now
     LaunchedEffect(doing.state.problem) {
-        if (doing.state.problem == SaveProblem.Changed) doing.change {
-            doing.after(it).copy(move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count, wasQuarantined = standing.quarantinedSince)
-        }
+        if (doing.state.problem == SaveProblem.Changed) doing.catchUp()
     }
     when (which) {
         "act:move" -> MoveSheet(doing)
@@ -129,7 +127,7 @@ internal fun number(typed: String, most: Int, least: Int = 1) = typed.trim().toI
 
 @Composable
 internal fun <A> RestSheet(doing: PageDoing<A>, note: Int, action: (LocalDate, LocalDate?) -> A) =
-    ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, true, { action(doing.day, doing.draft.wasResting) }) {
+    ActionSheet(doing, R.string.plants_dormant, R.string.plant_actions_dormant_mark, doing.day != doing.draft.wasResting, { action(doing.day, doing.draft.wasResting) }) {
         Replaces(doing.draft, doing.restingSince?.let { stringResource(R.string.plants_dormant) + " · " + dormantLine(it, doing.today, doing.text) })
         PastDay(doing, R.string.plant_actions_dormant_since)
         Hint(stringResource(note))
@@ -182,7 +180,7 @@ private fun QuarantineSheet(doing: PlantDoing, standing: PlantStanding) {
     // Another device put it in quarantine. The day can be replaced, and the length it chose is kept.
     val was = doing.draft.wasQuarantined
     val days = if (was != null) standing.quarantineDays ?: USUAL_DAYS else typed?.let { number(it, MOST_DAYS) }
-    ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, days != null, { PlantAction.Quarantine(doing.day, checkNotNull(days), was) }) {
+    ActionSheet(doing, R.string.plants_quarantine, R.string.plant_actions_quarantine_put, days != null && doing.day != was, { PlantAction.Quarantine(doing.day, checkNotNull(days), was) }) {
         Replaces(doing.draft, quarantineLine(standing, doing.today, doing.text)?.let { stringResource(R.string.plants_quarantine) + " · " + it })
         WithOffers(doing) {
             PastDay(doing, R.string.plant_actions_quarantine_since_label)
@@ -222,6 +220,7 @@ private fun StepSheet(doing: PlantDoing, standing: PlantStanding) {
     val step = draft.step ?: return
     val move = draft.move ?: return
     ActionSheet(doing, step.label, R.string.plant_form_save, doing.day != draft.was, { PlantAction.SetStep(move, step, draft.was, doing.day) }) {
+        Replaces(draft, standing.move?.steps?.get(step)?.let { doing.text.date(it, doing.today) })
         // It can't have happened before the move began
         PastDay(doing, R.string.plant_actions_flag_day_label, standing.move?.since)
         OutlineButton(stringResource(R.string.plant_actions_untick), { doing.send(PlantAction.SetStep(move, step, draft.was, null)) }, enabled = !doing.busy)
