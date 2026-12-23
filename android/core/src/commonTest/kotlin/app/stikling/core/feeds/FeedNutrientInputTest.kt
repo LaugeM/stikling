@@ -1,6 +1,7 @@
 package app.stikling.core.feeds
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
