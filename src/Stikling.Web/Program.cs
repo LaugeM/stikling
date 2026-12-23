@@ -154,6 +154,7 @@ builder.Services.AddScoped<FileService>();
 builder.Services.AddScoped<ShelfPage>();
 builder.Services.AddScoped<RoomMapView>();
 builder.Services.AddScoped<HomeMapView>();
+builder.Services.AddScoped<ListFilterMemory>();
 builder.Services.AddScoped<CareIntervalService>();
 builder.Services.AddScoped<PotService>();
 builder.Services.AddScoped<SoilMixService>();
