@@ -14,7 +14,9 @@
     </plurals>
 
     <string name="today_title">Start with a plant</string>
-    <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.\n\nEverything stays on this device. There is no account to make.</string>
+    <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.</string>
+    <string name="today_account">Everything stays on this device, and you don’t need an account. Sign in if you want your plants on your other devices too.</string>
+    <string name="today_empty">Nothing here yet. Nobody has added any plants.</string>
     <string name="today_failed">Today couldn\'t be read. What you have saved is still on this device.</string>
     <string name="today_days_unit">days</string>
     <string name="plants_title">No plants yet</string>

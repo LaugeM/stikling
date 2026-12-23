@@ -142,6 +142,60 @@ class TodayScreenTest {
         app.onNodeWithText(ui.counts).assertIsDisplayed()
     }
 
+    private fun showFirstRun(
+        onAddPlant: (() -> Unit)? = null,
+        signIn: SignIn? = null,
+        canEdit: Boolean = true,
+        signInEnded: SignIn? = null,
+    ) {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    TodayScreen(TodayUi.FirstRun("Thursday 17 December"), onStartRound = null,
+                        onAddPlant = onAddPlant, signIn = signIn, canEdit = canEdit, signInEnded = signInEnded)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun firstRunSignedOutShowsBothButtonsAndEachCallsItsCallback() {
+        var added = 0
+        var started = 0
+        showFirstRun(onAddPlant = { added++ }, signIn = SignIn(busy = false, failed = false) { started++ })
+        app.onNodeWithText("Add plant").assertIsDisplayed().performClick()
+        assertEquals(1, added)
+        app.onNodeWithText("Sign in").assertIsDisplayed().performClick()
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun firstRunSignedInShowsOnlyAddPlant() {
+        var added = 0
+        showFirstRun(onAddPlant = { added++ })
+        app.onNodeWithText("Add plant").assertIsDisplayed().performClick()
+        assertEquals(1, added)
+        app.onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
+    @Test
+    fun firstRunWithoutEditAccessStatesTheEmptyCollectionAndShowsNoButton() {
+        showFirstRun(onAddPlant = {}, signIn = SignIn(busy = false, failed = false) {}, canEdit = false)
+        app.onNodeWithText("Nothing here yet. Nobody has added any plants.").assertIsDisplayed()
+        app.onNodeWithText("Start with a plant").assertDoesNotExist()
+        app.onNodeWithText("Add plant").assertDoesNotExist()
+        app.onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
+    @Test
+    fun anEndedSignInShowsItsCardInsteadOfTheFirstRunCard() {
+        showFirstRun(onAddPlant = {}, signIn = SignIn(busy = false, failed = false) {},
+            signInEnded = SignIn(busy = false, failed = true) {})
+        app.onNodeWithText("You've been signed out").assertIsDisplayed()
+        app.onNodeWithText("Start with a plant").assertDoesNotExist()
+        app.onNodeWithText("Add plant").assertDoesNotExist()
+    }
+
     private fun showNotices(tooOld: Boolean, signIn: SignIn? = null, ui: TodayUi = careData(1).ready()) {
         app.activityRule.scenario.onActivity {
             it.setContent {

@@ -206,8 +206,8 @@ class MainActivity : ComponentActivity() {
                         sync,
                         app.sync::refresh,
                         collection = view,
-                        plants = {
-                            plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view) }
+                        plants = { addPlant, onAdded ->
+                            plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view, addPlant, onAdded) }
                         },
                         onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
                         onOnePlant = startOnePlant,
@@ -317,7 +317,7 @@ internal fun StiklingApp(
     sync: SyncStatus,
     refresh: () -> Unit,
     collection: CollectionView,
-    plants: @Composable () -> Unit,
+    plants: @Composable (addPlant: Boolean, onAdded: () -> Unit) -> Unit,
     onStartRound: (RoundRequest) -> Unit,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
@@ -333,6 +333,8 @@ internal fun StiklingApp(
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
+    // Set when Today asks for a new plant, so Plants opens its form once and then forgets it
+    var addPlant by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
@@ -451,19 +453,29 @@ internal fun StiklingApp(
                     current == Tab.Today -> {
                         val start = onStartRound.takeIf { sync.active?.canRound == true }
                         val one = onOnePlant.takeIf { sync.active?.canLog == true }
+                        val canEdit = sync.active?.canEdit != false
+                        val addNewPlant: (() -> Unit)? = if (sync.active?.canEdit == true) ({
+                            unsaved.leave {
+                                addPlant = true
+                                selectTab(Tab.Plants)
+                            }
+                        }) else null
                         if (sync.signedIn) {
                             PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                 if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start, onOnePlant = one, careActions = careActions, tooOld = sync.tooOld)
+                                else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
+                                    canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld)
                             }
-                        } else TodayScreen(todayState, start, onOnePlant = one, onBackup = {
+                        } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
+                            canEdit = canEdit, onBackup = {
                             current = Tab.More
                             settingsOpen = true
                             backupOpen = true
-                        }, signInEnded = signIn.takeIf { signedOut?.ended == true }, careActions = careActions)
+                        }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
+                            careActions = careActions)
                     }
                     sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen) -> CollectionUnavailable(sync)
-                    current == Tab.Plants -> plants()
+                    current == Tab.Plants -> plants(addPlant) { addPlant = false }
                     current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
@@ -568,12 +580,12 @@ private fun EmptyPage(tab: Tab) {
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
         )
-        FirstRunCard(stringResource(title), stringResource(text)) {
+        FirstRunCard(stringResource(title), stringResource(text), drawing = {
             when (tab) {
                 Tab.Today, Tab.Plants -> PlantDrawing()
                 Tab.Propagate -> CuttingDrawing()
                 Tab.More -> Unit
             }
-        }
+        })
     }
 }
