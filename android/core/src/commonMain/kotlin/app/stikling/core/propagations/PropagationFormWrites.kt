@@ -116,7 +116,8 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
         val changes = PropagationFormHistory.changes(before,after,lookups)
         var last: String? = null
         val writes = buildList {
-            val changed = after.filter { (k,v) -> !PropagationFormRow.equal(k,before[k],v) } + PropagationFormRow.unknown(fields) + derived(before,after)
+            val changed = after.filter { (k,v) -> !PropagationFormRow.equal(k,before[k],v) } + PropagationFormRow.unknown(fields) + derived(before,after) +
+                PropagationFormRow.arrivalKept(fields,base,before,after)
             add(edit(existing,if (restoring) restored(base,changed) else JsonObject(changed),ctx))
             fun addEntry(lines: List<PlantLine>, event: String? = null) {
                 val new = FullPlantFormWrites.entry(key,PlantLogMoment(ctx.now),"Change",lines,ctx,event=event).record

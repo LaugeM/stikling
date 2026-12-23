@@ -10,6 +10,21 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
+/** What a form holds while it is filled in, as far as the screen around it needs to know. */
+interface FormDraft<D> {
+    val id: String
+    val isNew: Boolean
+
+    /** True once leaving would lose something. */
+    val changed: Boolean
+
+    /** This form for a new record, once the record turns out to be stored. See [PlantFormDraft.continued]. */
+    fun continued(stored: D, sent: D?): D
+
+    /** Moves the day it began back to the [oldest] photo, while the person hasn't picked a day. */
+    fun followPhotos(oldest: LocalDate?, today: LocalDate): D
+}
+
 /**
  * What the form for a plant holds while it is filled in: `PlantForm`. It is saved with the screen as it is, so it holds
  * only text. [opened] is the plant as the form started and [values] is the plant as it is now, both under the names the
@@ -18,8 +33,8 @@ import kotlinx.serialization.json.*
 @Serializable
 data class PlantFormDraft(
     /** The plant's id, also for a new one, so that saving the same form twice can't make two plants. */
-    val id: String,
-    val isNew: Boolean,
+    override val id: String,
+    override val isNew: Boolean,
     val opened: JsonObject,
     val values: JsonObject,
     val openedSeller: String? = null,
@@ -40,19 +55,18 @@ data class PlantFormDraft(
     /** The day it was got when that follows the photos. */
     val dayFromPhotos: String? = null,
     val keepsDay: Boolean = false,
-) {
+) : FormDraft<PlantFormDraft> {
     private val row get() = PlantRow(values)
     private val before get() = PlantRow(opened)
 
-    /** True once leaving would lose something. */
-    val changed get() = values != opened || formText(seller) != formText(openedSeller) || formText(newRoom) != null ||
+    override val changed get() = values != opened || formText(seller) != formText(openedSeller) || formText(newRoom) != null ||
         formText(newSpot) != null || typed.isNotEmpty() || ownFields.isNotEmpty() || backQuarantine || backChecked
 
     fun text(key: String) = row.text(key).orEmpty()
     /** A picked value, or null when there is none. */
     fun choice(key: String) = row.text(key)
     fun flag(key: String) = row.flag(key)
-    fun names(key: String) = row.texts(key)
+    fun names(key: String) = row.formTexts(key)
     fun whole(key: String) = row.whole(key)
     fun day(key: String) = row.day(key)
     fun shown(key: String, units: PlantFormUnits) = typed[key] ?: units.shown(key, values[key])
@@ -76,7 +90,16 @@ data class PlantFormDraft(
     fun write(key: String, text: String) = with(key to if (text.isEmpty()) JsonNull else JsonPrimitive(text))
     fun pick(key: String, name: String?) = with(key to JsonPrimitive(name))
     fun set(key: String, on: Boolean) = with(key to JsonPrimitive(on))
-    fun list(key: String, names: List<String>) = with(key to JsonArray(names.map(::JsonPrimitive)))
+    fun list(key: String, names: List<String>): PlantFormDraft {
+        val wanted = names.map { PlantFormSave.listKey(key, JsonPrimitive(it)) }.toSet()
+        val kept = row.elements(key).filter { element ->
+            val primitive = element as? JsonPrimitive
+            (primitive == null || !primitive.isString) && PlantFormSave.listKey(key, element) in wanted
+        }
+        val keptKeys = kept.map { PlantFormSave.listKey(key, it) }.toSet()
+        val added = names.filter { PlantFormSave.listKey(key, JsonPrimitive(it)) !in keptKeys }.map(::JsonPrimitive)
+        return with(key to PlantFormSave.listElements(key, kept + added))
+    }
     fun date(key: String, day: LocalDate?) = with(key to JsonPrimitive(day?.toString()))
 
     /** A number as it is typed. It stays as typed, and the value follows when it can be read. */
@@ -102,12 +125,12 @@ data class PlantFormDraft(
      * [stored], the form for the plant as it is there now. [sent] is the form as it was last saved, so only what was
      * changed after that is still a change. Without it, everything the person filled in counts.
      */
-    fun continued(stored: PlantFormDraft, sent: PlantFormDraft?): PlantFormDraft {
+    override fun continued(stored: PlantFormDraft, sent: PlantFormDraft?): PlantFormDraft {
         require(isNew && !stored.isNew && stored.id == id)
         val base = sent ?: copy(values = opened, seller = openedSeller, newRoom = null, newSpot = null, typed = emptyMap(), ownFields = emptyMap())
         val next = values.filter { (key, value) -> value != base.values[key] }.mapValues { (key, value) ->
             when (key) {
-                in PlantFormSave.lists -> PlantFormSave.merged(base.names(key), names(key), stored.names(key))
+                in PlantFormSave.lists -> PlantFormSave.merged(key, PlantRow(base.values).elements(key), PlantRow(values).elements(key), PlantRow(stored.values).elements(key))
                 "goodMonths" -> GoodMonthKind.entries.fold(stored.values[key] ?: JsonNull) { map: JsonElement, kind ->
                     if (goodMonths(kind) == base.goodMonths(kind)) map else withMonths(map, kind.name, goodMonths(kind))
                 }
@@ -127,10 +150,11 @@ data class PlantFormDraft(
 
     /** Adds a word to a list of them, or takes it off, whatever letters it was written in. */
     fun toggle(key: String, name: String): PlantFormDraft {
-        val now = names(key)
-        val word = PlantRecordRules.labelKey(name)
-        val rest = now.filter { PlantRecordRules.labelKey(it) != word }
-        return list(key, if (rest.size < now.size) rest else PlantRecordRules.labels(now + name))
+        val now = row.elements(key)
+        val word = PlantFormSave.listKey(key, JsonPrimitive(name))
+        val rest = now.filter { PlantFormSave.listKey(key, it) != word }
+        val next = if (rest.size < now.size) rest else now + JsonPrimitive(name)
+        return with(key to PlantFormSave.listElements(key, next))
     }
 
     /** `PlantForm.OriginChanged`: a new plant from outside starts in quarantine when the setting is on, until the person has chosen. */
@@ -194,14 +218,17 @@ data class PlantFormDraft(
      * Old photos would come before the day the plant was added, so that day moves back to the oldest of them. Only while
      * it is still the day the form started with.
      */
-    fun followPhotos(oldest: LocalDate?, today: LocalDate): PlantFormDraft {
-        val now = choice("acquiredOn")
-        if (!isNew || keepsDay || now != (opened["acquiredOn"] as? JsonPrimitive)?.contentOrNull && now != dayFromPhotos) return this
+    override fun followPhotos(oldest: LocalDate?, today: LocalDate) = followPhotos("acquiredOn", oldest, today)
+
+    /** The same for the day the record has under [key]. */
+    internal fun followPhotos(key: String, oldest: LocalDate?, today: LocalDate): PlantFormDraft {
+        val now = choice(key)
+        if (!isNew || keepsDay || now != (opened[key] as? JsonPrimitive)?.contentOrNull && now != dayFromPhotos) return this
         val day = oldest?.takeIf { it < today }?.toString()
-        return copy(dayFromPhotos = day).pick("acquiredOn", day ?: today.toString())
+        return copy(dayFromPhotos = day).pick(key, day ?: today.toString())
     }
 
-    fun keepToday(today: LocalDate) = copy(keepsDay = true, dayFromPhotos = null).pick("acquiredOn", today.toString())
+    fun keepToday(today: LocalDate, key: String = "acquiredOn") = copy(keepsDay = true, dayFromPhotos = null).pick(key, today.toString())
 
     companion object {
         /** True for two spellings of the same tag, mark or trait. */

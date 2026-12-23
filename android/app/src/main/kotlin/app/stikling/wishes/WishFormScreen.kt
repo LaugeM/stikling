@@ -27,14 +27,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -77,7 +75,8 @@ import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.WaitingPhoto
 import app.stikling.plantform.Dropdown
 import app.stikling.plantform.Group
-import app.stikling.plantform.LocalUnsavedForm
+import app.stikling.plantform.GuardForm
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.NameBoxes
 import app.stikling.plantform.Notice
 import app.stikling.plantform.PhotoTile
@@ -139,13 +138,31 @@ internal fun WishFormRoute(
         val typed = draft
         draft = if (typed == null) start else if (typed.isNew && !start.isNew) typed.continued(start, sent) else typed
     }
-    LaunchedEffect(state.saved) { if (state.saved) saved() }
+    val guard = LocalUnsavedForms.current
+    LaunchedEffect(state.saved) {
+        if (state.saved) {
+            guard?.forget(formId)
+            saved()
+        }
+    }
 
     val target = model.photos
     val photos by app.photos.state.collectAsStateWithLifecycle()
     LaunchedEffect(target) { app.photos.load() }
     val mine = photos.waiting.orEmpty().filter { it.draft == target.id }
     val activity = LocalActivity.current as? MainActivity
+    val photosBusy = target in photos.busy
+    val hasPhotos = mine.isNotEmpty() || photosBusy
+    val unsaved = draft.let { it != null && (it.changed || hasPhotos) }
+    val leaveForm = {
+        guard?.forget(formId)
+        app.photos.drop(target)
+        leave()
+    }
+    // Before the photos are read, a form that came back doesn't know whether it has some
+    val known = draft != null && photos.waiting != null
+    GuardForm(formId, active.space.id, target.type, if (!state.saved && (unsaved || state.busy)) true else if (known || state.saved) false else null,
+        hasPhotos, leaveForm)
 
     WishFormScreen(
         state = state,
@@ -154,7 +171,8 @@ internal fun WishFormRoute(
         backLabel = backLabel,
         photos = mine,
         storedPhotoIds = state.photoIds,
-        photosBusy = target in photos.busy,
+        photosBusy = photosBusy,
+        unsaved = unsaved,
         suggester = state.names,
         catalog = state.catalog,
         danish = danish,
@@ -170,10 +188,7 @@ internal fun WishFormRoute(
             }
         },
         delete = model::delete,
-        leave = {
-            app.photos.drop(target)
-            leave()
-        },
+        leave = leaveForm,
         removePhoto = { id ->
             if (id in state.photoIds) draft = draft?.let { it.copy(removedPhotoIds = it.removedPhotoIds + id) }
             else app.photos.drop(target, listOf(id))
@@ -200,6 +215,7 @@ internal fun WishFormScreen(
     photos: List<WaitingPhoto>,
     storedPhotoIds: List<String>,
     photosBusy: Boolean,
+    unsaved: Boolean,
     suggester: NameSuggester?,
     catalog: WishNames?,
     danish: Boolean,
@@ -213,20 +229,12 @@ internal fun WishFormScreen(
     removePhoto: (String) -> Unit,
     addPhoto: @Composable () -> Unit,
 ) {
-    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
     var asking by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
     val back: () -> Unit = {
         if (state.busy) Unit
-        else if (unsaved && !state.saved) { headed = null; asking = true }
+        else if (unsaved && !state.saved) asking = true
         else leave()
-    }
-    val hold by rememberUpdatedState { go: () -> Unit -> if (!state.busy) { headed = go; asking = true } }
-    val outside = LocalUnsavedForm.current
-    if (outside != null && !state.saved && (unsaved || state.busy)) DisposableEffect(outside) {
-        outside.ask = { hold(it) }
-        onDispose { outside.ask = null }
     }
     BackHandler(enabled = unsaved || state.busy, onBack = back)
 
@@ -292,7 +300,6 @@ internal fun WishFormScreen(
     if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
         asking = false
         leave()
-        headed?.invoke()
     }
 }
 

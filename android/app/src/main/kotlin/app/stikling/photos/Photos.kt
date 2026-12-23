@@ -39,15 +39,14 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 
 /**
- * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is a plant or a
- * wish that isn't saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish is always a draft
+ * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is one that isn't
+ * saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish is always a draft
  * here, also when it is already stored, since its new photos wait until the form's Save. Its [id] is then the opening of
  * the form's and not the wish's.
  */
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
-        require(!draft || type == SubjectType.Plant || type == SubjectType.Wish)
         require(type == SubjectType.Plant || type == SubjectType.Propagation || type == SubjectType.Wish)
         require(type != SubjectType.Wish || draft) { "A wish's photos wait for the form's Save." }
     }
@@ -286,7 +285,7 @@ internal class Photos(
     }
 
     /**
-     * Saves the new plant [target] with the photos that wait for it, all at once. [plan] gets the photos and gives the
+     * Saves the new plant or propagation [target] with the photos that wait for it, all at once. [plan] gets the photos and gives the
      * records from what is stored now. When it gives none, nothing is saved and the photos keep waiting. So they do
      * when it throws, or when the collection isn't open for [who] any more.
      */
