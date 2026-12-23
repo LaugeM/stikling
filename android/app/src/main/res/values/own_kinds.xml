@@ -15,7 +15,7 @@
     <string name="own_kinds_care_sheet_edit">Edit kind of care</string>
     <string name="own_kinds_care_remove_confirm">Remove %1$s? Entries already logged keep their name.</string>
     <plurals name="own_kinds_care_also_change">
-        <item quantity="one">Also change the %1$d entry already logged</item>
+        <item quantity="one">Also change the 1 entry already logged</item>
         <item quantity="other">Also change the %1$d entries already logged</item>
     </plurals>
     <string name="own_kinds_care_use_watered">Counts as a watering</string>
