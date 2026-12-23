@@ -478,6 +478,13 @@
     gap: 0.25rem 0.75rem;
 }
 
+.year-promo-actions .btn,
+.coming-back-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
 /* The rest of the year, a quiet link at the bottom of the page */
 .year-link {
     margin: 0;

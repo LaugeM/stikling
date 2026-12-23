@@ -49,7 +49,7 @@
     <value>fx 117</value>
   </data>
   <data name="NumberHint" xml:space="preserve">
-    <value>Nummeret du skriver på potten. Valgfrit.</value>
+    <value>Nummeret du skriver på potten.</value>
   </data>
   <data name="UseNumber" xml:space="preserve">
     <value>Brug {0}</value>
@@ -89,9 +89,6 @@
   </data>
   <data name="WhenYouGotIt" xml:space="preserve">
     <value>Hvornår du fik den</value>
-  </data>
-  <data name="DateHint" xml:space="preserve">
-    <value>Husker du kun måneden eller året, så vælg det i stedet for at gætte på en dag.</value>
   </data>
   <data name="DateFromPhotos" xml:space="preserve">
     <value>Sat til den dag det ældste billede er taget, så billederne kommer efter i historikken.</value>
@@ -192,6 +189,9 @@
   <data name="HumidityHelp" xml:space="preserve">
     <value>Lav er et almindeligt rum, under cirka 40 %. Høj er 60 % eller mere, som i et skab eller ved siden af en luftfugter.</value>
   </data>
+  <data name="HumidityTopic" xml:space="preserve">
+    <value>lav og høj luftfugtighed</value>
+  </data>
   <data name="GrowingSeason" xml:space="preserve">
     <value>Vækstsæson</value>
   </data>
@@ -267,11 +267,11 @@
   <data name="WaterAtHelp" xml:space="preserve">
     <value>Den måling på fugtmåleren du vander ved, fra 1 til 10. 3 er toppen af det røde, tørre felt på de fleste målere. Sæt den højere for en plante der skal holdes mere fugtig, som en fredslilje.</value>
   </data>
+  <data name="WaterAtTopic" xml:space="preserve">
+    <value>målingen "Vand ved"</value>
+  </data>
   <data name="HowYouWater" xml:space="preserve">
     <value>Hvordan du vander den</value>
-  </data>
-  <data name="WaterByHelp" xml:space="preserve">
-    <value>Kommer på arket til en plantesitter. "Ikke oplyst" betyder den måde du vælger for hele arket.</value>
   </data>
   <data name="FeedNone" xml:space="preserve">
     <value>Gem først en gødning på siden Gødningsblandinger, så kan du give den med vandet her.</value>
@@ -408,9 +408,6 @@
   <data name="GooglePhotos" xml:space="preserve">
     <value>Google Fotos</value>
   </data>
-  <data name="PhotoCoverNote" xml:space="preserve">
-    <value>Det nyeste billede bliver profilbillede. Du kan tilføje flere senere på plantens side.</value>
-  </data>
   <data name="SavingPhotos" xml:space="preserve">
     <value>Gemmer billeder…</value>
   </data>
@@ -428,9 +425,6 @@
   </data>
   <data name="ReservoirFill" xml:space="preserve">
     <value>Fyld reservoiret til ({0})</value>
-  </data>
-  <data name="ReservoirFillHelp" xml:space="preserve">
-    <value>Hvor højt vandet skal stå. Valgfrit.</value>
   </data>
   <data name="EatsIt" xml:space="preserve">
     <value>Jeg spiser af den</value>

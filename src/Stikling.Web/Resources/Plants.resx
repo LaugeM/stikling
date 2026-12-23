@@ -608,7 +608,7 @@
     <value>One plant per line, or separated by commas. Anything after a known name goes into the notes.</value>
   </data>
   <data name="QuickAddRoomHint" xml:space="preserve">
-    <value>Optional. Sets the room for every plant you add here.</value>
+    <value>Sets the room for every plant you add here.</value>
   </data>
   <data name="QuickAddHaveThis" xml:space="preserve">
     <value>You already have this</value>
@@ -750,7 +750,7 @@
     <value>e.g. Kitchen coleus</value>
   </data>
   <data name="ReceivedNicknameHint" xml:space="preserve">
-    <value>Optional. Leave it empty to call it by its name.</value>
+    <value>Leave it empty to call it by its name.</value>
   </data>
   <data name="ReceivedGivenBy" xml:space="preserve">
     <value>Who gave it to you?</value>

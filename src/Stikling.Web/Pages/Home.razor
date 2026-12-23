@@ -247,7 +247,7 @@ else
                         <p class="back-lost-text">@Strings.Care.LostTrackNone</p>
                     }
                     <div class="back-lost-actions">
-                        <button type="button" class="btn btn-primary btn-sm" disabled="@(awayBusy || lostPlants.Count == 0)" @onclick="LostTrackAsync">@Strings.Common.Save</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@(awayBusy || lostPlants.Count == 0)" @onclick="LostTrackAsync">@Strings.Common.Save</button>
                         <button type="button" class="btn btn-link btn-sm" @onclick="() => lostOpen = false">@Strings.Common.Cancel</button>
                     </div>
                 }
@@ -1141,7 +1141,7 @@ else
                         @if (Access.CanChangeEntry(note.Entry))
                         {
                             <div class="coming-back-actions">
-                                <button type="button" class="btn btn-primary btn-sm" @onclick="() => NoteDoneAsync(note.Entry)">@Strings.Common.Done</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => NoteDoneAsync(note.Entry)">@Strings.Common.Done</button>
                                 <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => NoteAgainAsync(note.Entry)">@Strings.Care.TodayAgainNextYear</button>
                             </div>
                         }
@@ -1165,7 +1165,7 @@ else
                 <div class="year-promo-text">
                     <p>@yearFigures</p>
                     <div class="year-promo-actions">
-                        <a class="btn btn-primary" href="year/@yearSeason">@Strings.Care.TodaySeeYear</a>
+                        <a class="btn btn-outline-primary" href="year/@yearSeason">@Strings.Care.TodaySeeYear</a>
                         <button type="button" class="btn btn-link btn-sm link-action" @onclick="HideYearAsync">@Strings.Care.TodayHideYear</button>
                     </div>
                 </div>
