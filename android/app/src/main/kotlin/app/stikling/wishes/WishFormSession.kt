@@ -252,13 +252,12 @@ internal class WishFormSession(
         try {
             if (!active.canEdit) trouble = WishFormTrouble.NotAllowed
             else withContext(Dispatchers.Default) {
+                var wrote = false
                 store.withPullLock {
                     check(isCurrent()) { "The collection was closed." }
                     val wish = store.find(RecordKey(space, RecordKinds.wishes.name, subject.id))
-                    if (wish == null || wish.isDeleted()) {
-                        // Another device has deleted the wish already, so there is nothing left here to delete
-                        return@withPullLock
-                    }
+                    if (wish == null) return@withPullLock
+                    // Another device can have deleted the wish already. Its photos that are left are still deleted.
                     val photos = store.list(space, RecordKinds.photos.name)
                         .filter { it.text("subjectId") == subject.id && !it.isDeleted() }
                     val result = WishScreenActions.delete(wish, photos, context(), role)
@@ -271,9 +270,12 @@ internal class WishFormSession(
                         }
                     }
                     check(isCurrent()) { "The collection was closed." }
-                    if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
+                    if (changed.isNotEmpty()) {
+                        store.saveLocal(changed.values.toList())
+                        wrote = true
+                    }
                 }
-                saved()
+                if (wrote) saved()
                 // The records are deleted; a failure to drop the waiting photos is only logged
                 try {
                     dropPhotos()

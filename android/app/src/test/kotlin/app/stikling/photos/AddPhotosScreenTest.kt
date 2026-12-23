@@ -135,7 +135,7 @@ class AddPhotosScreenTest {
         runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
         openWith(gallery("a", "2026:05:04 10:20:30"))
         waitForHeading("Chosen for a wish that wasn't saved")
-        waitFor("They can go to a plant or a propagation, or be removed.")
+        waitFor("Tick the ones you want to add to a plant or a propagation, or discard.")
         compose.onNodeWithText("Chosen for a plant you haven't saved yet").assertDoesNotExist()
     }
 
@@ -150,7 +150,7 @@ class AddPhotosScreenTest {
         waitFor("Tilføj billeder")
         compose.onNodeWithText("Tilføj billeder").performScrollTo().performClick()
         waitForHeading("Valgt til et ønske der ikke blev gemt")
-        waitFor("De kan gå til en plante eller en stikling, eller fjernes.")
+        waitFor("Sæt hak ved dem du vil tilføje til en plante eller en stikling, eller dem du vil kassere.")
         compose.onNodeWithText("Valgt til en plante du ikke har gemt endnu").assertDoesNotExist()
     }
 

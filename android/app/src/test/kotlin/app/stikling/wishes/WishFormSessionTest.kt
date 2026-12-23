@@ -383,8 +383,27 @@ class WishFormSessionTest {
 
         assertTrue(form.state.saved)
         assertNull(form.state.trouble)
-        assertEquals(1, sent)
+        // Nothing was written, so there is nothing to send
+        assertEquals(0, sent)
         assertNotNull(wishes().single().text("deletedAt"))
+    }
+
+    @Test
+    fun deletingAWishAnotherDeviceDeletedStillDeletesTheLivePhotos() = runBlocking {
+        stored(1, """"genus":"Monstera"""")
+        val form = session(subject = WishFormSubject(formId(1), isNew = false))
+        form.load(formFallbacks)
+        stored(1, """"genus":"Monstera","deletedAt":"2026-12-17T11:00:00Z"""", "2026-12-17T11:00:00Z")
+        memory.saveLocal(listOf(
+            formRecord("photos", """{"id":"${formId(10)}","subjectId":"${formId(1)}","subjectType":"Wish","takenAt":"2026-01-01T00:00:00Z","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":null}"""),
+        ))
+
+        form.delete()
+
+        assertTrue(form.state.saved)
+        assertNotNull(photos().single().text("deletedAt"))
+        assertEquals("2026-12-17T11:00:00Z", wishes().single().text("deletedAt"))
+        assertEquals(1, sent)
     }
 
     @Test

@@ -180,6 +180,29 @@ class WishFormScreenTest {
     }
 
     @Test
+    fun theTabThatIsShownAsksBeforeItClosesAWishThatIsTyped() {
+        await("More")
+        tap("More")
+        await("Wishlist")
+        ui.onNode(hasText("Wishlist") and hasClickAction()).performScrollTo().performClick()
+        await("Keep the plants you're after here")
+        ui.onAllNodesWithText("Add a wish")[0].performClick()
+        await("Genus")
+        type("Genus", "Monstera")
+
+        tap("More")
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Genus").assertTextContains("Monstera")
+
+        tap("More")
+        ui.onNodeWithText("Leave").performClick()
+        await("Wishlist")
+        box("Genus").assertDoesNotExist()
+        assertTrue(wishes().isEmpty())
+    }
+
+    @Test
     fun aTapOnASuggestionFillsGenusAndSpecies() {
         showPage(listOf("wish-new:|${id(2)}"),
             plant(1, """"nickname":"Delicious","genus":"Monstera","species":"deliciosa","status":"Active","createdAt":"2024-01-01T00:00:00Z","updatedAt":"2024-01-01T00:00:00Z""""))

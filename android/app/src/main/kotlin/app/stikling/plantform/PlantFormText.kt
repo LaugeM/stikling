@@ -51,10 +51,7 @@ internal class PlantFormText(private val resources: Resources, val danish: Boole
     fun length(cm: Double) = "${numbers.format(if (units.inches) cm / 2.54 else cm)} $lengthUnit"
 
     /** A number box as it is typed, or what is stored with the language's own sign for the decimals. */
-    fun box(draft: PlantFormDraft, key: String): String {
-        val shown = draft.shown(key, units)
-        return if (danish && key !in draft.typed) shown.replace('.', ',') else shown
-    }
+    fun box(draft: PlantFormDraft, key: String) = draft.typed[key] ?: units.boxed(key, draft.values[key])
 
     fun monthShort(month: Int): String = Month.of(month).getDisplayName(TextStyle.SHORT, locale)
     fun monthName(month: Int): String = Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, locale)

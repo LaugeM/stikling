@@ -46,8 +46,8 @@ internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem
             words("leftTo", if (sold) R.string.plant_form_gone_bought else R.string.plant_form_gone_got)
             words("leftFor", if (sold) R.string.plant_form_gone_sold_for else R.string.plant_form_gone_swapped_for,
                 if (sold) R.string.plant_form_gone_sold_example else R.string.plant_form_gone_swapped_example)
-            if (sold) TextBox(form.price.let { if (stringResource(R.string.today_language) == "da" && form.typedPrice == null) it.replace('.', ',') else it },
-                { change(form.price(it)) }, stringResource(R.string.plant_form_optional, stringResource(R.string.plant_form_gone_price)),
+            val danish = stringResource(R.string.today_language) == "da"
+            if (sold) TextBox(form.priceBox(danish), { change(form.price(it, danish)) }, stringResource(R.string.plant_form_optional, stringResource(R.string.plant_form_gone_price)),
                 help = stringResource(R.string.plant_form_gone_price_hint), keyboard = KeyboardType.Decimal, error = when (form.priceProblem) {
                     null -> null
                     PlantFormProblem.SoldPriceNegative -> stringResource(R.string.plant_form_err_sold_price)
