@@ -21,7 +21,8 @@ const val SETTINGS_ID = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
 const val SITTER_SHEET_ID = "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30"
 
 @OptIn(ExperimentalSerializationApi::class)
-private val records = Json {
+@PublishedApi
+internal val records = Json {
     ignoreUnknownKeys = true
     decodeEnumsCaseInsensitive = true
 }
@@ -33,6 +34,7 @@ private val intervalNames = intervalNumbers + listOf(
 )
 
 /** Core reads a care interval's field names in any letter case and its numbers written as text. */
+@PublishedApi
 internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     buildMap {
         for ((key, value) in stored) {
@@ -44,7 +46,7 @@ internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
 )
 
 /** Decode only live records, except for the links left by a merge. */
-internal class RecordReader(private val zone: TimeZone) {
+class RecordReader(private val zone: TimeZone) {
     inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
         val fields = if (T::class == CareInterval::class) careIntervalFields(stored) else stored
         if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
@@ -52,7 +54,8 @@ internal class RecordReader(private val zone: TimeZone) {
     }
 
     // Guid fields compare by value. Older timestamps can lack an offset or have more than seven decimals.
-    private fun normalize(fields: JsonObject): JsonObject {
+    @PublishedApi
+    internal fun normalize(fields: JsonObject): JsonObject {
         fun id(value: JsonElement) = guid(value.string)?.takeIf { it != value.string }?.let { JsonPrimitive(it) } ?: value
         return JsonObject(fields.mapValues { (key, value) ->
             when {

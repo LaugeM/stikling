@@ -2,6 +2,7 @@ package app.stikling.core.care
 
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_DAY
+import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
@@ -102,7 +103,9 @@ object AwayWrites {
         if (storedUntil != until)
             edits.add(JsonEdit.Set(field("until"), JsonPrimitive(until.toString())))
         val storedKind = data.text("kind")?.let { text ->
-            requireNotNull(DotNetEnum.parse(text, AwayKind.entries)) { "The stored stretch has an unknown kind." }
+            requireNotNull(DotNetEnum.parse(text, AwayKind.entries, ignoreCase = true)) {
+                "The stored stretch has an unknown kind."
+            }
         } ?: AwayKind.Away
         if (storedKind != kind)
             edits.add(JsonEdit.Set(field("kind"), JsonPrimitive(kind.name)))
@@ -125,7 +128,8 @@ object AwayWrites {
     /**
      * AwayService.ImBackAsync for today. Ends every stretch in the current span that ends after
      * today, and deletes one that would be left with no days. Nothing is written when no span is
-     * on today.
+     * on today. A record the page and Today can't read is in no span there, so it has no part here
+     * either and is never written.
      */
     fun imBack(
         stored: List<RawRecord>,
@@ -134,7 +138,14 @@ object AwayWrites {
         role: CollectionRole,
     ): List<RecordWrite> {
         checkRole(context, role)
-        val stretches = stored.map { toStretch(it, context.zone) }
+        val reader = RecordReader(context.zone)
+        val stretches = stored.mapNotNull { raw ->
+            try {
+                reader.decode<AwayStretch>(raw.data)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
         val span = AwayTime.current(stretches, today) ?: return emptyList()
         val byId = stored.associateBy { it.key.id }
         val writes = mutableListOf<RecordWrite>()
@@ -158,23 +169,5 @@ object AwayWrites {
             }
         }
         return writes
-    }
-
-    // Reads a stored record as the typed model AwayTime works on. An unknown kind is refused,
-    // since skipping the record could change what is written.
-    private fun toStretch(raw: RawRecord, zone: TimeZone): AwayStretch {
-        val data = raw.data
-        val kindText = data.text("kind")
-        val kind = if (kindText == null) AwayKind.Away
-        else requireNotNull(DotNetEnum.parse(kindText, AwayKind.entries)) {
-            "The stored stretch has an unknown kind."
-        }
-        return AwayStretch(
-            id = raw.key.id,
-            from = data.text("from")?.let(LocalDate::parse) ?: MIN_DAY,
-            until = data.text("until")?.let(LocalDate::parse) ?: MIN_DAY,
-            kind = kind,
-            deletedAt = data.text("deletedAt")?.let { timestamp(it, zone) },
-        )
     }
 }
