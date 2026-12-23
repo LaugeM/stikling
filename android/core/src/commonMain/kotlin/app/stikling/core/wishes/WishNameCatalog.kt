@@ -22,7 +22,8 @@ class WishNameCatalog(book: JsonObject, files: List<JsonObject>, language: Strin
         for (f in ordered) for (p in f.rows("plants")) {
             val g=p.str("genus")!!; val s=p.str("species"); val c=p.str("cultivar")
             p.words("names").firstOrNull { key(it) !in listOf(key(g),key("$g ${s.orEmpty()}")) }?.let {
-                shown.getOrPut(Triple(key(g),key(s),key(c))) { it }
+                val entry = Triple(key(g),key(s),key(c))
+                if (entry !in shown) shown[entry] = it
             }
         }
         val genera=mutableListOf<Entry>(); val species=mutableListOf<Entry>(); val cultivars=mutableListOf<Entry>()
