@@ -418,6 +418,4 @@ class PropagationActionsTest {
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Propagations")
     }
-
-
 }

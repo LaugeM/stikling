@@ -217,9 +217,10 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
 
     private fun load(open: SheetState) {
         viewModelScope.launch {
-            val session = open.session ?: session(open.owner).also { open.session = it }
-            try {
-                open.data = withContext(Dispatchers.Default) { session.load(open.batchId) }
+            val session = try {
+                (open.session ?: session(open.owner).also { open.session = it }).also {
+                    open.data = withContext(Dispatchers.Default) { it.load(open.batchId) }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: BatchGoneException) {
@@ -236,9 +237,10 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
             try {
                 open.endData = withContext(Dispatchers.Default) { session.loadEnd(open.batchId) }
                 open.endFailed = false
-                // A form whose action is no longer offered closes, as the web does
+                // A form whose action is no longer offered closes, as the web does. A save under way closes it itself,
+                // and has to find it open to say what it did.
                 val end = open.end
-                if (end != null && end.action !in open.endData!!.unitActions && sheet === open) {
+                if (!busy && end != null && end.action !in open.endData!!.unitActions && sheet === open) {
                     sheet = null
                 }
             } catch (cancelled: CancellationException) {
