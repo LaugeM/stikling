@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -96,9 +98,12 @@ internal fun PlantPageScreen(
     val page = state.page
     val deleted = state.saved == JustSaved.Action(PlantAction.Delete)
     LaunchedEffect(deleted) { if (deleted) links.back() }
+    // The page waits for a finger that is on Back when it is ready, or the button would be swapped and the tap lost
+    val waitingBack = remember { MutableInteractionSource() }
+    val backHeld by waitingBack.collectIsPressedAsState()
     when {
-        state.phase == PlantPagePhase.Loading -> Column(Modifier.fillMaxWidth()) {
-            BackRow(null, links)
+        state.phase == PlantPagePhase.Loading || backHeld -> Column(Modifier.fillMaxWidth()) {
+            BackRow(null, links, back = waitingBack)
             CircularProgressIndicator(Modifier.padding(32.dp).align(Alignment.CenterHorizontally))
         }
         state.phase == PlantPagePhase.Failed || page == null && state.phase == PlantPagePhase.Ready -> Message(R.string.plant_page_failed, links, actions::retry)
@@ -325,9 +330,9 @@ private fun rememberDrafts(): Drafts {
 
 /** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */
 @Composable
-private fun BackRow(row: PlantRow?, links: PlantLinks, menu: (() -> Unit)? = null) {
+private fun BackRow(row: PlantRow?, links: PlantLinks, menu: (() -> Unit)? = null, back: MutableInteractionSource? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(links.back, Modifier.offset(x = (-12).dp)) {
+        IconButton(links.back, Modifier.offset(x = (-12).dp), interactionSource = back) {
             Icon(painterResource(R.drawable.ic_chevron_left), stringResource(links.backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (row == null) return@Row

@@ -91,6 +91,24 @@ class PlantPageScreenTest {
     }
 
     @Test
+    fun backWorksWhenThePageGetsReadyUnderTheFinger() {
+        show()
+        val ready = state
+        state = PlantPageState(today = TodayRecords.today)
+        val back = ui.onNodeWithContentDescription(app.getString(R.string.plants_back))
+        back.performTouchInput { down(center) }
+        ui.waitForIdle()
+
+        state = ready
+        ui.waitForIdle()
+        back.performTouchInput { up() }
+        ui.waitForIdle()
+
+        assertEquals(listOf("back"), asked)
+        ui.onNodeWithText("Fern").assertExists()
+    }
+
+    @Test
     fun aNoteStaysOpenWithItsTextUntilItIsSaved() {
         show()
         button("Note").performClick()
