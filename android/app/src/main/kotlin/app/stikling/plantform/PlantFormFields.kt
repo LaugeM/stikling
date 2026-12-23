@@ -84,7 +84,7 @@ internal class FormUi(
             "outerPotId" to listOf("innerPotId"), "dryWeightGrams" to listOf("wateredWeightGrams"),
             // A propagation's
             "initialCount" to listOf("pottedUpCount", "failedCount", "givenAwayCount"), "rootedOn" to listOf("startedOn"),
-            "firstRootOn" to listOf("firstLeafOn", "startedOn"), "firstGerminatedOn" to listOf("startedOn"), "seedsGerminated" to listOf("initialCount"),
+            "firstRootOn" to listOf("startedOn"), "firstLeafOn" to listOf("startedOn"), "firstGerminatedOn" to listOf("startedOn"), "seedsGerminated" to listOf("initialCount"),
         )
     }
 }

@@ -267,6 +267,31 @@ class BatchFormScreenTest {
         ui.onAllNodes(wrong).assertCountEquals(0)
     }
 
+    @Test
+    fun aFirstLeafBeforeTheStartIsShownAtItsOwnBoxUntilItIsCorrected() {
+        seed(batch = cuttings.replace("\"stage\":\"Rooting\"", "\"stage\":\"Rooting\",\"firstRootOn\":\"2026-03-05\",\"firstLeafOn\":\"2026-02-01\""))
+        tap("Propagate")
+        await("Cuttings")
+        ui.onNodeWithText("Cuttings").performClick()
+        await(hasContentDescription("Edit propagation"))
+        ui.onNodeWithContentDescription("Edit propagation").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Cuttings two")
+        tap("Save")
+        await("Look at these before you save")
+
+        val message = ui.activity.getString(R.string.batch_form_err_sign_before)
+        fun shown() = ui.onAllNodesWithText(message, useUnmergedTree = true).fetchSemanticsNodes().size
+        fun clear(name: Int) = ui.onNodeWithContentDescription(ui.activity.getString(R.string.batch_form_clear_what, ui.activity.getString(name)))
+            .performScrollTo().performClick()
+        assertEquals(2, shown())
+        // The first root isn't what is wrong
+        clear(R.string.prop_first_root)
+        assertEquals(2, shown())
+        clear(R.string.prop_first_leaf)
+        assertEquals(1, shown())
+    }
+
     private fun lastTimeText(danish: Boolean): String {
         val resources = ui.activity.resources
         val language = if (danish) "da" else "en"

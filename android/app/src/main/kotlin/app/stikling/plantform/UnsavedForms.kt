@@ -1,96 +1,176 @@
 package app.stikling.plantform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import app.stikling.LeaveDialog
+import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.photos.PhotoTarget
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-/** Lets open forms ask before a tap outside them takes their pages off the screen. */
-internal class UnsavedForm {
-    internal class Entry(val owner: Any) {
-        var unsaved = false
-        var photos = false
-        var visible = false
-        var group: String? = null
-        var order = 0L
-        var leave: () -> Unit = {}
-    }
+/** The parts of the app that keep a stack of open pages. What closes one of them drops every form in it. */
+internal enum class FormPlace { Today, Plants, Propagate, More, Search, Problems }
 
-    private val entries = mutableMapOf<Any, Entry>()
-    private var order = 0L
+/** A form with something typed or added that isn't saved. */
+@Serializable
+internal data class UnsavedForm(
+    val id: String, val place: FormPlace, val space: String,
+    /** What a new one makes, since its photos wait until it is saved. Null for an edit. */
+    val makes: SubjectType?,
+    val photos: Boolean,
+) {
+    val waiting get() = makes?.let { PhotoTarget(RecordSpace(RecordOwner.Collection, space), it, id, draft = true) }
+}
+
+/**
+ * Knows every unsaved form, also the ones that aren't drawn because another page covers them, so a tap that would drop
+ * some of them can ask first. It is saved with the screen, as what is typed in the forms is.
+ */
+internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, restored: List<UnsavedForm> = emptyList()) {
+    private val forms = restored.associateByTo(LinkedHashMap()) { it.id }
+    /** How to leave each form that is on screen. */
+    private val drawn = mutableMapOf<String, () -> Unit>()
     private var headed: (() -> Unit)? = null
 
-    var current by mutableStateOf<Entry?>(null)
+    /** The forms the person is being asked about. */
+    var asked by mutableStateOf(emptyList<UnsavedForm>())
         private set
-    var asking by mutableStateOf(false)
-        private set
 
-    /** Registers the form currently being drawn. A covered form keeps its entry. */
-    fun update(owner: Any, unsaved: Boolean, photos: Boolean, leave: () -> Unit, group: String? = null) {
-        val entry = entries.getOrPut(owner) { Entry(owner) }
-        entry.unsaved = unsaved
-        entry.photos = photos
-        entry.visible = true
-        entry.group = group
-        entry.leave = leave
-        entry.order = ++order
+    /** True when the question is about nothing but the form on screen. */
+    val askedAboutDrawn get() = asked.size == 1 && asked.single().id in drawn
+
+    /** [unsaved] is null until the form has read what it needs to know it. What was known before then still holds. */
+    fun draw(form: UnsavedForm, unsaved: Boolean?, leave: () -> Unit) {
+        drawn[form.id] = leave
+        if (unsaved == true) forms[form.id] = form else if (unsaved == false) forms.remove(form.id)
     }
 
-    /** Marks a form as covered without forgetting what would be lost if its page is removed. */
-    fun cover(owner: Any) {
-        entries[owner]?.visible = false
+    /** Another page is on top of the form, and it comes back as it was. */
+    fun cover(id: String) {
+        drawn.remove(id)
     }
 
-    fun remove(owner: Any) {
-        entries.remove(owner)
-        if (current?.owner == owner) {
-            current = null
-            asking = false
-            headed = null
-        }
+    /** The form was saved or left, or what was typed in it is gone. */
+    fun forget(id: String) {
+        drawn.remove(id)
+        forms.remove(id)
+        if (asked.any { it.id == id }) stay()
     }
 
-    /** Asks the newest visible form. */
-    fun leave(go: () -> Unit) = leave(null, go)
+    fun forget(place: FormPlace) = forms.values.filter { it.place == place }.forEach { forget(it.id) }
 
-    /** Asks the newest form in the page group being removed. */
-    fun leave(group: String?, go: () -> Unit) {
-        if (asking) return
-        val next = entries.values.filter { it.unsaved && if (group == null) it.visible else it.group == group }
-            .maxByOrNull { it.order } ?: return go()
-        current = next
+    /** Does [go] at once when it drops no unsaved form, and else asks once about all of them. */
+    fun ask(drops: (form: UnsavedForm, drawn: Boolean) -> Boolean, go: () -> Unit) {
+        if (asked.isNotEmpty()) return
+        val lost = forms.values.filter { drops(it, it.id in drawn) }
+        if (lost.isEmpty()) return go()
         headed = go
-        asking = true
+        asked = lost
     }
 
     fun stay() {
-        current = null
-        asking = false
+        asked = emptyList()
         headed = null
     }
 
-    /** Drops the form that was asked about, then continues the tap that asked. */
-    fun confirm() {
-        val entry = current ?: return
+    fun leave() {
+        val lost = asked
         val go = headed
-        current = null
-        asking = false
-        headed = null
-        entry.unsaved = false
-        entry.leave()
+        stay()
+        for (form in lost) {
+            val leave = drawn[form.id]
+            forget(form.id)
+            if (leave != null) leave() else form.waiting?.let(dropPhotos)
+        }
         go?.invoke()
+    }
+
+    fun save() = Json.encodeToString(forms.values.toList())
+}
+
+@Composable
+internal fun rememberUnsavedForms(): UnsavedForms {
+    val context = LocalContext.current.applicationContext
+    val dropPhotos: (PhotoTarget) -> Unit = { (context as StiklingApplication).photos.drop(it) }
+    return rememberSaveable(saver = Saver<UnsavedForms, String>({ it.save() }, { UnsavedForms(dropPhotos, Json.decodeFromString<List<UnsavedForm>>(it)) })) {
+        UnsavedForms(dropPhotos)
     }
 }
 
 @Composable
-internal fun UnsavedFormDialog(unsaved: UnsavedForm) {
-    val entry = unsaved.current
-    if (unsaved.asking && entry != null) {
-        LeaveDialog(entry.photos, stay = unsaved::stay, leave = unsaved::confirm)
+internal fun UnsavedFormsDialog(forms: UnsavedForms) {
+    val asked = forms.asked
+    if (asked.isNotEmpty()) LeaveDialog(asked.any { it.photos }, elsewhere = if (forms.askedAboutDrawn) 0 else asked.size,
+        stay = forms::stay, leave = forms::leave)
+}
+
+internal val LocalUnsavedForms = compositionLocalOf<UnsavedForms?> { null }
+internal val LocalFormPlace = compositionLocalOf<FormPlace?> { null }
+
+/** A page whose typed text is kept while it isn't drawn. */
+internal class KeptPage {
+    var leaving = false
+}
+
+private val LocalKeptPage = compositionLocalOf<KeptPage?> { null }
+
+/**
+ * A page that keeps its state while another one is shown. Use it for every page that can hold a form. It tells a form
+ * that is covered, and comes back, from one that is gone.
+ */
+@Composable
+internal fun SaveableStateHolder.KeepPage(key: Any, content: @Composable () -> Unit) = SaveableStateProvider(key) {
+    val page = remember { KeptPage() }
+    CompositionLocalProvider(LocalKeptPage provides page, content = content)
+    // The last effect is the first to end, so this is known before what is in the page ends. The holder saves its state the same way.
+    DisposableEffect(page) { onDispose { page.leaving = true } }
+}
+
+/** Tells the guard about the form that is drawn here. */
+@Composable
+internal fun GuardForm(id: String, space: String, makes: SubjectType?, unsaved: Boolean?, photos: Boolean, leave: () -> Unit) {
+    val guard = LocalUnsavedForms.current ?: return
+    val place = LocalFormPlace.current ?: return
+    val page = LocalKeptPage.current
+    SideEffect { guard.draw(UnsavedForm(id, place, space, makes, photos), unsaved, leave) }
+    DisposableEffect(guard, id, page) {
+        // Without its page leaving too, as when the sign-in ends, what was typed is gone
+        onDispose { if (page?.leaving == false) guard.forget(id) else guard.cover(id) }
     }
 }
 
-internal val LocalUnsavedForm = compositionLocalOf<UnsavedForm?> { null }
-internal val LocalFormGroup = compositionLocalOf<String?> { null }
+/** Forgets the forms in [ids] that are closed, and all of them when the pages they are on are gone. */
+@Composable
+internal fun GuardOpenForms(ids: List<String>) {
+    val guard = LocalUnsavedForms.current ?: return
+    val page = LocalKeptPage.current
+    val open = remember { mutableSetOf<String>() }
+    SideEffect {
+        (open - ids.toSet()).forEach(guard::forget)
+        open.clear()
+        open += ids
+    }
+    DisposableEffect(guard, page) { onDispose { if (page?.leaving != true) open.forEach(guard::forget) } }
+}
+
+/** Forgets every form in [place] when what holds its pages is gone, for one that has several stacks of them. */
+@Composable
+internal fun GuardFormPlace(place: FormPlace) {
+    val guard = LocalUnsavedForms.current ?: return
+    val page = LocalKeptPage.current
+    DisposableEffect(guard, page) { onDispose { if (page?.leaving != true) guard.forget(place) } }
+}

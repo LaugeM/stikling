@@ -314,6 +314,11 @@
     <string name="plant_form_leave_title">Forlad uden at gemme?</string>
     <string name="plant_form_leave_text">Det du har ændret her, er ikke gemt endnu.</string>
     <string name="plant_form_leave_photos">De billeder du har tilføjet her, bliver også fjernet.</string>
+    <plurals name="plant_form_leave_elsewhere">
+        <item quantity="one">%d formular du har åben, er ikke gemt endnu.</item>
+        <item quantity="other">%d formularer du har åbne, er ikke gemt endnu.</item>
+    </plurals>
+    <string name="plant_form_leave_elsewhere_photos">De billeder du har tilføjet der, bliver også fjernet.</string>
     <string name="plant_form_leave_yes">Forlad</string>
     <string name="plant_form_leave_no">Bliv her</string>
     <string name="plant_form_failed">Formularen kunne ikke læses. Det du har gemt, er stadig på denne enhed.</string>

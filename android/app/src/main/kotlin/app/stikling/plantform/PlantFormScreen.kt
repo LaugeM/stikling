@@ -31,7 +31,7 @@ internal fun PlantFormRoute(
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: PlantFormViewModel = viewModel(key = "plant-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { PlantFormViewModel(app, subject, active, language) } })
-    FormRoute(app, model, drafts, active, revision, leave, saved) { form ->
+    FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
         val ui = plantForm(form, language)
         FormFrame(form, words, backLabel, if (ui == null) null else ({ save, modifier -> Form(ui, form, save, modifier) }))
     }

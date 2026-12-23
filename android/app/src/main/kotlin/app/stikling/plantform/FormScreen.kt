@@ -73,8 +73,6 @@ internal class FormView<D : FormDraft<D>>(
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
     /** Null when it takes no photos. */
     val addPhoto: (@Composable () -> Unit)?,
-    /** The route that owns this form, also while another page covers it. */
-    val owner: Any,
 ) {
     val unsaved get() = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
 }
@@ -82,7 +80,7 @@ internal class FormView<D : FormDraft<D>>(
 /** What is typed is saved with the screen, and nothing but the person changes it. */
 @Composable
 internal fun <D : FormDraft<D>> FormRoute(
-    app: StiklingApplication, model: FormViewModel<D>, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
+    app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
     leave: () -> Unit, saved: () -> Unit, screen: @Composable (FormView<D>) -> Unit,
 ) {
     LifecycleStartEffect(model, revision) {
@@ -90,7 +88,7 @@ internal fun <D : FormDraft<D>> FormRoute(
         onStopOrDispose {}
     }
     val state by model.state.collectAsStateWithLifecycle()
-    val outside = LocalUnsavedForm.current
+    val guard = LocalUnsavedForms.current
     var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
     var sent by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
@@ -101,7 +99,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     }
     LaunchedEffect(state.saved) {
         if (state.saved) {
-            outside?.remove(model)
+            guard?.forget(formId)
             saved()
         }
     }
@@ -120,7 +118,7 @@ internal fun <D : FormDraft<D>> FormRoute(
         draft = draft?.followPhotos(oldest, state.today)
     }
     val activity = LocalActivity.current as? MainActivity
-    screen(FormView(
+    val form = FormView(
         state, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
@@ -131,7 +129,7 @@ internal fun <D : FormDraft<D>> FormRoute(
             }
         },
         leave = {
-            outside?.remove(model)
+            guard?.forget(formId)
             // Also with none here yet, since one can still be on its way in
             if (target != null) app.photos.drop(target)
             leave()
@@ -142,8 +140,12 @@ internal fun <D : FormDraft<D>> FormRoute(
                 { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
                 missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
         }),
-        owner = model,
-    ))
+    )
+    // Before the photos are read, a form that came back doesn't know whether it has some
+    val known = draft != null && (target == null || photos.waiting != null)
+    GuardForm(formId, active.space.id, target?.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
+        form.photos.isNotEmpty() || form.photosBusy, form.leave)
+    screen(form)
 }
 
 /** The bar over a form, what is shown while there is none, and the question when it is left. [body] is null until it can be drawn. */
@@ -158,13 +160,6 @@ internal fun <D : FormDraft<D>> FormFrame(
     val leave = form.leave
     var asking by rememberSaveable { mutableStateOf(false) }
     val back = { if (state.busy) Unit else if (unsaved && !state.saved) asking = true else leave() }
-    val outside = LocalUnsavedForm.current
-    if (outside != null) {
-        outside.update(form.owner, !state.saved && (unsaved || state.busy), form.photos.isNotEmpty() || form.photosBusy, leave, LocalFormGroup.current)
-        DisposableEffect(form.owner, outside) {
-            onDispose { outside.cover(form.owner) }
-        }
-    }
     BackHandler(enabled = unsaved || state.busy, onBack = back)
 
     // A phone on its side has no room for a bar under the form, least of all with the keyboard open

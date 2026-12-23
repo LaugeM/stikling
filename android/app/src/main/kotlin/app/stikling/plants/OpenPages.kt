@@ -17,6 +17,8 @@ import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.batchform.BatchFormRoute
+import app.stikling.plantform.GuardOpenForms
+import app.stikling.plantform.KeepPage
 import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
 import app.stikling.propagations.PropagationRoute
@@ -52,6 +54,7 @@ internal fun OpenPages(
         val rest = now.dropLast(1)
         showNow(if (replacement == null) rest else rest + replacement)
     }
+    GuardOpenForms(current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() })
     val page = current.value.lastOrNull() ?: return
     val top = "${current.value.size}|$page"
     val back = { close() }
@@ -61,7 +64,7 @@ internal fun OpenPages(
     // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
     val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
-    holder.SaveableStateProvider(top) {
+    holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()

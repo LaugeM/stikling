@@ -67,7 +67,7 @@ internal enum class BatchFold(val title: Int, /** The boxes in it, so an error i
     Traits(R.string.plant_form_traits),
     Sitter(R.string.plant_form_sitter),
     Swap(R.string.plant_form_swap, setOf("spareCount")),
-    Progress(R.string.batch_form_progress, setOf("pottedUpCount", "failedCount", "givenAwayCount", "rootedOn", "seedsGerminated", "firstGerminatedOn", "firstRootOn")),
+    Progress(R.string.batch_form_progress, setOf("pottedUpCount", "failedCount", "givenAwayCount", "rootedOn", "seedsGerminated", "firstGerminatedOn", "firstRootOn", "firstLeafOn")),
 }
 
 /** The form as it is drawn. [ui] is the part of it that works like a plant's. */
@@ -93,7 +93,7 @@ internal fun BatchFormRoute(
     // Another person, role or collection gets a session of its own, so a save can't end up in the wrong one
     val model: BatchFormViewModel = viewModel(key = "batch-form|$formId|${active.space.id}|${active.hashCode()}|$language",
         factory = viewModelFactory { initializer { BatchFormViewModel(app, subject, active, language) } })
-    FormRoute(app, model, drafts, active, revision, leave, saved) { form ->
+    FormRoute(app, model, formId, drafts, active, revision, leave, saved) { form ->
         val batch = batchForm(form, language)
         FormFrame(form, words, backLabel, if (batch == null) null else ({ save, modifier -> Form(batch, form, save, modifier, addPlant) }))
     }
