@@ -1,0 +1,75 @@
+package app.stikling.core.stock
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.storage.*
+import app.stikling.core.sync.*
+import app.stikling.core.today.*
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+class SupplyScreenTest {
+    private val space = RecordSpace(RecordOwner.Collection,"synthetic")
+    private val zone = TimeZone.UTC
+    private val day = LocalDate(2026,12,21)
+    private fun JsonObject.s(k: String) = get(k)?.jsonPrimitive?.contentOrNull
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12,'0')
+
+    @Test fun shelfAndShoppingMatchCore() {
+        val cases = wireJson.parseToJsonElement(goldenVectors("stock-screen")).jsonObject.getValue("cases").jsonArray
+        assertEquals(5,cases.size)
+        for (c in cases.map { it.jsonObject }) {
+            val input = c.getValue("input").jsonObject
+            val expected = c.getValue("expected").jsonObject
+            fun rows(key: String, kind: String = key) = input.getValue(key).jsonArray.map { RawRecord.read(space,kind,it.toString()) }
+            val shelf = ShelfReader.build(rows("supplies"),rows("entries","supplyEntries"),rows("items","shoppingItems"),
+                rows("products"),emptyList(),input.getValue("gone").jsonArray.map { it.jsonPrimitive.content }.toSet(),day,zone,"en") { error("no pot") }
+            val ref = expected.getValue("rows").jsonArray
+            assertEquals(ref.size,shelf.supplies.size)
+            for ((a,b) in ref.map { it.jsonObject }.zip(shelf.supplies)) {
+                assertEquals(a.s("name"),b.name)
+                assertEquals(a.s("level"),b.level.name)
+                assertEquals(storedDecimal(a["amount"]),b.amount)
+                assertEquals(a.s("countedOn"),b.countedOn?.toString())
+            }
+            assertEquals(expected.getValue("toBuy").jsonArray.map { it.jsonPrimitive.content },shelf.toBuy.map { it.name })
+            assertEquals(expected.getValue("boughtToday").jsonArray.map { it.jsonPrimitive.content },shelf.boughtToday.map { it.name })
+            val due = dueStock(shelf,emptyList(),emptyList(),emptyList(),day,"en")
+            assertEquals(expected.getValue("due").jsonArray.map { it.jsonObject.let { o -> Triple(o.s("name"),o.s("day"),o.s("isPast")) } },
+                due.map { Triple(it.name,it.day.toString(),it.isPast.toString()) })
+        }
+    }
+
+    @Test fun formSwitchesOnlyWhatThePageSwitches() {
+        val f = SupplyScreenRules.newForm
+        assertEquals(StockUnit.Litres,f.unit)
+        val water = SupplyScreenRules.pickKind(f,StockKind.Water)
+        assertTrue(SupplyScreenRules.offersProducts(water,false)); assertFalse(SupplyScreenRules.offersProducts(water,true))
+        val product = RawRecord.read(space,"products", """{"id":"${id(4)}","name":"Rain"}""")
+        val linked = SupplyScreenRules.pickProduct(water,product,false)
+        assertSame(linked,SupplyScreenRules.pickKind(linked,StockKind.Water))
+        assertEquals(SupplyForm(null,StockKind.Pests,StockUnit.Pieces),SupplyScreenRules.pickKind(linked,StockKind.Pests))
+        assertNull(SupplyScreenRules.toggleUnit(f,StockUnit.Litres).unit)
+        assertEquals(listOf(SupplyError.NeedsName,SupplyError.KeepsMonthsRange,SupplyError.OpenedInFuture),
+            SupplyScreenRules.errors(f.copy(name="  ",keepsMonths=121,openedOn=LocalDate(2026,12,22)),day))
+        assertTrue(SupplyScreenRules.errors(linked.copy(keepsMonths=120,openedOn=day),day).isEmpty())
+    }
+
+    @Test fun writingStartsWithTheSupplyAndOptionalLevel() {
+        var n = 100
+        val ctx = WriteContext(space,Instant.parse("2026-12-21T11:00:00Z"),zone,null) { id(n++) }
+        val rules = SupplyScreenActions(StockWrites(ctx,CollectionRole.Editor),ctx)
+        val rows = rules.save(SupplyScreenRules.newForm.copy(name=" Mix "),null,null,false,ShelfLevel.Low)
+        assertEquals(2,rows.size)
+        val s = (rows.first() as RecordWrite.New).record; val e = (rows.last() as RecordWrite.New).record
+        assertEquals("Mix",s.data.s("name")); assertEquals(s.key.id,e.data.s("supplyId")); assertEquals("RunningLow",e.data.s("kind"))
+        assertFailsWith<IllegalArgumentException> { StockWrites(ctx,CollectionRole.Helper) }
+        assertFalse(SupplyScreenRules.canAdd(true,false," "))
+        assertFalse(SupplyScreenRules.canAdd(false,false,"Bag"))
+        assertTrue(SupplyScreenRules.canCount(JsonPrimitive(0)))
+        assertFalse(SupplyScreenRules.raisePot(true,true,JsonPrimitive(0)))
+        assertTrue(SupplyScreenRules.raisePot(true,true,JsonPrimitive(1)))
+    }
+}

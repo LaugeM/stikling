@@ -1,0 +1,933 @@
+{
+  "description": "Read stock and shopping rows on a fixed local day, including an ignored source.",
+  "cases": [
+    {
+      "name": "stock 0",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": " First ",
+            "kind": "Water",
+            "unit": null,
+            "productId": "abcdef00-1234-4567-89ab-000000000011",
+            "notes": null,
+            "openedOn": "2026-11-21",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Other",
+            "kind": null,
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": "2026-11-20",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "Bought",
+            "amount": 0.02,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T09:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0.10,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T10:00:00+00:00",
+            "kind": "Used",
+            "amount": 0.01,
+            "price": null,
+            "sellerId": null,
+            "usedForId": "abcdef00-1234-4567-89ab-000000000020",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000002",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "RunningLow",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "2026-12-21T12:04:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [
+          {
+            "text": "Tray",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Twine",
+            "potId": null,
+            "boughtAt": "2026-12-21T12:00:00+00:00",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Old",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-12-21T12:00:00+00:00"
+          }
+        ],
+        "products": [
+          {
+            "name": "Bottle",
+            "kind": "Fertiliser",
+            "defaultDose": null,
+            "unit": "Millilitres",
+            "per": 1,
+            "perUnit": "Litres",
+            "notes": null,
+            "nutrients": [],
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Bottle",
+            "level": "Have",
+            "amount": 0.11,
+            "countedOn": "2026-12-21"
+          },
+          {
+            "name": "Other",
+            "level": "Low",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Other",
+          "Tray"
+        ],
+        "boughtToday": [
+          "Twine",
+          "Bottle"
+        ],
+        "due": [
+          {
+            "name": "Other",
+            "day": "2026-12-20",
+            "isPast": true
+          },
+          {
+            "name": "Bottle",
+            "day": "2026-12-21",
+            "isPast": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock 1",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": " First ",
+            "kind": "Water",
+            "unit": null,
+            "productId": "abcdef00-1234-4567-89ab-000000000011",
+            "notes": null,
+            "openedOn": "2026-11-21",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Other",
+            "kind": null,
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": "2026-11-20",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "Bought",
+            "amount": 0.02,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T09:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0.10,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T10:00:00+00:00",
+            "kind": "Used",
+            "amount": 0.01,
+            "price": null,
+            "sellerId": null,
+            "usedForId": "abcdef00-1234-4567-89ab-000000000020",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000002",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "RunningLow",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "2026-12-21T12:04:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T08:00:00+00:00",
+            "kind": "Out",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "2026-12-21T12:05:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [
+          {
+            "text": "Tray",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Twine",
+            "potId": null,
+            "boughtAt": "2026-12-21T12:00:00+00:00",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Old",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-12-21T12:00:00+00:00"
+          }
+        ],
+        "products": [
+          {
+            "name": "Bottle",
+            "kind": "Fertiliser",
+            "defaultDose": null,
+            "unit": "Millilitres",
+            "per": 1,
+            "perUnit": "Litres",
+            "notes": null,
+            "nutrients": [],
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Bottle",
+            "level": "Out",
+            "amount": 0.11,
+            "countedOn": "2026-12-21"
+          },
+          {
+            "name": "Other",
+            "level": "Low",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Bottle",
+          "Other",
+          "Tray"
+        ],
+        "boughtToday": [
+          "Twine",
+          "Bottle"
+        ],
+        "due": [
+          {
+            "name": "Other",
+            "day": "2026-12-20",
+            "isPast": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock 2",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": " First ",
+            "kind": "Water",
+            "unit": null,
+            "productId": "abcdef00-1234-4567-89ab-000000000011",
+            "notes": null,
+            "openedOn": "2026-11-21",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Other",
+            "kind": null,
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": "2026-11-20",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "Bought",
+            "amount": 0.02,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T09:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0.10,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T10:00:00+00:00",
+            "kind": "Used",
+            "amount": 0.01,
+            "price": null,
+            "sellerId": null,
+            "usedForId": "abcdef00-1234-4567-89ab-000000000020",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000002",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "RunningLow",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "2026-12-21T12:04:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T12:00:00+00:00",
+            "kind": "Counted",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "createdAt": "2026-12-21T12:06:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [
+          {
+            "text": "Tray",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Twine",
+            "potId": null,
+            "boughtAt": "2026-12-21T12:00:00+00:00",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Old",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-12-21T12:00:00+00:00"
+          }
+        ],
+        "products": [
+          {
+            "name": "Bottle",
+            "kind": "Fertiliser",
+            "defaultDose": null,
+            "unit": "Millilitres",
+            "per": 1,
+            "perUnit": "Litres",
+            "notes": null,
+            "nutrients": [],
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Bottle",
+            "level": "Have",
+            "amount": null,
+            "countedOn": null
+          },
+          {
+            "name": "Other",
+            "level": "Low",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Other",
+          "Tray"
+        ],
+        "boughtToday": [
+          "Twine",
+          "Bottle"
+        ],
+        "due": [
+          {
+            "name": "Other",
+            "day": "2026-12-20",
+            "isPast": true
+          },
+          {
+            "name": "Bottle",
+            "day": "2026-12-21",
+            "isPast": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock 3",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": " First ",
+            "kind": "Water",
+            "unit": null,
+            "productId": "abcdef00-1234-4567-89ab-000000000011",
+            "notes": null,
+            "openedOn": "2026-11-21",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Other",
+            "kind": null,
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": "2026-11-20",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "Bought",
+            "amount": 0.02,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T09:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0.10,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T10:00:00+00:00",
+            "kind": "Used",
+            "amount": 0.01,
+            "price": null,
+            "sellerId": null,
+            "usedForId": "abcdef00-1234-4567-89ab-000000000020",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000002",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "RunningLow",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "2026-12-21T12:04:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T12:00:00+00:00",
+            "kind": "Used",
+            "amount": 0.50,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "createdAt": "2026-12-21T12:07:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [
+          {
+            "text": "Tray",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Twine",
+            "potId": null,
+            "boughtAt": "2026-12-21T12:00:00+00:00",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Old",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-12-21T12:00:00+00:00"
+          }
+        ],
+        "products": [
+          {
+            "name": "Bottle",
+            "kind": "Fertiliser",
+            "defaultDose": null,
+            "unit": "Millilitres",
+            "per": 1,
+            "perUnit": "Litres",
+            "notes": null,
+            "nutrients": [],
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "gone": []
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Bottle",
+            "level": "Out",
+            "amount": 0,
+            "countedOn": "2026-12-21"
+          },
+          {
+            "name": "Other",
+            "level": "Low",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Bottle",
+          "Other",
+          "Tray"
+        ],
+        "boughtToday": [
+          "Twine",
+          "Bottle"
+        ],
+        "due": [
+          {
+            "name": "Other",
+            "day": "2026-12-20",
+            "isPast": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "stock 4",
+      "input": {
+        "day": "2026-12-21",
+        "supplies": [
+          {
+            "name": " First ",
+            "kind": "Water",
+            "unit": null,
+            "productId": "abcdef00-1234-4567-89ab-000000000011",
+            "notes": null,
+            "openedOn": "2026-11-21",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Other",
+            "kind": null,
+            "unit": null,
+            "productId": null,
+            "notes": null,
+            "openedOn": "2026-11-20",
+            "keepsMonths": 1,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "entries": [
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "Bought",
+            "amount": 0.02,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "2026-12-21T12:03:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T09:00:00+00:00",
+            "kind": "Counted",
+            "amount": 0.10,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-21T12:01:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000001",
+            "at": "2026-12-21T10:00:00+00:00",
+            "kind": "Used",
+            "amount": 0.01,
+            "price": null,
+            "sellerId": null,
+            "usedForId": "abcdef00-1234-4567-89ab-000000000020",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-21T12:02:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "supplyId": "abcdef00-1234-4567-89ab-000000000002",
+            "at": "2026-12-21T11:00:00+00:00",
+            "kind": "RunningLow",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "usedForId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "2026-12-21T12:04:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "items": [
+          {
+            "text": "Tray",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Twine",
+            "potId": null,
+            "boughtAt": "2026-12-21T12:00:00+00:00",
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-12-21T12:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "text": "Old",
+            "potId": null,
+            "boughtAt": null,
+            "amount": null,
+            "price": null,
+            "sellerId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-12-21T12:00:00+00:00"
+          }
+        ],
+        "products": [
+          {
+            "name": "Bottle",
+            "kind": "Fertiliser",
+            "defaultDose": null,
+            "unit": "Millilitres",
+            "per": 1,
+            "perUnit": "Litres",
+            "notes": null,
+            "nutrients": [],
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "gone": [
+          "abcdef00-1234-4567-89ab-000000000020"
+        ]
+      },
+      "expected": {
+        "rows": [
+          {
+            "name": "Bottle",
+            "level": "Have",
+            "amount": 0.12,
+            "countedOn": "2026-12-21"
+          },
+          {
+            "name": "Other",
+            "level": "Low",
+            "amount": null,
+            "countedOn": null
+          }
+        ],
+        "toBuy": [
+          "Other",
+          "Tray"
+        ],
+        "boughtToday": [
+          "Twine",
+          "Bottle"
+        ],
+        "due": [
+          {
+            "name": "Other",
+            "day": "2026-12-20",
+            "isPast": true
+          },
+          {
+            "name": "Bottle",
+            "day": "2026-12-21",
+            "isPast": false
+          }
+        ]
+      }
+    }
+  ]
+}
