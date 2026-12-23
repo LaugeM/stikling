@@ -151,7 +151,7 @@ class PropagationFormGoldenVectorsTest {
         val writes = PropagationFormWrites(ctx,CollectionRole.Editor).create(id(4).uppercase(),
             buildJsonObject { put("nIckName","Now"); put("initialCount",2) },stored=old)
         val row = old.edit((writes.first() as RecordWrite.Edit).edits).data
-        assertEquals(JsonPrimitive("Now"),row["NICKNAME"]); assertEquals(row["NICKNAME"],row["nickname"])
+        assertEquals(JsonPrimitive("Now"),row["NICKNAME"]); assertFalse("nickname" in row)
         assertEquals(JsonPrimitive("2"),row["initialCount"]); assertEquals(JsonPrimitive("2.500"),row["cormSizeMm"])
         assertEquals(JsonPrimitive(42),row["future"])
     }

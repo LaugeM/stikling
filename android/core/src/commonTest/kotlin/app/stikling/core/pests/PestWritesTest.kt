@@ -89,8 +89,8 @@ class PestWritesTest {
         })
         val change = service(context(i)).mark(item, plant.uppercase(), LocalDate.parse(i.s("day"))).last() as RecordWrite.Edit
         val after = item.edit(change.edits).data
-        assertEquals(JsonPrimitive("Active"), after["STATUS"]); assertEquals(after["STATUS"], after["status"])
-        assertEquals(after["FOUNDONPLANTIDS"], after["foundOnPlantIds"]); assertEquals(listOf(plant), after.list("FOUNDONPLANTIDS"))
+        assertEquals(JsonPrimitive("Active"), after["STATUS"]); assertFalse("status" in after)
+        assertFalse("foundOnPlantIds" in after); assertEquals(listOf(plant), after.list("FOUNDONPLANTIDS"))
         assertEquals(item.data["futureField"], after["futureField"]); assertEquals(JsonPrimitive("4"), after["INTERVALDAYS"])
         val already = raw("pestCases", after.alter { put("FOUNDONPLANTIDS", JsonArray(listOf(JsonPrimitive(plant.uppercase())))) })
         assertTrue(service(context(i)).mark(already, plant, LocalDate.parse(i.s("day"))).isEmpty())

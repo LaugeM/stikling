@@ -89,7 +89,7 @@ class LightReadingWritesTest {
         val raw = RawRecord.read(space,"growLights","""{"id":"$id","name":"lamp","watts":"20","WATTS":"30","placeId":"${room.uppercase()}","updatedAt":"2026-03-15T12:00:00-03:00","extra":true}""")
         val write = GrowLampWrites(ctx,CollectionRole.Editor).save(id.uppercase(),buildJsonObject { put("watts",100); put("placeId",room) },listOf(raw),LitCollection()).single() as RecordWrite.Edit
         val row = raw.edit(write.edits).data
-        assertEquals(JsonPrimitive(100),row["WATTS"]); assertEquals(row["WATTS"],row["watts"])
+        assertEquals(JsonPrimitive(100),row["WATTS"]); assertFalse("watts" in row)
         assertEquals(JsonPrimitive(room.uppercase()),row["placeId"]); assertEquals(JsonPrimitive(true),row["extra"])
         assertEquals("2026-03-15T20:01:02.1234567+00:00",row.s("updatedAt"))
     }

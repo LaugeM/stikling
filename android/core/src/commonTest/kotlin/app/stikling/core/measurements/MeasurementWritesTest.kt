@@ -22,21 +22,6 @@ class MeasurementWritesTest {
     private fun vectors() = wireJson.parseToJsonElement(goldenVectors("measurement-writes")).jsonObject["cases"]!!.jsonArray
 
     @Test
-    fun anEditKeepsTheExactStampThatSyncReads() {
-        val row = RawRecord.read(space, "ownMeasureKinds", """{"id":"abcdef00-1234-4567-89ab-000000000001","name":"Old",
-            "createdAt":"2026-01-01T00:00:00+00:00","updatedAt":"2026-01-01T00:00:00+00:00",
-            "UpdatedAt":"2026-01-02T00:00:00+00:00"}""")
-        val c = WriteContext(space, Instant.parse("2026-02-01T12:00:00Z"), UtcOffset.ZERO.asTimeZone(), null) {
-            error("Nothing is new.")
-        }
-
-        val after = row.edit(edit(row, buildJsonObject { put("name", "New") }, c).edits).data
-
-        assertEquals(after["UpdatedAt"], after["updatedAt"])
-        assertNotEquals(row.data["updatedAt"], after["updatedAt"])
-    }
-
-    @Test
     fun eachActionMatchesTheRecordsFromMeasurementService() {
         val vectors = vectors()
         assertTrue(vectors.size >= 68)
