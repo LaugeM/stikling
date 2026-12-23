@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -371,7 +373,13 @@ private fun GotWishCard(
                             contentDescription = resources.getString(
                                 R.string.wishes_wishlist_put_back_label, card.wish.title)
                         })
-                    if (failed) Message(stringResource(R.string.act_save_failed), error = true)
+                    if (failed) {
+                        // The message makes the card taller, which can put it below the edge of the screen
+                        val requester = remember { BringIntoViewRequester() }
+                        Message(stringResource(R.string.act_save_failed), error = true,
+                            modifier = Modifier.bringIntoViewRequester(requester))
+                        LaunchedEffect(requester) { requester.bringIntoView() }
+                    }
                 }
             }
         }
