@@ -1,5 +1,8 @@
 package app.stikling
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +15,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +43,9 @@ import app.stikling.settings.TodaySettings
 import app.stikling.settings.UnitSettings
 import app.stikling.settings.UnreadableSettings
 import app.stikling.settings.WhereSettings
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 internal fun MorePage(
@@ -94,14 +110,44 @@ internal fun AppearanceSettings(
 
 @Composable
 internal fun SettingsPage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    var touched by remember { mutableStateOf(false) }
     Column(
         // The room for the keyboard is outside the scroll, so the box that is typed in is moved above it
-        modifier.imePadding().widthIn(max = 560.dp).fillMaxWidth()
-            .verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                touched = true
+            }
+        }.imePadding().widthIn(max = 560.dp).fillMaxWidth()
+            .verticalScroll(rememberPageScroll { touched }).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         content()
     }
+}
+
+/**
+ * The place on the page, also after Android has stopped the app. The page is short until its settings are read, which
+ * would move it to the top, so it goes back to its place when there is room for it. It never moves under a person who
+ * has touched it, or long after it was opened.
+ */
+@Composable
+private fun rememberPageScroll(touched: () -> Boolean): ScrollState {
+    val scroll = rememberScrollState()
+    var place by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(scroll) {
+        val from = place
+        if (from > 0) {
+            // No limit is known before the page has been laid out
+            val room = withTimeoutOrNull(10.seconds) {
+                snapshotFlow { if (touched() || scroll.isScrollInProgress) null else scroll.maxValue }
+                    .first { it == null || it != Int.MAX_VALUE && it >= from }
+            }
+            if (room != null) scroll.scrollTo(from)
+        }
+        snapshotFlow { scroll.value }.collect { place = it }
+    }
+    return scroll
 }
 
 @Composable
