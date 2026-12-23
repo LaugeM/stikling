@@ -1,0 +1,218 @@
+{
+  "description": "CollectionNumbers.NextLetter and Drying fill in the batch form.",
+  "cases": [
+    {
+      "name": "Next letter from no number",
+      "input": {
+        "action": "next",
+        "number": null,
+        "used": [
+          "117A",
+          "117b",
+          "117a-a"
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Next letter from  #117 ",
+      "input": {
+        "action": "next",
+        "number": " #117 ",
+        "used": [
+          "117A",
+          "117b",
+          "117a-a"
+        ]
+      },
+      "expected": "117c"
+    },
+    {
+      "name": "Next letter from 117a",
+      "input": {
+        "action": "next",
+        "number": "117a",
+        "used": [
+          "117A",
+          "117b",
+          "117a-a"
+        ]
+      },
+      "expected": "117a-b"
+    },
+    {
+      "name": "Open drying of 1 hours",
+      "input": {
+        "action": "split",
+        "hours": 1
+      },
+      "expected": {
+        "amount": 1,
+        "days": false
+      }
+    },
+    {
+      "name": "Open drying of 23 hours",
+      "input": {
+        "action": "split",
+        "hours": 23
+      },
+      "expected": {
+        "amount": 23,
+        "days": false
+      }
+    },
+    {
+      "name": "Open drying of 24 hours",
+      "input": {
+        "action": "split",
+        "hours": 24
+      },
+      "expected": {
+        "amount": 1,
+        "days": true
+      }
+    },
+    {
+      "name": "Open drying of 25 hours",
+      "input": {
+        "action": "split",
+        "hours": 25
+      },
+      "expected": {
+        "amount": 25,
+        "days": false
+      }
+    },
+    {
+      "name": "Open drying of 48 hours",
+      "input": {
+        "action": "split",
+        "hours": 48
+      },
+      "expected": {
+        "amount": 2,
+        "days": true
+      }
+    },
+    {
+      "name": "Open drying of 23976 hours",
+      "input": {
+        "action": "split",
+        "hours": 23976
+      },
+      "expected": {
+        "amount": 999,
+        "days": true
+      }
+    },
+    {
+      "name": "Enter empty in days",
+      "input": {
+        "action": "store",
+        "amount": null,
+        "days": true
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter empty in hours",
+      "input": {
+        "action": "store",
+        "amount": null,
+        "days": false
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter -1 in days",
+      "input": {
+        "action": "store",
+        "amount": -1,
+        "days": true
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter -1 in hours",
+      "input": {
+        "action": "store",
+        "amount": -1,
+        "days": false
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter 0 in days",
+      "input": {
+        "action": "store",
+        "amount": 0,
+        "days": true
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter 0 in hours",
+      "input": {
+        "action": "store",
+        "amount": 0,
+        "days": false
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter 1 in days",
+      "input": {
+        "action": "store",
+        "amount": 1,
+        "days": true
+      },
+      "expected": 24
+    },
+    {
+      "name": "Enter 1 in hours",
+      "input": {
+        "action": "store",
+        "amount": 1,
+        "days": false
+      },
+      "expected": 1
+    },
+    {
+      "name": "Enter 999 in days",
+      "input": {
+        "action": "store",
+        "amount": 999,
+        "days": true
+      },
+      "expected": 23976
+    },
+    {
+      "name": "Enter 999 in hours",
+      "input": {
+        "action": "store",
+        "amount": 999,
+        "days": false
+      },
+      "expected": 999
+    },
+    {
+      "name": "Enter 1000 in days",
+      "input": {
+        "action": "store",
+        "amount": 1000,
+        "days": true
+      },
+      "expected": null
+    },
+    {
+      "name": "Enter 1000 in hours",
+      "input": {
+        "action": "store",
+        "amount": 1000,
+        "days": false
+      },
+      "expected": null
+    }
+  ]
+}

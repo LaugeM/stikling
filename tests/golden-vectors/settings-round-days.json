@@ -1,0 +1,124 @@
+{
+  "description": "Tap one round day on the Settings page and compare the days saved.",
+  "cases": [
+    {
+      "name": "the first day",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "day": "Wednesday",
+        "picked": true
+      },
+      "expected": [
+        "Wednesday"
+      ]
+    },
+    {
+      "name": "another day goes in weekday order",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            "Friday"
+          ]
+        },
+        "day": "Monday",
+        "picked": true
+      },
+      "expected": [
+        "Monday",
+        "Friday"
+      ]
+    },
+    {
+      "name": "a day is taken away",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            "Monday",
+            "Friday"
+          ]
+        },
+        "day": "Monday",
+        "picked": false
+      },
+      "expected": [
+        "Friday"
+      ]
+    },
+    {
+      "name": "the last day leaves none",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            "Monday"
+          ]
+        },
+        "day": "Monday",
+        "picked": false
+      },
+      "expected": null
+    },
+    {
+      "name": "a number that has no name stays when a day is added",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            0,
+            7
+          ]
+        },
+        "day": "Tuesday",
+        "picked": true
+      },
+      "expected": [
+        "Monday",
+        "Tuesday",
+        7
+      ]
+    },
+    {
+      "name": "a number that has no name stays when a day is taken away",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            0,
+            7
+          ]
+        },
+        "day": "Monday",
+        "picked": false
+      },
+      "expected": [
+        7
+      ]
+    },
+    {
+      "name": "a negative number goes first",
+      "input": {
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "roundDays": [
+            7,
+            0,
+            -1,
+            7
+          ]
+        },
+        "day": "Sunday",
+        "picked": true
+      },
+      "expected": [
+        -1,
+        "Monday",
+        "Sunday",
+        7
+      ]
+    }
+  ]
+}

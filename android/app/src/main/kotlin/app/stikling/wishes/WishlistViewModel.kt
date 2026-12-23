@@ -15,6 +15,7 @@ import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.wishes.WishFallbacks
+import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishScreenData
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -39,6 +40,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
         private set
     var busy by mutableStateOf(false)
         private set
+    private var named by mutableStateOf<Pair<String, WishNames>?>(null)
     private var notSaved by mutableStateOf<Pair<RecordSpace, String>?>(null)
     private var broughtIntoView = false
 
@@ -48,6 +50,13 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
 
     /** The last data read from [space], kept while a new read is under way. Never another collection's. */
     fun data(space: RecordSpace): WishScreenData? = read?.takeIf { it.first == space }?.second
+
+    /** What plants are called in [language]. The list is shown with the names as they are stored until these are read. */
+    fun names(language: String): WishNames = named?.takeIf { it.first == language }?.second ?: WishNames.None
+
+    suspend fun loadNames(language: String) {
+        if (named?.first != language) named = language to app.names.forWishes(language)
+    }
 
     /** Whether the last save in [space] was of the wish [id] and failed. */
     fun saveFailed(space: RecordSpace, id: String): Boolean = notSaved == space to id

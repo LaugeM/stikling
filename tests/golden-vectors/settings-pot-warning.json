@@ -1,0 +1,207 @@
+{
+  "description": "Show the pot warning in its box and leave the box with other text in it. Saved is null when nothing is saved.",
+  "cases": [
+    {
+      "name": "cm untouched",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "5"
+      },
+      "expected": {
+        "shown": "5",
+        "saved": null
+      }
+    },
+    {
+      "name": "cm typed",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "7.5"
+      },
+      "expected": {
+        "shown": "5",
+        "saved": 7.5
+      }
+    },
+    {
+      "name": "cm left empty",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "potUpWarnCm": 4
+        },
+        "typed": " "
+      },
+      "expected": {
+        "shown": "4",
+        "saved": null
+      }
+    },
+    {
+      "name": "cm that isn't a number",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "potUpWarnCm": 4
+        },
+        "typed": "4 cm"
+      },
+      "expected": {
+        "shown": "4",
+        "saved": null
+      }
+    },
+    {
+      "name": "cm under the least",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "0.2"
+      },
+      "expected": {
+        "shown": "5",
+        "saved": 1
+      }
+    },
+    {
+      "name": "cm over the most",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "55"
+      },
+      "expected": {
+        "shown": "5",
+        "saved": 20
+      }
+    },
+    {
+      "name": "cm below zero",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "-3"
+      },
+      "expected": {
+        "shown": "5",
+        "saved": 1
+      }
+    },
+    {
+      "name": "more decimals than the box shows",
+      "input": {
+        "unit": "Centimetres",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "potUpWarnCm": 3.17548
+        },
+        "typed": "3.1755"
+      },
+      "expected": {
+        "shown": "3.1755",
+        "saved": null
+      }
+    },
+    {
+      "name": "inches untouched",
+      "input": {
+        "unit": "Inches",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "potUpWarnCm": 5
+        },
+        "typed": "1.97"
+      },
+      "expected": {
+        "shown": "1.97",
+        "saved": null
+      }
+    },
+    {
+      "name": "inches typed",
+      "input": {
+        "unit": "Inches",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "1.5"
+      },
+      "expected": {
+        "shown": "1.97",
+        "saved": 3.810
+      }
+    },
+    {
+      "name": "inches with spaces around",
+      "input": {
+        "unit": "Inches",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": " 2 "
+      },
+      "expected": {
+        "shown": "1.97",
+        "saved": 5.08
+      }
+    },
+    {
+      "name": "inches over the most",
+      "input": {
+        "unit": "Inches",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+        },
+        "typed": "80"
+      },
+      "expected": {
+        "shown": "1.97",
+        "saved": 20
+      }
+    },
+    {
+      "name": "inches halfway go to the even one",
+      "input": {
+        "unit": "Inches",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "potUpWarnCm": 2.5527
+        },
+        "typed": "1"
+      },
+      "expected": {
+        "shown": "1",
+        "saved": null
+      }
+    },
+    {
+      "name": "inches halfway up",
+      "input": {
+        "unit": "Inches",
+        "settings": {
+          "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+          "potUpWarnCm": 2.5781
+        },
+        "typed": "1.02"
+      },
+      "expected": {
+        "shown": "1.02",
+        "saved": null
+      }
+    }
+  ]
+}

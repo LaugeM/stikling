@@ -44,6 +44,20 @@ sealed interface TodayUi {
 }
 
 @Immutable
+internal data class TodayAwayState(
+    val busy: Boolean = false,
+    val failed: Boolean = false,
+)
+
+/** The away actions on Today, kept separate from the reading of the page. */
+internal interface TodayAwayActions {
+    val canEdit: Boolean
+    val state: TodayAwayState
+    fun imBack()
+    fun change(stretchId: String?)
+}
+
+@Immutable
 data class AwayUi(
     /** "You're away" or "Quiet time". */
     val label: String,
@@ -61,6 +75,8 @@ data class AwayUi(
     val note: String,
     /** The bar's label for a screen reader, with the dates and the day. */
     val barDescription: String,
+    /** The one stretch to edit, or null when Change opens the list. */
+    val stretchId: String? = null,
 )
 
 @Immutable

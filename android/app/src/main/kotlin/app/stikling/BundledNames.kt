@@ -1,0 +1,94 @@
+package app.stikling
+
+import android.util.Log
+import app.stikling.core.names.EverydayNameBook
+import app.stikling.core.names.EverydayNames
+import app.stikling.core.names.NameSearchIndex
+import app.stikling.core.names.PlantDictionary
+import app.stikling.core.wishes.WishNameCatalog
+import app.stikling.core.wishes.WishNames
+import java.io.IOException
+import java.io.InputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.serialization.SerializationException
+
+/**
+ * The plant names that come with the app. They are read off the main thread the first time they are asked for, and kept
+ * for the next screen that uses them. A screen that is closed while they are read doesn't stop the reading.
+ */
+internal class BundledNames(private val scope: CoroutineScope, private val open: (String) -> InputStream) {
+    private var dictionary: Deferred<PlantDictionary>? = null
+    private val wishNames = mutableMapOf<String, Deferred<WishNames>>()
+    private val searchIndexes = mutableMapOf<String, Deferred<NameSearchIndex>>()
+
+    suspend fun dictionary(): PlantDictionary = readDictionary().await()
+
+    /** What the wishlist calls plants in [language]. */
+    suspend fun forWishes(language: String): WishNames = readWishNames(language).await()
+
+    /** What the search box looks through in [language]. The forms share it, and it is built at the first search. */
+    suspend fun searchIndex(language: String): NameSearchIndex = readSearchIndex(language).await()
+
+    /** Lets go of the names when the phone is short of memory. They are read again when they are asked for. */
+    @Synchronized
+    fun clear() {
+        dictionary = null
+        wishNames.clear()
+        searchIndexes.clear()
+    }
+
+    @Synchronized
+    private fun readDictionary() = dictionary ?: scope.async(Dispatchers.IO) {
+        read("plant-names.json", PlantDictionary::read) ?: PlantDictionary.Empty.also { forgetDictionary() }
+    }.also { dictionary = it }
+
+    // A read that failed is tried again the next time. These wait for the lock of the call that started the read, so
+    // what they forget is there.
+    @Synchronized
+    private fun forgetDictionary() {
+        dictionary = null
+    }
+
+    @Synchronized
+    private fun forgetSearchIndex(language: String) {
+        searchIndexes.remove(language)
+    }
+
+    @Synchronized
+    private fun readSearchIndex(language: String) = searchIndexes.getOrPut(language) {
+        val dictionary = readDictionary()
+        scope.async(Dispatchers.IO) {
+            // A missing file leaves the other language searchable
+            val files = listOf("en", "da").mapNotNull { read("everyday-names.$it.json", EverydayNames::read) }
+            val names = dictionary.await()
+            if (files.size < 2 || names === PlantDictionary.Empty) forgetSearchIndex(language)
+            NameSearchIndex(names, files, language)
+        }
+    }
+
+    @Synchronized
+    private fun readWishNames(language: String) = wishNames.getOrPut(language) {
+        val dictionary = readDictionary()
+        scope.async(Dispatchers.IO) {
+            val files = setOf(language, "en").mapNotNull { read("everyday-names.$it.json", EverydayNames::read) }
+            WishNameCatalog(dictionary.await(), EverydayNameBook(files, language))
+        }
+    }
+
+    // The names are only a help, so the app does without a file it can't read
+    private fun <T> read(file: String, parse: (String) -> T): T? = try {
+        parse(open(file).bufferedReader().use { it.readText() })
+    } catch (e: IOException) {
+        failed(file, e)
+    } catch (e: SerializationException) {
+        failed(file, e)
+    }
+
+    private fun failed(file: String, e: Exception): Nothing? {
+        Log.e("BundledNames", "Couldn't read $file", e)
+        return null
+    }
+}

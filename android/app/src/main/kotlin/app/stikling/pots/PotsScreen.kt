@@ -37,7 +37,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -77,11 +76,11 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.plants.Retry
-import app.stikling.plantform.LocalUnsavedForm
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.Chips
 import app.stikling.plantform.FoldCard
 import app.stikling.plantform.FoldRow
+import app.stikling.plantform.GuardForm
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
 import app.stikling.rooms.Hint
@@ -221,8 +220,6 @@ internal fun PotsScreen(
     var sheetId by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var askingLeave by rememberSaveable { mutableStateOf(false) }
-    // Where a tap outside the form was headed, when that is what asked
-    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val families = remember(data, shownTab) { data?.families?.get(shownTab).orEmpty() }
     val formNames = remember(data, draft?.kind) {
@@ -267,31 +264,19 @@ internal fun PotsScreen(
         return d.values != d.opened || d.typed.isNotEmpty()
     }
 
-    fun askLeave(go: () -> Unit) {
-        headed = go
-        askingLeave = true
-    }
-
     fun tryBack() {
         if (model.busy) return
         when {
             draft == null -> onBack()
-            formChanged() -> askLeave({ closeForm() })
+            formChanged() -> askingLeave = true
             else -> closeForm()
         }
     }
 
-    val unsaved = draft != null && formChanged()
-    val hold by rememberUpdatedState { go: () -> Unit ->
-        if (!model.busy) {
-            headed = go
-            askingLeave = true
-        }
-    }
-    val outside = LocalUnsavedForm.current
-    if (outside != null && draft != null && (unsaved || model.busy)) DisposableEffect(outside) {
-        outside.ask = { hold(it) }
-        onDispose { outside.ask = null }
+    draft?.let { d ->
+        // A form whose save has ended is not unsaved, though it closes only a moment later
+        val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
+        GuardForm(d.id, collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm)
     }
     BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
     LaunchedEffect(active) {
@@ -300,7 +285,6 @@ internal fun PotsScreen(
             sheetId = null
             confirmingDelete = false
             askingLeave = false
-            headed = null
             onBack()
         }
     }
@@ -526,11 +510,9 @@ internal fun PotsScreen(
     }
 
     // Ask before leaving a form with something changed
-    if (askingLeave) LeaveDialog(stay = { askingLeave = false; headed = null }) {
+    if (askingLeave) LeaveDialog(stay = { askingLeave = false }) {
         askingLeave = false
         closeForm()
-        headed?.invoke()
-        headed = null
     }
 }
 

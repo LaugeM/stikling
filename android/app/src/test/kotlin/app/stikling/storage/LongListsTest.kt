@@ -124,7 +124,7 @@ class LongListsTest {
         assertTrue(page.addNote("A new leaf", day(0)))
         assertTrue(page.water(CareKind.Watered))
         val note = page.state.page!!.diary.first().entries.first { it.id == id(9001) }
-        assertTrue(page.correctNote(note.id, "Two new leaves", day(0)))
+        assertTrue(page.correctNote(note.id) { _, _ -> "Two new leaves" to day(0) })
         assertTrue(page.delete(page.state.page!!.diary.first().entries.first { it.id == id(9001) }))
         assertEquals(6, page.state.page!!.diary.size)
         assertEquals(emptyList<String>(), long.full)

@@ -18,7 +18,10 @@ import kotlin.math.floor
 /** Why a photo couldn't be taken in. The others are still saved. */
 internal enum class PhotoProblem { Full, Unreadable, Unsupported, Gone }
 
-internal class PhotoException(val problem: PhotoProblem, cause: Throwable? = null) : Exception(problem.name, cause)
+internal open class PhotoException(val problem: PhotoProblem, cause: Throwable? = null) : Exception(problem.name, cause)
+
+/** The other app went quiet while it handed the photo over, so it may well be there the next time. */
+internal class PhotoHangs : PhotoException(PhotoProblem.Gone)
 
 /** A photo as Stikling keeps it, and the date the camera saved in the original. */
 internal class ConvertedPhoto(

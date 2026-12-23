@@ -221,6 +221,15 @@ class PlaceWritesTest {
     }
 
     @Test
+    fun oneAnswerOfTheLightCheckLeavesTheOthersAsTheyAreStored() {
+        val places = listOf(place(1, "Office", ""","sunHours":"Forever","fromWindow":"AtWindow""""))
+        val saved = writes(places).setLightCheck(id(1)) { it.copy(inTheWay = Shade.Some) }.single().data
+        // One from a newer version stays too
+        assertEquals(listOf("Forever", "AtWindow", "Some"), listOf("sunHours", "fromWindow", "inTheWay").map { saved.getValue(it).jsonPrimitive.content })
+        assertTrue(writes(places).setLightCheck(id(1)) { it }.isEmpty())
+    }
+
+    @Test
     fun namesThisVersionDoesNotKnowReadAsNotSet() {
         val details = PlaceDetails.of(
             wireJson.parseToJsonElement(

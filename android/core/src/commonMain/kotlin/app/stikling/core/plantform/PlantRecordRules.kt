@@ -44,6 +44,10 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
     fun day(key: String) = text(key)?.let(::isoDay)
     fun looseStart(key: String) = text(key)?.let(::looseStart)
     fun texts(key: String) = (value(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.orEmpty()
+    /** Every entry in a form list, including values a newer version wrote. */
+    fun elements(key: String) = (value(key) as? JsonArray).orEmpty()
+    /** The scalar entries as text for the form, without dropping numbers written for an enum. */
+    fun formTexts(key: String) = elements(key).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
     /** A tolerant enum, read as `Enum.TryParse` reads it. */
     fun <T : Enum<T>> tolerant(key: String, entries: List<T>) = text(key)?.let { DotNetEnum.parse(it, entries) }
@@ -121,13 +125,19 @@ internal object PlantRecordRules {
     /** Every field a change may name. The id and the timestamps are set by the write itself. */
     val changeable: Set<String> get() = fields.keys
 
-    /** True when the value is one a plant can store in the field, as Core would write it. */
-    fun fits(key: String, value: JsonElement): Boolean {
+    /**
+     * True when the value is one a plant can store in the field, as Core would write it. A part of a list or a map that
+     * is in [stored] already may stay, also when this version doesn't know it.
+     */
+    fun fits(key: String, value: JsonElement, stored: JsonElement? = null): Boolean {
         val field = fields[key] ?: return false
         if (value == JsonNull) return field.optional
         fun string(of: JsonElement) = (of as? JsonPrimitive)?.takeIf { it != JsonNull && it.isString }?.content
         fun whole(of: JsonElement) = (of as? JsonPrimitive)?.takeIf { it != JsonNull && !it.isString }?.intOrNull
         fun dayText(of: JsonElement?) = of?.let(::string)?.let(::isoDay) != null
+        val entries = (stored as? JsonArray).orEmpty().map { PlantFormSave.listKey(key, it) }.toSet()
+        fun kept(entry: JsonElement) = PlantFormSave.listKey(key, entry) in entries
+        fun kept(name: String, part: JsonElement) = (stored as? JsonObject)?.get(name) == part
         return when (field.kind) {
             FieldKind.Text -> string(value) != null
             FieldKind.Id -> string(value)?.let { guid(it) == it } == true
@@ -136,12 +146,14 @@ internal object PlantRecordRules {
             FieldKind.Flag -> (value as? JsonPrimitive)?.let { !it.isString && it.booleanOrNull != null } == true
             FieldKind.Whole -> whole(value) != null
             FieldKind.Decimal -> (value as? JsonPrimitive)?.let { !it.isString && it.doubleOrNull?.isFinite() == true } == true
-            FieldKind.Names -> value is JsonArray && value.all { string(it) != null }
-            FieldKind.ArrivalProblems -> value is JsonArray && value.all { string(it) in field.names }
+            FieldKind.Names -> value is JsonArray && value.all { string(it) != null || kept(it) }
+            FieldKind.ArrivalProblems -> value is JsonArray && value.all { string(it) in field.names || kept(it) }
             FieldKind.NotLogged -> value is JsonArray && value.all { it is JsonObject && dayText(it["from"]) && dayText(it["to"]) }
             // An empty value of an own field is never stored, the field is left out instead
-            FieldKind.OwnFields -> value is JsonObject && value.all { (key, text) -> guid(key) == key && !string(text).isNullOrEmpty() }
-            FieldKind.GoodMonths -> value is JsonObject && value.values.all { months -> months is JsonArray && months.all { whole(it) != null } }
+            FieldKind.OwnFields -> value is JsonObject && value.all { (key, text) -> guid(key) == key && !string(text).isNullOrEmpty() || kept(key, text) }
+            FieldKind.GoodMonths -> value is JsonObject && value.all { (kind, months) ->
+                months is JsonArray && months.all { whole(it) != null } || kept(kind, months)
+            }
             FieldKind.Attention -> value is JsonObject && value["reason"]?.let(::string) != null && dayText(value["since"])
             FieldKind.AttentionLater -> value is JsonObject && dayText(value["flagSince"]) && value["from"]?.let(::string)?.let(::looseStart) != null
             FieldKind.Choice -> string(value) in field.names
@@ -229,7 +241,7 @@ internal object PlantRecordRules {
     fun normalize(plant: MutableMap<String, JsonElement>, numberChanged: Boolean) {
         val row = PlantRow(plant)
         for (key in listOf("tags", "needsAHand"))
-            plant[key] = JsonArray(labels(row.texts(key)).map(::JsonPrimitive))
+            plant[key] = PlantFormSave.listElements(key, row.elements(key).filter { it != JsonNull })
         if (numberChanged) plant["collectionNumber"] = JsonPrimitive(collectionNumber(row.text("collectionNumber")))
         if (row.text("growingSeason") !in setOf("Summer", "Winter")) plant["restHow"] = JsonNull
         if (row.text("parentPlantId") == null) plant["parentIsGuess"] = JsonPrimitive(false)
@@ -239,7 +251,10 @@ internal object PlantRecordRules {
 }
 
 /** Why a plant can't be saved. The first ones are `Plant.Validate`, and the last ones are what was typed in a field. */
-enum class PlantFormProblem {
+/** What is wrong with a form. Each form has its own, and they share the ones that are about any box. */
+interface FormProblem
+
+enum class PlantFormProblem : FormProblem {
     NameNeeded, QualifierNeedsSpecies, QualifierNeedsGenus, OwnParent, NumberNotValid, ReservoirFill, PriceNegative,
     SoldPriceNegative, AcquiredFuture, SamePot, QuarantineFuture, QuarantineDays, DormantFuture, TransitionFuture, StepFuture,
     StepBeforeStart, CheckWeeks, WaterAt, Count, PottedSelf, WeightRange, DryBelowWatered, PotsTaken, LowestTemperature,
@@ -252,6 +267,9 @@ private fun isoDay(text: String): LocalDate? {
     if (!dayShape.matches(text) || text.startsWith("0000")) return null
     return try { LocalDate.parse(text) } catch (_: IllegalArgumentException) { null }
 }
+
+/** Whether a month or a day hasn't come yet. */
+internal fun stillAhead(from: String, today: LocalDate) = looseStart(from)?.let { it > today } == true
 
 /** The first day of a `LooseDate` written as a year, a month or a day. */
 internal fun looseStart(text: String): LocalDate? = when (text.length) {

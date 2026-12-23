@@ -1,0 +1,211 @@
+{
+  "description": "The form reads enum wire values for ready-by, previous setups and seeds, and recognizes a typed name.",
+  "cases": [
+    {
+      "name": "Numbers",
+      "input": {
+        "action": "ready",
+        "raw": {
+          "type": 3,
+          "medium": 0,
+          "rootingAids": [
+            4
+          ],
+          "startedOn": "2026-01-01",
+          "rootedOn": "2026-01-03"
+        }
+      },
+      "expected": {
+        "seeds": 3,
+        "cuttings": 0,
+        "startBy": "2026-01-30",
+        "same": true
+      }
+    },
+    {
+      "name": "Quoted numbers",
+      "input": {
+        "action": "ready",
+        "raw": {
+          "type": "3",
+          "medium": "0",
+          "rootingAids": [
+            "4"
+          ],
+          "startedOn": "2026-01-01",
+          "rootedOn": "2026-01-03"
+        }
+      },
+      "expected": {
+        "seeds": 3,
+        "cuttings": 0,
+        "startBy": "2026-01-30",
+        "same": true
+      }
+    },
+    {
+      "name": "Mixed case",
+      "input": {
+        "action": "ready",
+        "raw": {
+          "type": "sEeD",
+          "medium": "sOiL",
+          "rootingAids": [
+            "humidityDome"
+          ],
+          "startedOn": "2026-01-01",
+          "rootedOn": "2026-01-03"
+        }
+      },
+      "expected": {
+        "seeds": 3,
+        "cuttings": 0,
+        "startBy": "2026-01-30",
+        "same": true
+      }
+    },
+    {
+      "name": "Unit \"Seeds\"",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": "Seeds"
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit \"Grams\"",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": "Grams"
+        }
+      },
+      "expected": 1
+    },
+    {
+      "name": "Unit \"0\"",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": "0"
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit \"1\"",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": "1"
+        }
+      },
+      "expected": 1
+    },
+    {
+      "name": "Unit \"unknown\"",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": "unknown"
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit \"grams\"",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": "grams"
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit 0",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": 0
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit 1",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": 1
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit 7",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": 7
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Unit null",
+      "input": {
+        "action": "unit",
+        "raw": {
+          "amount": 5,
+          "amountUnit": null
+        }
+      },
+      "expected": 5
+    },
+    {
+      "name": "Whitespace 71-108-97-115-115-160-74-97-114",
+      "input": {
+        "action": "name",
+        "typed": "Glass\u00A0Jar"
+      },
+      "expected": {
+        "pot": true,
+        "seller": true
+      }
+    },
+    {
+      "name": "Whitespace 32-32-71-108-97-115-115-133-8195-74-97-114-32-32",
+      "input": {
+        "action": "name",
+        "typed": "  Glass\u0085\u2003Jar  "
+      },
+      "expected": {
+        "pot": true,
+        "seller": true
+      }
+    },
+    {
+      "name": "Whitespace 71-108-97-115-115-32-74-97-114",
+      "input": {
+        "action": "name",
+        "typed": "Glass Jar"
+      },
+      "expected": {
+        "pot": true,
+        "seller": true
+      }
+    }
+  ]
+}

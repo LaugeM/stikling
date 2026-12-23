@@ -2,4 +2,5 @@
 <resources>
     <string name="today_easy_rest_can_wait">The rest can wait until tomorrow.</string>
     <string name="today_easy_nothing">Nothing today that can\'t wait.</string>
+    <string name="today_easy_over">Today shows everything again.</string>
 </resources>
