@@ -630,7 +630,8 @@ class PhoneTransferTest {
         // A stream that ends too soon is an error, not a short file.
         val short = File(new.files, "media/$home/photos/x.full".replace(home.toString(), home.id))
         assertTrue(runCatching { receiving.receive(ByteArrayInputStream(byteArrayOf(1)), 2, short) }.exceptionOrNull() is IOException)
-        assertTrue(new.files.walkTopDown().none { it.isFile })
+        // Only that something was lost is remembered.
+        assertEquals(setOf("transfer/next/lacking"), new.files(""))
     }
 
     @Test
