@@ -1,5 +1,6 @@
 package app.stikling.core.orders
 
+import app.stikling.core.measurements.restored
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.plantform.PlantRecordRules
@@ -134,7 +135,9 @@ private fun fallback(key: String): JsonElement = when (key) {
     else -> JsonNull
 }
 
-private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: CollectionRole, kind: String) {
+private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: CollectionRole, kind: String,
+                      opened: OrderRows = OrderRows()) {
+    private val before = (opened.orders + opened.items).associateBy { it.key }
     val writes = mutableListOf<RecordWrite>()
     val state = mutableMapOf<RecordKey, RawRecord>()
     init {
@@ -158,6 +161,12 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
     fun stored(kind: String, id: String?) = id?.let { state[RecordKey(ctx.space, kind, requireNotNull(guid(it)))] }
     fun find(kind: String, id: String?) = stored(kind, id)?.takeIf(::live)
     fun orderItems(id: String) = rows.items.map { state.getValue(it.key) }.filter { live(it) && it.data.id("orderId") == id }
+    /** What the form shows for a stored row: the row, or the copy the form opened when the row was deleted since. */
+    fun shown(row: RawRecord?): JsonObject? = when {
+        row == null -> null
+        live(row) -> row.data
+        else -> requireNotNull(before[row.key]?.takeIf(::live)) { "A deleted record only comes back from the form that had it open." }.data
+    }
     fun save(kind: String, id: String, fields: JsonObject, existing: RawRecord?) {
         if (existing == null) {
             val keys = if (kind == "orders") orderKeys else itemKeys
@@ -170,9 +179,7 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
             state[row.key] = row
             writes += RecordWrite.New(row)
         } else {
-            // The form had loaded a live row before another device removed it.
-            val next = if (live(existing)) fields else JsonObject(fields + ("deletedAt" to JsonNull))
-            change(existing, next, false)
+            change(existing, if (live(existing)) fields else restored(checkNotNull(shown(existing)), fields), false)
         }
     }
     private fun change(row: RawRecord, fields: JsonObject, deletion: Boolean) {
@@ -218,7 +225,7 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
 private fun validateOrder(data: JsonObject) {
     require(data.id("sellerId") != null || !blank(data.s("sellerName")))
     require(amount(data.value("shipping"))?.startsWith("-") != true)
-    val day = date(data.s("orderedOn") ?: "0001-01-01")
+    val day = date(requireNotNull(data.s("orderedOn")) { "An order needs the day it was made." })
     require(data.s("expectedOn")?.let(::date)?.let { it >= day } != false)
     data.s("notes")
 }
@@ -231,21 +238,27 @@ private fun validateItem(data: JsonObject) {
     data.s("arrivedOn")?.let(::date)
 }
 
-/** The form passes its edited fields; fields left out stay as stored. Returned writes are applied in order. */
+/** The returned writes are applied in order. */
 object OrderWrites {
-    fun save(form: JsonObject, lines: List<JsonObject>, removed: Set<String>, rows: OrderRows,
+    /**
+     * The form passes its edited fields, and a field left out stays as it is stored in [rows]. [opened] holds
+     * the order and its lines as the form loaded them, empty for a new order. An order or a line deleted on
+     * another device since comes back from there, as the web saves its whole copy, because the server strips a
+     * deleted record to its id and dates. A deleted one that isn't in [opened] is refused.
+     */
+    fun save(form: JsonObject, lines: List<JsonObject>, removed: Set<String>, rows: OrderRows, opened: OrderRows,
              context: WriteContext, role: CollectionRole): List<RecordWrite> {
-        val c = Changes(rows, context, role, "orders")
+        val c = Changes(rows, context, role, "orders", opened)
         val orderId = requireNotNull(form.id("id"))
         val order = c.stored("orders", orderId)
         require(form.keys.all { it in orderKeys || it == "id" })
-        val orderFields = JsonObject((order?.data?.known(orderKeys).orEmpty() + form).filterKeys { it in orderKeys })
+        val orderFields = JsonObject((c.shown(order)?.known(orderKeys).orEmpty() + form).filterKeys { it in orderKeys })
         validateOrder(orderFields)
         val prepared = lines.map { line ->
             require(line.keys.all { it in itemKeys || it == "id" })
             val id = requireNotNull(line.id("id"))
             val current = c.stored("orderItems", id)
-            val item = JsonObject(((current?.data?.known(itemKeys).orEmpty() + line).filterKeys { it in itemKeys }) + ("orderId" to JsonPrimitive(orderId)))
+            val item = JsonObject(((c.shown(current)?.known(itemKeys).orEmpty() + line).filterKeys { it in itemKeys }) + ("orderId" to JsonPrimitive(orderId)))
             validateItem(item)
             id to item
         }
