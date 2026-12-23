@@ -346,6 +346,28 @@ class PromisesCardTest {
     }
 
     @Test
+    fun promisesOnTodayIsStillTurnedOnWhenThePageIsLeftAtOnce() {
+        show(plant(1), promise(10, "Plant", 1, "Anna", state = "Asked"))
+        val there = onAPage(PromiseOf.Plant)
+        val store = held!!
+        store.settingsGate = CompletableDeferred()
+        openForm()
+        type(R.string.promises_sellers_promises_to, "Ben")
+        tapSave()
+        saved()
+
+        app.runOnUiThread { there.value = false }
+        waitForGone("Anna")
+        app.runOnUiThread { app.activity.viewModelStore.clear() }
+        store.settingsGate!!.complete(Unit)
+
+        await {
+            runBlocking { application.records.open().list(MainSpaces.person, "settings") }
+                .any { it.data.text("promisesOnToday") == "true" }
+        }
+    }
+
+    @Test
     fun theHandOverNoteOfCuttingsSaysTheNumberAsTheWebDoes() {
         show(batch(1, remaining = 3), promise(10, "Propagation", 1, "Anna", count = 1), of = PromiseOf.Propagation)
         tap(R.string.promises_sellers_promises_hand_over)
