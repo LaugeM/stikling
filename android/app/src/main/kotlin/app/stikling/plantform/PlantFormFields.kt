@@ -329,7 +329,7 @@ internal fun OriginGroup(ui: FormUi) {
             if (draft.flag("livesElsewhere")) PlainBox(ui, "livesWith", R.string.plant_form_whose, R.string.plant_form_whose_example,
                 R.string.plant_form_elsewhere_note)
         }
-        SellerBox(ui)
+        SellerBox(draft.seller.orEmpty(), ui.choices.sellers, draft.openedSeller.orEmpty()) { text -> ui.update { it.copy(seller = text.ifEmpty { null }) } }
         if (draft.isBought) NumberBox(ui, "pricePaid", stringResource(R.string.plant_form_price))
     }
 }
@@ -421,24 +421,4 @@ private fun ParentPicker(ui: FormUi) {
         }
     }
     if (picked != null) Tick(stringResource(R.string.plant_form_parent_guess), ui.draft.flag("parentIsGuess")) { on -> ui.update { it.set("parentIsGuess", on) } }
-}
-
-/** Where it came from, with the sellers there are as chips: `SellerPicker`. */
-@Composable
-private fun SellerBox(ui: FormUi) {
-    val typed = ui.draft.seller.orEmpty()
-    val clean = typed.trim()
-    fun same(name: String) = name.trim().equals(clean, ignoreCase = true)
-    val names = ui.choices.sellers
-    val isNew = clean.isNotEmpty() && names.none(::same) && typed != ui.draft.openedSeller.orEmpty()
-    fun set(text: String) = ui.update { it.copy(seller = text.ifEmpty { null }) }
-    TextBox(typed, ::set, stringResource(R.string.plant_form_seller), example = stringResource(R.string.plant_form_seller_example), correct = false,
-        help = if (isNew) stringResource(R.string.plant_form_seller_new, clean) else null)
-    val fitting = names.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
-    if (fitting.isNotEmpty()) {
-        val label = stringResource(R.string.plant_form_seller_chips)
-        FlowRow(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (name in fitting) PickChip(name, false, { set(name) })
-        }
-    }
 }

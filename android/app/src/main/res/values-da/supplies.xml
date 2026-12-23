@@ -1,18 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="supplies_money_supplies_row">Økonomi</string>
-    <string name="supplies_money_supplies_row_detail">Hvad hobbyen koster, år for år</string>
     <string name="supplies_orders_supplies_orders">Bestillinger</string>
     <string name="supplies_orders_supplies_orders_none">Planter du har købt, indtil de kommer</string>
     <string name="supplies_orders_supplies_orders_on_the_way">%1$d undervejs</string>
-    <string name="supplies_plants_seller_chips">Dine sælgere</string>
-    <string name="supplies_plants_seller_new">\"%1$s\" bliver føjet til dine sælgere når du gemmer.</string>
-    <string name="supplies_plants_seller_placeholder">Butik, ven, plantebytte…</string>
-    <string name="supplies_plants_seller_where_from">Hvor fra</string>
     <string name="supplies_stock_action_bought">Købt…</string>
     <string name="supplies_stock_action_counted">Talt op…</string>
     <string name="supplies_stock_action_have_it">Jeg har det</string>
-    <string name="supplies_stock_amount_negative">En mængde kan ikke være under 0.</string>
     <string name="supplies_stock_bought_amount">Hvor meget</string>
     <string name="supplies_stock_bought_amount_unit">Hvor meget, i %1$s</string>
     <string name="supplies_stock_bought_day">Dag</string>
@@ -31,7 +24,6 @@
     <string name="supplies_stock_level_low">Ved at løbe tør</string>
     <string name="supplies_stock_level_out">Brugt op</string>
     <string name="supplies_stock_opened_in_future">Varen kan ikke være åbnet efter i dag.</string>
-    <string name="supplies_stock_price_negative">En pris kan ikke være under 0.</string>
     <string name="supplies_stock_shopping_add_button">Tilføj</string>
     <string name="supplies_stock_shopping_add_details">Tilføj mængde, pris og hvor</string>
     <string name="supplies_stock_shopping_add_label">Tilføj noget at købe</string>
@@ -39,7 +31,6 @@
     <string name="supplies_stock_shopping_bought_today">Købt i dag</string>
     <string name="supplies_stock_shopping_empty">Intet at købe. Markér en vare som ved at løbe tør på siden %1$s, så dukker den op her.</string>
     <string name="supplies_stock_shopping_last_from">Sidst fra %1$s</string>
-    <string name="supplies_stock_shopping_needs_text">Skriv hvad du skal købe.</string>
     <string name="supplies_stock_shopping_nothing">Intet at købe</string>
     <string name="supplies_stock_shopping_page_title">Indkøbsliste</string>
     <string name="supplies_stock_shopping_stock_link">Lager</string>
@@ -53,7 +44,6 @@
     <string name="supplies_stock_stock_add_button">Tilføj en vare</string>
     <string name="supplies_stock_stock_delete_confirm">Slet %1$s fra lageret? Den forsvinder også fra indkøbslisten.</string>
     <string name="supplies_stock_stock_detail_low">%1$s, %2$d ved at løbe tør</string>
-    <string name="supplies_stock_stock_empty_hint">Tilføj det du har på lager, som LECA, perlite, gødning eller limfælder. Markér noget som ved at løbe tør, så havner det på indkøbslisten. Potter tæller du på siden %1$s.</string>
     <string name="supplies_stock_stock_empty_title">Ingen varer endnu</string>
     <string name="supplies_stock_stock_form_edit">Redigér vare</string>
     <string name="supplies_stock_stock_form_is_product">Et af dine produkter, så navnet kommer derfra.</string>
@@ -103,11 +93,6 @@
         <item quantity="one">%1$d beholder</item>
         <item quantity="other">%1$d beholdere</item>
     </plurals>
-    <plurals name="supplies_supplies_feed">
-        <item quantity="one">%1$d gødning</item>
-        <item quantity="other">%1$d gødninger</item>
-    </plurals>
-    <string name="supplies_supplies_feeds_none">Sådan fortynder du et produkt i vandet</string>
     <string name="supplies_supplies_ingredient_bark">Bark</string>
     <string name="supplies_supplies_ingredient_charcoal">Trækul</string>
     <string name="supplies_supplies_ingredient_coco_coir">Kokosfiber</string>
@@ -117,46 +102,21 @@
     <string name="supplies_supplies_ingredient_sand">Sand</string>
     <string name="supplies_supplies_ingredient_sphagnum">Sphagnum</string>
     <string name="supplies_supplies_ingredient_worm_castings">Ormekompost</string>
-    <plurals name="supplies_supplies_mix">
-        <item quantity="one">%1$d blanding</item>
-        <item quantity="other">%1$d blandinger</item>
-    </plurals>
-    <string name="supplies_supplies_mixes_none">Dine egne blandinger og hvad der er i dem</string>
-    <string name="supplies_supplies_mixes_retired">%1$s, %2$d blandes ikke længere</string>
     <plurals name="supplies_supplies_pot">
         <item quantity="one">%1$d potte</item>
         <item quantity="other">%1$d potter</item>
     </plurals>
     <string name="supplies_supplies_pots_free">%1$s, %2$d ledige</string>
     <string name="supplies_supplies_pots_none">De potter du har, både inderpotter og yderpotter</string>
-    <plurals name="supplies_supplies_product">
-        <item quantity="one">%1$d produkt</item>
-        <item quantity="other">%1$d produkter</item>
-    </plurals>
-    <string name="supplies_supplies_products_none">Gødning, sprays og andet du køber</string>
-    <plurals name="supplies_supplies_recipe">
-        <item quantity="one">%1$d blanding</item>
-        <item quantity="other">%1$d blandinger</item>
-    </plurals>
-    <string name="supplies_supplies_recipes_none">Sprays du blander på samme måde hver gang</string>
     <string name="supplies_supplies_save_changes">Gem ændringer</string>
-    <plurals name="supplies_supplies_seller">
-        <item quantity="one">%1$d sælger</item>
-        <item quantity="other">%1$d sælgere</item>
-    </plurals>
-    <string name="supplies_supplies_sellers_none">Hvor dine planter kommer fra</string>
-    <string name="supplies_supplies_supplies_feeds">Gødningsblandinger</string>
     <string name="supplies_supplies_supplies_group_potting">Potter, jord og gødning</string>
     <string name="supplies_supplies_supplies_group_shopping">Indkøb og udgifter</string>
     <string name="supplies_supplies_supplies_intro">Det du køber og bruger til dine planter, samlet ét sted.</string>
-    <string name="supplies_supplies_supplies_page_title">Udstyr · Stikling</string>
-    <string name="supplies_supplies_supplies_products">Gødning og midler</string>
-    <string name="supplies_supplies_supplies_recipes">Behandlingsopskrifter</string>
-    <string name="supplies_supplies_supplies_sellers">Sælgere</string>
-    <string name="supplies_supplies_supplies_soil_mixes">Jordblandinger</string>
     <string name="supplies_supplies_throw_away_day">smid ud efter %1$s</string>
     <string name="supplies_supplies_throw_away_passed">skulle smides ud efter %1$s</string>
     <string name="supplies_supplies_use_by_day">brug inden %1$s</string>
     <string name="supplies_supplies_use_by_passed">skulle være brugt inden %1$s</string>
     <string name="supplies_supplies_use_up_soon_heading">Skal bruges snart · %1$d</string>
+    <string name="supplies_failed">Kunne ikke hente dit udstyr.</string>
+    <string name="supplies_stock_empty_hint">Tilføj det du har på lager, som LECA, perlite, gødning eller limfælder. Markér noget som ved at løbe tør, så havner det på indkøbslisten.</string>
 </resources>

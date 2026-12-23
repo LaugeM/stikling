@@ -109,6 +109,26 @@ internal fun TextBox(
     }
 }
 
+/**
+ * Where something came from, with the [sellers] there are as chips: `SellerPicker`. A name that isn't one of them becomes
+ * a seller when the form is saved, unless it is the one the form [opened] with.
+ */
+@Composable
+internal fun SellerBox(typed: String, sellers: List<String>, opened: String, change: (String) -> Unit) {
+    val clean = typed.trim()
+    fun same(name: String) = name.trim().equals(clean, ignoreCase = true)
+    val isNew = clean.isNotEmpty() && sellers.none(::same) && typed != opened
+    TextBox(typed, change, stringResource(R.string.plant_form_seller), example = stringResource(R.string.plant_form_seller_example), correct = false,
+        help = if (isNew) stringResource(R.string.plant_form_seller_new, clean) else null)
+    val fitting = sellers.filter { clean.isEmpty() || !same(it) && it.contains(clean, ignoreCase = true) }.take(8)
+    if (fitting.isNotEmpty()) {
+        val label = stringResource(R.string.plant_form_seller_chips)
+        FlowRow(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (name in fitting) PickChip(name, false, { change(name) })
+        }
+    }
+}
+
 /** Looks like a text field and opens something to pick from. */
 @Composable
 internal fun PickField(label: String, value: String, modifier: Modifier = Modifier, error: String? = null, help: String? = null, open: () -> Unit) {

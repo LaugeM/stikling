@@ -128,7 +128,7 @@ private fun <E: Enum<E>> JsonObject.readEnumName(field: String, names: List<E>, 
     require(e is JsonPrimitive && e != JsonNull)
     val raw = e.content
     return app.stikling.core.model.DotNetEnum.parse(raw,names,ignoreCase = true)?.name ?: run {
-        require(raw.trim().toIntOrNull() != null) { "Invalid stored enum: $field" }
+        // A name from a newer version fits none of the categories, and is no reason to stop the page
         raw
     }
 }

@@ -98,6 +98,7 @@ import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
+import app.stikling.supplies.SuppliesScreen
 import app.stikling.wishes.WishlistScreen
 
 class MainActivity : ComponentActivity() {
@@ -348,6 +349,7 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var suppliesOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -374,6 +376,7 @@ internal fun StiklingApp(
         roomsOpen = false
         careIntervalsOpen = false
         wishlistOpen = false
+        suppliesOpen = false
         backupOpen = false
         settingsOpen = false
         problems = null
@@ -395,6 +398,7 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            suppliesOpen -> suppliesOpen = false
             settingsOpen -> settingsOpen = false
             else -> current = Tab.Today
         }
@@ -508,7 +512,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, missingPhotos = photosLine)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || suppliesOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                             current != Tab.More -> EmptyPage(current)
@@ -519,6 +523,7 @@ internal fun StiklingApp(
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
                             }
+                            suppliesOpen -> key(sync.active?.space) { SuppliesScreen(collection, onBack = { suppliesOpen = false }) }
                             help == MoreHelp.Migration -> MigrationGuide { help = null }
                             help == MoreHelp.Report -> ReportProblemPage { help = null }
                             backupOpen -> backup { backupOpen = false }
@@ -539,6 +544,7 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenSupplies = { suppliesOpen = true },
                                 onOpenProblems = { problems = "" },
                             )
                         }

@@ -8,6 +8,7 @@ import app.stikling.core.names.NameInUse
 import app.stikling.core.propagations.MixChoice
 import app.stikling.core.propagations.PotChoice
 import app.stikling.core.propagations.FeedChoice
+import app.stikling.core.propagations.potChoice
 import app.stikling.core.propagations.soilMixRecipe
 import app.stikling.core.rooms.Room
 import app.stikling.core.sellers.SellerWrites
@@ -85,8 +86,7 @@ class PlantFormRecords internal constructor(
     internal val pots by lazy {
         live(RecordKinds.pots).map { (id, data) ->
             fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
-            flag("forPropagation") to PotChoice(id, formText(data["name"].string), data["group"].string, data["material"].string,
-                data["colour"].string, (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"))
+            flag("forPropagation") to potChoice(id, data)
         }
     }
     val plants by lazy {

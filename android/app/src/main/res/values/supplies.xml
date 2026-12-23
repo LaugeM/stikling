@@ -1,18 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="supplies_money_supplies_row">Money</string>
-    <string name="supplies_money_supplies_row_detail">What the hobby costs, per year</string>
     <string name="supplies_orders_supplies_orders">Orders</string>
     <string name="supplies_orders_supplies_orders_none">Plants you\'ve bought, until they arrive</string>
     <string name="supplies_orders_supplies_orders_on_the_way">%1$d on the way</string>
-    <string name="supplies_plants_seller_chips">Sellers you have</string>
-    <string name="supplies_plants_seller_new">\"%1$s\" will be added to your sellers when you save.</string>
-    <string name="supplies_plants_seller_placeholder">Shop, friend, plant swap…</string>
-    <string name="supplies_plants_seller_where_from">Where from</string>
     <string name="supplies_stock_action_bought">Bought…</string>
     <string name="supplies_stock_action_counted">Counted…</string>
     <string name="supplies_stock_action_have_it">Have it</string>
-    <string name="supplies_stock_amount_negative">An amount can\'t be below 0.</string>
     <string name="supplies_stock_bought_amount">How much</string>
     <string name="supplies_stock_bought_amount_unit">How much, in %1$s</string>
     <string name="supplies_stock_bought_day">Day</string>
@@ -31,7 +24,6 @@
     <string name="supplies_stock_level_low">Running low</string>
     <string name="supplies_stock_level_out">Out</string>
     <string name="supplies_stock_opened_in_future">The day it was opened is in the future.</string>
-    <string name="supplies_stock_price_negative">A price can\'t be below 0.</string>
     <string name="supplies_stock_shopping_add_button">Add</string>
     <string name="supplies_stock_shopping_add_details">Add amount, price and where</string>
     <string name="supplies_stock_shopping_add_label">Add something to buy</string>
@@ -39,7 +31,6 @@
     <string name="supplies_stock_shopping_bought_today">Bought today</string>
     <string name="supplies_stock_shopping_empty">Nothing to buy. Mark a supply as running low on the %1$s page and it shows up here.</string>
     <string name="supplies_stock_shopping_last_from">Last from %1$s</string>
-    <string name="supplies_stock_shopping_needs_text">Write what to buy.</string>
     <string name="supplies_stock_shopping_nothing">Nothing to buy</string>
     <string name="supplies_stock_shopping_page_title">Shopping list</string>
     <string name="supplies_stock_shopping_stock_link">Stock</string>
@@ -53,7 +44,6 @@
     <string name="supplies_stock_stock_add_button">Add a supply</string>
     <string name="supplies_stock_stock_delete_confirm">Delete %1$s from the stock? It leaves the shopping list too.</string>
     <string name="supplies_stock_stock_detail_low">%1$s, %2$d running low</string>
-    <string name="supplies_stock_stock_empty_hint">Add what you keep in stock, like LECA, perlite, fertiliser or sticky traps. Mark one as running low and it lands on the shopping list. Pots are counted on the %1$s page.</string>
     <string name="supplies_stock_stock_empty_title">No supplies yet</string>
     <string name="supplies_stock_stock_form_edit">Edit supply</string>
     <string name="supplies_stock_stock_form_is_product">One of your products, so the name comes from there.</string>
@@ -103,11 +93,6 @@
         <item quantity="one">%1$d container</item>
         <item quantity="other">%1$d containers</item>
     </plurals>
-    <plurals name="supplies_supplies_feed">
-        <item quantity="one">%1$d feed</item>
-        <item quantity="other">%1$d feeds</item>
-    </plurals>
-    <string name="supplies_supplies_feeds_none">How you dilute a product to water with</string>
     <string name="supplies_supplies_ingredient_bark">Bark</string>
     <string name="supplies_supplies_ingredient_charcoal">Charcoal</string>
     <string name="supplies_supplies_ingredient_coco_coir">Coco coir</string>
@@ -117,46 +102,21 @@
     <string name="supplies_supplies_ingredient_sand">Sand</string>
     <string name="supplies_supplies_ingredient_sphagnum">Sphagnum</string>
     <string name="supplies_supplies_ingredient_worm_castings">Worm castings</string>
-    <plurals name="supplies_supplies_mix">
-        <item quantity="one">%1$d mix</item>
-        <item quantity="other">%1$d mixes</item>
-    </plurals>
-    <string name="supplies_supplies_mixes_none">Your own mixes and what goes in them</string>
-    <string name="supplies_supplies_mixes_retired">%1$s, %2$d no longer mixed</string>
     <plurals name="supplies_supplies_pot">
         <item quantity="one">%1$d pot</item>
         <item quantity="other">%1$d pots</item>
     </plurals>
     <string name="supplies_supplies_pots_free">%1$s, %2$d free</string>
     <string name="supplies_supplies_pots_none">The pots you own, nursery or decorative</string>
-    <plurals name="supplies_supplies_product">
-        <item quantity="one">%1$d product</item>
-        <item quantity="other">%1$d products</item>
-    </plurals>
-    <string name="supplies_supplies_products_none">Fertilisers, sprays and the rest you buy</string>
-    <plurals name="supplies_supplies_recipe">
-        <item quantity="one">%1$d recipe</item>
-        <item quantity="other">%1$d recipes</item>
-    </plurals>
-    <string name="supplies_supplies_recipes_none">Sprays you mix the same way each time</string>
     <string name="supplies_supplies_save_changes">Save changes</string>
-    <plurals name="supplies_supplies_seller">
-        <item quantity="one">%1$d seller</item>
-        <item quantity="other">%1$d sellers</item>
-    </plurals>
-    <string name="supplies_supplies_sellers_none">Where your plants came from</string>
-    <string name="supplies_supplies_supplies_feeds">Feed mixes</string>
     <string name="supplies_supplies_supplies_group_potting">Pots, soil and feeds</string>
     <string name="supplies_supplies_supplies_group_shopping">Shopping and spending</string>
     <string name="supplies_supplies_supplies_intro">Everything you buy and use for your plants, in one place.</string>
-    <string name="supplies_supplies_supplies_page_title">Supplies · Stikling</string>
-    <string name="supplies_supplies_supplies_products">Fertiliser and products</string>
-    <string name="supplies_supplies_supplies_recipes">Treatment recipes</string>
-    <string name="supplies_supplies_supplies_sellers">Sellers</string>
-    <string name="supplies_supplies_supplies_soil_mixes">Soil mixes</string>
     <string name="supplies_supplies_throw_away_day">throw away after %1$s</string>
     <string name="supplies_supplies_throw_away_passed">throw away after %1$s has passed</string>
     <string name="supplies_supplies_use_by_day">use by %1$s</string>
     <string name="supplies_supplies_use_by_passed">use by %1$s has passed</string>
     <string name="supplies_supplies_use_up_soon_heading">Use up soon · %1$d</string>
+    <string name="supplies_failed">Couldn\'t load your supplies.</string>
+    <string name="supplies_stock_empty_hint">Add what you keep in stock, like LECA, perlite, fertiliser or sticky traps. Mark one as running low and it lands on the shopping list.</string>
 </resources>

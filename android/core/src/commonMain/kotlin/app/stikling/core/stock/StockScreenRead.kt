@@ -14,7 +14,11 @@ enum class ShelfLevel { Have, Low, Out }
 
 data class ShelfRow(val raw: RawRecord, val name: String, val form: SupplyForm, val level: ShelfLevel,
     val amount: String?, val countedOn: LocalDate?, val lastBought: RawRecord?, val useBy: LocalDate?)
-data class ShoppingLine(val name: String, val supply: ShelfRow?, val item: RawRecord?, val entry: RawRecord?)
+data class ShoppingLine(val name: String, val supply: ShelfRow?, val item: RawRecord?, val entry: RawRecord?) {
+    /** The record the line stands for: a purchase, a loose line, or a supply that is low or out. */
+    val id get() = requireNotNull(entry ?: item ?: supply?.raw).key.id
+    val potId get() = item?.data?.idAt("potId")
+}
 data class ShelfView(val supplies: List<ShelfRow>, val toBuy: List<ShoppingLine>, val boughtToday: List<ShoppingLine>) {
     val runningLow get() = supplies.count { it.level != ShelfLevel.Have }
     val groups get() = StockKind.entries.mapNotNull { kind ->
@@ -22,7 +26,7 @@ data class ShelfView(val supplies: List<ShelfRow>, val toBuy: List<ShoppingLine>
     }
 }
 
-internal fun RawRecord.liveOnShelf() = data.text("deletedAt") == null
+fun RawRecord.liveOnShelf() = data.text("deletedAt") == null
 internal fun RawRecord.time(name: String, zone: TimeZone): Instant = data.text(name)?.let {
     requireNotNull(timestamp(it, zone)) { "Unreadable stock date: $name" }
 } ?: MIN_INSTANT

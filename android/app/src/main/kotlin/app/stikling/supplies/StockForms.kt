@@ -1,0 +1,147 @@
+package app.stikling.supplies
+
+import androidx.compose.runtime.saveable.Saver
+import app.stikling.core.stock.BoughtStart
+import app.stikling.core.stock.PurchaseDetails
+import app.stikling.core.stock.ShelfLevel
+import app.stikling.core.stock.ShelfRow
+import app.stikling.core.stock.ShoppingLine
+import app.stikling.core.stock.StockKind
+import app.stikling.core.stock.StockUnit
+import app.stikling.core.stock.SupplyForm
+import app.stikling.core.stock.SupplyScreenRules
+import app.stikling.core.stock.stockNumber
+import app.stikling.core.storage.RawRecord
+import app.stikling.plants.typedNumber
+import kotlin.uuid.Uuid
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * A sheet that is open on the stock or the shopping list, with what is typed in it, so it survives a turn of the phone
+ * and a stop by Android. [key] is new each time one is opened. It is also the id of the record the sheet adds, so a save
+ * that went through right before a stop isn't done twice.
+ */
+@Serializable
+internal sealed interface StockSheet {
+    val key: String
+    val changed: Boolean
+}
+
+internal val stockSheetSaver = Saver<StockSheet?, String>(
+    { it?.let { sheet -> Json.encodeToString<StockSheet>(sheet) } }, { Json.decodeFromString<StockSheet>(it) },
+)
+
+private fun newKey() = Uuid.random().toString()
+
+@Serializable
+internal data class SupplyFields(
+    val name: String = "", val kind: StockKind? = null, val unit: StockUnit? = null, val productId: String? = null,
+    val notes: String = "", val openedOn: LocalDate? = null, val keeps: String = "",
+) {
+    constructor(form: SupplyForm) : this(form.name.orEmpty(), form.kind, form.unit, form.productId, form.notes.orEmpty(),
+        form.openedOn, form.keepsMonths?.toString().orEmpty())
+
+    /** Something that isn't a whole number is refused in the same way as one out of range. */
+    val form get() = SupplyForm(name.ifEmpty { null }, kind, unit, productId, notes.ifEmpty { null }, openedOn,
+        if (keeps.isBlank()) null else keeps.trim().toIntOrNull() ?: 0)
+
+    private fun with(form: SupplyForm) =
+        copy(name = form.name.orEmpty(), kind = form.kind, unit = form.unit, productId = form.productId)
+
+    fun pick(kind: StockKind) = with(SupplyScreenRules.pickKind(form, kind))
+    fun pick(product: RawRecord) = with(SupplyScreenRules.pickProduct(form, product, editing = false))
+    fun toggle(unit: StockUnit) = with(SupplyScreenRules.toggleUnit(form, unit))
+}
+
+/** Adding a supply, or editing the one with [id]. */
+@Serializable
+internal data class SupplySheet(
+    override val key: String, val id: String?, val opened: SupplyFields, val fields: SupplyFields = opened,
+    val level: ShelfLevel = ShelfLevel.Have,
+) : StockSheet {
+    val isNew get() = id == null
+    override val changed get() = fields != opened || level != ShelfLevel.Have
+
+    companion object {
+        fun new() = SupplySheet(newKey(), null, SupplyFields(SupplyScreenRules.newForm))
+        fun edit(row: ShelfRow) = SupplySheet(newKey(), row.raw.key.id, SupplyFields(row.form))
+    }
+}
+
+@Serializable
+internal data class BoughtFields(
+    /** Null is today, also when midnight passes while the sheet is open. */
+    val day: LocalDate? = null, val amount: String = "", val price: String = "", val seller: String = "",
+    val raisePot: Boolean = true,
+)
+
+/**
+ * A purchase: a new one of the supply with [supplyId], or the details of one that was ticked off, which is an entry of a
+ * supply or a loose line on the shopping list.
+ */
+@Serializable
+internal data class BoughtSheet(
+    override val key: String, val name: String, val unit: StockUnit?,
+    val supplyId: String? = null, val entryId: String? = null, val itemId: String? = null,
+    val opened: BoughtFields = BoughtFields(), val sellerId: String? = null, val fields: BoughtFields = opened,
+    /** A pot with no amount yet, so the number of pots owned can go up by the one typed here. */
+    val offersPots: Boolean = false,
+) : StockSheet {
+    override val changed get() = fields != opened
+
+    val amountWrong get() = wrong(fields.amount, opened.amount)
+    val priceWrong get() = wrong(fields.price, opened.price)
+    val showsPots get() = SupplyScreenRules.raisePot(offersPots, true, exact(fields.amount, opened.amount).takeUnless { amountWrong })
+    fun ready(today: LocalDate) = !amountWrong && !priceWrong && (fields.day == null || fields.day <= today)
+
+    fun start(today: LocalDate) = BoughtStart(unit, opened.day ?: today, opened.amount.ifEmpty { null }, opened.price.ifEmpty { null },
+        sellerId, offersPots)
+
+    fun details(today: LocalDate, sellerId: String?): PurchaseDetails {
+        val amount = exact(fields.amount, opened.amount)
+        return PurchaseDetails(fields.day ?: today, amount, exact(fields.price, opened.price), sellerId,
+            SupplyScreenRules.raisePot(offersPots, fields.raisePot, amount))
+    }
+
+    companion object {
+        fun new(row: ShelfRow) = BoughtSheet(newKey(), row.name, row.form.unit, supplyId = row.raw.key.id)
+
+        fun edit(line: ShoppingLine, start: BoughtStart, seller: String?) = BoughtSheet(newKey(), line.name, start.unit,
+            entryId = line.entry?.key?.id, itemId = line.item?.key?.id,
+            opened = BoughtFields(start.day, start.amount.orEmpty(), start.price.orEmpty(), seller.orEmpty()),
+            sellerId = start.sellerId, offersPots = start.showRaisePot)
+    }
+}
+
+@Serializable
+internal data class CountSheet(
+    override val key: String, val supplyId: String, val name: String, val unit: StockUnit?, val opened: String,
+    val amount: String = opened,
+) : StockSheet {
+    override val changed get() = amount != opened
+    val isWrong get() = wrong(amount, opened)
+    val counted get() = if (isWrong) null else exact(amount, opened)
+
+    companion object {
+        fun of(row: ShelfRow) = CountSheet(newKey(), row.raw.key.id, row.name, row.form.unit, row.amount.orEmpty())
+    }
+}
+
+/** The question before a supply is deleted. */
+@Serializable
+internal data class DeleteSheet(override val key: String, val supplyId: String, val name: String) : StockSheet {
+    override val changed get() = false
+
+    companion object {
+        fun of(row: ShelfRow) = DeleteSheet(newKey(), row.raw.key.id, row.name)
+    }
+}
+
+private fun wrong(typed: String, opened: String) = typed != opened && typed.isNotBlank() && typedNumber(typed) == null
+
+/** A number that was stored is kept to its last decimal, also one with more of them than can be typed. */
+private fun exact(typed: String, opened: String): JsonPrimitive? =
+    stockNumber(if (typed == opened) typed.ifEmpty { null } else typedNumber(typed)?.stripTrailingZeros()?.toPlainString())

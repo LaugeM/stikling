@@ -2,6 +2,7 @@ package app.stikling.core.propagations
 
 import app.stikling.core.PropagationAge
 import app.stikling.core.model.*
+import app.stikling.core.plantform.formText
 import app.stikling.core.rooms.Room
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -22,6 +23,11 @@ data class PlantChoice(val id: String, val name: String, val sameGenus: Boolean)
 data class PotChoice(
     val id: String, val name: String?, val group: String?, val material: String?, val colour: String?,
     val topCm: Double?, val selfWatering: Boolean,
+)
+
+fun potChoice(id: String, data: JsonObject) = PotChoice(
+    id, formText(data["name"].string), data["group"].string, data["material"].string, data["colour"].string,
+    (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
 )
 
 data class MixChoice(val id: String, val name: String, val recipe: String, val retired: Boolean)
@@ -83,8 +89,6 @@ class PropagationSheetLoader(
         val choices = plants.filter { it.inCollection }
             .map { PlantChoice(it.id, it.displayName(language), !genus.isNullOrEmpty() && it.genus?.trim().equals(genus, true)) }
             .sortedWith(compareBy { it.name.sortName(language) })
-        val settings = store.list(person, RecordKinds.settings.name).map { it.data }
-            .filterNot { it.hasValue("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
         val feeds = live(RecordKinds.feeds.name)
             .map { (id, data) -> FeedChoice(id, data.words("name").orEmpty()) }
             .sortedWith(compareBy { it.name.sortName(language) })
@@ -93,7 +97,7 @@ class PropagationSheetLoader(
             fields.words("firstGerminatedOn")?.let(::day), fields.words("rootedOn")?.let(::day),
             PotUpSheetRules.start(batch, fields, places),
             Room.list(places, plants, standing, language), choices, pots(),
-            settings?.get("lengths").string == "Inches",
+            store.usesInches(person),
             live(RecordKinds.soilMixes.name)
                 .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
@@ -126,10 +130,7 @@ class PropagationSheetLoader(
             (data["forPropagation"] as? JsonPrimitive)?.booleanOrNull != true && data["group"].string != "Outer"
         }
         .map { (id, data) ->
-            PotChoice(
-                id, data.words("name"), data["group"].string, data["material"].string, data["colour"].string,
-                (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
-            )
+            potChoice(id, data)
         }
 
     private suspend fun care(batchId: String, role: CollectionRole, personId: String?): List<CareRow> =
@@ -157,6 +158,11 @@ class PropagationSheetLoader(
 
     private fun JsonObject.words(key: String) = get(key).string?.trim()?.ifEmpty { null }
 }
+
+/** Whether [person] has chosen inches for lengths. */
+suspend fun RecordStore.usesInches(person: RecordSpace): Boolean = list(person, RecordKinds.settings.name).map { it.data }
+    .filterNot { it.hasValue("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
+    ?.get("lengths").string == "Inches"
 
 /** `SoilMix.Recipe`: what is in it, in the order of the mix. */
 internal fun soilMixRecipe(mix: JsonObject): String {
