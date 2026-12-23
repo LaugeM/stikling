@@ -1,0 +1,2712 @@
+{
+  "description": "Names, saved views and tidy actions from the C# services.",
+  "cases": [
+    {
+      "name": "A new named view stores its ordered escaped filters",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": " Frost ",
+          "filters": {
+            "search": "  blå & + ",
+            "genus": " Hoya ",
+            "noGenus": true,
+            "tags": [
+              "XX",
+              "  Rare  Plant ",
+              "xx"
+            ],
+            "picks": [
+              {
+                "fieldId": null,
+                "value": "a+b"
+              },
+              {
+                "fieldId": "abcdef00-1234-4567-89ab-000000000001",
+                "value": "A:B"
+              }
+            ],
+            "quarantine": true
+          },
+          "layout": "Table",
+          "columns": "Name",
+          "tableSort": "Color"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "Frost",
+              "filters": "q=bl%C3%A5%20%26%20%2B&genus=Hoya&nogenus=1&tag=Rare%20Plant&tag=XX&tag=xx&field=abcdef00-1234-4567-89ab-000000000001%3AA%3AB&raised=a%2Bb&quarantine=1",
+              "sort": null,
+              "layout": "Table",
+              "columns": "Name",
+              "tableSort": "Color",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Danish name matches its double-a spelling",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": " Ål ",
+          "lang": "da-DK",
+          "filters": {}
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NAME": "Aal",
+              "filters": "q=old",
+              "layout": "Grid",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NAME": "Ål",
+              "filters": "",
+              "layout": null,
+              "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An English name does not match double-a",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": "Ål",
+          "filters": {}
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NAME": "Aal",
+              "filters": "q=old",
+              "layout": "Grid",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "Ål",
+              "filters": "",
+              "sort": null,
+              "layout": null,
+              "columns": null,
+              "tableSort": null,
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Case shadows and untouched defaults are preserved",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": " OLD ",
+          "filters": {}
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "shadow",
+              "NaMe": "Old",
+              "unknownNumber": "2.50",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NaMe": "OLD",
+              "unknownNumber": "2.50",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing filter property is not added by saving defaults",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": "Aal",
+          "filters": {}
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "Aal",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "Aal",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A blank view refuses to save",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": "   ",
+          "filters": {}
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NAME": "Aal",
+              "filters": "q=old",
+              "layout": "Grid",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Deleting preserves unknown fields",
+      "input": {
+        "op": "deleteView",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NAME": "Aal",
+              "filters": "q=old",
+              "layout": "Grid",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "NAME": "Aal",
+              "filters": "q=old",
+              "layout": "Grid",
+              "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting a missing view writes nothing",
+      "input": {
+        "op": "deleteView",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A removed name makes a fresh view",
+      "input": {
+        "op": "saveView",
+        "args": {
+          "name": "Aal",
+          "filters": {}
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "Aal",
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "savedViews",
+            "record": {
+              "name": "Aal",
+              "filters": "",
+              "sort": null,
+              "layout": null,
+              "columns": null,
+              "tableSort": null,
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A note gets a stable id for Genus",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": " Sansevieria ",
+          "species": "snake",
+          "cultivar": " ’Moon-Light’ ",
+          "text": "  green  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "dracaena",
+              "text": "green",
+              "id": "5100a909-13e9-51fe-90cf-2949b4b26bb3",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A note gets a stable id for Species",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Species",
+          "genus": " Sansevieria ",
+          "species": "snake",
+          "cultivar": " ’Moon-Light’ ",
+          "text": "  green  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Species",
+              "key": "dracaena trifasciata",
+              "text": "green",
+              "id": "b258e754-f2a3-574b-a0f8-70478870919c",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A note gets a stable id for Cultivar",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Cultivar",
+          "genus": " Sansevieria ",
+          "species": "snake",
+          "cultivar": " ’Moon-Light’ ",
+          "text": "  green  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Cultivar",
+              "key": "dracaena|moon light",
+              "text": "green",
+              "id": "666130cf-a670-58d7-a6e6-4c8dde1b0c85",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A live note can unchanged",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "HOYA",
+          "text": "hello"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "TEXT": "hello",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A live note can remove",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "HOYA",
+          "text": "  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "TEXT": "hello",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "TEXT": "hello",
+              "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              },
+              "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A live note can edit",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "HOYA",
+          "text": "edited"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "TEXT": "hello",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "TEXT": "edited",
+              "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The old numeric level retains its wire representation",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "hoya",
+          "text": "changed"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": 0,
+              "key": "hoya",
+              "text": "old",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": 0,
+              "key": "hoya",
+              "text": "changed",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The default note level is not materialized",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "hoya",
+          "text": "changed"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "key": "hoya",
+              "text": "old",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "key": "hoya",
+              "text": "changed",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A removed note is restored",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "hoya",
+          "text": "hello"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "text": "deleted",
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameNotes",
+            "record": {
+              "level": "Genus",
+              "key": "hoya",
+              "text": "hello",
+              "deletedAt": null,
+              "id": "63ac11d3-b6df-50aa-8948-39ca7d9ad5bd",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An absent blank note is left absent",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "hoya",
+          "text": ""
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing species cannot have a note",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Species",
+          "genus": "hoya",
+          "text": "hi"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Long notes are refused",
+      "input": {
+        "op": "note",
+        "args": {
+          "level": "Genus",
+          "genus": "hoya",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A name check with qualifier Cf",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-31",
+          "how": " SELLERTAG ",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "NAMEQUALIFIER": "Cf",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-10-31",
+              "how": "sellerTag",
+              "photoId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A name check with qualifier Aff",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-31",
+          "how": " SELLERTAG ",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "NAMEQUALIFIER": "Aff",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-10-31",
+              "how": "sellerTag",
+              "photoId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A name check with qualifier Sp",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-31",
+          "how": " SELLERTAG ",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "NAMEQUALIFIER": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-10-31",
+              "how": "sellerTag",
+              "photoId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A name check with qualifier Unknown",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-31",
+          "how": " SELLERTAG ",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "NAMEQUALIFIER": "Unknown",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A name check with qualifier Future",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-31",
+          "how": " SELLERTAG ",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "NAMEQUALIFIER": "Future",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A check with ref",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-11-01",
+          "how": "unexpected",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "isReference": true,
+              "deletedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-11-01",
+              "how": "other",
+              "photoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A check with future",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-11-02",
+          "how": "unexpected",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "isReference": false,
+              "deletedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A check with default",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "0001-01-01",
+          "how": "unexpected",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "isReference": false,
+              "deletedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A check with foreign",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-11-01",
+          "how": "unexpected",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "isReference": false,
+              "deletedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-11-01",
+              "how": "other",
+              "photoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A check with otherkind",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-11-01",
+          "how": "unexpected",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "isReference": false,
+              "deletedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-11-01",
+              "how": "other",
+              "photoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A check with deleted",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-11-01",
+          "how": "unexpected",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "isReference": false,
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-11-01",
+              "how": "other",
+              "photoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing plant cannot be checked",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-11-01"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Two ids mark a fixed pair permanently",
+      "input": {
+        "op": "notSame",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "putOffs",
+            "record": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000001:abcdef00-1234-4567-89ab-000000000002",
+              "until": "9999-12-31",
+              "id": "9b4a9795-19fc-5efa-a47c-968a469fab2b",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An existing put-off keeps its other fields",
+      "input": {
+        "op": "notSame",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "putOffs",
+            "record": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000001:abcdef00-1234-4567-89ab-000000000002",
+              "until": "2027-01-01",
+              "id": "9b4a9795-19fc-5efa-a47c-968a469fab2b",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "putOffs",
+            "record": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000001:abcdef00-1234-4567-89ab-000000000002",
+              "until": "9999-12-31",
+              "id": "9b4a9795-19fc-5efa-a47c-968a469fab2b",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A tombstoned pair is restored with the fixed id",
+      "input": {
+        "op": "notSame",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "putOffs",
+            "record": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000001:abcdef00-1234-4567-89ab-000000000002",
+              "until": "2027-01-01",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "9b4a9795-19fc-5efa-a47c-968a469fab2b",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "putOffs",
+            "record": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000001:abcdef00-1234-4567-89ab-000000000002",
+              "until": "9999-12-31",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "id": "9b4a9795-19fc-5efa-a47c-968a469fab2b",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An absent record returns false for removeMix",
+      "input": {
+        "op": "removeMix",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted record returns false for removeMix",
+      "input": {
+        "op": "removeMix",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "soilMixes",
+            "record": {
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "An unused record can be removed for removeMix",
+      "input": {
+        "op": "removeMix",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "soilMixes",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "soilMixes",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A fresh reference prevents removeMix",
+      "input": {
+        "op": "removeMix",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "soilMixes",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "soilMixId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "An absent record returns false for removeProduct",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": []
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted record returns false for removeProduct",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "An unused record can be removed for removeProduct",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A fresh reference prevents removeProduct",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "supplies",
+            "record": {
+              "productId": "ABCDEF00-1234-4567-89AB-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A live product dose is respected on careLogs",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000001"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted product dose is ignored on careLogs",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000001"
+                }
+              ],
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A live product dose is respected on propagationCareLogs",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000001"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted product dose is ignored on propagationCareLogs",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000001"
+                }
+              ],
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A live product dose is respected on feeds",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "feeds",
+            "record": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000001"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted product dose is ignored on feeds",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "feeds",
+            "record": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000001"
+                }
+              ],
+              "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A live plant still needs its mix",
+      "input": {
+        "op": "removeMix",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "soilMixes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "soilMixId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A tag in use cannot be removed elsewhere",
+      "input": {
+        "op": "removeTag",
+        "args": {
+          "tag": "Blue leaf"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "House",
+              "tags": [
+                "Blue  leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Gone",
+              "livesElsewhere": true,
+              "tags": [
+                "blue leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Two departed plants drop the same tag but keep unrelated fields",
+      "input": {
+        "op": "removeTag",
+        "args": {
+          "tag": " Blue  LEAF "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "First",
+              "livesElsewhere": true,
+              "tags": [
+                "Blue leaf",
+                "green  tips",
+                "Green tips"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Second",
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+              "tags": [
+                "blue leaf"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "First",
+              "livesElsewhere": true,
+              "tags": [
+                "green tips"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Second",
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+              "tags": [],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              },
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A tag that nobody has is already gone",
+      "input": {
+        "op": "removeTag",
+        "args": {
+          "tag": "untouched"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "fern",
+              "tags": [
+                "Rare"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A selected photo with an unreadable date cannot be evidence",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-30",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Cf",
+              "futureField": "leave intact",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "TaKeNAt": "not-a-date",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A plant with an unreadable price cannot be checked",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-30",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Cf",
+              "PrIcEPaid": "not-money",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A valid selected photo and a quoted price allow the check despite a future field",
+      "input": {
+        "op": "check",
+        "args": {
+          "day": "2026-10-30",
+          "photo": "abcdef00-1234-4567-89ab-000000000003"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "plants",
+            "record": {
+              "nameQualifier": "Cf",
+              "PrIcEPaid": "2.50",
+              "futureField": {
+                "price": "unknown"
+              },
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "nameChecks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "checkedOn": "2026-10-30",
+              "how": "other",
+              "photoId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Reading careLogs with dose amount not-money before deleting an unused product",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": null,
+                  "AmoUnT": "not-money",
+                  "futureDose": {
+                    "x": 1
+                  }
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Reading careLogs with dose amount 2.50 before deleting an unused product",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": null,
+                  "AmoUnT": "2.50",
+                  "futureDose": {
+                    "x": 1
+                  }
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Reading propagationCareLogs with dose amount not-money before deleting an unused product",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": null,
+                  "AmoUnT": "not-money",
+                  "futureDose": {
+                    "x": 1
+                  }
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Reading propagationCareLogs with dose amount 2.50 before deleting an unused product",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "record": {
+              "products": [
+                {
+                  "productId": null,
+                  "AmoUnT": "2.50",
+                  "futureDose": {
+                    "x": 1
+                  }
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Reading feeds with dose amount not-money before deleting an unused product",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "feeds",
+            "record": {
+              "products": [
+                {
+                  "productId": null,
+                  "AmoUnT": "not-money",
+                  "futureDose": {
+                    "x": 1
+                  }
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Reading feeds with dose amount 2.50 before deleting an unused product",
+      "input": {
+        "op": "removeProduct",
+        "args": {},
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "target": "abcdef00-1234-4567-89ab-000000000001",
+        "fresh": "abcdef00-1234-4567-89ab-000000000002",
+        "rows": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              }
+            }
+          },
+          {
+            "kind": "feeds",
+            "record": {
+              "products": [
+                {
+                  "productId": null,
+                  "AmoUnT": "2.50",
+                  "futureDose": {
+                    "x": 1
+                  }
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "future": {
+                "keep": 42
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": true,
+        "writes": [
+          {
+            "kind": "products",
+            "record": {
+              "name": "Demo",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "future": {
+                "keep": 42
+              },
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

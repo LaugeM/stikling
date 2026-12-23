@@ -1,0 +1,708 @@
+{
+  "description": "Product page nutrient text inputs saved through Core, with the page's localized number preparation.",
+  "cases": [
+    {
+      "name": "Nutrient text [ 1,25 ]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": " 1,25 "
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Iron",
+              "percent": 1.25
+            },
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nutrient text [0]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "0"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Iron",
+              "percent": 0
+            },
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nutrient text [100]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "100"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Iron",
+              "percent": 100
+            },
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nutrient text [100.0001]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "100.0001"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "record": null
+      }
+    },
+    {
+      "name": "Nutrient text [-0.1]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "-0.1"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "record": null
+      }
+    },
+    {
+      "name": "Nutrient text [+0012,2500]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "+0012,2500"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Iron",
+              "percent": 12.2500
+            },
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nutrient text [4-]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "4-"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "record": null
+      }
+    },
+    {
+      "name": "Nutrient text [1e1]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "1e1"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "record": null
+      }
+    },
+    {
+      "name": "Nutrient text [ ]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": " "
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nutrient text [1,2.3]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "1,2.3"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "record": null
+      }
+    },
+    {
+      "name": "Nutrient text [.5]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": ".5"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Iron",
+              "percent": 0.5
+            },
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Nutrient text [\u00852\u0085]",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "form": {
+          "name": " Label ",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        },
+        "fields": [
+          {
+            "nutrient": "Iron",
+            "text": "\u00852\u0085"
+          },
+          {
+            "nutrient": "Calcium",
+            "text": "2"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "record": {
+          "name": "Label",
+          "kind": "Fertiliser",
+          "defaultDose": null,
+          "unit": "Millilitres",
+          "per": 1,
+          "perUnit": "Litres",
+          "notes": null,
+          "nutrients": [
+            {
+              "nutrient": "Iron",
+              "percent": 2
+            },
+            {
+              "nutrient": "Calcium",
+              "percent": 2
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": null,
+          "future": {
+            "ver": 3,
+            "flags": [
+              "ø",
+              "x"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
