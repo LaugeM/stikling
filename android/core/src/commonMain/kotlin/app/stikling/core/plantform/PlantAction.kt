@@ -28,7 +28,8 @@ sealed interface PlantAction {
     data class Rest(val since: LocalDate) : PlantAction
     data object WakeUp : PlantAction
     data class Verdict(val was: PlantVerdict, val now: PlantVerdict) : PlantAction
-    data class Flag(val was: PlantFlag?, val now: PlantFlag) : PlantAction
+    /** Changes the flag that was raised on [since], or raises one when [was] is null. */
+    data class Flag(val was: PlantFlag?, val now: PlantFlag, val since: LocalDate? = null) : PlantAction
     /** Takes the flag that was raised on [since] away. */
     data class ClearFlag(val since: LocalDate?) : PlantAction
     data class Favourite(val on: Boolean) : PlantAction
@@ -103,19 +104,21 @@ object PlantActionPlan {
             PlantAction.WakeUp -> save(PlantActionWrites.setDormant(plant, null, lookups, role, ctx))
             is PlantAction.Verdict -> {
                 val stored = standing(plant, ctx).verdict
+                // What was typed belongs to the answer it was typed for
+                val answers = listOf(action.was.verdict, action.now.verdict)
                 val now = PlantVerdict(pick(action.was.verdict, action.now.verdict, stored.verdict),
                     pick(formText(action.was.reason), formText(action.now.reason), stored.reason), pick(action.was.rating, action.now.rating, stored.rating))
-                // A reason or a rating alone has nothing to belong to
-                if (now.verdict == null && action.now.verdict != null) changed
+                if (stored.verdict !in answers) changed
                 else save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
             }
             is PlantAction.Flag -> {
-                val stored = standing(plant, ctx).flag
+                val standing = standing(plant, ctx)
+                val stored = standing.flag
                 val was = action.was
                 val reason = pick(was?.reason?.let(::formText), formText(action.now.reason), stored?.reason)
                 val from = pick(was?.from, action.now.from, stored?.from)
-                // The flag that was changed is gone, or another device raised one since
-                if (reason == null || (was == null) != (stored == null)) changed
+                // The flag that was changed is gone, or another device raised another one since
+                if (reason == null || (was == null) != (stored == null) || was != null && standing.flagSince != action.since) changed
                 else save(PlantActionWrites.setAttention(plant, reason, from, role, ctx))
             }
             is PlantAction.ClearFlag -> {

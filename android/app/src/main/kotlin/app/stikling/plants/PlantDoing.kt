@@ -31,6 +31,8 @@ internal data class ActionDraft(
     val wasVerdict: PlantVerdict = PlantVerdict(),
     val verdict: PlantVerdict = PlantVerdict(),
     val wasFlag: PlantFlag? = null,
+    /** The day the flag was raised, which tells it from one another device raised since. */
+    val flagSince: LocalDate? = null,
     val later: Boolean = false,
     /** The month or the day a flag waits for. Null for the first one offered. */
     val from: String? = null,
@@ -54,6 +56,8 @@ internal class PlantDoing(
     val page: PlantPage, val state: PlantPageState, val text: DiaryText, val names: SubjectNames, val danish: Boolean,
     val links: PlantLinks, val actions: PlantPageActions, saved: MutableState<ActionDraft>,
     private val show: (String) -> Unit, private val sending: (() -> Unit) -> Unit, val close: () -> Unit,
+    /** Closes a sheet that no longer fits the plant. How the last save went is still said on the page. */
+    val leave: () -> Unit,
 ) {
     var draft by saved
     val standing = state.standing
@@ -84,7 +88,7 @@ internal class PlantDoing(
     fun openFlag() {
         val flag = standing?.flag
         val waits = standing?.waitsFor(today)
-        open("act:flag", ActionDraft(text = flag?.reason.orEmpty(), wasFlag = flag?.let { PlantFlag(it.reason, waits) }, later = waits != null, from = waits))
+        open("act:flag", ActionDraft(text = flag?.reason.orEmpty(), wasFlag = flag?.let { PlantFlag(it.reason, waits) }, flagSince = standing?.flagSince, later = waits != null, from = waits))
     }
 
     fun openStep(step: MoveStep, on: LocalDate) =

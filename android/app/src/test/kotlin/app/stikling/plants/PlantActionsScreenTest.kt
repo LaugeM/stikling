@@ -364,6 +364,8 @@ class PlantActionsScreenTest {
         ui.onNode(hasSetTextAction() and hasText("Who to (optional)")).performTextInput("A friend")
         save()
         assertEquals("1", plant().text("count") ?: "1")
+        // The sheet has nothing to do for one plant, and it is still said that it was saved
+        shown("It's saved.")
         assertTrue(history().any { "Gave 1 to A friend, 1 left" in it.toString() })
         menu("Pot")
         tappable("Some died").assertDoesNotExist()
@@ -382,6 +384,23 @@ class PlantActionsScreenTest {
         ui.onNodeWithText("How many (of 3)").assertExists()
         save()
         assertEquals("1", plant().text("count") ?: "1")
+    }
+
+    @Test
+    fun aRefusedSaveIsSaidAlsoWhenTheSheetNoLongerFitsThePlant() {
+        show(""","count":5""")
+        menu("Pot", "Some died")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","count":5,"status":"GivenAway"}""")
+        save()
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        ui.onNodeWithText("It wasn't saved, because the plant", substring = true).assertExists()
+        assertEquals("5", plant().text("count"))
+    }
+
+    @Test
+    fun aFlagFromTomorrowElsewhereIsNotCountedBackwards() {
+        show(""","attention":{"reason":"Look closer","since":"${day(1)}"}""")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("flagged today", substring = true))
     }
 
     @Test

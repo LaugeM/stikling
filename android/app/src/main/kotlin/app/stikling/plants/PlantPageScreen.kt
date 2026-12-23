@@ -166,7 +166,7 @@ private fun Ready(
     val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, show = ::open, sending = ::send, close = {
         sheet = null
         actions.messageSeen()
-    })
+    }, leave = { sheet = null })
 
     val diaryActions = DiaryActions({ viewer = it }, correct = {
         drafts.start(it, page.diary.first { day -> it in day.entries }.day)

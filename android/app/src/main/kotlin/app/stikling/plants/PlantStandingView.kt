@@ -112,7 +112,7 @@ internal fun quarantineLine(standing: PlantStanding, today: LocalDate, text: Dia
 @Composable
 internal fun dormantLine(since: LocalDate, today: LocalDate, text: DiaryText): String =
     if (since == today) stringResource(R.string.plant_actions_since_today)
-    else stringResource(R.string.plant_page_since, text.date(since, today)) + (if (largeText()) "\n" else " · ") + text.days(since.daysUntil(today))
+    else stringResource(R.string.plant_page_since, text.date(since, today)) + (if (largeText()) "\n" else " · ") + text.days(maxOf(0, since.daysUntil(today)))
 
 /** A month or a day a flag waits for, as it is written after "from". */
 @Composable
@@ -130,7 +130,7 @@ internal fun FlagRow(doing: PlantDoing, standing: PlantStanding, flag: PlantFlag
     val colors = MaterialTheme.colorScheme
     val waits = standing.waitsFor(doing.today)
     val since = standing.flagSince?.let {
-        when (val days = it.daysUntil(doing.today)) {
+        when (val days = maxOf(0, it.daysUntil(doing.today))) {
             0 -> stringResource(R.string.plant_actions_ago_today)
             1 -> stringResource(R.string.plant_actions_ago_yesterday)
             else -> stringResource(R.string.plant_page_days_ago, days.toString())

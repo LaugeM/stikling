@@ -42,13 +42,13 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
         else -> standing.inCollection
     }
     if (standing == null || !fits) {
-        LaunchedEffect(which) { doing.close() }
+        LaunchedEffect(which) { doing.leave() }
         return
     }
     // After a change that came in the meantime, saving again is about what is there now
     LaunchedEffect(doing.state.problem) {
         if (doing.state.problem == SaveProblem.Changed) doing.change {
-            it.copy(wasVerdict = standing.verdict, wasFlag = standing.flag?.let { flag -> PlantFlag(flag.reason, standing.waitsFor(doing.today)) },
+            it.copy(wasVerdict = standing.verdict, wasFlag = standing.flag?.let { flag -> PlantFlag(flag.reason, standing.waitsFor(doing.today)) }, flagSince = standing.flagSince,
                 move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count)
         }
     }
@@ -70,7 +70,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
         "act:takeout" -> TakeOutSheet(doing, standing)
         "act:died", "act:gave" -> SomeSheet(doing, standing, which == "act:gave")
         "act:delete" -> DeletePlantDialog(doing, standing)
-        else -> LaunchedEffect(which) { doing.close() }
+        else -> LaunchedEffect(which) { doing.leave() }
     }
 }
 
@@ -236,7 +236,7 @@ private fun FlagSheet(doing: PlantDoing, standing: PlantStanding) {
     val fits = !draft.later || doing.offers != null && (from.length != 10 || day > today)
     ActionSheet(doing, if (standing.flag == null) R.string.plant_actions_flag else R.string.plant_actions_flag_change,
         if (draft.wasFlag == null) R.string.plant_actions_flag else R.string.plant_form_save, draft.text.isNotBlank() && fits,
-        { PlantAction.Flag(draft.wasFlag, PlantFlag(draft.text, from.takeIf { draft.later })) }) {
+        { PlantAction.Flag(draft.wasFlag, PlantFlag(draft.text, from.takeIf { draft.later }), draft.flagSince) }) {
         TextBox(draft.text, { typed -> doing.change { it.copy(text = typed) } }, stringResource(R.string.plant_actions_flag_what),
             example = stringResource(R.string.plant_actions_flag_example), done = {})
         Choices(R.string.plant_actions_flag_suggestions) {

@@ -109,12 +109,13 @@ class PlantActionPlanTest {
     @Test
     fun aFlagKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
         val stored = records(fern(""","attention":{"reason":"Look closer","since":"2026-12-10","more":7},"attentionLater":{"flagSince":"2026-12-10","from":"2027-02"}"""))
-        // It said "Repot soon", with no later, when the sheet was opened
-        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Repot soon", "2027-03")), stored)
+        val raised = LocalDate(2026, 12, 10)
+        // It said "Repot soon" when the sheet was opened, and was reworded on another device
+        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Repot soon", "2027-03"), raised), stored)
         assertEquals("Look closer", onlyWhen["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-03", onlyWhen["attentionLater"]!!.jsonObject.text("from"))
         assertEquals(JsonPrimitive(7), onlyWhen["attention"]!!.jsonObject["more"])
-        val onlyWhy = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Needs a stake", "2027-01")), stored)
+        val onlyWhy = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Needs a stake", "2027-01"), raised), stored)
         assertEquals("Needs a stake", onlyWhy["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-02", onlyWhy["attentionLater"]!!.jsonObject.text("from"))
         // Done was tapped on another flag
@@ -124,17 +125,23 @@ class PlantActionPlanTest {
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake")), records(fern())))
         // It had none when the sheet opened here, and was flagged for later on another device
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(null, PlantFlag("Needs a stake")), stored))
+        // The flag the sheet opened on was done, and this is another one
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Repot soon", "2027-03"), LocalDate(2026, 12, 1)), stored))
     }
 
     @Test
     fun aVerdictKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
-        val stored = records(fern(""","verdict":"Pass","verdictReason":"Weak roots","verdictRating":2"""))
+        val stored = records(fern(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2"""))
         val was = PlantVerdict("Keep", "Dark leaves", 4)
         val rated = after(PlantAction.Verdict(was, was.copy(rating = 5)), stored)
-        assertEquals(listOf("Pass", "Weak roots", "5"), listOf("verdict", "verdictReason", "verdictRating").map { rated.text(it) })
+        assertEquals(listOf("Keep", "Weak roots", "5"), listOf("verdict", "verdictReason", "verdictRating").map { rated.text(it) })
         val cleared = after(PlantAction.Verdict(was, PlantVerdict()), stored)
         assertEquals(listOf(null, null, null), listOf("verdict", "verdictReason", "verdictRating").map { cleared.text(it) })
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), records(fern())))
+        // A reason for keeping it isn't put on another device's Pass
+        val passed = records(fern(""","verdict":"Pass""""))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), passed))
+        assertEquals("Pass", after(PlantAction.Verdict(was, was.copy(verdict = "Pass")), passed).text("verdict"))
     }
 
     @Test
