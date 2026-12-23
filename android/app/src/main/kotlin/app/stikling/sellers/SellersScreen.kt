@@ -189,7 +189,7 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
     }
 
     if (openPages.isNotEmpty()) {
-        OpenPages(app, collection, openPages, R.string.promises_sellers_supplies_seller_back) { openPages = it }
+        OpenPages(app, collection, openPages, R.string.back) { openPages = it }
         return
     }
 
@@ -228,7 +228,7 @@ private fun SellersList(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        wide { BackButton(stringResource(R.string.promises_sellers_supplies_back_to_supplies), back) }
+        wide { Row { BackButton(stringResource(R.string.promises_sellers_supplies_back_to_supplies), back) } }
         wide {
             Text(stringResource(R.string.promises_sellers_supplies_sellers_title),
                 Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)

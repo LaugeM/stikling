@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -252,6 +253,15 @@ class SellersScreenTest {
         waitFor("Garden centre")
         app.onNodeWithText("Shop · 2 plants", substring = true).assertIsDisplayed()
         app.onNodeWithText("nothing from it yet", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theListsBackLinkStandsAtTheLeft() {
+        show(seller(1, "Plant shop"))
+        waitFor("Sellers")
+        val link = app.onNodeWithText("Supplies", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val page = app.onRoot().fetchSemanticsNode().size.width
+        assertTrue("The link starts at ${link.left} of $page", link.left < page / 4)
     }
 
     @Test
