@@ -22,7 +22,13 @@ data class PlantChoice(val id: String, val name: String, val sameGenus: Boolean)
 data class PotChoice(
     val id: String, val name: String?, val group: String?, val material: String?, val colour: String?,
     val topCm: Double?, val selfWatering: Boolean,
-)
+) {
+    companion object {
+        /** The smallest first and those without a size last, as the web's pot picker lists them. */
+        val bySize: Comparator<PotChoice> =
+            compareBy<PotChoice> { it.topCm ?: Double.MAX_VALUE }.thenBy { it.name?.lowercase().orEmpty() }.thenBy { it.id }
+    }
+}
 
 data class MixChoice(val id: String, val name: String, val recipe: String, val retired: Boolean)
 
@@ -131,6 +137,7 @@ class PropagationSheetLoader(
                 (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
             )
         }
+        .sortedWith(PotChoice.bySize)
 
     private suspend fun care(batchId: String, role: CollectionRole, personId: String?): List<CareRow> =
         live(RecordKinds.propagationCareLogs.name)

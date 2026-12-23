@@ -127,17 +127,18 @@
 
     /// <summary>
     /// The pots that fit this slot, plus the one already picked when it doesn't, so editing an
-    /// old plant never quietly drops its pot.
+    /// old plant never quietly drops its pot. The smallest first, and those without a size last.
     /// </summary>
     private IEnumerable<Pot> Choices
     {
         get
         {
             var offered = Pots.Where(pot => !pot.ForPropagation && Groups.Contains(pot.Group)).ToList();
-            return Value is { } id && offered.TrueForAll(pot => pot.Id != id)
-                   && Pots.FirstOrDefault(pot => pot.Id == id) is { } picked
-                ? offered.Append(picked)
-                : offered;
+            if (Value is { } id && offered.TrueForAll(pot => pot.Id != id)
+                && Pots.FirstOrDefault(pot => pot.Id == id) is { } picked)
+                offered.Add(picked);
+            return offered.OrderBy(pot => pot.TopCm ?? decimal.MaxValue)
+                .ThenBy(pot => pot.DisplayName, StringComparer.CurrentCultureIgnoreCase);
         }
     }
 
