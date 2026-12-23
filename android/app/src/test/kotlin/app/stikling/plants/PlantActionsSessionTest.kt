@@ -2,6 +2,7 @@ package app.stikling.plants
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.model.PlantStatus
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantFlag
 import app.stikling.core.storage.MainSpaces
@@ -126,9 +127,9 @@ class PlantActionsSessionTest {
         }
         val page = page(slow)
 
-        val first = async { page.act(PlantAction.SomeDied(1, day(0))) }
+        val first = async { page.act(PlantAction.SomeDied(1, 5, day(0))) }
         while (!page.state.busy) yield()
-        assertFalse(page.act(PlantAction.SomeDied(1, day(0))))
+        assertFalse(page.act(PlantAction.SomeDied(1, 5, day(0))))
         gate.complete(Unit)
         assertTrue(first.await())
 
@@ -172,6 +173,46 @@ class PlantActionsSessionTest {
         assertEquals("${day(-4)}", plant(1).text("dormantSince"))
         // The page shows it as it is now
         assertEquals(day(-4), page.state.standing!!.dormantSince)
+    }
+
+    @Test
+    fun aPlantThatWasPottedWithAnotherInTheMeantimeIsNotMarkedAsGone() = runBlocking {
+        store.put("plants", fern, """{"id":"${id(2)}","nickname":"Ivy"}""")
+        val page = page()
+        val changes = page.state.departure!!.to(PlantStatus.Died).changes
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","pottedWithPlantId":"${id(2)}"}""")
+
+        assertFalse(page.setStatus(changes))
+
+        assertEquals(SaveProblem.Changed, page.state.problem)
+        assertNotEquals("Died", plant(1).text("status"))
+    }
+
+    @Test
+    fun aDeletedPlantThatComesBackCanBeOpenedAgain() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+        assertTrue(page.act(PlantAction.Delete))
+
+        page.left()
+        assertNull(page.state.saved)
+        // Not Gone, which would say that it is missing until it is read again
+        assertEquals(PlantPagePhase.Loading, page.state.phase)
+
+        store.put("plants", fern)
+        page.load()
+        assertEquals(PlantPagePhase.Ready, page.state.phase)
+        assertNotNull(page.state.page)
+    }
+
+    @Test
+    fun leavingThePageKeepsWhatElseItSays() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+        assertTrue(page.act(PlantAction.Favourite(true)))
+        page.left()
+        assertEquals(JustSaved.Action(PlantAction.Favourite(true)), page.state.saved)
+        assertEquals(PlantPagePhase.Ready, page.state.phase)
     }
 
     @Test

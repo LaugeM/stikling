@@ -49,7 +49,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     LaunchedEffect(doing.state.problem) {
         if (doing.state.problem == SaveProblem.Changed) doing.change {
             it.copy(wasVerdict = standing.verdict, wasFlag = standing.flag?.let { flag -> PlantFlag(flag.reason, standing.waitsFor(doing.today)) },
-                move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) })
+                move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count)
         }
     }
     when (which) {
@@ -329,8 +329,9 @@ private fun SomeSheet(doing: PlantDoing, standing: PlantStanding, given: Boolean
     // At least one is left. Otherwise the plant itself is gone, and that is said somewhere else.
     val most = standing.count - 1
     val count = number(typed, most)
+    val of = doing.draft.wasCount ?: standing.count
     ActionSheet(doing, if (given) R.string.plant_actions_some_given else R.string.plant_actions_some_died, R.string.plant_form_save, count != null, {
-        if (given) PlantAction.GaveSome(checkNotNull(count), doing.draft.text, doing.day) else PlantAction.SomeDied(checkNotNull(count), doing.day)
+        if (given) PlantAction.GaveSome(checkNotNull(count), of, doing.draft.text, doing.day) else PlantAction.SomeDied(checkNotNull(count), of, doing.day)
     }) {
         NumberBox(doing, stringResource(R.string.plant_actions_how_many, standing.count.toString()), typed, most)
         PastDay(doing, R.string.plant_actions_date)

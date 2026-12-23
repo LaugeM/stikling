@@ -105,8 +105,8 @@ private fun Pot(doing: PlantDoing, standing: PlantStanding) {
     }
     Item(R.drawable.ic_pot, R.string.plant_actions_together, stringResource(R.string.plant_actions_together_hint)) { doing.open("act:together") }
     if (standing.count > 1) {
-        Item(R.drawable.ic_wilting_leaf, R.string.plant_actions_some_died, null) { doing.open("act:died") }
-        Item(R.drawable.ic_parcel, R.string.plant_actions_some_given, null) { doing.open("act:gave") }
+        Item(R.drawable.ic_wilting_leaf, R.string.plant_actions_some_died, null) { doing.open("act:died", ActionDraft(wasCount = standing.count)) }
+        Item(R.drawable.ic_parcel, R.string.plant_actions_some_given, null) { doing.open("act:gave", ActionDraft(wasCount = standing.count)) }
     }
     doing.links.young?.let { YoungRow(doing, it) }
 }

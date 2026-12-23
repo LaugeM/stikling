@@ -78,6 +78,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
         model.refresh()
         onStopOrDispose {}
     }
+    DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
     PlantPageScreen(state, active.canLog, language, photos, model, links) {

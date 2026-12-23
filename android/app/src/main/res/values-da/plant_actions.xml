@@ -72,7 +72,7 @@
     <string name="plant_actions_woken">Den er vågnet</string>
     <string name="plant_actions_dormant_for">Hviler %1$s</string>
     <string name="plant_actions_pot">Potte</string>
-    <string name="plant_actions_pot_hint">Semi-hydro, potte sammen, del op</string>
+    <string name="plant_actions_pot_hint">Semi-hydro, potte sammen</string>
     <string name="plant_actions_start_move">Skifter til semi-hydro</string>
     <string name="plant_actions_start_move_hint">En tjekliste for nye rødder og blade</string>
     <string name="plant_actions_together">Potte sammen</string>
@@ -137,7 +137,7 @@
     <string name="plant_actions_how_many">Hvor mange (af %1$s)</string>
     <string name="plant_actions_who">Til hvem</string>
 
-    <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Inden for 30 dage kan du sætte en slettet plante tilbage fra \"Fjernet for nylig\" under Ryd op på stikling.app.</string>
+    <string name="plant_actions_delete_ask">Slet %1$s? Er den død eller givet væk, så skriv det i stedet i menuen. Så bliver historikken gemt. Du kan ikke få en slettet plante tilbage.</string>
     <string name="plant_actions_delete_title">Slet planten?</string>
     <string name="plant_actions_delete_potted">%1$s der står i samme potte, bliver taget ud og får deres egen plads på listen igen.</string>
     <string name="plant_actions_delete_yes">Slet</string>

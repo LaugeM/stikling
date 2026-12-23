@@ -61,7 +61,7 @@ class PlantActionPlanTest {
         assertOnlyChanged(one, after(PlantAction.Favourite(true), one), "favourite")
         assertOnlyChanged(one, after(PlantAction.Hide(true), one), "hiddenFromPublicPage")
         assertOnlyChanged(one, after(PlantAction.Spare("UpForSwap"), one), "spare")
-        assertOnlyChanged(one, after(PlantAction.SomeDied(1, today), one), "count")
+        assertOnlyChanged(one, after(PlantAction.SomeDied(1, 3, today), one), "count")
         assertOnlyChanged(one, after(PlantAction.NameNote("AB 100"), one), "nameNote")
         assertOnlyChanged(one, after(PlantAction.Flag(null, PlantFlag("Repot soon")), one), "attention")
         val moved = after(PlantAction.StartMove(today, "Pon", 8), one)
@@ -122,6 +122,8 @@ class PlantActionPlanTest {
         assertEquals(JsonNull, after(PlantAction.ClearFlag(LocalDate(2026, 12, 10)), stored)["attention"])
         // It was marked done on another device while it was changed here
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake")), records(fern())))
+        // It had none when the sheet opened here, and was flagged for later on another device
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(null, PlantFlag("Needs a stake")), stored))
     }
 
     @Test
@@ -154,10 +156,18 @@ class PlantActionPlanTest {
     @Test
     fun someCanOnlyLeaveWhileOneIsLeft() {
         val two = records(fern(""","count":2"""))
-        assertEquals(JsonNull, after(PlantAction.GaveSome(1, "A friend", today), two)["count"])
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SomeDied(2, today), two))
-        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.GaveSome(1, null, today), records(fern())))
-        assertFailsWith<IllegalArgumentException> { plan(PlantAction.SomeDied(0, today), two) }
+        assertEquals(JsonNull, after(PlantAction.GaveSome(1, 2, "A friend", today), two)["count"])
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SomeDied(2, 2, today), two))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.GaveSome(1, 1, null, today), records(fern())))
+        assertFailsWith<IllegalArgumentException> { plan(PlantAction.SomeDied(0, 2, today), two) }
+    }
+
+    @Test
+    fun aLossThatWasLoggedElsewhereIsNotCountedTwice() {
+        // Five when the sheet opened, and two of them were logged as dead on another device
+        val three = records(fern(""","count":3"""))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SomeDied(2, 5, today), three))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.GaveSome(2, 5, null, today), three))
     }
 
     @Test

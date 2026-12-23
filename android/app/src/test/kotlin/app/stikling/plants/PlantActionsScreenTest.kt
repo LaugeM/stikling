@@ -370,6 +370,21 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aLossThatWasLoggedElsewhereIsSaidAndNotCountedTwice() {
+        show(""","count":5""")
+        menu("Pot", "Some died")
+        ui.onNode(hasSetTextAction()).performTextReplacement("2")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","count":3}""")
+        save()
+        ui.onNodeWithText("It wasn't saved, because the plant", substring = true).assertExists()
+        assertEquals("3", plant().text("count"))
+        // It says how many there are now, and saving again is about them
+        ui.onNodeWithText("How many (of 3)").assertExists()
+        save()
+        assertEquals("1", plant().text("count") ?: "1")
+    }
+
+    @Test
     fun aPlantIsPottedTogetherWithAnotherAndTakenOutAgain() {
         put("plants", """{"id":"${id(2)}","nickname":"Ivy"}""", """{"id":"${id(3)}","nickname":"Gone","status":"Died"}""")
         show()

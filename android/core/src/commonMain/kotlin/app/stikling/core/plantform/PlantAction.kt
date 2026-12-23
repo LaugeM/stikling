@@ -35,8 +35,9 @@ sealed interface PlantAction {
     data class Hide(val on: Boolean) : PlantAction
     data class Spare(val mark: String?) : PlantAction
     data class NameNote(val note: String) : PlantAction
-    data class SomeDied(val count: Int, val on: LocalDate) : PlantAction
-    data class GaveSome(val count: Int, val to: String?, val on: LocalDate) : PlantAction
+    /** [of] is how many the plant stood for when the sheet opened, so a loss logged elsewhere in the meantime isn't counted twice. */
+    data class SomeDied(val count: Int, val of: Int, val on: LocalDate) : PlantAction
+    data class GaveSome(val count: Int, val of: Int, val to: String?, val on: LocalDate) : PlantAction
     data class PotTogether(val into: String, val on: LocalDate) : PlantAction
     /** Takes it out of the pot of [from]. */
     data class TakeOut(val from: String?, val on: LocalDate, val innerPotId: String?) : PlantAction
@@ -113,7 +114,8 @@ object PlantActionPlan {
                 val was = action.was
                 val reason = pick(was?.reason?.let(::formText), formText(action.now.reason), stored?.reason)
                 val from = pick(was?.from, action.now.from, stored?.from)
-                if (reason == null || was != null && stored == null) changed
+                // The flag that was changed is gone, or another device raised one since
+                if (reason == null || (was == null) != (stored == null)) changed
                 else save(PlantActionWrites.setAttention(plant, reason, from, role, ctx))
             }
             is PlantAction.ClearFlag -> {
@@ -127,9 +129,9 @@ object PlantActionPlan {
             is PlantAction.Spare -> save(PlantActionWrites.setSpare(listOf(plant), action.mark, role, ctx))
             is PlantAction.NameNote -> if (formText(row.text("nameNote")) != null) changed
                 else save(PlantActionWrites.setNameNote(plant, action.note, role, ctx))
-            is PlantAction.SomeDied -> if (action.count >= row.howMany) changed
+            is PlantAction.SomeDied -> if (action.of != row.howMany || action.count >= row.howMany) changed
                 else save(PlantActionWrites.someDied(plant, action.count, action.on, role, ctx))
-            is PlantAction.GaveSome -> if (action.count >= row.howMany) changed
+            is PlantAction.GaveSome -> if (action.of != row.howMany || action.count >= row.howMany) changed
                 else save(PlantActionWrites.gaveSomeAway(plant, action.count, action.to, action.on, role, ctx))
             is PlantAction.PotTogether -> {
                 val into = plants.firstOrNull { it.key.id == action.into }?.takeUnless { it.data.hasValue("deletedAt") }

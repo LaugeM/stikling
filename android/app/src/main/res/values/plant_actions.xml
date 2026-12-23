@@ -78,7 +78,7 @@
     <string name="plant_actions_woken">It\'s woken up</string>
     <string name="plant_actions_dormant_for">Dormant %1$s</string>
     <string name="plant_actions_pot">Pot</string>
-    <string name="plant_actions_pot_hint">Semi-hydro, pot together, split up</string>
+    <string name="plant_actions_pot_hint">Semi-hydro, pot together</string>
     <string name="plant_actions_start_move">Moving to semi-hydro</string>
     <string name="plant_actions_start_move_hint">A checklist for its new roots and leaves</string>
     <string name="plant_actions_together">Pot together</string>
@@ -145,7 +145,7 @@
     <string name="plant_actions_who">Who to</string>
 
     <!-- Deleting it -->
-    <string name="plant_actions_delete_ask">Delete %1$s? If it died or you gave it away, say so in the menu instead, so its history is kept. A deleted plant can be put back for 30 days, from Recently removed under Tidy up on stikling.app.</string>
+    <string name="plant_actions_delete_ask">Delete %1$s? If it died or you gave it away, say so in the menu instead, so its history is kept. You can\'t put a deleted plant back.</string>
     <string name="plant_actions_delete_title">Delete the plant?</string>
     <string name="plant_actions_delete_potted">%1$s potted in with it will be taken out and get their own place in the list again.</string>
     <string name="plant_actions_delete_yes">Delete</string>

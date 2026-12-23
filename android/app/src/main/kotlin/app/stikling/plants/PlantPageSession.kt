@@ -135,11 +135,14 @@ internal class PlantPageSession(
     /** Reads the page. What is already on screen stays there if it can't be read again. */
     suspend fun load() = reading.withLock {
         try {
-            val page = withContext(Dispatchers.Default) { reader.page(plantId, language, active.personId, role, today()) }
-            val stored = if (page == null) null else store.find(key)
-            val departure = stored?.let { PlantDeparture.read(it.data) }
-            val standing = stored?.let { PlantStanding.read(it, list(RecordKinds.plants), zone) }
-            update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing) }
+            withContext(Dispatchers.Default) {
+                val page = reader.page(plantId, language, active.personId, role, today())
+                val stored = if (page == null) null else store.find(key)
+                val departure = stored?.let { PlantDeparture.read(it.data) }
+                // The others in its pot name it
+                val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
+                update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing) }
+            }
             // An open sheet follows what a sync brought
             if (state.offers is OffersState.Ready) readOffers()
         } catch (e: CancellationException) {
@@ -161,6 +164,11 @@ internal class PlantPageSession(
             null
         }
         update { it.copy(offers = if (offers != null) OffersState.Ready(offers) else it.offers as? OffersState.Ready ?: OffersState.Failed) }
+    }
+
+    /** The page was left. When the plant was deleted here, that is forgotten, or the page would close again if the plant came back. */
+    fun left() {
+        if (state.saved == JustSaved.Action(PlantAction.Delete)) update { it.copy(phase = PlantPagePhase.Loading, saved = null) }
     }
 
     fun messageSeen() = update { it.copy(saved = null, problem = null) }
@@ -214,7 +222,10 @@ internal class PlantPageSession(
     /** Marks how the plant left, or that it is back, with the plants in its pot: [changes] are the fields to set. */
     suspend fun setStatus(changes: JsonObject) = write { context ->
         val plants = list(RecordKinds.plants)
-        val plant = plants.firstOrNull { it.key == key } ?: throw RecordGoneException()
+        val plant = plants.firstOrNull { it.key == key }?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull } ?: throw RecordGoneException()
+        // One that was potted with another, or moved elsewhere, in the meantime can't leave from here
+        val standing = checkNotNull(PlantStanding.read(plant, emptyList(), zone)) { "The plant can't be read." }
+        if (!standing.isGone && !standing.inCollection) throw PlantChangedException()
         FullPlantFormWrites.setStatus(plant, changes, plants, role, context) to JustSaved.Status
     }
 

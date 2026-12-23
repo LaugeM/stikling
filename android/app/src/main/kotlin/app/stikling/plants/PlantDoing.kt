@@ -39,6 +39,8 @@ internal data class ActionDraft(
     val step: MoveStep? = null,
     val move: LocalDate? = null,
     val was: LocalDate? = null,
+    /** How many the plant stood for. */
+    val wasCount: Int? = null,
     /** The plant's form, for the sheets that change it the same way. Null until it is read. */
     val form: PlantFormDraft? = null,
 )

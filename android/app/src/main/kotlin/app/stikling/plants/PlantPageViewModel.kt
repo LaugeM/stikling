@@ -77,6 +77,8 @@ internal class PlantPageViewModel(
         viewModelScope.launch { page.action() }
     }
 
+    fun left() { session?.left() }
+
     override fun retry() = refresh()
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
