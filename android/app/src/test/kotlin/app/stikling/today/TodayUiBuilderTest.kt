@@ -189,7 +189,9 @@ class TodayUiBuilderTest {
 
         val ui = ready()
 
-        assertEquals("Fertilise · last 30 days ago", ui.section("care").care.single().rows.single().meta)
+        val row = ui.section("care").care.single().rows.single()
+        assertEquals("last 30 days ago", row.meta)
+        assertEquals("${row.name}, Fertilise · last 30 days ago", row.description)
         val change = ui.section("changeWater").rows.single()
         assertEquals("Jar", change.name)
         assertEquals("Water not changed yet", change.meta)

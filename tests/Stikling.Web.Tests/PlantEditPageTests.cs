@@ -51,6 +51,22 @@ public class PlantEditPageTests : FormPageTestSupport
     }
 
     [Fact]
+    public async Task What_the_humidity_levels_mean_shows_when_the_small_i_is_tapped()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var page = EditPlantForm(plant.Id);
+        var field = page.Find("#likes-humidity").ParentElement!;
+        Assert.True(field.QuerySelector(".info-text")!.HasAttribute("hidden"));
+        Assert.Equal("Humidity", field.QuerySelector("label[for=likes-humidity]")!.TextContent.Trim());
+
+        await field.QuerySelector(".info-button")!.ClickAsync();
+
+        var text = page.Find("#likes-humidity").ParentElement!.QuerySelector(".info-text")!;
+        Assert.False(text.HasAttribute("hidden"));
+        Assert.Contains("60%", text.TextContent);
+    }
+
+    [Fact]
     public async Task The_number_and_the_arrival_come_last_in_More_details()
     {
         var plant = await AddPlantAsync("Monstera");
