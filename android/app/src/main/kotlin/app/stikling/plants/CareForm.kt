@@ -48,7 +48,8 @@ internal data class CareForm(
     val ec: String = "",
     val ph: String = "",
     val harvest: String = "",
-    val harvestUnit: HarvestUnit = HarvestUnit.Grams,
+    /** Null for a unit from a newer version, which stays with its amount until another one is picked. */
+    val harvestUnit: HarvestUnit? = HarvestUnit.Grams,
     val notes: String = "",
 ) {
     val isReservoir get() = choice == RESERVOIR
@@ -142,7 +143,7 @@ internal data class CareForm(
             kind = log.kind ?: CareKind.Rotated, ownName = log.ownName.takeIf { log.ownKindId != null && !log.isReservoirReading },
             day = log.day, moisture = log.moisture, level = log.reservoirLevel, water = log.waterLitres.orEmpty(),
             readings = true, ec = log.ec.orEmpty(), ph = log.ph.orEmpty(), harvest = log.harvestAmount.orEmpty(),
-            harvestUnit = log.harvestUnit ?: HarvestUnit.Grams, notes = log.notes.orEmpty(),
+            harvestUnit = if (log.harvestAmount == null) HarvestUnit.Grams else log.harvestUnit, notes = log.notes.orEmpty(),
         )
 
         /** The kinds that can be picked. How full a reservoir is only makes sense for a plant that has one. */

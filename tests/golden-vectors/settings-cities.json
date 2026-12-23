@@ -1,0 +1,175 @@
+{
+  "description": "The cities on the Settings page and their latitudes.",
+  "cases": [
+    {
+      "name": "Aalborg",
+      "input": {},
+      "expected": 57.05
+    },
+    {
+      "name": "Aarhus",
+      "input": {},
+      "expected": 56.16
+    },
+    {
+      "name": "Amsterdam",
+      "input": {},
+      "expected": 52.37
+    },
+    {
+      "name": "Auckland",
+      "input": {},
+      "expected": -36.85
+    },
+    {
+      "name": "Bergen",
+      "input": {},
+      "expected": 60.39
+    },
+    {
+      "name": "Berlin",
+      "input": {},
+      "expected": 52.52
+    },
+    {
+      "name": "Buenos Aires",
+      "input": {},
+      "expected": -34.6
+    },
+    {
+      "name": "Cape Town",
+      "input": {},
+      "expected": -33.92
+    },
+    {
+      "name": "Copenhagen",
+      "input": {},
+      "expected": 55.68
+    },
+    {
+      "name": "Dublin",
+      "input": {},
+      "expected": 53.35
+    },
+    {
+      "name": "Edinburgh",
+      "input": {},
+      "expected": 55.95
+    },
+    {
+      "name": "Esbjerg",
+      "input": {},
+      "expected": 55.48
+    },
+    {
+      "name": "Gothenburg",
+      "input": {},
+      "expected": 57.71
+    },
+    {
+      "name": "Hamburg",
+      "input": {},
+      "expected": 53.55
+    },
+    {
+      "name": "Helsinki",
+      "input": {},
+      "expected": 60.17
+    },
+    {
+      "name": "London",
+      "input": {},
+      "expected": 51.51
+    },
+    {
+      "name": "Madrid",
+      "input": {},
+      "expected": 40.42
+    },
+    {
+      "name": "Malmö",
+      "input": {},
+      "expected": 55.6
+    },
+    {
+      "name": "Melbourne",
+      "input": {},
+      "expected": -37.81
+    },
+    {
+      "name": "New York",
+      "input": {},
+      "expected": 40.71
+    },
+    {
+      "name": "Nuuk",
+      "input": {},
+      "expected": 64.18
+    },
+    {
+      "name": "Odense",
+      "input": {},
+      "expected": 55.4
+    },
+    {
+      "name": "Oslo",
+      "input": {},
+      "expected": 59.91
+    },
+    {
+      "name": "Paris",
+      "input": {},
+      "expected": 48.86
+    },
+    {
+      "name": "Reykjavík",
+      "input": {},
+      "expected": 64.15
+    },
+    {
+      "name": "Rome",
+      "input": {},
+      "expected": 41.9
+    },
+    {
+      "name": "Singapore",
+      "input": {},
+      "expected": 1.35
+    },
+    {
+      "name": "Stockholm",
+      "input": {},
+      "expected": 59.33
+    },
+    {
+      "name": "Sydney",
+      "input": {},
+      "expected": -33.87
+    },
+    {
+      "name": "Toronto",
+      "input": {},
+      "expected": 43.65
+    },
+    {
+      "name": "Tórshavn",
+      "input": {},
+      "expected": 62.01
+    },
+    {
+      "name": "Tromsø",
+      "input": {},
+      "expected": 69.65
+    },
+    {
+      "name": "Vienna",
+      "input": {},
+      "expected": 48.21
+    },
+    {
+      "name": "Warsaw",
+      "input": {},
+      "expected": 52.23
+    }
+  ]
+}

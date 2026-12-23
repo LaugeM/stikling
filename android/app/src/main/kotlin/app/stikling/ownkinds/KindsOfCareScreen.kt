@@ -49,6 +49,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
+import app.stikling.plantform.GuardForm
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.MainButton
@@ -257,6 +258,9 @@ internal fun KindsOfCareScreen(
         } else {
             stringResource(R.string.own_kinds_care_sheet_edit)
         }
+        // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
+        val saved = result is OwnKindsResult.Saved || result is OwnKindsResult.CareSaved
+        GuardForm("own-care-kind", collection.space.id, makes = null, unsaved = !saved && (changed || model.busy), photos = false, leave = ::closeSheet)
         PlaceSheet(title, onDismiss = ::closeSheet, changed = changed, saving = model.busy) {
             if (confirmingRemove && editingId != null) {
                 CareResultMessage(result)

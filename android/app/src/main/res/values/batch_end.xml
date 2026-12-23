@@ -19,10 +19,6 @@
         <item quantity="one">Marked 1 as given away.</item>
         <item quantity="other">Marked %1$d as given away.</item>
     </plurals>
-    <plurals name="batch_end_dormant_days">
-        <item quantity="one">for %1$d day</item>
-        <item quantity="other">for %1$d days</item>
-    </plurals>
     <string name="batch_end_propagations_chip_dried_out">Dried out</string>
     <string name="batch_end_propagations_chip_mould">Mould</string>
     <string name="batch_end_propagations_chip_never_rooted">Never rooted</string>
@@ -33,36 +29,16 @@
     <string name="batch_end_files_add_hint">A receipt, a plant tag or a care card</string>
     <string name="batch_end_labels_month_year_format">MMMM yyyy</string>
     <string name="batch_end_plant_detail_optional">(optional)</string>
-    <string name="batch_end_propagations_attention_aday">A day…</string>
-    <string name="batch_end_propagations_attention_change">Change</string>
-    <string name="batch_end_propagations_attention_day">Day</string>
-    <string name="batch_end_propagations_attention_flag_it">Flag it</string>
-    <string name="batch_end_propagations_attention_later">Later</string>
-    <string name="batch_end_propagations_attention_later_info">The flag stays on the plant, but only shows on Today from the day you pick. If you use round days, it can wait for the next round day.</string>
-    <string name="batch_end_propagations_attention_next_round_day">Next round day, %1$s</string>
-    <string name="batch_end_propagations_attention_now">Now</string>
     <string name="batch_end_propagations_attention_placeholder">e.g. %1$s</string>
-    <string name="batch_end_propagations_attention_reason_look">Look closer</string>
     <string name="batch_end_propagations_attention_reason_pot_up">Ready to pot up</string>
-    <string name="batch_end_propagations_attention_round_day_format">dddd d MMM</string>
-    <string name="batch_end_propagations_attention_since">flagged %1$s</string>
-    <string name="batch_end_propagations_attention_stays_off_until">It stays off Today until then, and on it until you mark it done.</string>
-    <string name="batch_end_propagations_attention_stays_on">It stays on Today until you mark it done.</string>
-    <string name="batch_end_propagations_attention_suggestions">Suggestions</string>
-    <string name="batch_end_propagations_attention_topic">do it later</string>
-    <string name="batch_end_propagations_attention_what">What does it need?</string>
-    <string name="batch_end_propagations_attention_when">When it starts to show</string>
-    <string name="batch_end_propagations_det_change_flag">Change the flag</string>
-    <string name="batch_end_propagations_det_confirm_delete">Delete &lt;strong&gt;%1$s&lt;/strong&gt;? Plants potted up from it are kept. If it didn\'t make it, &lt;em&gt;Mark failed&lt;/em&gt; under the stage button keeps its history instead. A deleted propagation can be put back for 30 days, from Recently removed under Tidy up.</string>
+    <string name="batch_end_propagations_det_confirm_delete">Delete %1$s? Plants potted up from it are kept. If it didn\'t make it, Mark failed under the stage button keeps its history instead. You can\'t put a deleted propagation back.</string>
     <string name="batch_end_propagations_det_delete">Delete propagation</string>
-    <string name="batch_end_propagations_det_dormant_for">Dormant %1$s</string>
     <string name="batch_end_propagations_det_dormant_help">Resting rather than stuck, e.g. a corm waiting out the winter. It won\'t come up on Today until it wakes up.</string>
     <string name="batch_end_propagations_det_dormant_hint">Resting, like a corm waiting out the winter</string>
     <string name="batch_end_propagations_det_edit_hint">Name, what it grows in and when it started</string>
     <string name="batch_end_propagations_det_failed_hint">It stays in the history and in the results. If it was a mistake, correct the count under Edit.</string>
     <string name="batch_end_propagations_det_failed_note_placeholder">e.g. left too wet</string>
     <string name="batch_end_propagations_det_finishes">This finishes the propagation.</string>
-    <string name="batch_end_propagations_det_flag_hint">Keeps it on Today until it\'s done</string>
     <string name="batch_end_propagations_det_gave_hint">It stays in the history and in the results.</string>
     <string name="batch_end_propagations_det_gave_it">Gave it away</string>
     <string name="batch_end_propagations_det_gave_some">Gave some away</string>
@@ -71,7 +47,6 @@
         <item quantity="other">How many (%1$d left)</item>
     </plurals>
     <string name="batch_end_propagations_det_mark_as_failed">Mark as failed</string>
-    <string name="batch_end_propagations_det_mark_dormant">Mark as dormant</string>
     <string name="batch_end_propagations_det_mark_failed">Mark failed</string>
     <string name="batch_end_propagations_det_mark_failed_failed">Couldn\'t mark as failed: %1$s</string>
     <string name="batch_end_propagations_det_mark_given_failed">Couldn\'t mark as given away: %1$s</string>
@@ -89,7 +64,6 @@
     <string name="batch_end_propagations_det_send_history">Send its history</string>
     <string name="batch_end_propagations_det_share">Share</string>
     <string name="batch_end_propagations_det_share_hint">A story, a link and a photo card</string>
-    <string name="batch_end_propagations_det_since_today_lower">since today</string>
     <string name="batch_end_propagations_det_sold">They were sold</string>
     <string name="batch_end_propagations_det_sold_price">Price for all of them</string>
     <string name="batch_end_propagations_det_sold_price_hint">A number, so it can be added up under Money.</string>
@@ -102,26 +76,20 @@
     <string name="batch_end_propagations_det_split_off">Split off</string>
     <string name="batch_end_propagations_det_split_stage">How far have they got?</string>
     <plurals name="batch_end_propagations_det_swap_hint">
-        <item quantity="one">Up to %1$d, what is left. It shows on %2$s, and giving some away takes them off first.</item>
-        <item quantity="other">Up to %1$d, what is left. It shows on %2$s, and giving some away takes them off first.</item>
+        <item quantity="one">Up to %1$d, what is left. It shows on the Available for swap page on stikling.app, and giving some away takes them off first.</item>
+        <item quantity="other">Up to %1$d, what is left. It shows on the Available for swap page on stikling.app, and giving some away takes them off first.</item>
+    </plurals>
+    <plurals name="batch_end_left_now">
+        <item quantity="one">There is %1$d left now.</item>
+        <item quantity="other">There are %1$d left now.</item>
     </plurals>
     <string name="batch_end_propagations_det_who_got">Who got it?</string>
     <string name="batch_end_propagations_det_why">Why?</string>
-    <string name="batch_end_propagations_det_woken_up">It\'s woken up</string>
     <string name="batch_end_propagations_edit_spare">Cuttings available for swap</string>
-    <string name="batch_end_propagations_edit_swap">For swap</string>
-    <string name="batch_end_propagations_list_swap_link">Available for swap</string>
-    <string name="batch_end_public_page_items_sync">Changes reach the page after the next sync.</string>
-    <string name="batch_end_public_page_on_your_page">On your public page</string>
     <string name="batch_end_shared_leaf_menu_hint">Log a leaf and how variegated it is</string>
     <string name="batch_end_shared_leaf_this_leaf">This leaf</string>
-    <string name="batch_end_shared_verdict_clear">Clear the choice</string>
-    <string name="batch_end_shared_verdict_hint">Keep it, pass on it, or leave it undecided, with a short reason and a rating from 1 to 5.</string>
-    <string name="batch_end_shared_verdict_keep">Keep</string>
-    <string name="batch_end_shared_verdict_menu_hint">Decide after looking at it</string>
-    <string name="batch_end_shared_verdict_pass">Pass</string>
-    <string name="batch_end_shared_verdict_rating">Rating</string>
-    <string name="batch_end_shared_verdict_reason">Why, in a few words</string>
-    <string name="batch_end_shared_verdict_reason_placeholder">dark new leaves</string>
-    <string name="batch_end_shared_verdict_title">Keep or pass</string>
+    <string name="batch_end_delete_title">Delete the propagation?</string>
+    <string name="batch_end_changed">It wasn\'t saved, because the propagation has changed in the meantime. Look at it and try again.</string>
+    <string name="batch_end_unreadable">This version of the app can\'t change this propagation.</string>
+    <string name="batch_end_number_from_zero">Write a number from 0 to %1$s.</string>
 </resources>

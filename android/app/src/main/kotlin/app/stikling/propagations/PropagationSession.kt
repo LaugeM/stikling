@@ -10,6 +10,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import app.stikling.storage.saveWrites
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -18,6 +19,9 @@ import kotlinx.datetime.toLocalDateTime
 
 /** A record a sheet was going to change is not stored any more. */
 internal class BatchGoneException : Exception()
+
+/** The propagation isn't as it was when the person chose what to do. */
+internal class BatchChangedException : Exception()
 
 /** The first root, leaf or seedling a change noted, as days after the start. */
 internal data class Stored(val firstRootDay: Int? = null, val firstLeafDay: Int? = null, val firstSeedlingDay: Int? = null)
@@ -61,6 +65,19 @@ internal class PropagationSession(
             val latest = batch(batchId)
             val data = loadEnd(batchId)
             data.writes(change, latest, PropagationOutcomes(context(), role)) to Unit
+        }
+    }
+
+    /** How it stands, for the menu and the marks on its page. */
+    suspend fun standing(batchId: String): BatchStanding =
+        endLoader.standing(batchId, role, today()) ?: throw BatchGoneException()
+
+    /** Something from the menu. What another device did since it was opened is checked inside the lock. */
+    suspend fun act(batchId: String, action: BatchAction) {
+        write {
+            val latest = batch(batchId)
+            if (!latest.data.hasNo("deletedAt")) throw BatchGoneException()
+            (BatchActionPlan.plan(action, latest, role, context()) ?: throw BatchChangedException()) to Unit
         }
     }
 
@@ -145,29 +162,8 @@ internal class PropagationSession(
         )
     }
 
-    /**
-     * Builds the writes from what is stored now and saves them in one transaction, so a failure leaves
-     * nothing half done and the sheet can simply be tried again.
-     */
-    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> {
-        val result = store.withPullLock {
-            check(isCurrent()) { "The collection was closed." }
-            val result = build()
-            val changed = linkedMapOf<RecordKey, RawRecord>()
-            for (write in result.first) when (write) {
-                is RecordWrite.New -> changed[write.record.key] = write.record
-                is RecordWrite.Edit -> {
-                    val base = changed[write.key] ?: store.find(write.key) ?: throw BatchGoneException()
-                    changed[write.key] = base.edit(write.edits)
-                }
-            }
-            check(isCurrent()) { "The collection was closed." }
-            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
-            result
-        }
-        if (result.first.isNotEmpty()) saved()
-        return result
-    }
+    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>) =
+        store.saveWrites(isCurrent, saved, ::BatchGoneException, build)
 }
 
 private fun kotlinx.serialization.json.JsonObject.hasNo(key: String) =

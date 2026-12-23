@@ -5,6 +5,8 @@ import app.stikling.account.Login
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
+import app.stikling.core.plantform.PlantFlag
+import app.stikling.core.propagations.BatchAction
 import app.stikling.core.propagations.BatchEndChange
 import app.stikling.core.propagations.OutcomeFailure
 import app.stikling.core.propagations.PotUpRequest
@@ -384,6 +386,50 @@ class PropagationSessionTest {
         fails { session().loadEnd(id(1)) }
         fails { session().end(id(1), BatchEndChange.Failed(1, null, null, today)) }
         assertTrue(list("timeline").isEmpty())
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun deletingItLeavesItsPhotosItsHistoryAndItsPlants() = runBlocking {
+        batch()
+        put("photos", """{"id":"${id(30)}","subjectId":"${id(1)}","subjectType":"Propagation"}""")
+        put("timeline", """{"id":"${id(31)}","subjectId":"${id(1)}","subjectType":"Propagation","text":"New roots"}""")
+        put("propagationCareLogs", """{"id":"${id(32)}","propagationId":"${id(1)}","kind":"Watered"}""")
+        put("plants", """{"id":"${id(33)}","nickname":"Sprig","fromPropagationId":"${id(1)}"}""")
+        val kinds = listOf("photos", "timeline", "propagationCareLogs", "plants")
+        val before = kinds.map { list(it) }
+
+        session().act(id(1), BatchAction.Delete)
+
+        assertNotNull(text(stored().data["deletedAt"]))
+        assertEquals("""{"number":1.00}""", stored().data["unknown"].toString())
+        assertEquals(before, kinds.map { list(it) })
+        assertEquals(1, saves)
+        // It is gone now, so nothing more can be done with it
+        try {
+            session().act(id(1), BatchAction.WakeUp)
+            fail("It should be gone")
+        } catch (_: BatchGoneException) {
+        }
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun anActionThatNoLongerFitsWritesNothing() = runBlocking {
+        batch(""","attention":{"reason":"Look closer","since":"2026-12-10"}""")
+        val before = stored().json
+        try {
+            session().act(id(1), BatchAction.Flag(null, PlantFlag("Change the water")))
+            fail("Another device raised a flag")
+        } catch (_: BatchChangedException) {
+        }
+        assertEquals(before, stored().json)
+        batch(active = helper())
+        try {
+            session(helper()).act(id(1), BatchAction.Hide(true))
+            fail("A helper can't change it")
+        } catch (_: IllegalArgumentException) {
+        }
         assertEquals(0, saves)
     }
 }

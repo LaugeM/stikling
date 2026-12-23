@@ -1,0 +1,93 @@
+{
+  "description": "Pick a month or a day of a frost date on the Settings page and compare the date saved. A month of null is Not set.",
+  "cases": [
+    {
+      "name": "the first month starts on the first",
+      "input": {
+        "stored": null,
+        "month": 10,
+        "day": null
+      },
+      "expected": {
+        "saved": "10-01"
+      }
+    },
+    {
+      "name": "another month keeps the day",
+      "input": {
+        "stored": "10-15",
+        "month": 9,
+        "day": null
+      },
+      "expected": {
+        "saved": "09-15"
+      }
+    },
+    {
+      "name": "a shorter month takes its last day",
+      "input": {
+        "stored": "10-31",
+        "month": 9,
+        "day": null
+      },
+      "expected": {
+        "saved": "09-30"
+      }
+    },
+    {
+      "name": "February has 29 days",
+      "input": {
+        "stored": "01-31",
+        "month": 2,
+        "day": null
+      },
+      "expected": {
+        "saved": "02-29"
+      }
+    },
+    {
+      "name": "not set",
+      "input": {
+        "stored": "10-15",
+        "month": null,
+        "day": null
+      },
+      "expected": {
+        "saved": null
+      }
+    },
+    {
+      "name": "a month over a date that can't be read",
+      "input": {
+        "stored": "October",
+        "month": 11,
+        "day": null
+      },
+      "expected": {
+        "saved": "11-01"
+      }
+    },
+    {
+      "name": "a day",
+      "input": {
+        "stored": "10-15",
+        "month": null,
+        "day": 3
+      },
+      "expected": {
+        "saved": "10-03"
+      }
+    },
+    {
+      "name": "the last day of February",
+      "input": {
+        "stored": "02-01",
+        "month": null,
+        "day": 29
+      },
+      "expected": {
+        "saved": "02-29"
+      }
+    }
+  ]
+}

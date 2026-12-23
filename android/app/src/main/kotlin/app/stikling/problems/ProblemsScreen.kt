@@ -21,6 +21,9 @@ import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardFormPlace
+import app.stikling.plantform.KeepPage
 import app.stikling.plants.OpenPages
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
@@ -63,6 +66,7 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
         key = "problems-${active.space.id}-${active.hashCode()}", factory = ProblemsViewModel.factory(active),
     )
     LaunchedEffect(model, collection) { model.load() }
+    GuardFormPlace(FormPlace.Problems)
     val app = LocalContext.current.applicationContext as StiklingApplication
     ProblemsScreen(target, model, onClose) { plantId, close ->
         // The plant's page and the pages it leads to, as the Plants tab shows them
@@ -118,7 +122,7 @@ internal fun ProblemsScreen(
     val nav = ProblemNav(page, ui, words, ::open, { if (!ui.busy) back() }, openPlant) { after, block ->
         model.write(page, after, block)
     }
-    holder.SaveableStateProvider(page) {
+    holder.KeepPage(page) {
         if (plantPage != null && page.startsWith("plant:")) {
             val report: (String) -> Unit = { open(Pages.report(it)) }
             CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {

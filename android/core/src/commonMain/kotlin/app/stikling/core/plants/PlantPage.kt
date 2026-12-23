@@ -111,6 +111,7 @@ data class DiaryCare(
     val ec: String?,
     val ph: String?,
     val harvestAmount: String?,
+    /** Null for a unit from a newer version. An amount stored without one is in grams, as on the web. */
     val harvestUnit: HarvestUnit?,
     val notes: String?,
     override val canChange: Boolean,
@@ -262,7 +263,8 @@ private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): Dia
         moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),
         doses = (data["products"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(CareDose::of).filter { it.name.isNotEmpty() },
         waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
-        harvestUnit = HarvestUnit.entries.firstOrNull { it.name.equals(data.text("harvestUnit"), true) },
+        harvestUnit = if (!data.hasValue("harvestUnit")) HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") }
+            else HarvestUnit.entries.firstOrNull { it.name.equals(data.text("harvestUnit"), true) },
         notes = data.text("notes"), canChange = canChange,
     )
 }

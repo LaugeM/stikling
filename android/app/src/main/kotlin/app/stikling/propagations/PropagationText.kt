@@ -12,9 +12,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.serialization.json.*
 
-internal class PropagationText(private val resources: Resources) {
+internal class PropagationText(private val resources: Resources, inches: Boolean = false) {
     // The history also has lines that plants and propagations share
-    private val diary = DiaryText(resources, resources.getString(R.string.today_language))
+    private val diary = DiaryText(resources, resources.getString(R.string.today_language), inches)
     private val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         .withLocale(resources.configuration.locales[0])
     fun date(day: LocalDate): String = day.toJavaLocalDate().format(format)
@@ -29,7 +29,9 @@ internal class PropagationText(private val resources: Resources) {
         null -> R.string.prop_unknown_stage
     })
 
-    private fun type(value: PropagationType) = text(when (value) {
+    private fun type(value: PropagationType) = typeName(value).lowercase()
+
+    fun typeName(value: PropagationType) = text(when (value) {
         PropagationType.Cutting -> R.string.prop_type_cutting
         PropagationType.Corm -> R.string.prop_type_corm
         PropagationType.Offset -> R.string.prop_type_offset
@@ -38,7 +40,7 @@ internal class PropagationText(private val resources: Resources) {
         PropagationType.AirLayer -> R.string.prop_type_air_layer
         PropagationType.Leaf -> R.string.prop_type_leaf
         PropagationType.Other -> R.string.prop_type_other
-    }).lowercase()
+    })
 
     fun medium(value: GrowingMedium) = text(when (value) {
         GrowingMedium.Soil -> R.string.prop_medium_soil
@@ -68,10 +70,12 @@ internal class PropagationText(private val resources: Resources) {
         }.joinToString(" · ")
     }
 
-    private fun outcome(p: Propagation) = buildList {
-        if (p.pottedUpCount > 0) add(text(R.string.prop_det_count_potted, p.pottedUpCount))
-        if (p.givenAwayCount > 0) add(text(R.string.prop_det_count_given, p.givenAwayCount))
-        if (p.failedCount > 0) add(text(R.string.prop_det_count_failed, p.failedCount))
+    private fun outcome(p: Propagation) = outcome(p.pottedUpCount, p.givenAwayCount, p.failedCount)
+
+    fun outcome(pottedUp: Int, givenAway: Int, failed: Int) = buildList {
+        if (pottedUp > 0) add(text(R.string.prop_det_count_potted, pottedUp))
+        if (givenAway > 0) add(text(R.string.prop_det_count_given, givenAway))
+        if (failed > 0) add(text(R.string.prop_det_count_failed, failed))
     }.joinToString(", ")
 
     fun details(batch: Batch) = with(batch.propagation) {

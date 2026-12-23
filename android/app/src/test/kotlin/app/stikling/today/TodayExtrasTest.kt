@@ -11,6 +11,7 @@ import app.stikling.core.model.FloweringStage
 import app.stikling.core.model.LooseDate
 import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestTreatment
+import app.stikling.core.model.Place
 import app.stikling.core.model.PlanStep
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Pollen
@@ -23,6 +24,7 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.SitterSheet
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.VisitPattern
+import app.stikling.core.today.Places
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodaySections
 import app.stikling.today.TodayRecords.day
@@ -155,5 +157,20 @@ class TodayExtrasTest {
             assertEquals(5, group.shown(expanded = false).size)
             assertEquals(7, group.shown(expanded = true).size)
         }
+    }
+
+    @Test
+    fun whatAPlantToleratesIsInTheUnitThePersonReads() {
+        val data = TodayData(
+            plants = listOf(Plant("p", nickname = "Lemon", placeId = "out", lowestTemperature = 2.5)),
+            places = Places(listOf(Place("out", "Patio", outdoors = true))),
+            settings = UserSettings(firstFrost = "12-22"),
+        )
+        val resources = RuntimeEnvironment.getApplication().resources
+        val sections = TodaySections.forDay(data, today, TimeZone.UTC, TodayRecords.now, "en")
+        fun meta(fahrenheit: Boolean) = (TodayUiBuilder(resources, "en").build(data, sections, fahrenheit = fahrenheit) as TodayUi.Ready)
+            .todo.single { it.key == "bringIn" }.rows.single().description
+        assertTrue(meta(false), meta(false).contains("2.5 °C"))
+        assertTrue(meta(true), meta(true).contains("36.5 °F"))
     }
 }

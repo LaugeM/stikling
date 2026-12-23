@@ -40,6 +40,26 @@ class PlantFormHelpersTest {
     }
 
     @Test
+    fun aPotIsMuchWiderWhenTheWebSaysSo() {
+        val sizes = wireJson.parseToJsonElement(goldenVectors("pot-size-change")).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        assertTrue(sizes.isNotEmpty())
+        for (case in sizes) {
+            val input = case.input
+            fun pot(id: String, top: String) = raw("pots", buildJsonObject {
+                put("id", id)
+                put("topCm", input.getValue(top))
+            })
+            val was = "00000000-0000-0000-0000-000000000001"
+            val now = "00000000-0000-0000-0000-000000000002"
+            val form = records(mapOf("pots" to listOf(pot(was, "from"), pot(now, "to"))), buildJsonObject {
+                put("id", "00000000-0000-0000-0000-000000000003")
+                put("potUpWarnCm", input.getValue("limit"))
+            })
+            assertEquals(case.expected.jsonObject.getValue("warn").jsonPrimitive.boolean, form.muchWider(now, was), case.name)
+        }
+    }
+
+    @Test
     fun namesAreSuggestedInTheWebsOrder() {
         val shared = of("names").single().input
         val used = shared.rows("used").map { NameInUse(it.str("genus"), it.str("species"), it.str("cultivar")) }
@@ -149,7 +169,7 @@ class PlantFormHelpersTest {
             val ctx = WriteContext(space, now, zone, null) { "abcdef00-1234-4567-89ab-000000000${next++}" }
             val outcome = PlantFormSave.plan(draft, all, emptyList(), CollectionRole.Editor, ctx, false) { it.name ?: "" }
             if ("errors" in expected) {
-                assertEquals(expected.getValue("errors").texts().sorted(), assertIs<PlantFormOutcome.Refused>(outcome, case.name).errors.map { it.problem.name }.sorted(), case.name)
+                assertEquals(expected.getValue("errors").texts().sorted(), assertIs<PlantFormOutcome.Refused>(outcome, case.name).errors.map { it.problem.toString() }.sorted(), case.name)
                 continue
             }
             val saved = assertIs<PlantFormOutcome.Save>(outcome, case.name).records
@@ -294,6 +314,59 @@ class PlantFormHelpersTest {
         assertEquals(listOf(PlantFormError(PlantFormProblem.NotANumber, "pricePaid")), assertIs<PlantFormOutcome.Refused>(plan(draft, here)).errors)
         assertFalse(draft.number("pricePaid", "10.5", units).changed)
         assertEquals(draft, wireJson.decodeFromString<PlantFormDraft>(wireJson.encodeToString(draft)))
+    }
+
+    @Test
+    fun aNumberBoxIsUntouchedOnlyWhenItSaysWhatItShowedInThePersonsLanguage() {
+        val here = all(plant(""""nickname":"Fern","origin":"Purchased","pricePaid":1.500"""))
+        val danish = PlantFormUnits(danish = true)
+        val opened = here.edit(plantId)!!
+        assertFalse(opened.number("pricePaid", "1,500", danish).changed)
+        val typed = opened.number("pricePaid", "1.500", danish)
+        assertEquals("1500", typed.values.getValue("pricePaid").jsonPrimitive.content)
+        assertEquals("1.500", typed.shown("pricePaid", danish))
+        assertFalse(typed.number("pricePaid", "1,500", danish).changed)
+    }
+
+    @Test
+    fun aContinuedPlantFormKeepsRawEntriesInEveryChangedList() {
+        for (key in PlantFormSave.lists) {
+            val opened = JsonObject(mapOf(key to JsonArray(listOf(JsonPrimitive("Old")))))
+            val sent = PlantFormDraft(plantId, true, opened, opened)
+            val storedValues = JsonObject(mapOf(key to JsonArray(listOf(JsonPrimitive("Old"), JsonPrimitive("Synced"), JsonPrimitive(99)))))
+            val stored = PlantFormDraft(plantId, false, storedValues, storedValues)
+
+            val continued = sent.toggle(key, "Mine").continued(stored, sent)
+
+            assertEquals(JsonArray(listOf(JsonPrimitive("Old"), JsonPrimitive("Synced"), JsonPrimitive(99), JsonPrimitive("Mine"))),
+                continued.values[key], key)
+        }
+    }
+
+    @Test
+    fun aStoredEntryThisVersionDoesNotKnowIsSavedWithAChangedList() {
+        for (key in PlantFormSave.lists - "rootingAids") {
+            val (old, mine) = if (key == "arrivalProblems") "Pests" to "RootRot" else "Old" to "Mine"
+            val now = all(plant(""""nickname":"Fern","$key":["$old","Frostbite",99]"""))
+            assertEquals(wireJson.parseToJsonElement("""["$old","Frostbite",99,"$mine"]"""),
+                saved(now.edit(plantId)!!.toggle(key, mine), now)[key], key)
+            assertEquals(wireJson.parseToJsonElement("""["Frostbite",99]"""),
+                saved(now.edit(plantId)!!.toggle(key, old), now)[key], key)
+            assertEquals(now.edit(plantId)!!.values[key], saved(now.edit(plantId)!!.write("notes", "x"), now)[key], key)
+        }
+        val months = all(plant(""""nickname":"Fern","goodMonths":{"Pruning":[3],"Later":["Spring"]}"""))
+        assertEquals(wireJson.parseToJsonElement("""{"Pruning":[3,4],"Later":["Spring"]}"""),
+            saved(months.edit(plantId)!!.toggleMonth(GoodMonthKind.Pruning, 4), months)["goodMonths"])
+    }
+
+    @Test
+    fun aNewArrivalProblemMustBeAKnownOne() {
+        val now = all(plant(""""nickname":"Fern","arrivalProblems":["Frostbite"]"""))
+        for (unknown in listOf(JsonPrimitive("Mould"), JsonPrimitive(99))) {
+            val draft = now.edit(plantId)!!
+            val changed = draft.copy(values = JsonObject(draft.values + ("arrivalProblems" to JsonArray(listOf(JsonPrimitive("Frostbite"), unknown)))))
+            assertFailsWith<IllegalArgumentException> { plan(changed, now) }
+        }
     }
 
     @Test

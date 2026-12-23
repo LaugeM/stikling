@@ -10,6 +10,7 @@ import app.stikling.core.today.HarvestUnit
 import app.stikling.core.today.ProblemText
 import app.stikling.core.care.WateringForm
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -21,9 +22,11 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.serialization.json.*
 
 /** The words on the plant page: dates, care, and the lines the app wrote in the history. */
-internal class DiaryText(private val resources: Resources, private val language: String) {
+internal class DiaryText(private val resources: Resources, private val language: String, private val inches: Boolean = false) {
     private val locale = resources.configuration.locales[0]
     private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale))
+        .apply { roundingMode = RoundingMode.HALF_UP }
+    private val tenths = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale))
         .apply { roundingMode = RoundingMode.HALF_UP }
     private val formats = mutableMapOf<Int, DateTimeFormatter>()
 
@@ -92,7 +95,7 @@ internal class DiaryText(private val resources: Resources, private val language:
         entry.ph?.let { text(R.string.plant_page_ph, number(it)) },
     ).joinToString(" · ")
 
-    private fun harvest(amount: String, unit: HarvestUnit?) = text(R.string.plant_page_harvest, number(amount),
+    private fun harvest(amount: String, unit: HarvestUnit?) = if (unit == null) number(amount) else text(R.string.plant_page_harvest, number(amount),
         text(if (unit == HarvestUnit.Pieces) R.string.plant_page_pieces else R.string.plant_page_grams))
 
     /** Less than a litre is shown in millilitres, as the web does. */
@@ -163,20 +166,33 @@ internal class DiaryText(private val resources: Resources, private val language:
 
     fun body(line: DiaryLine): String? = lines(line.saved, line.lines)
 
-    /** The saved text is English. A line this version doesn't know is shown as it was saved. */
+    /** The saved text is English with lengths in centimetres. A line this version doesn't know is shown as it was saved. */
     fun lines(saved: String?, lines: List<JsonObject>): String? {
-        if (language == "en" || lines.isEmpty()) return saved
-        val english = saved.orEmpty().split('\n')
+        val english = language == "en"
+        if (english && !inches || lines.isEmpty()) return saved
+        val stored = saved.orEmpty().split('\n')
         return lines.mapIndexed { i, line ->
-            line(line) ?: if (english.size == lines.size) english[i] else return saved
+            line(line) ?: if (!english && stored.size == lines.size) stored[i] else return saved
         }.joinToString("\n")
     }
+
+    private fun toInches(value: BigDecimal, perInch: String) = value.divide(BigDecimal(perInch), MathContext.DECIMAL128)
+
+    /** `Lengths.Mm`: "12 mm" or "0.47 in". */
+    private fun cormSize(mm: BigDecimal) =
+        if (inches) "${numbers.format(toInches(mm, "25.4"))} ${text(R.string.plant_form_unit_inch)}" else "${numbers.format(mm)} mm"
+
+    /** `MeasureText.Length`: "34.5 cm" or "13.6 in". Inches are rounded to two decimals first, as in the web's number box. */
+    private fun measured(cm: BigDecimal) =
+        if (inches) "${tenths.format(toInches(cm, "2.54").setScale(2, RoundingMode.HALF_EVEN))} ${text(R.string.plant_form_unit_inch)}"
+        else "${tenths.format(cm)} cm"
 
     fun line(line: JsonObject): String? {
         val args = (line["args"] as? JsonArray).orEmpty().map { it as? JsonObject ?: return null }
         return when (val key = line.string("key")) {
             "Care" -> care(args)
             "Measured" -> measurements(line)?.let { text(R.string.history_measured_line, it) }
+            "CormSize" -> args.singleOrNull()?.number()?.let { text(R.string.history_corm_size, cormSize(it)) }
             else -> {
                 val template = historyTemplates[key] ?: return null
                 if (args.size != template.args.length) return null
@@ -237,8 +253,8 @@ internal class DiaryText(private val resources: Resources, private val language:
         return args.chunked(3).map { (kind, value, unit) ->
             val number = value.number() ?: return null
             val shown = when (unit.string("enum")) {
-                "MeasureUnit.Length" -> "${numbers.format(number)} cm"
-                "MeasureUnit.Count" -> numbers.format(number)
+                "MeasureUnit.Length" -> measured(number)
+                "MeasureUnit.Count" -> tenths.format(number)
                 else -> return null
             }
             when (kind.string("enum")) {
