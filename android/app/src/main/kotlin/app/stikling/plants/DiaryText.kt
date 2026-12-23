@@ -24,12 +24,16 @@ import kotlinx.serialization.json.*
 /** The words on the plant page: dates, care, and the lines the app wrote in the history. */
 internal class DiaryText(private val resources: Resources, private val language: String, private val inches: Boolean = false) {
     private val locale = resources.configuration.locales[0]
-    // Numbers follow the app's language, not the system's, so a Danish app shows 1,5 even on an English phone
-    private val numberLocale = if (language == "da") java.util.Locale.forLanguageTag("da") else java.util.Locale.forLanguageTag("en")
-    private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(numberLocale))
-        .apply { roundingMode = RoundingMode.HALF_UP }
-    private val tenths = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(numberLocale))
-        .apply { roundingMode = RoundingMode.HALF_UP }
+    // Numbers follow the app's language, which need not be the first of the system's
+    private val numberLocale = java.util.Locale.forLanguageTag(if (language == "da") "da" else "en")
+    private val numbers = decimals("0.##", numberLocale)
+    private val tenths = decimals("0.#", numberLocale)
+    // A care line in the history has a dot in its water and its readings in every language, as HistoryText.RenderCare does
+    private val careWater = decimals("0.##", java.util.Locale.ENGLISH)
+    private val careReading = decimals("0.0#", java.util.Locale.ENGLISH)
+
+    private fun decimals(pattern: String, locale: java.util.Locale) =
+        DecimalFormat(pattern, DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
     private val formats = mutableMapOf<Int, DateTimeFormatter>()
 
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
@@ -101,10 +105,10 @@ internal class DiaryText(private val resources: Resources, private val language:
         text(if (unit == HarvestUnit.Pieces) R.string.plant_page_pieces else R.string.plant_page_grams))
 
     /** Less than a litre is shown in millilitres, as the web does. */
-    fun water(litres: String): String {
-        val value = litres.toBigDecimalOrNull() ?: return litres
-        return if (value < BigDecimal.ONE) "${numbers.format(value.movePointRight(3))} ml" else "${numbers.format(value)} L"
-    }
+    fun water(litres: String): String = litres.toBigDecimalOrNull()?.let { water(it, numbers) } ?: litres
+
+    private fun water(litres: BigDecimal, format: DecimalFormat) =
+        if (litres < BigDecimal.ONE) "${format.format(litres.movePointRight(3))} ml" else "${format.format(litres)} L"
 
     fun dose(dose: CareDose): String {
         val amount = dose.amount ?: return dose.name
@@ -237,14 +241,14 @@ internal class DiaryText(private val resources: Resources, private val language:
         var what = args[0].string("enum")?.let { label(it) ?: return null } ?: args[0].string("text") ?: return null
         args[1].number()?.let { what = text(R.string.history_care_moisture, what, numbers.format(it)) }
         args[2].string("text")?.let { what = text(R.string.history_care_with, what, it) }
-        args[3].number()?.let { what = text(R.string.history_care_water, what, water(it.toPlainString())) }
+        args[3].number()?.let { what = text(R.string.history_care_water, what, water(it, careWater)) }
         val products = args[4].string("text")
         val note = args[5].string("text")
         if (products != null && note != null) what = text(R.string.history_care_tail_notes, what, products, note)
         else (products ?: note)?.let { what = text(R.string.history_care_tail, what, it) }
         return listOfNotNull(what,
-            args[6].number()?.let { text(R.string.plant_page_ec, numbers.format(it)) },
-            args[7].number()?.let { text(R.string.plant_page_ph, numbers.format(it)) },
+            args[6].number()?.let { text(R.string.plant_page_ec, careReading.format(it)) },
+            args[7].number()?.let { text(R.string.plant_page_ph, careReading.format(it)) },
         ).joinToString(" · ")
     }
 
