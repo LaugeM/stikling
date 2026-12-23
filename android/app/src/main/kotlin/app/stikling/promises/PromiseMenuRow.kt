@@ -21,7 +21,7 @@ internal fun PromiseMenuRow(of: PromiseOf, subjectId: String, closeMenu: () -> U
     val active = app.sync.state.value.active?.takeIf { it.space == view.space } ?: return
     val model: PromisesViewModel = viewModel(
         key = "promises|$of|$subjectId|${active.space.id}",
-        factory = PromisesViewModel.Factory,
+        factory = PromisesViewModel.factory(app),
     )
     MenuRow(
         icon = R.drawable.ic_sprout,

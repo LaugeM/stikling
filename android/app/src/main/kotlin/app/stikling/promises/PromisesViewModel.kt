@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -180,8 +179,7 @@ internal class PromisesViewModel(application: Application) : AndroidViewModel(ap
     }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer { PromisesViewModel(checkNotNull(this[APPLICATION_KEY])) }
-        }
+        /** Takes the app, since not every place a page is shown from hands one to a view model. */
+        fun factory(app: Application) = viewModelFactory { initializer { PromisesViewModel(app) } }
     }
 }

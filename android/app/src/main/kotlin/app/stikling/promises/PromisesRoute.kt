@@ -69,7 +69,7 @@ internal fun rememberPromises(
     val active = sync.active?.takeIf { it.space == view.space }
     val model: PromisesViewModel? = if (active == null) null else viewModel<PromisesViewModel>(
         key = "promises|$of|$subjectId|${active.space.id}",
-        factory = PromisesViewModel.Factory,
+        factory = PromisesViewModel.factory(app),
     )
     return Promises(of, subjectId, asksCount, showWhenEmpty, model, view, sheet, opened, draft, paid)
 }

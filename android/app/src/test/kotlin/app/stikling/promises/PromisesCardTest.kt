@@ -132,7 +132,7 @@ class PromisesCardTest {
     private fun waitForNode(what: SemanticsMatcher) = await { app.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
 
     /** The view model of the card shown by [show]. */
-    private fun modelOf(of: PromiseOf) = ViewModelProvider(app.activity, PromisesViewModel.Factory)[
+    private fun modelOf(of: PromiseOf) = ViewModelProvider(app.activity, PromisesViewModel.factory(application))[
         "promises|$of|${id(1)}|${space.id}", PromisesViewModel::class.java]
 
     /** Shows the card of the plant or the batch with id 1 and the given records. */

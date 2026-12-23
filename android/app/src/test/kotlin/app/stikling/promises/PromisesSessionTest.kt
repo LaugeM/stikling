@@ -107,6 +107,24 @@ class PromisesSessionTest {
     }
 
     @Test
+    fun theFirstPromiseEverAlsoTurnsPromisesOnForToday() {
+        // Nothing in the person's settings yet, so the write reaches two record spaces
+        val fresh = MemoryRecordStore()
+        val session = PromisesSession(fresh, ActiveRecords(role = CollectionRole.Editor, personId = personId),
+            clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ })
+        plant(1)
+        runBlocking { fresh.saveLocal(memory.list(space, "plants")) }
+
+        runBlocking {
+            val card = session.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
+            session.save(card, PromiseCardDraft(to = "Anna", state = PromiseState.Reserved), null)
+        }
+
+        assertEquals("Anna", runBlocking { fresh.list(space, "promises") }.single().data.text("to"))
+        assertEquals("true", runBlocking { fresh.list(personSpace, "settings") }.single().data.text("promisesOnToday"))
+    }
+
+    @Test
     fun anEditKeepsAnUnknownField() {
         plant(1)
         promise(10, "Plant", 1, "Anna", more = ""","future":"stays"""")
