@@ -54,7 +54,10 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.RoundWrites
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishForm
+import app.stikling.core.wishes.WishScreenActions
+import app.stikling.core.wishes.WishScreenLoader
 import app.stikling.core.wishes.WishWrites
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -484,6 +487,47 @@ class WritesRoundTripTest : LiveTest() {
         second.sync()
         first.sync()
         assertAgree(first, second, listOf(wishKey, orderKey, itemKey) + keys(marked), space)
+    }
+
+    @Test
+    fun `a wish from the form is changed on both devices and deleted`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        suspend fun form(device: Device, id: String) =
+            WishScreenLoader(device.store, space, TimeZone.UTC).load("en", WishFallbacks("Unnamed", "Unknown"))
+                .edit(CollectionRole.Editor, id)!!.form
+        val typed = WishForm(genus = "Hoya", species = "carnosa", mostToPay = JsonPrimitive(149.5))
+        val saved = WishScreenActions.save(null, typed, context(space, person.personId()), CollectionRole.Editor)
+        first.write(listOf(saved))
+        val wishKey = keys(listOf(saved)).single()
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(wishKey), space)
+
+        // The form is open on the first device while the second changes another box
+        val opened = form(first, wishKey.id)
+        val there = second.store.find(wishKey)!!
+        second.write(listOf(WishScreenActions.save(there, form(second, wishKey.id).copy(notes = "Look at the fair"),
+            context(space, person.personId()), CollectionRole.Editor)))
+        second.sync()
+        first.sync()
+        val here = first.store.find(wishKey)!!
+        val merged = WishScreenActions.merged(here, opened, opened.copy(name = "Wax plant"))
+        first.write(listOf(WishScreenActions.save(here, merged, context(space, person.personId()), CollectionRole.Editor)))
+        first.sync()
+        second.sync()
+        assertAgree(first, second, listOf(wishKey), space)
+        assertEquals(typed.copy(name = "Wax plant", notes = "Look at the fair"), form(second, wishKey.id))
+
+        val deleted = WishScreenActions.delete(second.store.find(wishKey)!!, emptyList(),
+            context(space, person.personId()), CollectionRole.Editor)
+        second.write(deleted.writes)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, listOf(wishKey), space)
+        assertDeleted(first, wishKey)
     }
 
     @Test

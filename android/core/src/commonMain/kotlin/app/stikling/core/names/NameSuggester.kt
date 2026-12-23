@@ -24,11 +24,11 @@ internal data class GenusData(
 @Serializable
 internal data class NameData(val genera: List<GenusData> = emptyList())
 
-private val nameJson = Json { ignoreUnknownKeys = true }
+internal val nameJson = Json { ignoreUnknownKeys = true }
 
 internal class NameEntry(val name: NameSuggestion, private val text: String, val genus: String, val species: String?) {
-    // Worked out the first time it is searched, since there are tens of thousands of them
-    val key by lazy(LazyThreadSafetyMode.NONE) { nameKey(text) }
+    // Worked out the first time it is searched, since there are tens of thousands of them. Two forms can share them.
+    val key by lazy(LazyThreadSafetyMode.PUBLICATION) { nameKey(text) }
 }
 
 /** `PlantDictionary`: the names in the web's `plant-names.json`, without the everyday ones. */
@@ -39,6 +39,19 @@ class PlantDictionary internal constructor(data: NameData) {
     }
     private val byName = data.genera.groupBy { DotNetText.ignoreCaseKey(it.name) }
     private val all = data.genera
+    private val genusMoves = all.mapNotNull { genus -> genus.now?.let { nameKey(genus.name) to it } }.toMap()
+    private val speciesMoves = buildMap {
+        for (genus in all) for ((old, now) in genus.synonyms) {
+            val cut = now.indexOf(' ')
+            if (cut >= 0) put(nameKey(genus.name) to nameKey(old), now.take(cut) to now.drop(cut + 1))
+        }
+    }
+
+    /** What a plant is called now. A name that hasn't changed, or isn't in here, comes back as it was given. */
+    fun current(genus: String?, species: String?): Pair<String?, String?> {
+        val key = nameKey(genus)
+        return speciesMoves[key to nameKey(species)] ?: ((genusMoves[key] ?: genus) to species)
+    }
 
     internal fun species(genus: String?) = (if (genus == null) all else byName[DotNetText.ignoreCaseKey(genus)].orEmpty())
         .asSequence().flatMap { of ->
@@ -122,6 +135,12 @@ object PlantNames {
     fun genus(text: String?) = clean(text)?.let { DotNetText.lower(it).replaceFirstChar(Char::uppercaseChar) }
     fun species(text: String?) = clean(text)?.let(DotNetText::lower)
     fun cultivar(text: String?) = clean(text)?.trim('\'', '"')?.ifEmpty { null }
+
+    /** False while sp. or a lost name hides the species box, as the web's form does. */
+    fun showSpecies(qualifier: String?) = qualifier != "Sp" && qualifier != "Unknown"
+
+    /** The species to look a name up by: none while sp. or a lost name hides it, as the web's `SpeciesToLookUp`. */
+    fun speciesToLookUp(species: String?, qualifier: String?) = species.takeIf { showSpecies(qualifier) }
 }
 
 private const val ignored = "×'‘’\"“”-"

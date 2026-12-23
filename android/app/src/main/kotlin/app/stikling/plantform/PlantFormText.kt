@@ -20,7 +20,9 @@ import java.time.Month
 import java.time.format.TextStyle
 
 /** The words on the plant form for what a record has as a name. */
-internal class PlantFormText(private val resources: Resources, val danish: Boolean, val units: PlantFormUnits) {
+internal class PlantFormText(private val resources: Resources, val danish: Boolean, units: PlantFormUnits) {
+    /** The units as the person types them, with the language's marks for a price. */
+    val units = units.copy(danish = danish)
     private val locale = resources.configuration.locales[0]
     private val numbers = DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
     private val propagations = PropagationText(resources)
@@ -49,10 +51,7 @@ internal class PlantFormText(private val resources: Resources, val danish: Boole
     fun length(cm: Double) = "${numbers.format(if (units.inches) cm / 2.54 else cm)} $lengthUnit"
 
     /** A number box as it is typed, or what is stored with the language's own sign for the decimals. */
-    fun box(draft: PlantFormDraft, key: String): String {
-        val shown = draft.shown(key, units)
-        return if (danish && key !in draft.typed) shown.replace('.', ',') else shown
-    }
+    fun box(draft: PlantFormDraft, key: String) = draft.typed[key] ?: units.boxed(key, draft.values[key])
 
     fun monthShort(month: Int): String = Month.of(month).getDisplayName(TextStyle.SHORT, locale)
     fun monthName(month: Int): String = Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, locale)

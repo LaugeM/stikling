@@ -18,16 +18,19 @@ data class PlantDeparture(
     val hasPot: Boolean = false, val hasOuterPot: Boolean = false,
     /** The price as it was typed. One that isn't a number stays here until it is put right. */
     val typedPrice: String? = null,
+    /** The language the price was typed in. */
+    val danish: Boolean = false,
 ) {
     private val row get() = PlantRow(values)
 
     val status get() = row.status
     fun text(key: String) = row.text(key).orEmpty()
     fun choice(key: String) = row.text(key)
-    val price get() = typedPrice ?: units.shown(PRICE, values[PRICE])
+    /** What the price box shows, in the person's language. */
+    fun priceBox(danish: Boolean) = typedPrice ?: PlantFormUnits(danish = danish).boxed(PRICE, values[PRICE])
     val priceProblem: PlantFormProblem? get() {
         if (status != PlantStatus.Sold) return null
-        val value = if (typedPrice == null) values[PRICE] else units.read(PRICE, typedPrice) ?: return PlantFormProblem.NotANumber
+        val value = if (typedPrice == null) values[PRICE] else PlantFormUnits(danish = danish).read(PRICE, typedPrice) ?: return PlantFormProblem.NotANumber
         return PlantFormProblem.SoldPriceNegative.takeIf { ((value as? JsonPrimitive)?.doubleOrNull ?: 0.0) < 0 }
     }
 
@@ -49,14 +52,14 @@ data class PlantDeparture(
     fun to(status: PlantStatus) = with("status", JsonPrimitive(status.name))
     fun write(key: String, text: String) = with(key, if (text.isEmpty()) JsonNull else JsonPrimitive(text))
     fun pick(key: String, name: String?) = with(key, JsonPrimitive(name))
-    fun price(text: String) = units.read(PRICE, text).let { (if (it == null) this else with(PRICE, it)).copy(typedPrice = text) }
+    fun price(text: String, danish: Boolean) = PlantFormUnits(danish = danish).read(PRICE, text)
+        .let { (if (it == null) this else with(PRICE, it)).copy(typedPrice = text, danish = danish) }
 
     /** What to save. The status is always there, since the plant can have come back in the meantime. */
     val changes: JsonObject get() = JsonObject(values.filter { (key, value) -> key == "status" || value != opened[key] })
 
     companion object {
         private const val PRICE = "soldPrice"
-        private val units = PlantFormUnits()
         private val keys = setOf("status", "causeOfDeath", "leftBecause", "getAgain", "getAgainWhy", "leftTo", "leftFor", PRICE, "potsTaken")
 
         internal fun of(plant: JsonObject): PlantDeparture {

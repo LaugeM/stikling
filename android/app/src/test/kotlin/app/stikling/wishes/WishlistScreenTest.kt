@@ -197,6 +197,52 @@ class WishlistScreenTest {
         waitFor("- Monstera\n  Look for white leaves")
     }
 
+    private val goldenPothos get() = wish(1, """"genus":"Epipremnum","species":"aureum","name":"Mine"""")
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aCardShowsTheEverydayNameInDanish() {
+        show(goldenPothos, wish(2, """"genus":"Monstera","species":"adansonii""""))
+        waitFor("Guldranke")
+        // English fills in where there is no Danish name
+        waitFor("Swiss cheese vine")
+        app.onNodeWithText("Mine").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aSearchFindsAWishByItsDanishName() {
+        show(goldenPothos, wish(2, """"genus":"Hoya","species":"carnosa""""))
+        waitFor("Hoya carnosa")
+        waitFor("Guldranke")
+        app.onNode(hasSetTextAction()).performTextInput("guldranke")
+        waitForGone("Hoya carnosa")
+        app.onNodeWithText("Epipremnum aureum").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun theSharedTextHasTheDanishName() {
+        show(goldenPothos)
+        waitFor("Del som tekst")
+        app.onNodeWithText("Del som tekst").performClick()
+        waitFor("- Epipremnum aureum (Guldranke)")
+    }
+
+    @Test
+    fun theCardAndTheSearchUseTheEnglishNamesInEnglish() {
+        show(goldenPothos)
+        waitFor("Pothos")
+        app.onNode(hasSetTextAction()).performTextInput("guldranke")
+        waitForGone("Epipremnum aureum")
+    }
+
+    @Test
+    fun aPlantUnderItsOldNameCountsAsTheWishedOne() {
+        show(wish(1, """"genus":"Dracaena","species":"trifasciata""""), plant(11, """"genus":"Sansevieria","species":"trifasciata""""))
+        waitFor("You have 1")
+    }
+
     @Test
     fun theEmptyListShowsTheFirstRunCard() {
         show()
