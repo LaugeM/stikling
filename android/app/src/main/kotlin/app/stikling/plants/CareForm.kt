@@ -2,6 +2,7 @@ package app.stikling.plants
 
 import app.stikling.core.care.CareKind
 import app.stikling.core.model.OwnCareKind
+import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.plants.CareChoice
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.PlantPage
@@ -9,18 +10,12 @@ import app.stikling.core.today.HarvestUnit
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.care.WateringForm
 import app.stikling.core.today.WateringForms
-import java.math.BigDecimal
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
-/** What was typed as a number: comma or dot. Null when it isn't one. */
-internal fun typedNumber(text: String): BigDecimal? =
-    text.trim().takeIf { Regex("""\d{1,12}([.,]\d{0,15})?""").matches(it) }?.replace(',', '.')?.toBigDecimalOrNull()
-
-/** The number as it is saved, or null for an empty field. Zero water is no water, as on the web. */
-private fun saved(text: String): String? =
-    typedNumber(text)?.stripTrailingZeros()?.toPlainString()
+/** A stored number as its box opens with it, with the sign the language has for decimals. */
+private fun boxed(stored: String?, danish: Boolean) = stored.orEmpty().let { if (danish) it.replace('.', ',') else it }
 
 /**
  * What is typed in the care form. It has the rules of the web's care sheet: which fields belong to the kind, and what
@@ -51,6 +46,8 @@ internal data class CareForm(
     /** Null for a unit from a newer version, which stays with its amount until another one is picked. */
     val harvestUnit: HarvestUnit? = HarvestUnit.Grams,
     val notes: String = "",
+    /** The language the numbers are read in, as the form was opened. */
+    val danish: Boolean = false,
 ) {
     val isReservoir get() = choice == RESERVOIR
     val isOwn get() = ownName != null
@@ -60,11 +57,24 @@ internal data class CareForm(
 
     fun showsProducts(feeds: List<CareChoice>) = takesProducts && (feeds.isEmpty() || other || doses.isNotEmpty())
 
-    val waterWrong get() = water.isNotBlank() && typedNumber(water) == null
+    /** The numbers are read in the language's own marks, as prices and the stock read them. */
+    private val units get() = PlantFormUnits(danish = danish)
+
+    /** What was typed as a number, or null when it isn't one. Negative numbers are refused. */
+    private fun number(text: String) = units.inOwnMarks(text)?.takeUnless { it.startsWith('-') }?.toBigDecimalOrNull()
+
+    /** The number as it is saved, or null for an empty field. Zero water is no water, as on the web. */
+    private fun saved(text: String) = number(text)?.stripTrailingZeros()?.toPlainString()
+
+    val waterWrong get() = water.isNotBlank() && number(water) == null
     val ecWrong get() = wrong(ec, 20)
     val phWrong get() = wrong(ph, 14)
-    val harvestWrong get() = harvest.isNotBlank() && (typedNumber(harvest)?.signum() ?: 0) <= 0
-    fun amountWrong(i: Int) = amounts[i].isNotBlank() && typedNumber(amounts[i]) == null
+    val harvestWrong get() = harvest.isNotBlank() && (number(harvest)?.signum() ?: 0) <= 0
+    fun amountWrong(i: Int) = amounts[i].isNotBlank() && number(amounts[i]) == null
+
+    /** EC and pH have no thousands. A group of three digits reads as thousands and is out of range, so it is refused. */
+    private fun wrong(text: String, most: Int) =
+        text.isNotBlank() && number(text).let { it == null || it > most.toBigDecimal() }
 
     val ready get() = !(isMoisture && moisture == null || isReservoir && level == null || waterWrong || ecWrong || phWrong ||
         harvestWrong || amounts.indices.any(::amountWrong))
@@ -107,7 +117,7 @@ internal data class CareForm(
     }
 
     private fun with(doses: List<JsonObject>, typed: List<String> = emptyList()) = copy(doses = doses,
-        amounts = typed + doses.drop(typed.size).map { (it["amount"] as? JsonPrimitive)?.contentOrNull.orEmpty() })
+        amounts = typed + doses.drop(typed.size).map { boxed((it["amount"] as? JsonPrimitive)?.contentOrNull, danish) })
 
     fun amount(i: Int, text: String) = copy(amounts = amounts.mapIndexed { at, old -> if (at == i) text else old })
 
@@ -132,24 +142,22 @@ internal data class CareForm(
     companion object {
         const val RESERVOIR = "reservoir"
 
-        fun new(page: PlantPage): CareForm {
+        fun new(page: PlantPage, danish: Boolean = false): CareForm {
             val kind = WateringForms.doneKind(page.form)
-            return CareForm(kind.name, kind, harvestUnit = page.lastHarvestUnit)
+            return CareForm(kind.name, kind, harvestUnit = page.lastHarvestUnit, danish = danish)
         }
 
         /** The form for correcting an entry. What was done and its products stay as they were. */
-        fun of(log: DiaryCare) = CareForm(
+        fun of(log: DiaryCare, danish: Boolean = false) = CareForm(
             choice = if (log.isReservoirReading) RESERVOIR else log.ownKindId ?: log.kind?.name.orEmpty(),
             kind = log.kind ?: CareKind.Rotated, ownName = log.ownName.takeIf { log.ownKindId != null && !log.isReservoirReading },
-            day = log.day, moisture = log.moisture, level = log.reservoirLevel, water = log.waterLitres.orEmpty(),
-            readings = true, ec = log.ec.orEmpty(), ph = log.ph.orEmpty(), harvest = log.harvestAmount.orEmpty(),
+            day = log.day, moisture = log.moisture, level = log.reservoirLevel, water = boxed(log.waterLitres, danish),
+            readings = true, ec = boxed(log.ec, danish), ph = boxed(log.ph, danish), harvest = boxed(log.harvestAmount, danish),
             harvestUnit = if (log.harvestAmount == null) HarvestUnit.Grams else log.harvestUnit, notes = log.notes.orEmpty(),
+            danish = danish,
         )
 
         /** The kinds that can be picked. How full a reservoir is only makes sense for a plant that has one. */
         fun offersReservoir(form: WateringForm) = form == WateringForm.Reservoir
-
-        private fun wrong(text: String, most: Int) =
-            text.isNotBlank() && typedNumber(text).let { it == null || it > most.toBigDecimal() }
     }
 }

@@ -1,7 +1,6 @@
 package app.stikling.today
 
 import android.os.Looper
-import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -11,6 +10,7 @@ import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -116,11 +116,17 @@ class TodayViewModelTest {
     fun imBackTwoCallsAtOnceWriteOnce() {
         runBlocking { app.records.open().put("awayStretches", awayStretch()) }
         val store = countedStore()
-        val viewModel = TodayViewModel(app, clock) { store }
-        val active = ActiveRecords()
+        // The first call can otherwise be finished before the second one is made
+        val bothAsked = CompletableDeferred<Unit>()
+        val viewModel = TodayViewModel(app, clock) {
+            bothAsked.await()
+            store
+        }
+        val active = runBlocking { app.sync.active() }
 
         viewModel.imBack(active)
         viewModel.imBack(active)
+        bothAsked.complete(Unit)
         idleUntil { !viewModel.awayState.value.busy }
         // A second write would still be on its way, so the looper gets time to run it
         repeat(20) {
@@ -138,7 +144,7 @@ class TodayViewModelTest {
         runBlocking { app.records.open().put("awayStretches", awayStretch()) }
         val store = countedStore().apply { fails = true }
         val viewModel = TodayViewModel(app, clock) { store }
-        val active = ActiveRecords()
+        val active = runBlocking { app.sync.active() }
 
         viewModel.imBack(active)
         idleUntil { !viewModel.awayState.value.busy }
@@ -163,7 +169,7 @@ class TodayViewModelTest {
         }
         val store = countedStore().apply { fails = true }
         val viewModel = TodayViewModel(app, clock) { store }
-        val active = ActiveRecords()
+        val active = runBlocking { app.sync.active() }
         viewModel.load()
         viewModel.imBack(active)
         idleUntil { !viewModel.awayState.value.busy }
