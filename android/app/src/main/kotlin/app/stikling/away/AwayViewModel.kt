@@ -189,12 +189,12 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
      * An opening of the page. Without a stretch it shows the list. With one, from Today's Change, a form
      * for that stretch which was left with changes stays. Otherwise the form opens from [fresh], read since
      * the opening, as the days may have moved since the last visit. Until there is such a read the opening
-     * is not handled.
+     * is not handled. It never [keeps] a form the person has said may be dropped.
      */
-    fun arrive(navId: Int, editId: String?, fromToday: Boolean, fresh: AwayData?) {
+    fun arrive(navId: Int, editId: String?, fromToday: Boolean, fresh: AwayData?, keeps: Boolean = true) {
         if (navId == handledNavId) return
         lengthProblem = null
-        if (editId != null && draft?.id == editId && draft?.changed == true) {
+        if (keeps && editId != null && draft?.id == editId && draft?.changed == true) {
             formFromToday = fromToday
         } else {
             closeForm()

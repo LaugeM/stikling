@@ -314,6 +314,11 @@
     <string name="plant_form_leave_title">Leave without saving?</string>
     <string name="plant_form_leave_text">What you changed here isn\'t saved yet.</string>
     <string name="plant_form_leave_photos">The photos you added here are removed too.</string>
+    <plurals name="plant_form_leave_elsewhere">
+        <item quantity="one">%d form you have open isn\'t saved yet.</item>
+        <item quantity="other">%d forms you have open aren\'t saved yet.</item>
+    </plurals>
+    <string name="plant_form_leave_elsewhere_photos">The photos you added there are removed too.</string>
     <string name="plant_form_leave_yes">Leave</string>
     <string name="plant_form_leave_no">Keep editing</string>
     <string name="plant_form_failed">The form couldn\'t be read. What you have saved is still on this device.</string>

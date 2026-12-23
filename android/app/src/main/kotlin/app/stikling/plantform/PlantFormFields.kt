@@ -62,8 +62,8 @@ internal class FormUi(
     val today = state.today
     val suggester = state.names
     val language = if (text.danish) "da" else "en"
-    val topWatered = draft.wateringForm(records::selfWatering) == WateringForm.TopWatered
-    val reservoir = draft.wateringForm(records::selfWatering) == WateringForm.Reservoir
+    val topWatered get() = draft.wateringForm(records::selfWatering) == WateringForm.TopWatered
+    val reservoir get() = draft.wateringForm(records::selfWatering) == WateringForm.Reservoir
     val isYoung = draft.isNew && draft.opened["parentPlantId"].let { it != null && it != kotlinx.serialization.json.JsonNull }
 
     fun potName(id: String): String? = (choices.potsFor(false, id) + choices.potsFor(true, id)).firstOrNull { it.id == id }?.let(text::pot)
@@ -72,16 +72,19 @@ internal class FormUi(
     fun error(field: String): String? {
         if (draft.isWrong(field, text.units)) return text.problem(PlantFormProblem.NotANumber)
         val was = state.refused ?: return null
-        val problem = state.errors.firstOrNull { it.field == field }?.problem ?: return null
+        val error = state.errors.firstOrNull { it.field == field } ?: return null
         val same = (listOf(field) + related[field].orEmpty()).all { was.values[it] == draft.values[it] && was.typed[it] == draft.typed[it] } &&
             was.newRoom == draft.newRoom && was.newSpot == draft.newSpot
-        return if (same) text.problem(problem) else null
+        return if (same) text.problem(error.problem, error.number) else null
     }
 
     private companion object {
         val related = mapOf(
             "genus" to listOf("nickname", "nameQualifier"), "nameQualifier" to listOf("genus", "species"),
             "outerPotId" to listOf("innerPotId"), "dryWeightGrams" to listOf("wateredWeightGrams"),
+            // A propagation's
+            "initialCount" to listOf("pottedUpCount", "failedCount", "givenAwayCount"), "rootedOn" to listOf("startedOn"),
+            "firstRootOn" to listOf("startedOn"), "firstLeafOn" to listOf("startedOn"), "firstGerminatedOn" to listOf("startedOn"), "seedsGerminated" to listOf("initialCount"),
         )
     }
 }
@@ -116,22 +119,31 @@ internal fun NameGroup(ui: FormUi, numberOnTop: Boolean, openSure: Boolean) {
     val draft = ui.draft
     Group(R.string.plant_form_name) {
         BotanicalBoxes(ui)
-        var sure by rememberSaveable { mutableStateOf(openSure) }
-        val error = ui.error("nameQualifier")
-        if (sure || error != null) {
-            ChoiceBox(ui, "nameQualifier", R.string.plant_form_how_sure, PlantFormDraft.sureness, none = R.string.plant_form_sure)
-            PlainBox(ui, "nameNote", R.string.plant_form_locality, R.string.plant_form_locality_example, correct = false)
-            Hint(stringResource(R.string.plant_form_names_credit))
-        } else LinkButton(stringResource(R.string.plant_form_not_sure), { sure = true })
+        Sureness(ui, openSure)
         PlainBox(ui, "nickname", R.string.plant_form_nickname, R.string.plant_form_nickname_example, R.string.plant_form_name_hint)
         if (numberOnTop) NumberOnPot(ui)
         if (draft.isNew && !ui.isYoung) Others(ui)
     }
 }
 
+/** How sure the name is and where the plant is from, behind a line of their own until they are asked for. */
+@Composable
+internal fun Sureness(ui: FormUi, open: Boolean) {
+    var sure by rememberSaveable { mutableStateOf(open) }
+    val error = ui.error("nameQualifier")
+    if (sure || error != null) {
+        ChoiceBox(ui, "nameQualifier", R.string.plant_form_how_sure, PlantFormDraft.sureness, none = R.string.plant_form_sure)
+        PlainBox(ui, "nameNote", R.string.plant_form_locality, R.string.plant_form_locality_example, correct = false)
+        Hint(stringResource(R.string.plant_form_names_credit))
+    } else LinkButton(stringResource(R.string.plant_form_not_sure), { sure = true })
+}
+
 /** Genus, species and cultivar, each with names to tap while it is typed in. */
 @Composable
-private fun BotanicalBoxes(ui: FormUi) {
+internal fun BotanicalBoxes(
+    ui: FormUi, genusExample: Int = R.string.plant_form_genus_example, speciesExample: Int = R.string.plant_form_species_example,
+    cultivarExample: Int? = R.string.plant_form_cultivar_example,
+) {
     val draft = ui.draft
     NameBoxes(
         genus = draft.text("genus"),
@@ -141,6 +153,7 @@ private fun BotanicalBoxes(ui: FormUi) {
         suggester = ui.suggester,
         errorAt = { key -> ui.error(key) },
         change = { changes -> ui.update { current -> changes.entries.fold(current) { d, (k, v) -> d.write(k, v) } } },
+        genusExample = genusExample, speciesExample = speciesExample, cultivarExample = cultivarExample,
     )
 }
 
@@ -167,7 +180,7 @@ internal fun NameBoxes(
     speciesLabel: Int = R.string.plant_form_species,
     speciesExample: Int = R.string.plant_form_species_example,
     cultivarLabel: Int = R.string.plant_form_cultivar,
-    cultivarExample: Int = R.string.plant_form_cultivar_example,
+    cultivarExample: Int? = R.string.plant_form_cultivar_example,
     suggestedLabel: Int = R.string.plant_form_suggested,
     nowLabel: Int = R.string.plant_form_now,
 ) {
@@ -219,7 +232,7 @@ internal fun NameBoxes(
                     Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
                         if (it.isFocused) typing = field else if (typing == field) typing = null
                     }.semantics { if (boxError != null) error(boxError) },
-                    label = { Text(stringResource(words.first)) }, placeholder = { Text(stringResource(words.second)) },
+                    label = { Text(stringResource(words.first)) }, placeholder = words.second?.let { { Text(stringResource(it)) } },
                     isError = boxError != null, singleLine = true, shape = ControlShape,
                     keyboardOptions = KeyboardOptions(if (field == NameField.Species) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,
                         autoCorrectEnabled = false, imeAction = ImeAction.Next),
@@ -270,22 +283,26 @@ private fun NameChip(field: NameField, name: NameSuggestion, genus: String, spec
 }
 
 @Composable
-internal fun NumberOnPot(ui: FormUi) {
+internal fun NumberOnPot(
+    ui: FormUi, example: Int = R.string.plant_form_number_example, hint: Int = R.string.plant_form_number_hint,
+    /** Offers the next number that is free, which is no use where the number follows a parent's. */
+    offersNext: Boolean = true,
+) {
     val typed = ui.draft.text("collectionNumber")
     val clashes = remember(typed, ui.choices) { PlantFormChecks.clashes(typed, ui.draft.id, ui.choices.plants, ui.choices.batches, ui.language) }
     val number = PlantFormChecks.number(typed)
     TextBox(
         typed, { text -> ui.update { it.write("collectionNumber", text) } }, stringResource(R.string.plant_form_number),
-        example = stringResource(R.string.plant_form_number_example),
+        example = stringResource(example),
         help = when {
-            number == null -> stringResource(R.string.plant_form_number_hint)
+            number == null -> stringResource(hint)
             clashes.isEmpty() -> null
             else -> stringResource(if (clashes.size == 1) R.string.plant_form_clash_one else R.string.plant_form_clash_some, allOf(clashes.map { it.name }), number)
         },
         error = if (PlantFormChecks.numberFits(typed)) null else ui.text.problem(PlantFormProblem.NumberNotValid),
         correct = false, capitals = KeyboardCapitalization.None,
     )
-    if (number == null) {
+    if (number == null && offersNext) {
         val next = remember(ui.choices) { PlantFormChecks.nextNumber(ui.choices.plants) }
         LinkButton(stringResource(R.string.plant_form_number_use, next.toString()), { ui.update { it.write("collectionNumber", next.toString()) } })
     }
@@ -317,47 +334,52 @@ private fun Others(ui: FormUi) {
 }
 
 @Composable
-internal fun PlaceGroup(ui: FormUi) {
+internal fun PlaceGroup(ui: FormUi) = Group(R.string.plant_form_lives) {
+    PlacePicker(ui)
+    val draft = ui.draft
+    if (draft.cameInside(ui.records.places)) {
+        ChipLabel(stringResource(R.string.plant_form_back_outside))
+        Hint(stringResource(R.string.plant_form_back_outside_note))
+        val length = ui.choices.settings.quarantineDays
+        Tick(pluralStringResource(R.plurals.plant_form_back_quarantine, length, length.toString()), draft.backQuarantine) { on ->
+            ui.update { it.copy(backQuarantine = on) }
+        }
+        Tick(stringResource(R.string.plant_form_back_checked), draft.backChecked) { on -> ui.update { it.copy(backChecked = on) } }
+    }
+}
+
+/** A room and a spot in it, or a new one. */
+@Composable
+internal fun PlacePicker(ui: FormUi) {
     val draft = ui.draft
     val rooms = ui.choices.rooms
     // A place that was merged into another one is that one now
     val placeId = draft.placeId?.let { ui.records.places.find(it)?.id ?: it }
     val room = rooms.firstOrNull { room -> room.id == placeId || room.spots.any { it.id == placeId } }
-    Group(R.string.plant_form_lives) {
+    Chips {
+        PickChip(stringResource(R.string.act_potup_no_room), placeId == null && draft.newRoom == null, { ui.update { it.pickPlace(null) } })
+        for (one in rooms) PickChip(one.name, one == room, { ui.update { it.pickPlace(one.id) } })
+        // A room that isn't in use any more is still the plant's until another one is picked
+        if (placeId != null && room == null) ui.records.places.nameOf(placeId)?.let { PickChip(it, true, {}) }
+        PickChip(stringResource(R.string.act_potup_new_room), draft.newRoom != null, { ui.update { it.typeRoom("") } })
+    }
+    val error = ui.error("placeId")
+    if (error != null) Below(error, null)
+    draft.newRoom?.let { typed ->
+        TextBox(typed, { text -> ui.update { it.typeRoom(text) } }, stringResource(R.string.act_potup_new_room_label),
+            example = stringResource(R.string.act_potup_room_example))
+    }
+    if (room != null) {
+        ChipLabel(stringResource(R.string.act_potup_spot_in, room.name))
         Chips {
-            PickChip(stringResource(R.string.act_potup_no_room), placeId == null && draft.newRoom == null, { ui.update { it.pickPlace(null) } })
-            for (one in rooms) PickChip(one.name, one == room, { ui.update { it.pickPlace(one.id) } })
-            // A room that isn't in use any more is still the plant's until another one is picked
-            if (placeId != null && room == null) ui.records.places.nameOf(placeId)?.let { PickChip(it, true, {}) }
-            PickChip(stringResource(R.string.act_potup_new_room), draft.newRoom != null, { ui.update { it.typeRoom("") } })
+            PickChip(stringResource(R.string.act_potup_anywhere, room.name), placeId == room.id && draft.newSpot == null,
+                { ui.update { it.pickPlace(room.id) } })
+            for (spot in room.spots) PickChip(spot.name, placeId == spot.id, { ui.update { it.pickPlace(spot.id) } })
+            PickChip(stringResource(R.string.act_potup_new_spot), draft.newSpot != null, { ui.update { it.typeSpot(room.id, "") } })
         }
-        val error = ui.error("placeId")
-        if (error != null) Below(error, null)
-        draft.newRoom?.let { typed ->
-            TextBox(typed, { text -> ui.update { it.typeRoom(text) } }, stringResource(R.string.act_potup_new_room_label),
-                example = stringResource(R.string.act_potup_room_example))
-        }
-        if (room != null) {
-            ChipLabel(stringResource(R.string.act_potup_spot_in, room.name))
-            Chips {
-                PickChip(stringResource(R.string.act_potup_anywhere, room.name), placeId == room.id && draft.newSpot == null,
-                    { ui.update { it.pickPlace(room.id) } })
-                for (spot in room.spots) PickChip(spot.name, placeId == spot.id, { ui.update { it.pickPlace(spot.id) } })
-                PickChip(stringResource(R.string.act_potup_new_spot), draft.newSpot != null, { ui.update { it.typeSpot(room.id, "") } })
-            }
-            draft.newSpot?.let { typed ->
-                TextBox(typed, { text -> ui.update { it.typeSpot(room.id, text) } }, stringResource(R.string.act_potup_new_spot_label, room.name),
-                    example = stringResource(R.string.act_potup_spot_example))
-            }
-        }
-        if (draft.cameInside(ui.records.places)) {
-            ChipLabel(stringResource(R.string.plant_form_back_outside))
-            Hint(stringResource(R.string.plant_form_back_outside_note))
-            val length = ui.choices.settings.quarantineDays
-            Tick(pluralStringResource(R.plurals.plant_form_back_quarantine, length, length.toString()), draft.backQuarantine) { on ->
-                ui.update { it.copy(backQuarantine = on) }
-            }
-            Tick(stringResource(R.string.plant_form_back_checked), draft.backChecked) { on -> ui.update { it.copy(backChecked = on) } }
+        draft.newSpot?.let { typed ->
+            TextBox(typed, { text -> ui.update { it.typeSpot(room.id, text) } }, stringResource(R.string.act_potup_new_spot_label, room.name),
+                example = stringResource(R.string.act_potup_spot_example))
         }
     }
 }
@@ -380,7 +402,7 @@ internal fun OriginGroup(ui: FormUi) {
             if (draft.flag("livesElsewhere")) PlainBox(ui, "livesWith", R.string.plant_form_whose, R.string.plant_form_whose_example,
                 R.string.plant_form_elsewhere_note)
         }
-        SellerBox(draft.seller.orEmpty(), ui.choices.sellers, draft.openedSeller.orEmpty()) { text -> ui.update { it.copy(seller = text.ifEmpty { null }) } }
+        SellerBox(ui)
         if (draft.isBought) NumberBox(ui, "pricePaid", stringResource(R.string.plant_form_price))
     }
 }
@@ -446,30 +468,40 @@ private fun YearBox(ui: FormUi, year: Int?, modifier: Modifier, pick: (Int?) -> 
     }
 }
 
+/** The plant it came from. [other] is one that is saved along with the form: its id, its name and whose it is. */
 @Composable
-private fun ParentPicker(ui: FormUi) {
+internal fun ParentPicker(
+    ui: FormUi, title: String = stringResource(R.string.plant_form_parent), none: String = stringResource(R.string.plant_form_parent_none),
+    other: Triple<String, String, String?>? = null,
+    pick: (String?) -> Unit = { id -> ui.update { it.pick("parentPlantId", id) } },
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     val picked = ui.draft.choice("parentPlantId")
-    val with = R.string.plant_form_parent_lives_with
-    fun label(one: FormPlant): String {
-        val name = ui.names.plant(one.plant).text
-        val owner = one.livesWith
-        return when {
-            !one.plant.livesElsewhere -> name
-            owner != null -> ui.text.text(with, name, owner)
-            else -> ui.text.text(R.string.plant_form_parent_not_yours, name)
-        }
+    fun label(name: String, elsewhere: Boolean, owner: String?) = when {
+        !elsewhere -> name
+        owner != null -> ui.text.text(R.string.plant_form_parent_lives_with, name, owner)
+        else -> ui.text.text(R.string.plant_form_parent_not_yours, name)
     }
-    val title = stringResource(R.string.plant_form_parent)
-    val none = stringResource(R.string.plant_form_parent_none)
-    val now = ui.choices.plants.firstOrNull { it.plant.id.equals(picked, ignoreCase = true) }
-    PickField(title, if (picked == null) none else now?.let(::label) ?: stringResource(R.string.plants_missing), error = ui.error("parentPlantId")) { open = true }
+    fun label(one: FormPlant) = label(ui.names.plant(one.plant).text, one.plant.livesElsewhere, one.livesWith)
+    // Once it is saved it is among the plants
+    val added = other?.takeIf { (id) -> ui.choices.plants.none { it.plant.id == id } }?.let { (id, name, owner) -> id to label(name, true, owner) }
+    val now = ui.choices.plants.firstOrNull { it.plant.id.equals(picked, ignoreCase = true) }?.let { it.plant.id to label(it) }
+        ?: added?.takeIf { it.first == picked }
+    PickField(title, if (picked == null) none else now?.second ?: stringResource(R.string.plants_missing), error = ui.error("parentPlantId")) { open = true }
     if (open) {
-        val possible = remember(ui.choices) { PlantFormChecks.possibleParents(ui.draft.id, ui.choices.plants, ui.language).map { it.plant.id to label(it) } }
-        PickSheet(title, none, possible, now?.plant?.id, { open = false }) { id ->
-            ui.update { it.pick("parentPlantId", id) }
+        val possible = remember(ui.choices, added) {
+            PlantFormChecks.possibleParents(ui.draft.id, ui.choices.plants, ui.language).map { it.plant.id to label(it) } + listOfNotNull(added)
+        }
+        PickSheet(title, none, possible, now?.first, { open = false }) { id ->
+            pick(id)
             open = false
         }
     }
     if (picked != null) Tick(stringResource(R.string.plant_form_parent_guess), ui.draft.flag("parentIsGuess")) { on -> ui.update { it.set("parentIsGuess", on) } }
 }
+
+@Composable
+internal fun SellerBox(ui: FormUi, example: Int = R.string.plant_form_seller_example) =
+    SellerBox(ui.draft.seller.orEmpty(), ui.choices.sellers, ui.draft.openedSeller.orEmpty(), example) { text ->
+        ui.update { it.copy(seller = text.ifEmpty { null }) }
+    }

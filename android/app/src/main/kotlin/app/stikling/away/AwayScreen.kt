@@ -30,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +57,10 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwayStretch
 import app.stikling.plantform.ChipLabel
-import app.stikling.plantform.LocalUnsavedForm
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardForm
+import app.stikling.plantform.GuardFormPlace
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.DayField
 import app.stikling.plants.Meta
 import app.stikling.plants.Retry
@@ -108,8 +110,12 @@ internal fun AwayScreen(
     // The reads begun before this opening. Its form waits for a later one.
     val readsBefore = remember(model, navId) { model.reads }
     val fresh = model.data(collection.space, after = readsBefore)
+    val guard = LocalUnsavedForms.current
+    val formId = "away|${collection.space.id}"
+    // The model outlives the page, so it still has a form that was left while the page wasn't drawn
+    val keeps = remember(model, navId) { guard?.knows(formId) != false }
     LaunchedEffect(model, navId, openEditId, fresh, mayEdit) {
-        model.arrive(navId, openEditId, openedFromToday, fresh.takeIf { mayEdit })
+        model.arrive(navId, openEditId, openedFromToday, fresh.takeIf { mayEdit }, keeps)
     }
     val today = model.today()
     val resources = LocalResources.current
@@ -119,8 +125,6 @@ internal fun AwayScreen(
     val longDay = remember(locale, longDayPattern) { DateTimeFormatter.ofPattern(longDayPattern, locale) }
     var asking by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    // Where a tap outside the form was headed, when that is what asked
-    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     // The web's page needs the right to edit, so an open form closes when the role loses it
     val lostEdit = active?.canEdit == false
@@ -128,27 +132,20 @@ internal fun AwayScreen(
         if (lostEdit) {
             asking = false
             confirmingDelete = false
-            headed = null
             model.closeForm()
         }
     }
 
     // Back from the form asks before what was changed is dropped. Only the form that
     // Today's Change opened goes back to Today; one opened from the list goes back to the list.
-    val closeForm = {
-        if (model.busy) Unit
-        else if (draft?.changed == true) { headed = null; asking = true }
-        else {
-            model.closeForm()
-            if (model.formFromToday) onBack()
-        }
+    val leaveForm = {
+        guard?.forget(formId)
+        model.closeForm()
+        if (model.formFromToday) onBack()
     }
-    // A tap outside the form, like one on the bottom bar, asks too
-    val outside = LocalUnsavedForm.current
-    if (outside != null && draft != null && draft.changed && !model.busy) DisposableEffect(outside) {
-        outside.ask = { go -> headed = go; asking = true }
-        onDispose { outside.ask = null }
-    }
+    val closeForm = { if (model.busy) Unit else if (draft?.changed == true) asking = true else leaveForm() }
+    GuardFormPlace(FormPlace.More)
+    if (draft != null) GuardForm(formId, collection.space.id, makes = null, unsaved = draft.changed || model.busy, photos = false, leave = leaveForm)
     BackHandler(enabled = draft != null) { closeForm() }
 
     if (draft == null) {
@@ -168,12 +165,9 @@ internal fun AwayScreen(
         )
     }
 
-    if (asking) LeaveDialog(stay = { asking = false; headed = null }) {
+    if (asking) LeaveDialog(stay = { asking = false }) {
         asking = false
-        model.closeForm()
-        if (model.formFromToday) onBack()
-        headed?.invoke()
-        headed = null
+        leaveForm()
     }
     if (confirmingDelete && draft != null) AlertDialog(
         onDismissRequest = { confirmingDelete = false },

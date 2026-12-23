@@ -41,6 +41,7 @@ internal fun PlantActionsMenu(part: String, doing: PlantDoing, leaving: PlantLea
     }, doing) {
         when {
             standing == null -> {
+                doing.links.propagate?.takeIf { doing.page.row.plant.inCollection }?.let { PropagateRow(doing, it) }
                 doing.links.young?.takeIf { doing.page.row.plant.inCollection }?.let { YoungRow(doing, it) }
                 Hint(stringResource(R.string.plant_actions_unreadable), Modifier.padding(horizontal = 20.dp))
             }
@@ -78,6 +79,7 @@ internal val SaveProblem.inMenu get() = if (this == SaveProblem.Failed) R.string
 
 @Composable
 private fun Top(doing: PlantDoing, standing: PlantStanding) {
+    doing.links.propagate?.let { PropagateRow(doing, it) }
     Item(R.drawable.ic_place, R.string.plant_actions_move, doing.page.row.location ?: stringResource(R.string.plant_actions_move_hint)) { doing.open("act:move") }
     Item(R.drawable.ic_flag, R.string.plant_actions_health, stringResource(R.string.plant_actions_health_hint), more = true) { doing.open("menu:health") }
     val resting = standing.dormantSince
@@ -116,6 +118,10 @@ private fun Pot(doing: PlantDoing, standing: PlantStanding) {
     }
     doing.links.young?.let { YoungRow(doing, it) }
 }
+
+@Composable
+private fun PropagateRow(doing: PlantDoing, propagate: () -> Unit) =
+    Item(R.drawable.ic_propagate, R.string.batch_form_start, stringResource(R.string.batch_form_start_hint)) { doing.close(); propagate() }
 
 @Composable
 private fun YoungRow(doing: PlantDoing, young: () -> Unit) =

@@ -1,5 +1,10 @@
 package app.stikling.today
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -86,6 +91,38 @@ class TodayAwayNavigationTest {
 
         app.onNodeWithText("Back").performClick()
         waitFor("I'm back")
+    }
+
+    @Test
+    fun aTabAsksAboutAChangedFormAndLeavingItWithBackReturnsToToday() {
+        fun tab(name: String) = app.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        fun change() {
+            waitFor("I'm back")
+            app.onNodeWithText("Change").performClick()
+            waitFor("Leaving")
+            app.onNodeWithText("Quiet time").performClick()
+        }
+        seed(plant(), stretch(2, day(-2), day(3)))
+        change()
+        app.activityRule.scenario.recreate()
+        waitFor("Away or quiet time")
+
+        tab("More")
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        app.onNodeWithText("Quiet time").assertIsSelected()
+        tab("More")
+        app.onNodeWithText("Leave").performClick()
+        waitFor("Wishlist")
+
+        tab("Today")
+        app.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        change()
+        app.onNodeWithText("Back").performClick()
+        app.onNodeWithText("Leave").performClick()
+        waitFor("I'm back")
+        tab("More")
+        app.onNodeWithText("Leave without saving?").assertDoesNotExist()
     }
 
     @Test

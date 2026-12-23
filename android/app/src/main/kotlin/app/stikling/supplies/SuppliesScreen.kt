@@ -59,6 +59,8 @@ import app.stikling.StiklingApplication
 import app.stikling.core.stock.DueKind
 import app.stikling.core.stock.DueStock
 import app.stikling.core.stock.SuppliesPageData
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardFormPlace
 import app.stikling.plants.Retry
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
@@ -93,6 +95,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit) {
         onStopOrDispose {}
     }
 
+    GuardFormPlace(FormPlace.More)
     val holder = rememberSaveableStateHolder()
     fun go(to: String) {
         model.clearProblem()

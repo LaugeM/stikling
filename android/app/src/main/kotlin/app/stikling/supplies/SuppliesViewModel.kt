@@ -80,6 +80,8 @@ internal class SuppliesViewModel(application: Application) : AndroidViewModel(ap
 
     fun today() = clock.now().toLocalDateTime(zone).date
 
+    val space get() = read?.space
+
     /** What was last read from [space], kept while a new read is under way. Never another collection's. */
     fun data(space: RecordSpace) = read?.takeIf { it.space == space }
 

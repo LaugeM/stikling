@@ -214,7 +214,7 @@ internal class PhotoRounds(
     private fun settled(round: String): Set<String> =
         log(round).filter { it.startsWith("$SETTLED ") }.mapTo(HashSet()) { it.substringAfter(' ') }
 
-    /** The form of the new plant [draft] was left, so none of its photos are kept. */
+    /** The form of the new plant or propagation [draft] was left, so none of its photos are kept. */
     @Synchronized
     fun leave(draft: String) {
         for (round in all().toList()) if (round.target?.draftId == draft) try {
@@ -228,6 +228,40 @@ internal class PhotoRounds(
         }
         for (missing in missing()) if (missing.target?.draftId == draft) lost(missing.round).delete()
     }
+
+    /**
+     * The form [draft] is being saved as the record [id], so those of its photos that come later go there. Noted before
+     * the save, so a stop right after it doesn't leave them looking like they can be dropped. Gives the rounds it was
+     * noted for now, for [notSaved] when the save fails.
+     */
+    @Synchronized
+    fun saved(draft: String, id: String): List<String> =
+        (all().filter { it.target?.draftId == draft }.map { it.id } + unread).filter { round ->
+            savedAs(round, draft) != id && try {
+                write(round, "$SAVED $draft $id")
+                true
+            } catch (_: IOException) {
+                // They wait under Add photos instead
+                false
+            }
+        }
+
+    /** The save of [draft] failed after it was noted for [rounds]. */
+    @Synchronized
+    fun notSaved(rounds: List<String>, draft: String) {
+        for (round in rounds) try {
+            write(round, "$UNSAVED $draft")
+        } catch (_: IOException) {
+        }
+    }
+
+    /** The id of the record the form of [round] was saved as, when it was written down. */
+    @Synchronized
+    fun savedAs(round: PhotoRound): String? = round.target?.draftId?.let { savedAs(round.id, it) }
+
+    private fun savedAs(round: String, draft: String): String? = log(round)
+        .lastOrNull { it.startsWith("$SAVED $draft ") || it == "$UNSAVED $draft" }
+        ?.takeIf { it.startsWith("$SAVED ") }?.substringAfterLast(' ')
 
     @Synchronized
     fun isLeft(round: PhotoRound) = log(round.id).let { LEFT in it || "$LEFT ${round.target?.draftId}" in it }
@@ -371,6 +405,8 @@ internal class PhotoRounds(
         const val PLACED = "placed"
         const val SETTLED = "settled"
         const val LEFT = "left"
+        const val SAVED = "saved"
+        const val UNSAVED = "unsaved"
         const val SEEN = "seen"
         /** Once, and once more after a new start. */
         const val TRIES = 2
