@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -381,9 +382,10 @@ internal fun StiklingApp(
     }
     Scaffold(
         topBar = {
-            // On a phone on its side the keyboard leaves room for little more than the field being typed in
-            if (!(lowScreen() && WindowInsets.isImeVisible)) Surface {
-                Row(
+            Surface {
+                // On a phone on its side the keyboard leaves room for little more than the field being typed in
+                if (lowScreen() && WindowInsets.isImeVisible) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
+                else Row(
                     Modifier.fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(horizontal = 16.dp, vertical = 8.dp),

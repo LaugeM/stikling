@@ -140,7 +140,8 @@ class PlantFormScreenTest {
         assertTrue(save.top < title.bottom && save.bottom > title.top)
         tap("Save")
 
-        await("About this plant")
+        // The rest of the plant's page is below the edge of so low a screen, and not there yet
+        await(hasContentDescription("Edit plant"))
         assertEquals("Fred", plants().single().text("nickname"))
     }
 
