@@ -104,14 +104,23 @@ public static class CareIntervals
     public static string DayText(DateOnly day, DateOnly today) =>
         TextCulture.Date(day, day.Year == today.Year ? Strings.Care.DayMonthFormat : Strings.Care.DayMonthYearFormat);
 
-    /// <summary>The day plus the interval. AddMonths stops at the end of a short month, so 31 January plus a month is 28 February.</summary>
-    public static DateOnly Add(DateOnly day, int every, IntervalUnit unit) => unit switch
+    /// <summary>
+    /// The day plus the interval. AddMonths stops at the end of a short month, so 31 January plus a month is 28 February.
+    /// A stored interval can be long enough to pass the last date there is, which then is the answer.
+    /// </summary>
+    public static DateOnly Add(DateOnly day, int every, IntervalUnit unit)
     {
-        IntervalUnit.Days => day.AddDays(every),
-        IntervalUnit.Weeks => day.AddDays(every * 7),
-        IntervalUnit.Months => day.AddMonths(every),
-        _ => day.AddYears(every)
-    };
+        var daysLeft = DateOnly.MaxValue.DayNumber - day.DayNumber;
+        return unit switch
+        {
+            IntervalUnit.Days => every > daysLeft ? DateOnly.MaxValue : day.AddDays(every),
+            IntervalUnit.Weeks => every > daysLeft / 7 ? DateOnly.MaxValue : day.AddDays(every * 7),
+            IntervalUnit.Months => every > (DateOnly.MaxValue.Year - day.Year) * 12 + 12 - day.Month
+                ? DateOnly.MaxValue
+                : day.AddMonths(every),
+            _ => every > DateOnly.MaxValue.Year - day.Year ? DateOnly.MaxValue : day.AddYears(every)
+        };
+    }
 
     /// <summary>Whether the month is inside the interval's part of the year. Always true without one.</summary>
     public static bool InSeason(CareInterval interval, int month) =>
@@ -127,7 +136,8 @@ public static class CareIntervals
     {
         if (InSeason(interval, day.Month) || interval.FromMonth is not { } from)
             return day;
-        return new DateOnly(day.Month < from ? day.Year : day.Year + 1, from, 1);
+        var year = day.Month < from ? day.Year : day.Year + 1;
+        return year > DateOnly.MaxValue.Year ? DateOnly.MaxValue : new DateOnly(year, from, 1);
     }
 
     /// <summary>
