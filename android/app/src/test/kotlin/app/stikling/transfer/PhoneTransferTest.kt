@@ -103,7 +103,7 @@ class PhoneTransferTest {
     }
 
     /** Sends as Android does it: once to measure and once more to send, all in one stream. */
-    private suspend fun send(from: Phone, to: Phone, finish: Boolean = true, open: AndroidRecordStorage? = null) {
+    private suspend fun send(from: Phone, to: Phone, finish: Boolean = true, open: AndroidRecordStorage? = null, before: (String) -> Unit = {}) {
         val sent = mutableListOf<Pair<String, ByteArray>>()
         val keep = { file: File -> sent += file.relativeTo(from.files.canonicalFile).path to file.readBytes() }
         if (open == null) {
@@ -116,7 +116,10 @@ class PhoneTransferTest {
         assertFalse(File(from.files, "transfer/out").exists())
         val stream = ByteArrayInputStream(sent.fold(byteArrayOf()) { all, file -> all + file.second })
         val receiving = to.transfer()
-        for ((path, bytes) in sent) receiving.receive(stream, bytes.size.toLong(), File(to.files, path))
+        for ((path, bytes) in sent) {
+            before(path)
+            receiving.receive(stream, bytes.size.toLong(), File(to.files, path))
+        }
         assertEquals(0, stream.available())
         if (finish) receiving.received()
     }
@@ -211,6 +214,66 @@ class PhoneTransferTest {
         send(Phone("old-second").also { it.fillLess() }, new, finish = false)
         checkArrived(new)
         assertFalse(new.media().hasPhoto(main, id(900), PhotoSize.Full))
+    }
+
+    @Test
+    fun aSecondTransferWithSomethingMissingLeavesTheFirstOne() = runBlocking {
+        val old = Phone("old-room").also { it.fill() }
+        val second = Phone("old-more").also {
+            it.fill()
+            it.records { store -> store.saveLocal(listOf(plant(900))) }
+        }
+        for (missing in listOf("full", "records.db")) {
+            val new = Phone("new-room-$missing")
+            send(old, new)
+            // A folder in the way makes the writing fail, as a full disk does.
+            send(second, new) { path ->
+                val place = if (path.endsWith("records.db")) "records.db" else path
+                if (place.startsWith("media") && missing == "full" || place == missing) File(new.files, "transfer/next/$place").mkdirs()
+            }
+            assertFalse(File(new.files, "transfer/next").exists())
+            checkArrived(new)
+        }
+    }
+
+    @Test
+    fun aSecondTransferThatCannotBeUsedLeavesTheFirstOne() = runBlocking {
+        val old = Phone("old-usable").also { it.fill() }
+        val empty = Phone("old-empty").also { assertTrue(it.plants().isEmpty()) }
+        val newer = Phone("old-newer").also { phone ->
+            phone.fillLess()
+            android.database.sqlite.SQLiteDatabase.openDatabase(phone.database.path, null, 0).use { it.version = 99 }
+        }
+        for (second in listOf(empty, newer)) {
+            val new = Phone("new-${second.name}")
+            send(old, new)
+            send(second, new)
+            checkArrived(new)
+        }
+    }
+
+    @Test
+    fun aWholeTransferThatHasNotTakenOverIsKeptWhenAThirdOneBegins() = runBlocking {
+        val old = Phone("old-third").also { it.fill() }
+        val new = Phone("new-third")
+        send(old, new)
+        assertTrue(File(new.files, "transfer/in").renameTo(File(new.files, "transfer/next")))
+        send(Phone("old-stops").also { it.fillLess() }, new, finish = false)
+        checkArrived(new)
+    }
+
+    @Test
+    fun theFirstTransferIsUsedWhenTheSecondCannotTakeOver() = runBlocking {
+        val first = Phone("staged-first").also { send(Phone("old-kept").also { old -> old.fill() }, it) }
+        val second = Phone("staged-second").also { send(Phone("old-lost").also { old -> old.fillLess() }, it) }
+        val (new, transfer) = arrivedAt("kept", first) { from, to ->
+            if (from.name == "next") throw IOException("It can't be moved.")
+            move(from, to)
+        }
+        File(second.files, "transfer/in").copyRecursively(File(new.files, "transfer/next"))
+        transfer.adopt()
+        checkArrived(new)
+        assertTrue(new.files("transfer").isEmpty())
     }
 
     @Test
