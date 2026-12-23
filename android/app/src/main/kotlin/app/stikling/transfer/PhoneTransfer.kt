@@ -170,10 +170,10 @@ internal class PhoneTransfer(
     /** Android has handed over everything. */
     fun received() {
         synchronized(lock) {
-            if (refused) return
+            if (!started || refused) return
             val records = File(coming, RECORDS)
             // A file that is missing costs only that file, but not a transfer that waits and can be used
-            val better = !holdsSomething(arrived) || !missing && holdsSomething(records)
+            val better = !isWorthKeeping(arrived) || !missing && isWorthKeeping(records) && isReadable(records)
             if (!records.exists() || complete.exists() && !better) {
                 coming.deleteRecursively()
                 return
@@ -200,10 +200,13 @@ internal class PhoneTransfer(
                 moveAtOnce(coming, arriving)
             } catch (_: IOException) {
                 // The earlier one goes back, and is used if this fails at the next start too.
-                if (!arriving.exists() && earlier.exists()) moveAtOnce(earlier, arriving)
+                if (!arriving.exists() && earlier.exists()) try {
+                    moveAtOnce(earlier, arriving)
+                } catch (_: IOException) {
+                    // Nothing of either is in place yet, so the app can open and try again the next time.
+                }
             }
         }
-        if (complete.exists()) earlier.deleteRecursively()
     }
 
     /**
@@ -216,6 +219,8 @@ internal class PhoneTransfer(
         synchronized(lock) {
             takeOver()
             if (!complete.exists()) return
+            // Not while receiving, since Android gives that little time.
+            earlier.deleteRecursively()
             if (arrived.exists()) {
                 // Something was saved here before the transfer could be used. Touch neither.
                 if (isUsed(database)) return
@@ -228,8 +233,8 @@ internal class PhoneTransfer(
                 }
             }
             arriving.deleteRecursively()
-            // One that never could take over is not needed any more. What is still being received has no mark.
-            if (whole.exists()) coming.deleteRecursively()
+            // One that never could take over is not needed any more, unless the one that was used held nothing.
+            if (whole.exists() && isUsed(database)) coming.deleteRecursively()
         }
     }
 
@@ -304,7 +309,12 @@ internal class PhoneTransfer(
         false
     }
 
-    private fun holdsSomething(file: File) = file.exists() && isReadable(file) && isUsed(file)
+    /** Also records from a newer version, which wait until the app is updated. */
+    private fun isWorthKeeping(file: File) = file.exists() && isUsed(file) && try {
+        opened(file) { it.version > 0 && isWhole(it) }
+    } catch (_: SQLiteException) {
+        false
+    }
 
     private fun isWhole(db: SQLiteDatabase) =
         db.rawQuery("PRAGMA quick_check", null).use { it.moveToFirst() && it.getString(0) == "ok" }
@@ -325,7 +335,7 @@ internal class PhoneTransfer(
     private fun children(folder: File) = folder.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }
 
     private companion object {
-        /** The app and Android's agent each have their own [PhoneTransfer], in one process or two. */
+        /** The app and Android's agent each have their own [PhoneTransfer], and can be in one process. */
         val lock = Any()
         const val MEDIA = "media"
         /** The folder of PhotoInbox. */
