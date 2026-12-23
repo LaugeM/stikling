@@ -45,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -112,6 +113,32 @@ class PlantFormScreenTest {
         goBack()
         await("Search plants")
         assertEquals(1, plants().size)
+    }
+
+    @Test
+    fun anOpenExplanationStaysOpenWhenThePhoneIsTurned() {
+        openNew()
+        ui.onNode(hasText("Watering") and hasClickAction()).performScrollTo().performClick()
+        ui.onNodeWithContentDescription("What is the reading to water at?").performScrollTo().performClick()
+        val help = "The moisture meter reading you water at"
+        ui.onNodeWithText(help, substring = true).assertExists()
+
+        for (turned in listOf("+w907dp-h412dp-land", "+w412dp-h907dp-port")) {
+            RuntimeEnvironment.setQualifiers(turned)
+            ui.activityRule.scenario.recreate()
+            await(hasSetTextAction() and hasText("Genus"))
+            ui.onNodeWithText(help, substring = true).assertExists()
+        }
+    }
+
+    @Test
+    fun theLetterIsLevelWithTheFieldItExplains() {
+        openNew()
+        ui.onNode(hasText("Watering") and hasClickAction()).performScrollTo().performClick()
+        val letter = ui.onNodeWithContentDescription("What is the reading to water at?").performScrollTo().fetchSemanticsNode()
+        val field = box("Water at").fetchSemanticsNode()
+        // Half of the label's line of 16 dp sits over the edge of the field
+        assertEquals(field.positionInRoot.y + (field.size.height + 8) / 2f, letter.positionInRoot.y + letter.size.height / 2f, 1f)
     }
 
     @Test
