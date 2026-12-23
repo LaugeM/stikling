@@ -1,5 +1,6 @@
 package app.stikling.core.sellers
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
@@ -13,10 +14,9 @@ import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formText
 import app.stikling.core.plantform.formUpdated
 import app.stikling.core.propagations.validateBatch
-import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.MergeLink
@@ -84,8 +84,9 @@ class SellerWrites(
         return rows.filter { instant(it.data, "deletedAt") == null }.sortedBy { it.key.id }
     }
 
+    // Fields are read in any letter case, the last spelling, as the pages and Core read them
     private fun JsonObject.text(name: String): String? {
-        val token = this[name] ?: return null
+        val token = webField(name) ?: return null
         if (token == JsonNull) return null
         return requireNotNull(token.string) { "The stored field $name is not text." }
     }
@@ -239,7 +240,7 @@ class SellerWrites(
             values["createdAt"] = JsonPrimitive(formStamp(context.now))
         values["updatedAt"] = next
         if (deleting) values["deletedAt"] = next
-        return RecordWrite.Edit(row.key, values.map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) })
+        return RecordWrite.Edit(row.key, values.flatMap { (key, value) -> data.setEdits(key, value) })
     }
 
     private fun newSeller(id: String, name: String, kind: SellerKind): RawRecord {
@@ -252,12 +253,12 @@ class SellerWrites(
     }
 
     private fun storedKind(data: JsonObject): SellerKind {
-        val token = data["kind"] ?: return SellerKind.Shop
+        val token = data.webField("kind") ?: return SellerKind.Shop
         return token.string?.let { DotNetEnum.parse(it, SellerKind.entries) } ?: SellerKind.Other
     }
 
     private fun origin(data: JsonObject): PlantOriginName {
-        val token = data["origin"] ?: return PlantOriginName.Purchased
+        val token = data.webField("origin") ?: return PlantOriginName.Purchased
         return sellerPlantOrigin(token)
     }
 

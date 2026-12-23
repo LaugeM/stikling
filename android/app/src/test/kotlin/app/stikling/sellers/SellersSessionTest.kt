@@ -92,7 +92,36 @@ class SellersSessionTest {
         assertEquals("Garden centre", live("plants").single().text("source"))
         assertEquals("Garden centre", live("propagations").single().text("source"))
         assertEquals(id(1), live("plants").single().text("sellerId"))
+        // The seller, the plant and the propagation in one single save
+        assertEquals(1, store.saves.get())
         assertEquals(1, sent)
+    }
+
+    @Test
+    fun fieldsInAnotherLetterCaseAreReadAndWrittenAsThePagesReadThem() {
+        put("sellers", 1, """"Name":"Plant shop","kind":"Shop","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null""")
+        put("plants", 11, """"nickname":"P11","Source":"Plant shop","SellerId":"${id(1)}","origin":"Purchased","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null""")
+        val opened = opened(id(1))
+
+        runBlocking { session().save(id(1), "Garden centre", SellerKind.Shop, null, opened) }
+
+        val seller = live("sellers").single()
+        assertEquals("Garden centre", seller.text("Name"))
+        assertEquals("Garden centre", seller.text("name"))
+        val plant = live("plants").single()
+        assertEquals("Garden centre", plant.text("Source"))
+        assertEquals("Garden centre", plant.text("source"))
+    }
+
+    @Test
+    fun aMergeIntoASellerThatIsGoneSavesNothing() {
+        seller(1, "Plant shop")
+
+        val refused = runCatching { runBlocking { session().merge(id(1), id(2)) } }
+
+        assertTrue(refused.exceptionOrNull() is SellerTargetGoneException)
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
     }
 
     @Test
@@ -212,6 +241,7 @@ class SellersSessionTest {
     @Test
     fun aViewerAndAHelperCantWrite() {
         seller(1, "Plant shop")
+        seller(2, "Garden centre")
         val opened = opened(id(1))
         for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper)) {
             val session = session(role, Login("synthetic"))
@@ -219,7 +249,7 @@ class SellersSessionTest {
                 runBlocking { session.save(id(1), "Garden centre", SellerKind.Shop, null, opened) }
             }.isFailure)
             assertTrue(runCatching {
-                runBlocking { session.merge(id(1), id(1)) }
+                runBlocking { session.merge(id(1), id(2)) }
             }.isFailure)
             assertTrue(runCatching {
                 runBlocking { session.remove(id(1), id(1)) }

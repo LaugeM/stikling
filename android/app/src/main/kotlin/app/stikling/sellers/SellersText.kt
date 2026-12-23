@@ -115,10 +115,12 @@ internal class SellersText(private val resources: Resources, language: String) {
             ratings["Ok"]?.takeIf { it > 0 }?.let { add(text(R.string.promises_sellers_supplies_seller_arrived_ok, it)) }
             ratings["Poor"]?.takeIf { it > 0 }?.let { add(text(R.string.promises_sellers_supplies_seller_arrived_poor, it)) }
         }
-        val problems = detail.problems.entries.sortedBy { it.key }.map { (name, n) -> "${problem(name).lowercase()} $n" }
+        // As on the web: the ratings, and the problems on a line of their own, in the order of the form
+        val problems = detail.problems.entries.joinToString(", ") { (name, n) -> "${problem(name).lowercase()} $n" }
+        val rated = if (arrived.isEmpty()) text(R.string.promises_sellers_supplies_seller_not_rated)
+            else arrived.joinToString(", ")
         rows.add(text(R.string.promises_sellers_supplies_seller_how_arrived) to
-            if (arrived.isEmpty()) text(R.string.promises_sellers_supplies_seller_not_rated)
-            else (arrived + problems).joinToString(", "))
+            listOf(rated, problems).filter { it.isNotEmpty() }.joinToString("\n"))
 
         if (detail.paidCount > 0) {
             val (total, average) = detail.paid

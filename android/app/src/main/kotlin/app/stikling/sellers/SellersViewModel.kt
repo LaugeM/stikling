@@ -16,6 +16,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerPages
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,11 @@ internal enum class SellerAction { Saved, Merged, Deleted }
 internal data class SellerDone(val sellerId: String, val action: SellerAction, val targetId: String? = null)
 
 /** A change that was not saved. [sellerId] says which seller, and [action] which button was tapped. */
-internal data class SellerProblem(val sellerId: String, val gone: Boolean, val action: SellerAction)
+internal data class SellerProblem(
+    val sellerId: String, val gone: Boolean, val action: SellerAction,
+    /** The seller picked to merge into is gone. */
+    val targetGone: Boolean = false,
+)
 
 /** What was read for the pages, and which seller the detail is for. */
 internal data class SellersRead(val space: RecordSpace, val sellerId: String?, val pages: SellerPages)
@@ -44,6 +49,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
+    var openStore: suspend () -> RecordStore = { app.records.open() }
     val zone: TimeZone = TimeZone.currentSystemDefault()
 
     private var read by mutableStateOf<SellersRead?>(null)
@@ -54,7 +60,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     var problem by mutableStateOf<SellerProblem?>(null)
         private set
 
-    /** The result of the last save, merge or delete, cleared by the screen that acts on it. */
+    /** The result of the last save, merge or delete, cleared by the form or screen that acts on it. */
     var done by mutableStateOf<SellerDone?>(null)
         private set
 
@@ -63,6 +69,8 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
     private var loading: Job? = null
     /** Goes up with each read, so one that ends after a newer one is thrown away. */
     private var generation = 0
+    /** The read that is on the screen. */
+    private var shown = 0
     private var again: () -> Unit = {}
 
     /** What was last read from [space] for [sellerId], kept while a new read is under way. */
@@ -80,7 +88,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
             try {
                 if (owner != active) {
                     session = SellersSession(
-                        app.records.open(), active, clock, zone,
+                        openStore(), active, clock, zone,
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                     )
@@ -90,6 +98,7 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
                 val pages = withContext(Dispatchers.Default) { session.load(language, sellerId) }
                 if (gen != generation) return@launch
                 read = SellersRead(view.space, sellerId, pages)
+                shown = gen
                 failed = false
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -112,8 +121,8 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.save(sellerId, name, kind, notes, opened) }
-                done = SellerDone(sellerId, SellerAction.Saved)
-                again()
+                // Still busy until what is stored is on the screen, for the form to start again from
+                if (readAgain(sellerId)) done = SellerDone(sellerId, SellerAction.Saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -136,14 +145,15 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { session.merge(sellerId, target) }
+                // The screen opens the target, which reads it
                 done = SellerDone(sellerId, SellerAction.Merged, target)
-                again()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 val gone = error is SellerGoneException
-                if (gone) again() else log(error)
-                problem = SellerProblem(sellerId, gone, SellerAction.Merged)
+                val targetGone = error is SellerTargetGoneException
+                if (gone || targetGone) again() else log(error)
+                problem = SellerProblem(sellerId, gone, SellerAction.Merged, targetGone)
             } finally {
                 busy = false
             }
@@ -161,7 +171,6 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
             try {
                 withContext(Dispatchers.Default) { session.remove(sellerId, confirmedId) }
                 done = SellerDone(sellerId, SellerAction.Deleted)
-                again()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -174,7 +183,18 @@ internal class SellersViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /** The screen has acted on [done], so it is cleared. */
+    /** Reads again and waits for it. True when what is stored for [sellerId] is now on the screen. */
+    private suspend fun readAgain(sellerId: String): Boolean {
+        again()
+        // A newer read can take over while this one is under way
+        do {
+            val job = loading
+            job?.join()
+        } while (job !== loading)
+        return read?.sellerId == sellerId && shown == generation
+    }
+
+    /** [done] has been acted on, so it is cleared. */
     fun clearDone() {
         done = null
     }
