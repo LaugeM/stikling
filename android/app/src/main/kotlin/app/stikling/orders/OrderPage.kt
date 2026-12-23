@@ -68,7 +68,7 @@ internal fun OrderPage(
         }
     }
     if (data == null || order == null) {
-        Column(Modifier.padding(16.dp)) {
+        Page {
             BackButton(stringResource(backLabel), back)
             when {
                 data != null -> Text(stringResource(R.string.orders_detail_missing))
@@ -94,7 +94,12 @@ internal fun OrderPage(
         }
         if (failed != null && unpacking == null) ProblemLine(stringResource(R.string.orders_unpack_failed))
         Announced { if (skipped > 0) Text(pluralStringResource(R.plurals.orders_unpack_skipped, skipped, skipped)) }
-        for (line in order.lines) key(line.id) { ItemRow(line, text, open) }
+        for (line in order.lines) key(line.id) {
+            ItemRow(line, text) { page ->
+                skipped = 0
+                open(page)
+            }
+        }
         if (order.lines.isNotEmpty() && order.showTotals) Totals(order, text)
         order.notes?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }

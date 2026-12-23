@@ -227,6 +227,26 @@ class OrdersScreenTest {
     }
 
     @Test
+    fun theSkippedItemsAreSaidUntilAnItemIsOpened() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Unpack")
+        await(button("Unpack 2 items"))
+        put("orderItems" to """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","didNotCome":true,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""")
+        press("Unpack 2 items")
+        val skipped = hasText("1 item had already been changed", substring = true)
+        await(skipped)
+
+        tap("Now a plant")
+        await(hasContentDescription("More about this plant"))
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await(hasText("Order from Leaf shop"))
+
+        ui.onNode(skipped).assertDoesNotExist()
+    }
+
+    @Test
     fun anotherDevicesUnpackLeavesTheRowsThatStillWait() {
         parcel()
         openOrders()
@@ -367,7 +387,10 @@ class OrdersScreenTest {
         // As after Android ended the app: the screen comes back without its view models
         ui.runOnUiThread { ui.activity.viewModelStore.clear() }
         ui.activityRule.scenario.recreate()
-        await(hasText("That order isn't here any more."))
+        val missing = hasText("That order isn't here any more.")
+        await(missing)
+        val left = ui.onNode(missing).fetchSemanticsNode().boundsInRoot.left
+        assertTrue("The text starts at $left", left < ui.onRoot().fetchSemanticsNode().size.width / 10)
         ui.onNodeWithText("Plants").performClick()
         ui.waitForIdle()
 
