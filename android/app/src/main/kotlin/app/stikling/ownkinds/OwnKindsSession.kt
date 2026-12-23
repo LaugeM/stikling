@@ -3,7 +3,10 @@ package app.stikling.ownkinds
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.OwnCareKindWrites
+import app.stikling.core.fields.FieldNames
 import app.stikling.core.measurements.OwnMeasureKinds
+import app.stikling.core.measurements.isBuiltInMeasureName
+import app.stikling.core.measurements.sameMeasureName
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -25,6 +28,15 @@ internal class KindGoneException : Exception()
 
 /** A kind with the same name is already there. [existingName] is its name as stored. */
 internal class KindAlreadyExistsException(val existingName: String) : Exception()
+
+/** A rename to a name another live kind has. [existingName] is its name as stored. */
+internal class KindNameTakenException(val existingName: String) : Exception()
+
+/** A measurement kind may not take a name that is always there. [name] is the name as typed, trimmed. */
+internal class KindBuiltInException(val name: String) : Exception()
+
+/** The kind was made in a newer version of the app, which this one must not change. */
+internal class KindNewerVersionException : Exception()
 
 /** One of your own kinds of care, as the list shows it. */
 data class OwnCareKindRow(
@@ -54,21 +66,9 @@ data class OwnKindsData(
 data class SaveCareResult(
     val changedEntries: Int,
     val entryCount: Int,
+    val countsAsChanged: Boolean,
+    val alsoChange: Boolean,
 )
-
-// The same collation the core's compareNames uses on the JVM, kept here so the session
-// needs no Android and no internal core helpers.
-private class NameOrder(danish: Boolean) {
-    private val collator = java.text.Collator.getInstance(
-        if (danish) java.util.Locale.forLanguageTag("da") else java.util.Locale.ENGLISH
-    ).apply { strength = java.text.Collator.SECONDARY }
-    private val danish = danish
-
-    private fun String.englishName() = replace("Ø", "O̸").replace("ø", "o̸")
-
-    fun compare(a: String, b: String): Int =
-        if (danish) collator.compare(a, b) else collator.compare(a.englishName(), b.englishName())
-}
 
 // System.Text.Json's web defaults bind known names without regard to case; the last match wins.
 private fun JsonObject.field(name: String): JsonElement? =
@@ -129,7 +129,7 @@ internal class OwnKindsSession(
 ) {
     private val space = active.space
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
-    private val order = NameOrder(danish)
+    private val names = FieldNames(danish)
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
@@ -157,7 +157,7 @@ internal class OwnKindsSession(
                     entryCount = careLogs.count { it.isLive() && it.data.idOrNull("ownKindId") == row.key.id },
                 )
             }
-            .sortedWith { a, b -> order.compare(a.name, b.name) }
+            .sortedWith { a, b -> names.compare(a.name, b.name) }
 
         val measureKinds = measureKindRows
             .filter { it.isLive() }
@@ -169,7 +169,7 @@ internal class OwnKindsSession(
                     useCount = measurements.count { it.isLive() && it.data.idOrNull("ownKindId") == row.key.id },
                 )
             }
-            .sortedWith { a, b -> order.compare(a.name, b.name) }
+            .sortedWith { a, b -> names.compare(a.name, b.name) }
 
         return OwnKindsData(careKinds, measureKinds)
     }
@@ -188,8 +188,9 @@ internal class OwnKindsSession(
     /**
      * Saves a kind of care in one go: the name, whether it is on the history, and what it counts
      * as, each planned on the rows as the step before left them. Only what the person changed
-     * since the sheet was opened is written, on top of what is stored now. An unknown countsAs
-     * code from a newer version stays when the person didn't touch it.
+     * since the sheet was opened is written, on top of what is stored now. A kind whose countsAs
+     * this version doesn't know was made in a newer one and is left alone, as the web's
+     * OwnCareKind.Validate refuses it too.
      */
     suspend fun saveCare(
         id: String,
@@ -207,6 +208,9 @@ internal class OwnKindsSession(
 
         val row = careKinds.find { it.key.id.equals(id, ignoreCase = true) }
         if (row == null || !row.isLive()) throw KindGoneException()
+        val storedCode = row.data.careKindCode("countsAs")
+        if (storedCode != null && storedCode != CareKind.Watered.ordinal && storedCode != CareKind.Fertilised.ordinal)
+            throw KindNewerVersionException()
 
         val planner = OwnCareKindWrites(ctx, role, danish)
         val allWrites = mutableListOf<RecordWrite>()
@@ -214,6 +218,10 @@ internal class OwnKindsSession(
         val entryCount = careLogs.count { it.isLive() && it.data.idOrNull("ownKindId") == row.key.id }
 
         if (name != originalName) {
+            val taken = careKinds.firstOrNull {
+                it.key.id != row.key.id && it.isLive() && names.equal(it.data.textOrNull("name") ?: "", name)
+            }
+            if (taken != null) throw KindNameTakenException(taken.data.textOrNull("name") ?: name)
             val writes = planner.rename(careKinds, id, name)
             allWrites.addAll(writes)
             applyToRows(careKinds, writes)
@@ -234,7 +242,7 @@ internal class OwnKindsSession(
             changedEntries = result.count
         }
 
-        allWrites to SaveCareResult(changedEntries, entryCount)
+        allWrites to SaveCareResult(changedEntries, entryCount, countsAsCode != originalCountsAsCode, alsoChange)
     }
 
     suspend fun removeCare(id: String) = write {
@@ -245,6 +253,7 @@ internal class OwnKindsSession(
 
     suspend fun addMeasure(name: String, isLength: Boolean): String = write {
         val measureKinds = store.list(space, RecordKinds.ownMeasureKinds.name)
+        if (isBuiltInMeasureName(name, danish)) throw KindBuiltInException(name.trim())
         val planner = OwnMeasureKinds(context(), role, danish)
         val result = planner.add(measureKinds, name, isLength)
         if (result.writes.isEmpty()) {
@@ -255,10 +264,15 @@ internal class OwnKindsSession(
     }
 
     suspend fun renameMeasure(id: String, name: String, originalName: String) = write {
-        if (name == originalName) return@write emptyList<RecordWrite>() to Unit
         val measureKinds = store.list(space, RecordKinds.ownMeasureKinds.name)
         val row = measureKinds.find { it.key.id.equals(id, ignoreCase = true) }
         if (row == null || !row.isLive()) throw KindGoneException()
+        if (name == originalName) return@write emptyList<RecordWrite>() to Unit
+        if (isBuiltInMeasureName(name, danish)) throw KindBuiltInException(name.trim())
+        val taken = measureKinds.firstOrNull {
+            it.key.id != row.key.id && it.isLive() && sameMeasureName(it.data.textOrNull("name"), name, danish)
+        }
+        if (taken != null) throw KindNameTakenException(taken.data.textOrNull("name") ?: name)
         val planner = OwnMeasureKinds(context(), role, danish)
         planner.rename(measureKinds, id, name) to Unit
     }

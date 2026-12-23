@@ -36,7 +36,7 @@
     <string name="own_kinds_care_counts_as_hint">A watering counts for the watering reminder and last watered. A feed can have products and an EC or pH reading.</string>
     <string name="own_kinds_care_on_history">Put it on the plant\'s history</string>
     <string name="own_kinds_care_gone">That kind of care is gone.</string>
-    <string name="own_kinds_care_needs_name">Give the kind of care a name.</string>
+    <string name="own_kinds_care_newer_version">This kind of care was made with a newer version of Stikling. Update the app to change it.</string>
     <string name="own_kinds_care_name_taken">You already have a kind of care called %1$s.</string>
 
     <string name="own_kinds_measure_title">Measurements</string>
@@ -65,7 +65,6 @@
     </plurals>
     <string name="own_kinds_measure_already_have">You already have %1$s. Tap it in the list to change it.</string>
     <string name="own_kinds_measure_gone">That kind of measurement is gone.</string>
-    <string name="own_kinds_measure_needs_name">Give the kind a name.</string>
     <string name="own_kinds_measure_name_taken">There is already a kind called %1$s.</string>
     <string name="own_kinds_measure_name_built_in">%1$s is one of the kinds that are always there.</string>
 </resources>

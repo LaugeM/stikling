@@ -1,5 +1,6 @@
 package app.stikling.ownkinds
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,7 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,15 +27,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
+import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -52,6 +56,7 @@ private const val MOST_LETTERS = 60
 @Composable
 internal fun MeasurementKindsScreen(collection: CollectionView, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
+    val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val danish = language == "da"
     val model: OwnKindsViewModel = viewModel(factory = OwnKindsViewModel.Factory)
@@ -71,6 +76,7 @@ internal fun MeasurementKindsScreen(
     danish: Boolean,
     onBack: () -> Unit,
 ) {
+    val resources = LocalResources.current
     val data = model.data(collection.space)
     val measureKinds = data?.measureKinds.orEmpty()
 
@@ -80,17 +86,23 @@ internal fun MeasurementKindsScreen(
     var name by rememberSaveable { mutableStateOf("") }
     var originalName by rememberSaveable { mutableStateOf("") }
     var isLength by rememberSaveable { mutableStateOf(true) }
+    var originalIsLength by rememberSaveable { mutableStateOf(true) }
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
+    var askingCancel by rememberSaveable { mutableStateOf(false) }
 
+    // Whether the sheet edits follows editingId alone, so a kind removed elsewhere stays an edit
     val editing = editingId?.let { id -> measureKinds.find { it.id == id } }
-    val changed = name != originalName
+    val gone = editingId != null && data != null && editing == null
+    val changed = name != originalName || isLength != originalIsLength
 
     fun openNew() {
         editingId = null
         name = ""
         originalName = ""
         isLength = true
+        originalIsLength = true
         confirmingRemove = false
+        askingCancel = false
         model.clearResult()
         sheetOpen = true
     }
@@ -100,7 +112,9 @@ internal fun MeasurementKindsScreen(
         name = kind.name
         originalName = kind.name
         isLength = kind.isLength
+        originalIsLength = kind.isLength
         confirmingRemove = false
+        askingCancel = false
         model.clearResult()
         sheetOpen = true
     }
@@ -108,6 +122,7 @@ internal fun MeasurementKindsScreen(
     fun closeSheet() {
         sheetOpen = false
         confirmingRemove = false
+        askingCancel = false
     }
 
     val result = model.result
@@ -139,7 +154,11 @@ internal fun MeasurementKindsScreen(
                     OutlineButton(stringResource(R.string.plants_retry), { model.load(collection, danish) })
                 }
                 data == null -> item(key = "loading") {
-                    CircularProgressIndicator(Modifier.padding(top = 16.dp))
+                    CircularProgressIndicator(
+                        Modifier.padding(top = 16.dp).semantics {
+                            contentDescription = resources.getString(R.string.own_kinds_loading)
+                        },
+                    )
                 }
                 measureKinds.isEmpty() -> item(key = "empty") {
                     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -172,7 +191,7 @@ internal fun MeasurementKindsScreen(
                     }
                     for (kind in measureKinds) {
                         item(key = "kind:${kind.id}") {
-                            MeasureKindRow(kind, onClick = { if (canEdit) openEdit(kind) })
+                            MeasureKindRow(kind, onClick = if (canEdit) ({ openEdit(kind) }) else null)
                         }
                     }
                 }
@@ -181,21 +200,22 @@ internal fun MeasurementKindsScreen(
     }
 
     if (sheetOpen && canEdit) {
-        val title = if (editing == null) {
+        val title = if (editingId == null) {
             stringResource(R.string.own_kinds_measure_sheet_add)
         } else {
             stringResource(R.string.own_kinds_measure_sheet_edit)
         }
         PlaceSheet(title, onDismiss = ::closeSheet, changed = changed, saving = model.busy) {
-            if (confirmingRemove && editing != null) {
+            if (confirmingRemove && editingId != null) {
+                MeasureResultMessage(result)
                 Text(
-                    stringResource(R.string.own_kinds_measure_remove_confirm, editing.name),
+                    stringResource(R.string.own_kinds_measure_remove_confirm, originalName),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MainButton(
                         stringResource(R.string.own_kinds_remove),
-                        { model.removeMeasure(collection, editing.id, danish) },
+                        { editingId?.let { model.removeMeasure(collection, it, danish) } },
                         enabled = !model.busy,
                     )
                     LinkButton(stringResource(R.string.cancel), { confirmingRemove = false }, enabled = !model.busy)
@@ -211,13 +231,22 @@ internal fun MeasurementKindsScreen(
                     enabled = !model.busy,
                 )
 
-                if (editing == null) {
+                if (gone && result !is OwnKindsResult.Gone) {
+                    Message(stringResource(R.string.own_kinds_measure_gone), error = true)
+                }
+
+                if (editingId == null) {
                     Text(
                         stringResource(R.string.own_kinds_measure_measured_as),
                         Modifier.padding(top = 12.dp, bottom = 4.dp),
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val measuredAsGroup = stringResource(R.string.own_kinds_measure_measured_as)
+                    FlowRow(
+                        Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = measuredAsGroup },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         PickChip(
                             stringResource(R.string.own_kinds_measure_length),
                             isLength,
@@ -233,53 +262,74 @@ internal fun MeasurementKindsScreen(
                     }
                 } else {
                     val fixedWord = stringResource(
-                        if (editing.isLength) R.string.own_kinds_measure_fixed_length
+                        if (isLength) R.string.own_kinds_measure_fixed_length
                         else R.string.own_kinds_measure_fixed_count
                     )
                     Hint(stringResource(R.string.own_kinds_measure_fixed, fixedWord))
                 }
 
-                when (val r = model.result) {
-                    is OwnKindsResult.AlreadyExists ->
-                        Message(stringResource(R.string.own_kinds_measure_already_have, r.existingName), error = true)
-                    is OwnKindsResult.Gone ->
-                        Message(stringResource(R.string.own_kinds_measure_gone), error = true)
-                    is OwnKindsResult.Failed ->
-                        Message(stringResource(R.string.act_save_failed), error = true)
-                    else -> Unit
-                }
+                MeasureResultMessage(result)
 
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MainButton(
                         stringResource(
-                            if (editing == null) R.string.own_kinds_add else R.string.own_kinds_save
+                            if (editingId == null) R.string.own_kinds_add else R.string.own_kinds_save
                         ),
                         {
-                            if (editing == null) {
+                            val id = editingId
+                            if (id == null) {
                                 model.addMeasure(collection, name, isLength, danish)
                             } else {
-                                model.renameMeasure(collection, editing.id, name, originalName, danish)
+                                model.renameMeasure(collection, id, name, originalName, danish)
                             }
                         },
                         enabled = !model.busy && name.isNotBlank(),
                     )
-                    if (editing != null) {
+                    if (editingId != null) {
                         LinkButton(
                             stringResource(R.string.own_kinds_remove),
                             { confirmingRemove = true },
                             enabled = !model.busy,
                         )
                     }
-                    LinkButton(stringResource(R.string.cancel), ::closeSheet, enabled = !model.busy)
+                    LinkButton(
+                        stringResource(R.string.cancel),
+                        { if (changed) askingCancel = true else closeSheet() },
+                        enabled = !model.busy,
+                    )
                 }
             }
         }
+    }
+    if (askingCancel) {
+        LeaveDialog(stay = { askingCancel = false }) {
+            askingCancel = false
+            closeSheet()
+        }
+    }
+}
+
+/** What the last save or remove left, in the sheet that asked for it. */
+@Composable
+private fun MeasureResultMessage(result: OwnKindsResult?) {
+    when (result) {
+        is OwnKindsResult.AlreadyExists ->
+            Message(stringResource(R.string.own_kinds_measure_already_have, result.existingName), error = true)
+        is OwnKindsResult.NameTaken ->
+            Message(stringResource(R.string.own_kinds_measure_name_taken, result.existingName), error = true)
+        is OwnKindsResult.BuiltInName ->
+            Message(stringResource(R.string.own_kinds_measure_name_built_in, result.name), error = true)
+        is OwnKindsResult.Gone ->
+            Message(stringResource(R.string.own_kinds_measure_gone), error = true)
+        is OwnKindsResult.Failed ->
+            Message(stringResource(R.string.act_save_failed), error = true)
+        else -> Unit
     }
 }
 
 /** A row in the list: the kind's name and a line about its type and how many measurements use it. */
 @Composable
-private fun MeasureKindRow(kind: OwnMeasureKindRow, onClick: () -> Unit) {
+private fun MeasureKindRow(kind: OwnMeasureKindRow, onClick: (() -> Unit)?) {
     val typeText = stringResource(
         if (kind.isLength) R.string.own_kinds_measure_row_length else R.string.own_kinds_measure_row_count
     )
@@ -291,7 +341,7 @@ private fun MeasureKindRow(kind: OwnMeasureKindRow, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 48.dp)
-            .toggleable(value = true, role = Role.Button, onValueChange = { onClick() })
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

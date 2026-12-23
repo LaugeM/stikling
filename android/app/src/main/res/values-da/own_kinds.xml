@@ -36,7 +36,7 @@
     <string name="own_kinds_care_counts_as_hint">En vanding tæller med i vandingspåmindelsen og som sidste vanding. En gødning kan have produkter og en EC- eller pH-måling.</string>
     <string name="own_kinds_care_on_history">Vis den i plantens historik</string>
     <string name="own_kinds_care_gone">Plejetypen findes ikke længere.</string>
-    <string name="own_kinds_care_needs_name">Giv plejetypen et navn.</string>
+    <string name="own_kinds_care_newer_version">Denne plejetype er lavet med en nyere version af Stikling. Opdater appen for at ændre den.</string>
     <string name="own_kinds_care_name_taken">Du har allerede en plejetype der hedder %1$s.</string>
 
     <string name="own_kinds_measure_title">Målinger</string>
@@ -65,7 +65,6 @@
     </plurals>
     <string name="own_kinds_measure_already_have">Du har allerede %1$s. Tryk på den på listen for at ændre den.</string>
     <string name="own_kinds_measure_gone">Den type måling findes ikke mere.</string>
-    <string name="own_kinds_measure_needs_name">Giv typen et navn.</string>
     <string name="own_kinds_measure_name_taken">Der er allerede en type der hedder %1$s.</string>
     <string name="own_kinds_measure_name_built_in">%1$s er en af de typer der altid er med.</string>
 </resources>

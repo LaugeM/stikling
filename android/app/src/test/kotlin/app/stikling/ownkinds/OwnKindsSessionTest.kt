@@ -52,13 +52,13 @@ class OwnKindsSessionTest {
     private var current = true
     private var sent = 0
 
-    private fun session(role: CollectionRole = CollectionRole.Editor, login: Login? = null) =
+    private fun session(role: CollectionRole = CollectionRole.Editor, login: Login? = null, danish: Boolean = false) =
         OwnKindsSession(
             store,
             ActiveRecords(login = login, role = role),
             Clock.System,
             TimeZone.UTC,
-            danish = false,
+            danish = danish,
             isCurrent = { current },
             saved = { sent++ },
         )
@@ -196,17 +196,16 @@ class OwnKindsSessionTest {
     }
 
     @Test
-    fun anEditKeepsAnUnknownFieldAndAnUnknownCountsAs() {
+    fun anEditKeepsAnUnknownField() {
         runBlocking {
             memory.saveLocal(listOf(
-                careKind(1, """"name":"Misted","countsAs":99,"onHistory":false,"futureField":"kept""""),
+                careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false,"futureField":"kept""""),
             ))
         }
-        // Only the name changes; countsAs is not touched, so the unknown code 99 stays
         runBlocking {
             session().saveCare(
                 id(1), "Sprayed", "Misted",
-                99, 99,
+                CareKind.Watered.ordinal, CareKind.Watered.ordinal,
                 false, false,
                 alsoChange = false,
             )
@@ -214,8 +213,44 @@ class OwnKindsSessionTest {
 
         val saved = rows("ownCareKinds").single()
         assertEquals("Sprayed", saved.text("name"))
-        assertEquals("99", saved.text("countsAs"))
         assertEquals("kept", saved.text("futureField"))
+    }
+
+    @Test
+    fun aKindMadeInANewerVersionIsNotSavedButCanBeRemoved() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":99,"onHistory":false"""),
+                careKind(2, """"name":"Fed","countsAs":"Fertilised","onHistory":false"""),
+            ))
+        }
+        val refused = runCatching {
+            runBlocking {
+                session().saveCare(
+                    id(1), "Sprayed", "Misted",
+                    99, 99,
+                    false, false,
+                    alsoChange = false,
+                )
+            }
+        }
+
+        assertTrue(refused.exceptionOrNull() is KindNewerVersionException)
+        assertEquals(0, store.saves.get())
+        assertEquals("Misted", rows("ownCareKinds").first { it.text("id") == id(1) }.text("name"))
+
+        // Another kind changes all the same, and the newer one can still be removed
+        runBlocking {
+            session().saveCare(
+                id(2), "Fed", "Fed",
+                CareKind.Watered.ordinal, CareKind.Fertilised.ordinal,
+                false, false,
+                alsoChange = false,
+            )
+            session().removeCare(id(1))
+        }
+        assertEquals("Watered", rows("ownCareKinds").first { it.text("id") == id(2) }.text("countsAs"))
+        assertTrue(rows("ownCareKinds").first { it.text("id") == id(1) }.text("deletedAt") != null)
     }
 
     @Test
@@ -399,5 +434,153 @@ class OwnKindsSessionTest {
         assertEquals("Nodes", data.measureKinds[0].name)
         assertEquals(1, data.measureKinds[0].useCount)
         assertEquals(false, data.measureKinds[0].isLength)
+    }
+
+    @Test
+    fun theSaveResultSaysWhetherTheCountsAsChangedWithAlsoChange() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false"""),
+                careLog(11, """"ownKindId":"${id(1)}","ownKindName":"Misted","kind":"Watered","occurredOn":"2024-01-15","plantId":"${id(21)}""""),
+                careLog(12, """"ownKindId":"${id(1)}","ownKindName":"Misted","kind":"Watered","occurredOn":"2024-01-16","plantId":"${id(21)}","waterLitres":"0.5""""),
+            ))
+        }
+        // With the box ticked, the entry with water on it stays, so fewer change than there are
+        val withBox = runBlocking {
+            session().saveCare(id(1), "Misted", "Misted",
+                null, CareKind.Watered.ordinal,
+                false, false, alsoChange = true)
+        }
+        assertEquals(true, withBox.countsAsChanged)
+        assertEquals(true, withBox.alsoChange)
+        assertEquals(1, withBox.changedEntries)
+        assertEquals(2, withBox.entryCount)
+
+        // A counts-as change without the box changes no entries
+        val noBox = runBlocking {
+            session().saveCare(id(1), "Misted", "Misted",
+                CareKind.Watered.ordinal, null,
+                false, false, alsoChange = false)
+        }
+        assertEquals(true, noBox.countsAsChanged)
+        assertEquals(false, noBox.alsoChange)
+        assertEquals(0, noBox.changedEntries)
+        assertEquals(2, noBox.entryCount)
+
+        // A new name alone says nothing about entries
+        val renamed = runBlocking {
+            session().saveCare(id(1), "Sprayed", "Misted",
+                CareKind.Watered.ordinal, CareKind.Watered.ordinal,
+                false, false, alsoChange = false)
+        }
+        assertEquals(false, renamed.countsAsChanged)
+        assertEquals(false, renamed.alsoChange)
+    }
+
+    @Test
+    fun renamingCareToATakenNameSaysSoFromWhatIsStored() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+                careKind(2, """"name":"Fed","countsAs":null,"onHistory":false"""),
+            ))
+        }
+        val refused = runCatching {
+            runBlocking {
+                session().saveCare(id(1), "fed", "Misted",
+                    null, null, false, false, alsoChange = false)
+            }
+        }
+
+        val error = refused.exceptionOrNull()
+        assertTrue(error is KindNameTakenException)
+        assertEquals("Fed", (error as KindNameTakenException).existingName)
+        assertEquals(0, store.saves.get())
+        assertEquals("Misted", rows("ownCareKinds").first { it.text("id") == id(1) }.text("name"))
+    }
+
+    @Test
+    fun renamingMeasureToATakenNameSaysSoFromWhatIsStored() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                measureKind(1, """"name":"Nodes","isLength":true"""),
+                measureKind(2, """"name":"Aerial roots","isLength":false"""),
+            ))
+        }
+        val refused = runCatching {
+            runBlocking { session().renameMeasure(id(1), "aerial roots", "Nodes") }
+        }
+
+        val error = refused.exceptionOrNull()
+        assertTrue(error is KindNameTakenException)
+        assertEquals("Aerial roots", (error as KindNameTakenException).existingName)
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun aMeasureNameThatIsAlwaysThereIsRefusedByName() {
+        val added = runCatching { runBlocking { session().addMeasure("Height", true) } }
+        assertTrue(added.exceptionOrNull() is KindBuiltInException)
+        assertEquals("Height", (added.exceptionOrNull() as KindBuiltInException).name)
+
+        runBlocking {
+            memory.saveLocal(listOf(measureKind(1, """"name":"Nodes","isLength":true""")))
+        }
+        val renamed = runCatching { runBlocking { session().renameMeasure(id(1), "Root length", "Nodes") } }
+        assertTrue(renamed.exceptionOrNull() is KindBuiltInException)
+
+        // In Danish the Danish names are always there too
+        val danish = runCatching { runBlocking { session(danish = true).addMeasure("Højde", true) } }
+        assertTrue(danish.exceptionOrNull() is KindBuiltInException)
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun removingAKindThatIsGoneAlreadyCountsAsRemoved() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":null,"onHistory":false,"deletedAt":"2024-01-20T00:00:00Z""""),
+                measureKind(2, """"name":"Nodes","isLength":true,"deletedAt":"2024-01-20T00:00:00Z""""),
+            ))
+        }
+        runBlocking {
+            session().removeCare(id(1))
+            session().removeMeasure(id(2))
+        }
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun renamingAMeasureKindThatIsGoneSaysSoEvenWithTheSameName() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                measureKind(1, """"name":"Nodes","isLength":true,"deletedAt":"2024-01-20T00:00:00Z""""),
+            ))
+        }
+        val refused = runCatching {
+            runBlocking { session().renameMeasure(id(1), "Nodes", "Nodes") }
+        }
+        assertTrue(refused.exceptionOrNull() is KindGoneException)
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun danishNamesSortWithAaAsÅ() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                careKind(1, """"name":"Aa","countsAs":null,"onHistory":false"""),
+                careKind(2, """"name":"Ab","countsAs":null,"onHistory":false"""),
+                measureKind(3, """"name":"Aa","isLength":true"""),
+                measureKind(4, """"name":"Ab","isLength":true"""),
+            ))
+        }
+        val data = runBlocking { session(danish = true).load() }
+        // Danish reads aa as å, which sorts after z, so Ab comes first
+        assertEquals(listOf("Ab", "Aa"), data.careKinds.map { it.name })
+        assertEquals(listOf("Ab", "Aa"), data.measureKinds.map { it.name })
+
+        val english = runBlocking { session(danish = false).load() }
+        assertEquals(listOf("Aa", "Ab"), english.careKinds.map { it.name })
     }
 }

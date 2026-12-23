@@ -1,5 +1,6 @@
 package app.stikling.ownkinds
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,12 +37,14 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
+import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -92,11 +98,17 @@ internal fun KindsOfCareScreen(
     var originalOnHistory by rememberSaveable { mutableStateOf(false) }
     var alsoChange by rememberSaveable { mutableStateOf(false) }
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
+    var askingCancel by rememberSaveable { mutableStateOf(false) }
     var entryCount by rememberSaveable { mutableStateOf(0) }
 
+    // Whether the sheet edits follows editingId alone, so a kind removed elsewhere stays an edit
     val editing = editingId?.let { id -> careKinds.find { it.id == id } }
-    val countsAsChanged = editing != null && countsAsCode != originalCountsAsCode
-    val showAlsoChange = editing != null && countsAsChanged && entryCount > 0
+    val gone = editingId != null && data != null && editing == null
+    val storedCountsAsCode = editing?.countsAsCode ?: originalCountsAsCode
+    val newerVersion = editingId != null && storedCountsAsCode != null &&
+        storedCountsAsCode != CareKind.Watered.ordinal && storedCountsAsCode != CareKind.Fertilised.ordinal
+    val countsAsChanged = editingId != null && countsAsCode != originalCountsAsCode
+    val showAlsoChange = editingId != null && countsAsChanged && entryCount > 0 && !newerVersion
     val changed = name != originalName || countsAsCode != originalCountsAsCode || onHistory != originalOnHistory
 
     fun openNew() {
@@ -109,6 +121,7 @@ internal fun KindsOfCareScreen(
         originalOnHistory = false
         alsoChange = false
         confirmingRemove = false
+        askingCancel = false
         entryCount = 0
         model.clearResult()
         sheetOpen = true
@@ -124,6 +137,7 @@ internal fun KindsOfCareScreen(
         originalOnHistory = kind.onHistory
         alsoChange = false
         confirmingRemove = false
+        askingCancel = false
         entryCount = kind.entryCount
         model.clearResult()
         sheetOpen = true
@@ -132,23 +146,31 @@ internal fun KindsOfCareScreen(
     fun closeSheet() {
         sheetOpen = false
         confirmingRemove = false
+        askingCancel = false
     }
 
     // What the last save or remove left, shown in the sheet or on the page
     val result = model.result
     LaunchedEffect(result) {
-        if (result is OwnKindsResult.Saved || result is OwnKindsResult.CareSaved) {
-            if (result is OwnKindsResult.CareSaved && result.changedEntries < result.entryCount && result.changedEntries > 0) {
-                // The message about how many entries were changed stays on the page
-            } else {
-                closeSheet()
-            }
+        if (result is OwnKindsResult.Saved || result is OwnKindsResult.CareSaved) closeSheet()
+    }
+    // The saved line belongs to this visit to the page only
+    DisposableEffect(model) { onDispose { model.clearResult() } }
+
+    val listState = rememberLazyListState()
+    val changedLine = result is OwnKindsResult.CareSaved && result.countsAsChanged && result.alsoChange &&
+        result.changedEntries < result.entryCount
+    LaunchedEffect(changedLine) {
+        if (changedLine) {
+            // The line is the last item, under the list: back, heading, hint, then add, the rows' heading and the rows
+            listState.animateScrollToItem(3 + (if (canEdit) 1 else 0) + 1 + careKinds.size)
         }
     }
 
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         LazyColumn(
-            Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+            state = listState,
+            modifier = Modifier.widthIn(max = PageWidth).fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         ) {
             item(key = "back") {
@@ -170,7 +192,11 @@ internal fun KindsOfCareScreen(
                     OutlineButton(stringResource(R.string.plants_retry), { model.load(collection, danish) })
                 }
                 data == null -> item(key = "loading") {
-                    CircularProgressIndicator(Modifier.padding(top = 16.dp))
+                    CircularProgressIndicator(
+                        Modifier.padding(top = 16.dp).semantics {
+                            contentDescription = resources.getString(R.string.own_kinds_loading)
+                        },
+                    )
                 }
                 careKinds.isEmpty() -> item(key = "empty") {
                     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,11 +229,11 @@ internal fun KindsOfCareScreen(
                     }
                     for (kind in careKinds) {
                         item(key = "kind:${kind.id}") {
-                            KindRow(kind, danish, onClick = { if (canEdit) openEdit(kind) })
+                            KindRow(kind, danish, onClick = if (canEdit) ({ openEdit(kind) }) else null)
                         }
                     }
                     // The message about changed entries stays after the sheet closes
-                    if (result is OwnKindsResult.CareSaved && result.changedEntries < result.entryCount) {
+                    if (changedLine && result is OwnKindsResult.CareSaved) {
                         item(key = "changed-message") {
                             Message(
                                 pluralStringResource(
@@ -226,21 +252,22 @@ internal fun KindsOfCareScreen(
     }
 
     if (sheetOpen && canEdit) {
-        val title = if (editing == null) {
+        val title = if (editingId == null) {
             stringResource(R.string.own_kinds_care_sheet_add)
         } else {
             stringResource(R.string.own_kinds_care_sheet_edit)
         }
         PlaceSheet(title, onDismiss = ::closeSheet, changed = changed, saving = model.busy) {
-            if (confirmingRemove && editing != null) {
+            if (confirmingRemove && editingId != null) {
+                CareResultMessage(result)
                 Text(
-                    stringResource(R.string.own_kinds_care_remove_confirm, editing.name),
+                    stringResource(R.string.own_kinds_care_remove_confirm, originalName),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MainButton(
                         stringResource(R.string.own_kinds_remove),
-                        { model.removeCare(collection, editing.id, danish) },
+                        { editingId?.let { model.removeCare(collection, it, danish) } },
                         enabled = !model.busy,
                     )
                     LinkButton(stringResource(R.string.cancel), { confirmingRemove = false }, enabled = !model.busy)
@@ -256,12 +283,24 @@ internal fun KindsOfCareScreen(
                     enabled = !model.busy,
                 )
 
+                if (gone && result !is OwnKindsResult.Gone) {
+                    Message(stringResource(R.string.own_kinds_care_gone), error = true)
+                }
+                if (newerVersion && result !is OwnKindsResult.NewerVersion) {
+                    Message(stringResource(R.string.own_kinds_care_newer_version), error = true)
+                }
+
                 Text(
                     stringResource(R.string.own_kinds_care_counts_as),
                     Modifier.padding(top = 12.dp, bottom = 4.dp),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val countsAsGroup = stringResource(R.string.own_kinds_care_counts_as)
+                FlowRow(
+                    Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = countsAsGroup },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     PickChip(
                         stringResource(R.string.own_kinds_care_neither),
                         countsAsCode == null,
@@ -325,71 +364,100 @@ internal fun KindsOfCareScreen(
                     }
                 }
 
-                when (val r = model.result) {
-                    is OwnKindsResult.AlreadyExists ->
-                        Message(stringResource(R.string.own_kinds_care_already_have, r.existingName), error = true)
-                    is OwnKindsResult.Gone ->
-                        Message(stringResource(R.string.own_kinds_care_gone), error = true)
-                    is OwnKindsResult.Failed ->
-                        Message(stringResource(R.string.act_save_failed), error = true)
-                    else -> Unit
-                }
+                CareResultMessage(result)
 
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MainButton(
-                        stringResource(
-                            if (editing == null) R.string.own_kinds_add else R.string.own_kinds_save
-                        ),
-                        {
-                            if (editing == null) {
-                                val countsAs = when (countsAsCode) {
-                                    CareKind.Watered.ordinal -> CareKind.Watered
-                                    CareKind.Fertilised.ordinal -> CareKind.Fertilised
-                                    else -> null
+                    if (!newerVersion) {
+                        MainButton(
+                            stringResource(
+                                if (editingId == null) R.string.own_kinds_add else R.string.own_kinds_save
+                            ),
+                            {
+                                val id = editingId
+                                if (id == null) {
+                                    val countsAs = when (countsAsCode) {
+                                        CareKind.Watered.ordinal -> CareKind.Watered
+                                        CareKind.Fertilised.ordinal -> CareKind.Fertilised
+                                        else -> null
+                                    }
+                                    model.addCare(collection, name, countsAs, onHistory, danish)
+                                } else {
+                                    model.saveCare(
+                                        collection, id, name, originalName,
+                                        countsAsCode, originalCountsAsCode,
+                                        onHistory, originalOnHistory,
+                                        alsoChange, danish,
+                                    )
                                 }
-                                model.addCare(collection, name, countsAs, onHistory, danish)
-                            } else {
-                                model.saveCare(
-                                    collection, editing.id, name, originalName,
-                                    countsAsCode, originalCountsAsCode,
-                                    onHistory, originalOnHistory,
-                                    alsoChange, danish,
-                                )
-                            }
-                        },
-                        enabled = !model.busy && name.isNotBlank(),
-                    )
-                    if (editing != null) {
+                            },
+                            enabled = !model.busy && name.isNotBlank(),
+                        )
+                    }
+                    if (editingId != null) {
                         LinkButton(
                             stringResource(R.string.own_kinds_remove),
                             { confirmingRemove = true },
                             enabled = !model.busy,
                         )
                     }
-                    LinkButton(stringResource(R.string.cancel), ::closeSheet, enabled = !model.busy)
+                    LinkButton(
+                        stringResource(R.string.cancel),
+                        { if (changed) askingCancel = true else closeSheet() },
+                        enabled = !model.busy,
+                    )
                 }
             }
         }
+    }
+    if (askingCancel) {
+        LeaveDialog(stay = { askingCancel = false }) {
+            askingCancel = false
+            closeSheet()
+        }
+    }
+}
+
+/** What the last save or remove left, in the sheet that asked for it. */
+@Composable
+private fun CareResultMessage(result: OwnKindsResult?) {
+    when (result) {
+        is OwnKindsResult.AlreadyExists ->
+            Message(stringResource(R.string.own_kinds_care_already_have, result.existingName), error = true)
+        is OwnKindsResult.NameTaken ->
+            Message(stringResource(R.string.own_kinds_care_name_taken, result.existingName), error = true)
+        is OwnKindsResult.NewerVersion ->
+            Message(stringResource(R.string.own_kinds_care_newer_version), error = true)
+        is OwnKindsResult.Gone ->
+            Message(stringResource(R.string.own_kinds_care_gone), error = true)
+        is OwnKindsResult.Failed ->
+            Message(stringResource(R.string.act_save_failed), error = true)
+        else -> Unit
     }
 }
 
 /** A row in the list: the kind's name and a line about what it counts as and how many use it. */
 @Composable
-private fun KindRow(kind: OwnCareKindRow, danish: Boolean, onClick: () -> Unit) {
-    val countsText = when (kind.countsAs) {
-        CareKind.Watered -> stringResource(R.string.own_kinds_care_use_watered)
-        CareKind.Fertilised -> stringResource(R.string.own_kinds_care_use_feed)
-        else -> stringResource(R.string.own_kinds_care_use_neither)
-    }
-    val useLine = if (kind.onHistory) {
-        stringResource(R.string.own_kinds_care_use_on_history, countsText)
+private fun KindRow(kind: OwnCareKindRow, danish: Boolean, onClick: (() -> Unit)?) {
+    val newer = kind.countsAsCode != null &&
+        kind.countsAsCode != CareKind.Watered.ordinal && kind.countsAsCode != CareKind.Fertilised.ordinal
+    val useLine = if (newer) {
+        stringResource(R.string.own_kinds_care_newer_version)
     } else {
-        countsText
+        val countsText = when (kind.countsAs) {
+            CareKind.Watered -> stringResource(R.string.own_kinds_care_use_watered)
+            CareKind.Fertilised -> stringResource(R.string.own_kinds_care_use_feed)
+            else -> stringResource(R.string.own_kinds_care_use_neither)
+        }
+        if (kind.onHistory) {
+            stringResource(R.string.own_kinds_care_use_on_history, countsText)
+        } else {
+            countsText
+        }
     }
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 48.dp)
-            .toggleable(value = true, role = Role.Button, onValueChange = { onClick() })
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

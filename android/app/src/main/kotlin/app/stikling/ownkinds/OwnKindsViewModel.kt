@@ -26,8 +26,11 @@ import kotlinx.datetime.TimeZone
 /** What a save or remove ended as, for the sheet that asked for it. */
 internal sealed interface OwnKindsResult {
     data object Saved : OwnKindsResult
-    data class CareSaved(val changedEntries: Int, val entryCount: Int) : OwnKindsResult
+    data class CareSaved(val changedEntries: Int, val entryCount: Int, val countsAsChanged: Boolean, val alsoChange: Boolean) : OwnKindsResult
     data class AlreadyExists(val existingName: String) : OwnKindsResult
+    data class NameTaken(val existingName: String) : OwnKindsResult
+    data class BuiltInName(val name: String) : OwnKindsResult
+    data object NewerVersion : OwnKindsResult
     data object Gone : OwnKindsResult
     data object Failed : OwnKindsResult
 }
@@ -53,6 +56,7 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
 
     private var session: OwnKindsSession? = null
     private var owner: ActiveRecords? = null
+    private var sessionDanish: Boolean? = null
     private var loading: Job? = null
 
     /** The last data read from [space], kept while a new read is under way. Never another collection's. */
@@ -70,8 +74,11 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                if (owner != active) {
+                if (owner != active || sessionDanish != danish) {
+                    // Another collection's saved line must not show here, and the session sorts in the new language
+                    if (owner != active) result = null
                     owner = active
+                    sessionDanish = danish
                     session = OwnKindsSession(
                         app.records.open(), active, clock, TimeZone.currentSystemDefault(), danish,
                         isCurrent = { app.sync.state.value.active == active },
@@ -136,12 +143,16 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                     session.saveCare(id, name, originalName, countsAsCode, originalCountsAsCode,
                         onHistory, originalOnHistory, alsoChange)
                 }
-                result = OwnKindsResult.CareSaved(saved.changedEntries, saved.entryCount)
+                result = OwnKindsResult.CareSaved(saved.changedEntries, saved.entryCount, saved.countsAsChanged, saved.alsoChange)
                 load(view, danish)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: KindGoneException) {
                 result = OwnKindsResult.Gone
+            } catch (e: KindNameTakenException) {
+                result = OwnKindsResult.NameTaken(e.existingName)
+            } catch (_: KindNewerVersionException) {
+                result = OwnKindsResult.NewerVersion
             } catch (error: Exception) {
                 log(error)
                 result = OwnKindsResult.Failed
@@ -163,6 +174,10 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                 load(view, danish)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: KindGoneException) {
+                // Gone already counts as removed
+                result = OwnKindsResult.Saved
+                load(view, danish)
             } catch (error: Exception) {
                 log(error)
                 result = OwnKindsResult.Failed
@@ -186,6 +201,8 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                 throw cancelled
             } catch (e: KindAlreadyExistsException) {
                 result = OwnKindsResult.AlreadyExists(e.existingName)
+            } catch (e: KindBuiltInException) {
+                result = OwnKindsResult.BuiltInName(e.name)
             } catch (error: Exception) {
                 log(error)
                 result = OwnKindsResult.Failed
@@ -209,6 +226,10 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                 throw cancelled
             } catch (_: KindGoneException) {
                 result = OwnKindsResult.Gone
+            } catch (e: KindNameTakenException) {
+                result = OwnKindsResult.NameTaken(e.existingName)
+            } catch (e: KindBuiltInException) {
+                result = OwnKindsResult.BuiltInName(e.name)
             } catch (error: Exception) {
                 log(error)
                 result = OwnKindsResult.Failed
@@ -230,6 +251,10 @@ internal class OwnKindsViewModel(application: Application) : AndroidViewModel(ap
                 load(view, danish)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: KindGoneException) {
+                // Gone already counts as removed
+                result = OwnKindsResult.Saved
+                load(view, danish)
             } catch (error: Exception) {
                 log(error)
                 result = OwnKindsResult.Failed

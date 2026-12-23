@@ -1,23 +1,53 @@
 package app.stikling.ownkinds
 
+import android.content.Intent
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasNoClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.MorePage
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.SyncStatus
+import app.stikling.account.AccountSession
+import app.stikling.account.AuthServer
+import app.stikling.account.Login
+import app.stikling.account.SignIn
+import app.stikling.account.StoredAccount
+import app.stikling.account.TokenGrant
+import app.stikling.account.TokenStore
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +97,26 @@ class OwnKindsScreenTest {
             activity.setContent {
                 StiklingTheme {
                     MeasurementKindsScreen(CollectionView(space), onBack = {})
+                }
+            }
+        }
+    }
+
+    /** The care page as one who may only look, with the sheet unable to open. */
+    @Composable
+    private fun ViewerCareScreen() {
+        val model: OwnKindsViewModel = viewModel(factory = OwnKindsViewModel.Factory)
+        LaunchedEffect(Unit) { model.load(CollectionView(space), false) }
+        KindsOfCareScreen(model, CollectionView(space), false, false, onBack = {})
+    }
+
+    private fun showCareViewer(vararg records: RawRecord) {
+        runBlocking { application.records.open().saveLocal(records.toList()) }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    ViewerCareScreen()
                 }
             }
         }
@@ -198,8 +248,21 @@ class OwnKindsScreenTest {
         app.onNodeWithText("Add a kind of care").performClick()
         waitFor("Add a kind of care")
         // The Add button is disabled while the name is empty; typing enables it
+        app.onNodeWithText("Add").assertIsNotEnabled()
         app.onNode(hasSetTextAction()).performTextInput("Misted")
         app.onNodeWithText("Add").assertIsEnabled()
+    }
+
+    @Test
+    fun saveIsOffWhileTheNameIsBlank() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test
@@ -211,5 +274,361 @@ class OwnKindsScreenTest {
         waitFor("Sprayet")
         app.onNodeWithText("Plejetyper").assertIsDisplayed()
         app.onNodeWithText("Tæller som en vanding · Vises i historikken").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp")
+    fun theMeasurePageInDanish() {
+        showMeasure(
+            measureKind(1, """"name":"Knuder","isLength":false"""),
+        )
+        waitFor("Knuder")
+        app.onNodeWithText("Målinger").assertIsDisplayed()
+        app.onNodeWithText("Antal · ikke brugt endnu").assertIsDisplayed()
+        app.onNodeWithText("Knuder").performClick()
+        waitFor("Rediger type")
+        app.onNodeWithText("Den er altid et antal", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aKindRemovedElsewhereKeepsTheSheetAnEditWithWhatWasTyped() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNode(hasSetTextAction()).performTextInput("Misted again")
+
+        // Another device removes the kind, and the list is read again
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                RawRecord.read(space, "ownCareKinds",
+                    """{"id":"${id(1)}","name":"Misted","countsAs":null,"onHistory":false,"deletedAt":"2024-01-20T00:00:00Z"}"""),
+            ))
+        }
+        val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+        model.load(CollectionView(space), false)
+        waitFor("That kind of care is gone.")
+
+        // The sheet still edits, with what was typed, and saves towards the gone kind
+        app.onNodeWithText("Edit kind of care").assertIsDisplayed()
+        app.onNodeWithText("Save").assertIsDisplayed()
+        app.onNode(hasSetTextAction()).assertTextContains("Misted again")
+    }
+
+    @Test
+    fun theChangedEntriesLineShowsAfterTheSheetCloses() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false"""),
+            careLog(11, """"ownKindId":"${id(1)}","ownKindName":"Misted","kind":"Watered","occurredOn":"2024-01-15","plantId":"${id(21)}""""),
+            careLog(12, """"ownKindId":"${id(1)}","ownKindName":"Misted","kind":"Watered","occurredOn":"2024-01-16","plantId":"${id(21)}","waterLitres":"0.5""""),
+            *(2..13).map { careKind(it, """"name":"Xkind $it","countsAs":null,"onHistory":false""") }.toTypedArray(),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Neither").performClick()
+        app.onNode(hasText("Also change", substring = true) and hasClickAction()).performClick()
+        app.onNodeWithText("Save").performClick()
+
+        // The line is under the list, so it is scrolled into view, and the sheet is closed
+        app.waitUntil(10_000) {
+            runCatching {
+                app.onNodeWithText("Changed 1 of the 2 entries", substring = true).assertIsDisplayed()
+            }.isSuccess
+        }
+        app.onNodeWithText("Edit kind of care").assertDoesNotExist()
+    }
+
+    @Test
+    fun theChangedEntriesLineForOneEntry() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false"""),
+            careLog(11, """"ownKindId":"${id(1)}","ownKindName":"Misted","kind":"Watered","occurredOn":"2024-01-15","plantId":"${id(21)}","waterLitres":"0.5""""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Neither").performClick()
+        app.onNode(hasText("Also change", substring = true) and hasClickAction()).performClick()
+        app.onNodeWithText("Save").performClick()
+        waitFor("Changed 0 of the 1 entry")
+        app.onNodeWithText("Edit kind of care").assertDoesNotExist()
+    }
+
+    @Test
+    fun noAlsoChangeShowsNoLine() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false"""),
+            careLog(11, """"ownKindId":"${id(1)}","kind":"Watered","occurredOn":"2024-01-15","plantId":"${id(21)}""""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Neither").performClick()
+        app.onNodeWithText("Save").performClick()
+        waitForGone("Edit kind of care")
+        app.onNodeWithText("Changed", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNewNameAloneShowsNoLine() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":"Watered","onHistory":false"""),
+            careLog(11, """"ownKindId":"${id(1)}","kind":"Watered","occurredOn":"2024-01-15","plantId":"${id(21)}""""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNode(hasSetTextAction()).performTextInput("Sprayed")
+        app.onNodeWithText("Save").performClick()
+        waitForGone("Edit kind of care")
+        waitFor("Sprayed")
+        app.onNodeWithText("Changed", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theAlsoChangeBoxIsNotShownForAKindWithNoEntries() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Watering").performClick()
+        app.onNodeWithText("Also change", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aKindMadeInANewerVersionSaysSoAndCannotBeSaved() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":99,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("made with a newer version", substring = true).assertIsDisplayed()
+        app.onNodeWithText("Counts as neither").assertDoesNotExist()
+
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onAllNodesWithText("made with a newer version", substring = true).assertCountEquals(2)
+        app.onNodeWithText("Save").assertDoesNotExist()
+        app.onNodeWithText("Remove").assertIsDisplayed()
+    }
+
+    @Test
+    fun renamingCareToATakenNameShowsTheNameTakenLine() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+            careKind(2, """"name":"Fed","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNode(hasSetTextAction()).performTextInput("Fed")
+        app.onNodeWithText("Save").performClick()
+        waitFor("You already have a kind of care called Fed")
+    }
+
+    @Test
+    fun renamingMeasureToATakenNameShowsTheNameTakenLine() {
+        showMeasure(
+            measureKind(1, """"name":"Nodes","isLength":true"""),
+            measureKind(2, """"name":"Aerial roots","isLength":false"""),
+        )
+        waitFor("Nodes")
+        app.onNodeWithText("Nodes").performClick()
+        waitFor("Change a kind")
+        app.onNode(hasSetTextAction()).performTextClearance()
+        app.onNode(hasSetTextAction()).performTextInput("Aerial roots")
+        app.onNodeWithText("Save").performClick()
+        waitFor("There is already a kind called Aerial roots")
+    }
+
+    @Test
+    fun aMeasureNameThatIsAlwaysThereShowsTheBuiltInLine() {
+        showMeasure()
+        waitFor("No kinds of your own yet.")
+        app.onNodeWithText("Add a kind").performClick()
+        waitFor("Measured as")
+        app.onNode(hasSetTextAction()).performTextInput("Height")
+        app.onNodeWithText("Add").performClick()
+        waitFor("Height is one of the kinds that are always there")
+    }
+
+    @Test
+    fun aFailedRemoveIsToldOverTheQuestionAndRetryingWorks() {
+        // A countsAs this version cannot read makes the removal fail
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":"FutureKind","onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Remove").performClick()
+        waitFor("Remove Misted?")
+        app.onNodeWithText("Remove").performClick()
+        waitFor("Couldn't save that. Try again.")
+        app.onNodeWithText("Remove Misted?", substring = true).assertIsDisplayed()
+
+        // The row is readable again, so trying again works
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+            ))
+        }
+        app.onNodeWithText("Remove").performClick()
+        waitFor("No kinds of your own yet.")
+    }
+
+    @Test
+    fun cancelAsksWhenSomethingWasChanged() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNode(hasSetTextAction()).performTextInput(" again")
+        app.onNodeWithText("Cancel").performClick()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        app.onNodeWithText("Edit kind of care").assertIsDisplayed()
+
+        app.onNodeWithText("Cancel").performClick()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Leave").performClick()
+        waitForGone("Edit kind of care")
+    }
+
+    @Test
+    fun cancelAsksWhenATypeWasPickedOnANewMeasureKind() {
+        showMeasure()
+        waitFor("No kinds of your own yet.")
+        app.onNodeWithText("Add a kind").performClick()
+        waitFor("Measured as")
+        app.onNodeWithText("Count").performClick()
+        app.onNodeWithText("Cancel").performClick()
+        waitFor("Leave without saving?")
+    }
+
+    @Test
+    fun rowsAreButtonsOnlyForOneWhoCanEdit() {
+        showCare(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted")
+            .assert(hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState))
+
+        showCareViewer(
+            careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Misted")
+        app.onNodeWithText("Misted").assert(hasNoClickAction())
+    }
+
+    @Test
+    fun theListFollowsTheLanguageWhileTheAppIsOpen() {
+        showCare(
+            careKind(1, """"name":"Aa","countsAs":null,"onHistory":false"""),
+            careKind(2, """"name":"Ab","countsAs":null,"onHistory":false"""),
+        )
+        waitFor("Aa")
+        fun top(name: String) = app.onNodeWithText(name).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("Aa") < top("Ab"))
+
+        val model = ViewModelProvider(app.activity, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java]
+        model.load(CollectionView(space), true)
+        // Danish reads Aa as Å, which sorts after z, so Ab comes first
+        app.waitUntil(10_000) { top("Ab") < top("Aa") }
+    }
+
+    @Test
+    fun aDoubleTapSavesOnce() {
+        showCare()
+        waitFor("No kinds of your own yet.")
+        app.onNodeWithText("Add a kind of care").performClick()
+        waitFor("Add a kind of care")
+        app.onNode(hasSetTextAction()).performTextInput("Misted")
+        app.onNodeWithText("Add").performTouchInput { down(center); up(); down(center); up() }
+        waitFor("Misted")
+        val kinds = runBlocking { application.records.open().list(space, "ownCareKinds") }
+        assertEquals(1, kinds.size)
+    }
+
+    @Test
+    fun turningThePhoneKeepsTheBoxes() {
+        runBlocking {
+            application.records.open().saveLocal(listOf(
+                careKind(1, """"name":"Misted","countsAs":null,"onHistory":false"""),
+                careLog(11, """"ownKindId":"${id(1)}","kind":"Rotated","occurredOn":"2024-01-15","plantId":"${id(21)}""""),
+            ))
+        }
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Kinds of care").performClick()
+        waitFor("Misted")
+        app.onNodeWithText("Misted").performClick()
+        waitFor("Edit kind of care")
+        app.onNodeWithText("Watering").performClick()
+        app.onNode(hasText("Also change", substring = true) and hasClickAction()).performClick()
+        app.onNode(hasText("Put it on the plant's history", substring = true) and hasClickAction()).performClick()
+
+        app.activityRule.scenario.recreate()
+        app.waitForIdle()
+        waitFor("Edit kind of care")
+        app.onNode(hasText("Also change", substring = true) and hasClickAction()).assertIsOn()
+        app.onNode(hasText("Put it on the plant's history", substring = true) and hasClickAction()).assertIsOn()
+    }
+
+    @Test
+    fun moreHasNoOwnKindRowsForOneWhoCannotEdit() {
+        fun showMore(role: CollectionRole) {
+            app.activityRule.scenario.onActivity { activity ->
+                activity.setContent {
+                    StiklingTheme {
+                        MorePage(
+                            account = AccountSession(NoTokens, NoAuth),
+                            signIn = SignIn(false, false) {},
+                            sync = SyncStatus(
+                                signedIn = true,
+                                active = ActiveRecords(Login("synthetic"), id(98), id(97), role),
+                            ),
+                            refresh = {},
+                            onOpenRooms = {},
+                            onOpenSettings = {},
+                            onHelp = {},
+                        )
+                    }
+                }
+            }
+        }
+        showMore(CollectionRole.Viewer)
+        app.onNodeWithText("Kinds of care").assertDoesNotExist()
+        app.onNodeWithText("Measurements").assertDoesNotExist()
+
+        showMore(CollectionRole.Editor)
+        app.onNodeWithText("Kinds of care").assertIsDisplayed()
+        app.onNodeWithText("Measurements").assertIsDisplayed()
+    }
+
+    private object NoTokens : TokenStore {
+        override fun load(): StoredAccount? = null
+        override fun save(account: StoredAccount) {}
+        override fun clear() {}
+        override fun hasEnded() = false
+        override fun markEnded(ended: Boolean) {}
+    }
+
+    private object NoAuth : AuthServer {
+        override fun signInIntent(): Intent = Intent()
+        override suspend fun exchange(result: Intent?): TokenGrant = error("No server in a test")
+        override suspend fun refresh(refreshToken: String, onSent: () -> Unit): TokenGrant = error("No server in a test")
+        override suspend fun revoke(refreshToken: String) {}
     }
 }
