@@ -4,9 +4,11 @@ import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import app.stikling.photos.ShareActivity
 import app.stikling.problems.ProblemRecords.collection
 import app.stikling.reminders.ReminderNotification
 import kotlinx.coroutines.runBlocking
@@ -19,7 +21,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** A widget tap opens Today, also after Android has ended the process. */
+/** A widget tap opens Today and a share opens Add photos, once each, also when the activity is recreated. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,10 +41,12 @@ class MainActivityOpenTodayTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
     }
 
-    private fun tapWidget() {
+    private fun tapWidget() = send(ReminderNotification.EXTRA_OPEN_TODAY)
+
+    private fun send(extra: String) {
         // The scenario only knows the activity while its intent is like the one it was started with
         val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java))
-            .putExtra(ReminderNotification.EXTRA_OPEN_TODAY, true)
+            .putExtra(extra, true)
         compose.activityRule.scenario.onActivity {
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open)
         }
@@ -68,5 +72,43 @@ class MainActivityOpenTodayTest {
         // Today is shown, not the plant's page
         waitGone("About this plant")
         waitFor("Today")
+    }
+
+    @Test
+    fun turningThePhoneAfterAWidgetTapKeepsThePageThatIsOpen() {
+        runBlocking { app.records.open().collection() }
+        compose.activityRule.scenario.recreate()
+        waitFor("Just one plant")
+        tapWidget()
+        compose.waitForIdle()
+        compose.onNodeWithText("Just one plant").performClick()
+        waitGone("Plants")
+
+        compose.activityRule.scenario.recreate()
+
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Back to Today").assertExists()
+        compose.onNodeWithText("Plants").assertDoesNotExist()
+
+        // The next tap still closes it
+        tapWidget()
+        waitFor("Plants")
+    }
+
+    @Test
+    fun addPhotosStaysClosedWhenThePhoneIsTurnedAfterAShare() {
+        runBlocking { app.records.open().collection() }
+        compose.activityRule.scenario.recreate()
+        waitFor("Plants")
+        send(ShareActivity.EXTRA_OPEN_PHOTOS)
+        waitFor("Add photos")
+        compose.onNodeWithText("Back").performClick()
+        waitFor("Plants")
+
+        compose.activityRule.scenario.recreate()
+
+        waitFor("Plants")
+        compose.waitForIdle()
+        compose.onNodeWithText("Add photos").assertDoesNotExist()
     }
 }

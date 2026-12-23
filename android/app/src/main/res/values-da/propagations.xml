@@ -120,7 +120,7 @@
     <string name="prop_unavailable">Billedet er ikke på denne enhed eller kunne ikke åbnes.</string>
     <string name="prop_error">Kunne ikke hente stiklingerne.</string>
     <string name="prop_retry">Prøv igen</string>
-    <string name="prop_unknown_stage">Ukendt fase</string>
+    <string name="prop_unknown_stage">Ukendt trin</string>
     <string name="prop_history">Historik</string>
     <string name="prop_no_history">Ingen historik endnu.</string>
     <string name="prop_care">Pleje</string>

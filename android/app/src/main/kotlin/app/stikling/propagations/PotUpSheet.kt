@@ -25,6 +25,8 @@ import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
 import app.stikling.core.rooms.Room
+import java.text.Collator
+import java.util.Locale
 
 /** Pot up, as the web's sheet asks it. What is picked stays in [input] until the sheet closes. */
 @Composable
@@ -221,10 +223,19 @@ private fun PotPicker(input: PotUpInput, data: PropagationSheetData) {
     Text(stringResource(R.string.act_potup_pot), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.potId == null, stringResource(R.string.act_potup_no_pot)) { input.pickPot(null) }
-        for (pot in data.pots) {
-            Chip(input.potId == pot.id, potName(pot, data.inches, resources)) { input.pickPot(pot) }
+        for ((pot, name) in potsBySize(data.pots, data.inches, resources)) {
+            Chip(input.potId == pot.id, name) { input.pickPot(pot) }
         }
     }
+}
+
+/** The smallest first and those without a size last, then by the name shown, as the web's pot picker lists them. */
+internal fun potsBySize(pots: List<PotChoice>, inches: Boolean, resources: Resources): List<Pair<PotChoice, String>> {
+    val names = Collator.getInstance(Locale.forLanguageTag(resources.getString(R.string.today_language)))
+        .apply { strength = Collator.SECONDARY }
+    return pots.map { it to potName(it, inches, resources) }.sortedWith(
+        compareBy<Pair<PotChoice, String>> { it.first.topCm ?: Double.MAX_VALUE }.thenBy(names) { it.second },
+    )
 }
 
 /** At most two decimals, with the comma the app's language uses. */

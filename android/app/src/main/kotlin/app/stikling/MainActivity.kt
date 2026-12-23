@@ -160,14 +160,23 @@ class MainActivity : ComponentActivity() {
                 // Just one plant is a screen of its own, opened the same way
                 var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
                 var addPhotos by rememberSaveable { mutableStateOf(false) }
+                // The counts come back when the activity is recreated, so only one that has grown is a new tap
+                var seenToday by rememberSaveable { mutableIntStateOf(0) }
+                var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
                 LaunchedEffect(openToday.intValue) {
-                    if (openToday.intValue > 0) {
+                    if (openToday.intValue != seenToday) {
+                        seenToday = openToday.intValue
                         round = null
                         onePlant = null
                         addPhotos = false
                     }
                 }
-                LaunchedEffect(openPhotos.intValue) { if (openPhotos.intValue > 0) addPhotos = true }
+                LaunchedEffect(openPhotos.intValue) {
+                    if (openPhotos.intValue != seenPhotos) {
+                        seenPhotos = openPhotos.intValue
+                        addPhotos = true
+                    }
+                }
                 val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
