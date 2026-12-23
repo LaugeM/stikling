@@ -116,7 +116,10 @@ class BatchFormSaveTest {
             all.batch.filterKeys { it in elsewhere.data && it !in setOf("notes", "traits", "updatedAt") })
         assertEquals("Mine", all.batch.batchText("notes"))
         assertEquals(listOf("Fast", "Tall", "Variegated"), all.batch.batchList("traits"))
-        assertEquals(1, all.of("timeline").size)
+        // Notes and traits are not told in the history, but a new medium is
+        assertTrue(all.of("timeline").isEmpty())
+        val moved = saved(draft.edit { it.pick("medium", "Perlite") }, records(elsewhere))
+        assertEquals("Change", moved.of("timeline").single().data.batchText("kind"))
     }
 
     @Test
