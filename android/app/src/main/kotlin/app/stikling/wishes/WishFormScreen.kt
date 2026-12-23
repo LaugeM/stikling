@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
+import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.MainActivity
 import app.stikling.R
@@ -91,7 +92,6 @@ import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.WaitingPhoto
 import app.stikling.plantform.Dropdown
 import app.stikling.plantform.Group
-import app.stikling.plantform.LeaveDialog
 import app.stikling.plantform.LocalUnsavedForm
 import app.stikling.plantform.NameBoxes
 import app.stikling.plantform.Notice
@@ -381,11 +381,11 @@ internal fun WishFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(
-        hasPhotos = photos.isNotEmpty() || photosBusy,
-        leave = { leave(); headed?.invoke() },
-        dismiss = { asking = false },
-    )
+    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
+        asking = false
+        leave()
+        headed?.invoke()
+    }
 }
 
 @Composable

@@ -1,16 +1,10 @@
 package app.stikling.plants
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.stikling.R
@@ -20,49 +14,9 @@ import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.core.plantform.PlantFormProblem
 import app.stikling.plantform.TextBox
 
-/** What the three dots on a plant's page can do. */
-internal class PlantMenu(
-    val young: (() -> Unit)?, /** Null while the plant can't be marked here. */ val gone: ((PlantStatus) -> Unit)?, val back: (() -> Unit)?,
-)
-
-/** The things to do with a plant that aren't needed every day, one row for each. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PlantMenuSheet(status: PlantStatus?, menu: PlantMenu, busy: Boolean, close: () -> Unit) {
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.plant_form_actions), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge)
-            menu.young?.let { MenuRow(R.drawable.ic_sprout, R.string.plant_form_young, stringResource(R.string.plant_form_young_hint), !busy, it) }
-            menu.gone?.let { gone ->
-                if (status == PlantStatus.Active) {
-                    MenuRow(R.drawable.ic_parcel, R.string.plant_form_gone_given, stringResource(R.string.plant_form_gone_given_hint), !busy) { gone(PlantStatus.GivenAway) }
-                    MenuRow(R.drawable.ic_wilting_leaf, R.string.plant_form_gone_died, stringResource(R.string.plant_form_gone_died_hint), !busy) { gone(PlantStatus.Died) }
-                } else if (status != null) {
-                    MenuRow(R.drawable.ic_edit, R.string.plant_form_gone_change, null, !busy) { gone(status) }
-                    menu.back?.let { MenuRow(R.drawable.ic_plants, R.string.plant_form_gone_back, stringResource(R.string.plant_form_gone_back_hint), !busy, it) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuRow(icon: Int, title: Int, note: String?, enabled: Boolean, open: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled, role = Role.Button, onClick = open).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            if (note != null) Meta(note)
-        }
-    }
-}
-
 /** How a plant left: it died, or it was given away or sold. */
 @Composable
-internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem?, change: (PlantDeparture) -> Unit, close: () -> Unit, submit: () -> Unit) {
+internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem?, change: (PlantDeparture) -> Unit, changed: Boolean, close: () -> Unit, submit: () -> Unit) {
     val died = form.status == PlantStatus.Died
     val sold = form.status == PlantStatus.Sold
     val button = stringResource(when (form.status) {
@@ -70,7 +24,7 @@ internal fun GoneSheet(form: PlantDeparture, busy: Boolean, problem: SaveProblem
         PlantStatus.Sold -> R.string.plant_form_gone_mark_sold
         else -> R.string.plant_form_gone_mark_given
     })
-    Sheet(stringResource(R.string.plant_form_gone_menu), button, form.priceProblem == null, busy, problem, close, submit) {
+    Sheet(stringResource(R.string.plant_form_gone_menu), button, form.priceProblem == null, busy, problem, close, submit, changed) {
         @Composable
         fun words(key: String, label: Int, example: Int? = null) = TextBox(form.text(key), { change(form.write(key, it)) },
             stringResource(R.string.plant_form_optional, stringResource(label)), example = example?.let { stringResource(it) })

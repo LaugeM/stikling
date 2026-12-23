@@ -164,7 +164,7 @@ internal class DiaryText(private val resources: Resources, private val language:
     fun body(line: DiaryLine): String? = lines(line.saved, line.lines)
 
     /** The saved text is English. A line this version doesn't know is shown as it was saved. */
-    private fun lines(saved: String?, lines: List<JsonObject>): String? {
+    fun lines(saved: String?, lines: List<JsonObject>): String? {
         if (language == "en" || lines.isEmpty()) return saved
         val english = saved.orEmpty().split('\n')
         return lines.mapIndexed { i, line ->
@@ -172,7 +172,7 @@ internal class DiaryText(private val resources: Resources, private val language:
         }.joinToString("\n")
     }
 
-    private fun line(line: JsonObject): String? {
+    fun line(line: JsonObject): String? {
         val args = (line["args"] as? JsonArray).orEmpty().map { it as? JsonObject ?: return null }
         return when (val key = line.string("key")) {
             "Care" -> care(args)

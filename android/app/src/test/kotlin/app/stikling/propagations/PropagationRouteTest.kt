@@ -138,4 +138,27 @@ class PropagationRouteTest {
         }
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("New leaf").fetchSemanticsNodes().isNotEmpty() }
     }
+
+    @Test
+    fun backFromASearchLeadsToThePropagationThatWasOpen() {
+        ui.onNodeWithText("Propagate").performClick()
+        runBlocking { app.records.open().saveLocal(listOf(batch("Basil"))) }
+        app.collectionView.value = CollectionView(revision = 1)
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("By the window")
+
+        ui.onNodeWithContentDescription("Search").performClick()
+        waitFor("Search everything")
+        ui.onNodeWithText("By the window").assertDoesNotExist()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("By the window")
+
+        // Picked in the menu, the list is what opens
+        ui.onNodeWithContentDescription("Search").performClick()
+        waitFor("Search everything")
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("Germinating")
+        ui.onNodeWithText("By the window").assertDoesNotExist()
+    }
 }

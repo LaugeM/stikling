@@ -2,7 +2,6 @@ package app.stikling.photos
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +50,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDates
@@ -109,6 +107,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.ActiveRecords
 import app.stikling.BricolageFamily
 import app.stikling.CollectionView
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.SyncStatus
@@ -149,11 +148,16 @@ internal fun AddPhotosRow(app: StiklingApplication, active: ActiveRecords?, onOp
     val state by app.photos.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { app.photos.load() }
     val count = state.waiting?.size ?: 0
-    if (active?.canLog != true && count == 0) return
+    if (active?.canLog != true && count == 0 && state.missing.isEmpty()) return
     ListItem(
         modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
-        supportingContent = if (count == 0) null else {
-            { Text(pluralStringResource(R.plurals.photos_waiting, count, count)) }
+        supportingContent = if (count == 0 && state.missing.isEmpty()) null else {
+            {
+                Column {
+                    if (count > 0) Text(pluralStringResource(R.plurals.photos_waiting, count, count))
+                    if (state.missing.isNotEmpty()) Text(missingPhotosText(state.missing, waitingHere = false), color = MaterialTheme.colorScheme.error)
+                }
+            }
         },
     ) { Text(stringResource(R.string.photos_title), style = MaterialTheme.typography.titleMedium) }
 }
@@ -204,6 +208,7 @@ internal fun AddPhotosRoute(
                 onChoose = { launchers.chooseFromGallery(null) },
                 onPlace = app.photos::place,
                 onDiscard = { app.photos.discard(it) },
+                onMissingSeen = app.photos::missingSeen,
                 onRetry = {
                     app.photos.load()
                     attempt++
@@ -271,6 +276,7 @@ internal fun AddPhotosScreen(
     onChoose: () -> Unit,
     onPlace: (ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?) -> Unit,
     onDiscard: (List<String>) -> Unit,
+    onMissingSeen: (List<MissingPhotos>) -> Unit,
     onRetry: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -313,9 +319,18 @@ internal fun AddPhotosScreen(
     val addButton: @Composable (Modifier) -> Unit = {
         AddButton(ticked.size, busy, enabled = !busy && ticked.isNotEmpty() && selected != null, add, it)
     }
-    val lines: (@Composable () -> Unit)? = if (result == null && !state.readFailed) null else {
+    val lines: (@Composable () -> Unit)? = if (result == null && state.missing.isEmpty() && state.coming.isEmpty() && !state.readFailed) null else {
         {
             if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true)
+            for ((target, count) in state.coming) {
+                val name = all?.all?.firstOrNull { it.id == target.id }?.let(names::of)
+                Text(
+                    if (name == null) pluralStringResource(R.plurals.photos_coming_somewhere, count, count)
+                    else pluralStringResource(R.plurals.photos_coming, count, count, name),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            MissingPhotosLine(state.missing, waitingHere = true, onMissingSeen)
             if (state.readFailed) ErrorLine(stringResource(R.string.photos_read_failed), onRetry)
         }
     }
@@ -499,15 +514,8 @@ private fun NoAccess(access: PhotoAccess) = Text(
 )
 
 @Composable
-private fun Outline(text: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        onClick, Modifier.heightIn(min = 48.dp), enabled, PhotoControl,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-    ) { Text(text) }
-}
+private fun Outline(text: String, enabled: Boolean, onClick: () -> Unit) =
+    OutlineButton(onClick, enabled = enabled, shape = PhotoControl, contentPadding = PaddingValues(horizontal = 16.dp)) { Text(text) }
 
 @Composable
 private fun AddButton(count: Int, busy: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Button(

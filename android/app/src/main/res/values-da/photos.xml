@@ -85,6 +85,20 @@
         <item quantity="one">%1$d billede kunne ikke hentes og blev sprunget over. Det er måske fjernet fra galleriet.</item>
         <item quantity="other">%1$d billeder kunne ikke hentes og blev sprunget over. De er måske fjernet fra galleriet.</item>
     </plurals>
+    <string name="photos_missing_unknown">Nogle billeder er måske ikke kommet med. Vælg dem igen, hvis de mangler.</string>
+    <string name="photos_missing_again">Nogle billeder kunne ikke tilføjes endnu. Stikling prøver igen næste gang appen starter.</string>
+    <plurals name="photos_coming">
+        <item quantity="one">%1$d billede er på vej til %2$s.</item>
+        <item quantity="other">%1$d billeder er på vej til %2$s.</item>
+    </plurals>
+    <plurals name="photos_coming_somewhere">
+        <item quantity="one">%1$d billede er på vej til en plante eller stikling.</item>
+        <item quantity="other">%1$d billeder er på vej til en plante eller stikling.</item>
+    </plurals>
+    <plurals name="photos_missing">
+        <item quantity="one">%1$d billede kom ikke med. Vælg det igen.</item>
+        <item quantity="other">%1$d billeder kom ikke med. Vælg dem igen.</item>
+    </plurals>
     <plurals name="photos_full">
         <item quantity="one">%1$d billede kunne ikke gemmes her, sandsynligvis fordi telefonen mangler plads. Det ligger stadig i dit galleri.</item>
         <item quantity="other">%1$d billeder kunne ikke gemmes her, sandsynligvis fordi telefonen mangler plads. De ligger stadig i dit galleri.</item>

@@ -40,6 +40,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
     var busy by mutableStateOf(false)
         private set
     private var notSaved by mutableStateOf<Pair<RecordSpace, String>?>(null)
+    private var broughtIntoView = false
 
     private var session: WishSession? = null
     private var owner: ActiveRecords? = null
@@ -50,6 +51,9 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
 
     /** Whether the last save in [space] was of the wish [id] and failed. */
     fun saveFailed(space: RecordSpace, id: String): Boolean = notSaved == space to id
+
+    /** True once for each failed save, so the list isn't moved again when its card comes back on screen. */
+    fun shouldBringIntoView() = !broughtIntoView.also { broughtIntoView = true }
 
     /** Forgets a failed save, when the page is opened again. */
     fun clearError() {
@@ -99,6 +103,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
                 load(view, language, fallbacks)
             } catch (error: Exception) {
                 log(error)
+                broughtIntoView = false
                 notSaved = view.space to id
             } finally {
                 busy = false

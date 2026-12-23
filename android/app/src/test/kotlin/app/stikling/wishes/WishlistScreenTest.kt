@@ -28,6 +28,7 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.wishes.WishFallbacks
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
@@ -35,6 +36,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -170,6 +172,9 @@ class WishlistScreenTest {
         app.onNodeWithText("Couldn't save that. Try again.").assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
         assertEquals("2024-01-15", wishes().single { it.text("id") == id(1) }.text("gotOn"))
+        // The list was moved to it once, so it is left alone when the card comes back on screen
+        val model = ViewModelProvider(app.activity, WishlistViewModel.Factory)[WishlistViewModel::class.java]
+        assertFalse(model.shouldBringIntoView())
     }
 
     @Test

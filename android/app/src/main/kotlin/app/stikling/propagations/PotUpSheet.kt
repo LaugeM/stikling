@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.*
@@ -112,9 +113,7 @@ internal fun PotUpSheet(
             else -> stringResource(R.string.act_potup_word_n, count.toString())
         })
     }
-    TextButton(onClick = model::backFromPotUp, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.back))
-    }
+    FormBack(input.isChanged, enabled = !model.busy, model::backFromPotUp)
 }
 
 /** A word in the middle of a sentence is lower case, unless it is an abbreviation like LECA. */
@@ -142,10 +141,9 @@ private fun Dropdown(label: String, value: String, items: @Composable ColumnScop
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Box {
-            OutlinedButton(
-                shape = ControlShape,
+            OutlineButton(
                 onClick = { open = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                modifier = Modifier.fillMaxWidth()
                     .semantics { contentDescription = "$label: $value" },
             ) {
                 // The button already says it

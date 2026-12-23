@@ -2,31 +2,32 @@ package app.stikling.photos
 
 import android.content.res.Resources
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.MainActivity
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 
@@ -57,18 +59,52 @@ internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
         onTake = { activity.photoLaunchers.takePhoto(target) },
         onChoose = { activity.photoLaunchers.chooseFromGallery(target) },
         modifier,
+        missing = photos.missingFor(target),
+        onMissingSeen = app.photos::missingSeen,
     )
 }
 
 @Composable
 internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    enabled: Boolean = true, missing: List<MissingPhotos> = emptyList(), onMissingSeen: (List<MissingPhotos>) -> Unit = {},
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
+        MissingPhotosLine(missing, waitingHere = false, onMissingSeen)
     }
+}
+
+/** What went wrong with photos when the app was stopped. The line stays, also after a new start, until it is closed. */
+@Composable
+internal fun MissingPhotosLine(missing: List<MissingPhotos>, waitingHere: Boolean, onSeen: (List<MissingPhotos>) -> Unit) {
+    if (missing.isEmpty()) return
+    val text = missingPhotosText(missing, waitingHere)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+        )
+        TextButton({ onSeen(missing) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.act_close)) }
+    }
+}
+
+/**
+ * How many didn't come along, that there may be more when a note about some couldn't be read, and why others wait under
+ * Add photos.
+ */
+@Composable
+internal fun missingPhotosText(missing: List<MissingPhotos>, waitingHere: Boolean): String {
+    val resources = LocalResources.current
+    val count = missing.sumOf { it.count ?: 0 }
+    val failures = missing.mapNotNull { it.failure }.distinct().map { resources.photoFailure(it, collection = null, waitingHere) }
+    return (listOfNotNull(
+        if (count > 0) pluralStringResource(R.plurals.photos_missing, count, count) else null,
+        if (missing.any { it.count == null }) stringResource(R.string.photos_missing_unknown) else null,
+        if (missing.any { it.again }) stringResource(R.string.photos_missing_again) else null,
+    ) + failures).joinToString("\n")
 }
 
 /** A button that asks where the photo comes from. [button] sizes the button inside [modifier]. */
@@ -78,15 +114,12 @@ internal fun PhotoMenuButton(
     button: Modifier = Modifier.heightIn(min = 48.dp), shape: Shape = PhotoControl,
     style: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
-    val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(
+        OutlineButton(
             onClick = { open = true },
             enabled = enabled,
             shape = shape,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-            border = BorderStroke(1.dp, if (!enabled) colors.outlineVariant else colors.primary),
             modifier = button,
         ) {
             Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(20.dp))
@@ -145,18 +178,19 @@ internal fun Resources.photoTrouble(result: PhotoResult, collection: String?, wa
             count, count,
         ))
     }
-    val failure = when (result.failure) {
-        null -> null
+    result.failure?.let { add(photoFailure(it, collection, waitingHere)) }
+    if (result.notDiscarded) add(getString(R.string.photos_discard_failed))
+    if (result.noApp) add(getString(R.string.photos_no_app))
+    if (result.noRoom) add(getString(R.string.photos_no_room))
+}
+
+private fun Resources.photoFailure(failure: PhotoFailure, collection: String?, waitingHere: Boolean): String {
+    val why = when (failure) {
         PhotoFailure.NotAllowed -> getString(R.string.photos_not_allowed, collection ?: getString(R.string.photos_this_collection))
         PhotoFailure.OtherCollection -> getString(R.string.photos_other_collection)
         PhotoFailure.SubjectGone -> getString(R.string.photos_subject_gone)
         PhotoFailure.NoSpace -> getString(R.string.photos_no_space)
         PhotoFailure.NotSaved -> getString(R.string.photos_not_saved)
     }
-    if (failure != null) {
-        add("$failure ${getString(if (waitingHere) R.string.photos_still_waiting else R.string.photos_waiting_in_more)}")
-    }
-    if (result.notDiscarded) add(getString(R.string.photos_discard_failed))
-    if (result.noApp) add(getString(R.string.photos_no_app))
-    if (result.noRoom) add(getString(R.string.photos_no_room))
+    return "$why ${getString(if (waitingHere) R.string.photos_still_waiting else R.string.photos_waiting_in_more)}"
 }

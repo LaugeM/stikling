@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -81,10 +82,14 @@ internal class OnePlantViewModel(
                     saved = { app.sync.localWrite(owner) }, earlier = earlierVisit, kept = app.readRecords,
                 )
                 session = one
+                val opened = app.collectionView.value
                 one.load()
+                launch {
+                    app.collectionView.dropWhile { it == opened }.collect { if (it.space == owner.space) one.refreshPhoto() }
+                }
                 app.photos.state.map { it.button }.distinctUntilChanged().collect {
                     val target = it?.target ?: return@collect
-                    if (it.added > 0 && target.space == owner.space && target.id == one.snapshot.plant?.id) one.photosAdded()
+                    if (it.added > 0 && target.space == owner.space && target.id == one.snapshot.plant?.id) one.refreshPhoto()
                 }
             } catch (e: CancellationException) {
                 throw e

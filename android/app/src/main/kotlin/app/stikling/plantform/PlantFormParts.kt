@@ -1,12 +1,14 @@
 package app.stikling.plantform
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,12 +26,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.stikling.FormSheet
+import app.stikling.OutlineButton
 import app.stikling.PickedItem
 import app.stikling.R
 import app.stikling.plants.ControlShape
 import app.stikling.rooms.Hint
-import app.stikling.rooms.LinkButton
-import app.stikling.rooms.OutlineButton
 import app.stikling.rooms.PickChip
 
 private val CardShape = RoundedCornerShape(14.dp)
@@ -89,6 +91,7 @@ internal fun TextBox(
     value: String, change: (String) -> Unit, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null,
     error: String? = null, lines: Int = 1, keyboard: KeyboardType = KeyboardType.Text,
     capitals: KeyboardCapitalization = KeyboardCapitalization.Sentences, correct: Boolean = true, done: (() -> Unit)? = null,
+    showsError: Boolean = true,
 ) {
     // The field only makes room for a label of one line, so a longer one would cover what is above it
     var moreLines by remember { mutableIntStateOf(0) }
@@ -102,7 +105,7 @@ internal fun TextBox(
                 imeAction = if (lines > 1) ImeAction.Default else if (done != null) ImeAction.Done else ImeAction.Next),
             keyboardActions = if (done == null) KeyboardActions.Default else KeyboardActions(onDone = { done() }),
         )
-        Below(error, help)
+        Below(error.takeIf { showsError }, help)
     }
 }
 
@@ -155,19 +158,17 @@ internal fun Dropdown(
     }
 }
 
-/** A long list to pick from, with a search box over it. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A long list to pick from, with a search box over it. With no [none] something has to be picked. */
 @Composable
-internal fun PickSheet(title: String, none: String, choices: List<Pair<String, String>>, picked: String?, close: () -> Unit, pick: (String?) -> Unit) {
+internal fun PickSheet(title: String, none: String?, choices: List<Pair<String, String>>, picked: String?, close: () -> Unit, pick: (String?) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     val found = remember(choices, search) { choices.filter { it.second.contains(search.trim(), ignoreCase = true) } }
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface) {
+    FormSheet(close) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(title, Modifier.padding(bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             if (choices.size > 8) TextBox(search, { search = it }, stringResource(R.string.plant_form_search), correct = false, done = {})
             LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
-                if (search.isBlank()) item { PickRow(none, picked == null) { pick(null) } }
+                if (none != null && search.isBlank()) item { PickRow(none, picked == null) { pick(null) } }
                 items(found, { it.first }) { (id, name) -> PickRow(name, id == picked) { pick(id) } }
                 if (found.isEmpty() && search.isNotBlank()) item { Hint(stringResource(R.string.plant_form_nothing_found)) }
             }
@@ -270,12 +271,31 @@ internal fun WordPicker(words: List<String>, suggestions: List<String>, same: (S
     OutlineButton(stringResource(R.string.plant_form_tag_add), finish, enabled = draft.isNotBlank())
 }
 
-/** A label with a small button that folds out what it means. */
+/**
+ * A field with a small "i" beside it, which shows and hides what the field means. The [error] is shown here and not by the
+ * field, so the "i" stays level with the field. A field with its label [onEdge] has half the label over its top edge, which
+ * the "i" isn't to count as part of the field.
+ */
 @Composable
-internal fun MeansWhat(text: String) {
+internal fun WithInfo(topic: Int, help: Int, error: String? = null, onEdge: Boolean = false, field: @Composable () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    LinkButton(stringResource(R.string.plant_form_about_info), { open = !open }, Modifier.semantics {
-        if (open) collapse { open = false; true } else expand { open = true; true }
-    })
-    if (open) Hint(text)
+    val name = stringResource(R.string.plant_form_info, stringResource(topic))
+    val color = MaterialTheme.colorScheme.secondary
+    // Grows with the letter in it
+    val circle = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() } + 6.dp
+    val over = if (onEdge) with(LocalDensity.current) { (MaterialTheme.typography.bodySmall.lineHeight / 2).toDp() } else 0.dp
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { field() }
+            IconButton({ open = !open }, Modifier.padding(top = over).size(48.dp).semantics {
+                contentDescription = name
+                if (open) collapse { open = false; true } else expand { open = true; true }
+            }) {
+                Box(Modifier.clearAndSetSemantics {}.size(circle).border(1.5.dp, color, CircleShape), Alignment.Center) {
+                    Text("i", color = color, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        Below(error, if (open) stringResource(help) else null)
+    }
 }

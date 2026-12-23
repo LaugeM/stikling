@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
+import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.MainActivity
 import app.stikling.R
@@ -48,7 +51,6 @@ import app.stikling.photos.WaitingPhoto
 import app.stikling.lowScreen
 import app.stikling.plants.ControlShape
 import app.stikling.plants.DiaryText
-import app.stikling.rooms.Hint
 import app.stikling.today.SubjectNames
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -120,7 +122,8 @@ internal fun PlantFormRoute(
         removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
     ) {
         if (target != null && activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
-            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved)
+            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved,
+            missing = photos.missingFor(target), onMissingSeen = app.photos::missingSeen)
     }
 }
 
@@ -176,7 +179,11 @@ internal fun PlantFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(hasPhotos = photos.isNotEmpty() || photosBusy, leave = { leave(); headed?.invoke() }, dismiss = { asking = false })
+    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
+        asking = false
+        leave()
+        headed?.invoke()
+    }
 }
 
 @Composable
@@ -184,6 +191,27 @@ internal fun SaveButton(busy: Boolean, saved: Boolean, label: Int, enabled: Bool
     val focus = LocalFocusManager.current
     Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !busy && !saved, shape = ControlShape) {
         Text(stringResource(if (busy) R.string.plant_form_saving else label))
+    }
+}
+
+/**
+ * [second] beside [first] or under it. Both are drawn in the same place in the code whichever it is, so what is open in
+ * them stays open when the phone is turned.
+ */
+@Composable
+private fun SideOrUnder(beside: Boolean, first: @Composable () -> Unit, second: @Composable () -> Unit) {
+    Layout({
+        Box { first() }
+        Box { second() }
+    }, Modifier.fillMaxWidth()) { (one, two), constraints ->
+        val gap = 16.dp.roundToPx()
+        val width = if (beside) (constraints.maxWidth - gap) / 2 else constraints.maxWidth
+        val a = one.measure(Constraints.fixedWidth(width))
+        val b = two.measure(Constraints.fixedWidth(width))
+        layout(constraints.maxWidth, if (beside) maxOf(a.height, b.height) else a.height + gap + b.height) {
+            a.placeRelative(0, 0)
+            if (beside) b.placeRelative(width + gap, 0) else b.placeRelative(0, a.height + gap)
+        }
     }
 }
 
@@ -240,17 +268,10 @@ private fun Form(
                             for (photo in photos) key(photo.id) { WaitingPhotoTile(photo, !state.busy && !photosBusy, { removePhoto(photo.id) }, R.string.plant_form_photo_of_new) }
                         }
                         addPhoto()
-                        Hint(stringResource(R.string.plant_form_photos_note))
                     }
                     if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
                 }
-                if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { first() }
-                    Box(Modifier.weight(1f)) { MoreDetails(ui, numberOnTop, open, toggle) }
-                } else {
-                    first()
-                    MoreDetails(ui, numberOnTop, open, toggle)
-                }
+                SideOrUnder(wide, { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { first() } }) { MoreDetails(ui, numberOnTop, open, toggle) }
             }
         }
         if (save != null || state.trouble != null || photosBusy) {
@@ -317,19 +338,3 @@ internal fun WaitingPhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () 
     }
 }
 
-/** The question about leaving a form with something typed that is not saved. */
-@Composable
-internal fun LeaveDialog(hasPhotos: Boolean, leave: () -> Unit, dismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = dismiss, containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
-                if (hasPhotos) stringResource(R.string.plant_form_leave_photos) else null).joinToString(" "))
-        },
-        confirmButton = {
-            TextButton({ dismiss(); leave() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                Text(stringResource(R.string.plant_form_leave_yes))
-            }
-        },
-        dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.plant_form_leave_no)) } })
-}

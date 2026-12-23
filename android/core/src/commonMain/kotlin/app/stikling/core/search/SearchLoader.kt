@@ -45,6 +45,8 @@ class SearchLoader(
     private val space: RecordSpace,
     private val zone: TimeZone,
     private val now: () -> Instant = Clock.System::now,
+    /** What the app wrote in the history of a plant or a propagation, in the reader's language. It is saved in English. */
+    private val written: (SubjectType, saved: String?, lines: List<JsonObject>) -> String? = { _, saved, _ -> saved },
 ) {
     init {
         require(space.owner == RecordOwner.Collection)
@@ -358,7 +360,8 @@ class SearchLoader(
             val kind = data.enumOrDefault("kind", TimelineKind.Created) ?: return@live null
             val event = DotNetEnum.parse(data.text("event") ?: "", TimelineEvent.entries)
             val occurredAt = timestamp(data.text("occurredAt"), zone) ?: MIN_INSTANT
-            TimelineData(id, subjectType, subjectId, kind, event, occurredAt, data.rawText("text"))
+            TimelineData(id, subjectType, subjectId, kind, event, occurredAt, data.rawText("text"),
+                (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>())
         }
 
         for (entry in timeline) {
@@ -376,7 +379,8 @@ class SearchLoader(
                 language,
                 if (entry.kind == TimelineKind.Note) "SearchLabelNote" else "SearchLabelUpdate",
             )
-            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label, shown)
+            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label,
+                if (entry.kind == TimelineKind.Note) shown else written(ownerType, shown, entry.lines))
         }
 
         for (log in careLogs) {
@@ -446,6 +450,7 @@ private class TimelineData(
     val event: TimelineEvent?,
     val occurredAt: Instant,
     val text: String?,
+    val lines: List<JsonObject>,
 )
 
 private class PropCareData(

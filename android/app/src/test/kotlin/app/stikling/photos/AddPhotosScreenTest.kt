@@ -41,6 +41,7 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -248,6 +249,53 @@ class AddPhotosScreenTest {
         waitFor("1 photo added.")
         val line = compose.onNode(SemanticsMatcher("is read out") { it.config.getOrNull(SemanticsProperties.LiveRegion) != null })
         line.assertExists()
+    }
+
+    @Test
+    fun photosThatDidNotComeAlongAreSaidAtTheButtonAndOnThePageUntilClosed() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+        val rounds = PhotoInbox(app).rounds
+        rounds.end(PhotoRound("first", target, 1, emptyList()), missing = 2)
+        rounds.end(PhotoRound("second", null, 2, emptyList()), missing = 1)
+        openWith()
+        // Both the row under More and the page say it
+        waitFor("3 photos didn’t come along. Choose them again.")
+        waitFor("Photos from your gallery can go to a plant or propagation from here. Choose them, then pick where they belong.")
+        compose.onNodeWithText("3 photos didn’t come along. Choose them again.").assertIsDisplayed()
+
+        scenario.onActivity { it.setContent { StiklingTheme { AddPhoto(target) } } }
+        waitFor("2 photos didn’t come along. Choose them again.")
+        compose.onNodeWithText("Close").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 photos didn’t come along. Choose them again.").assertDoesNotExist()
+        assertEquals(listOf(1), PhotoInbox(app).rounds.missing().map { it.count })
+    }
+
+    @Test
+    fun photosOnTheirWayToAPlantAreSaidAndCannotBeTicked() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val gate = CountDownLatch(1)
+        val slow = Uri.parse("content://gallery.test/slow")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(slow) {
+            gate.await()
+            ByteArrayInputStream(TestPhotos.jpeg())
+        }
+        try {
+            openWith()
+            val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+            val work = app.photos.add(listOf(gallery("a"), slow), target)!!
+            waitFor("2 photos are on their way to Fern.")
+            compose.onNodeWithText("Discard").assertDoesNotExist()
+            gate.countDown()
+            runBlocking { work.join() }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("2 photos are on their way to Fern.").fetchSemanticsNodes().isEmpty()
+            }
+            assertEquals(2, all("photos").size)
+        } finally {
+            gate.countDown()
+        }
     }
 
     @Test

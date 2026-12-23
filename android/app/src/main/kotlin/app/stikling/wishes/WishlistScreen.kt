@@ -242,6 +242,7 @@ internal fun WishlistScreen(
                                     },
                                     busy = model.busy,
                                     failed = model.saveFailed(collection.space, card.wish.id),
+                                    shouldBringIntoView = model::shouldBringIntoView,
                                 )
                             }
                         }
@@ -355,6 +356,7 @@ private fun GotWishCard(
     onPutBack: () -> Unit,
     busy: Boolean,
     failed: Boolean,
+    shouldBringIntoView: () -> Boolean,
 ) {
     val shape = MaterialTheme.shapes.medium
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -401,7 +403,7 @@ private fun GotWishCard(
                         val requester = remember { BringIntoViewRequester() }
                         Message(stringResource(R.string.act_save_failed), error = true,
                             modifier = Modifier.bringIntoViewRequester(requester))
-                        LaunchedEffect(requester) { requester.bringIntoView() }
+                        LaunchedEffect(requester) { if (shouldBringIntoView()) requester.bringIntoView() }
                     }
                 }
             }

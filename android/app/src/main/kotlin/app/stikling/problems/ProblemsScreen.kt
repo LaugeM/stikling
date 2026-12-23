@@ -126,17 +126,15 @@ internal fun ProblemsScreen(
             }
         } else Page(modifier) {
             val book = ui.book
+            // One button for the page and for the wait before it, so a tap that is under way when the page gets ready counts
+            BackButton(stringResource(R.string.back), nav.back)
             when {
                 book != null -> Content(nav, book)
-                else -> {
-                    BackButton(stringResource(R.string.back), nav.back)
-                    if (ui.loadFailed) {
-                        ErrorLine(stringResource(R.string.problems_app_read_failed))
-                        SecondaryButton(stringResource(R.string.rooms_try_again), true, model::load)
-                    } else {
-                        CircularProgressIndicator()
-                    }
+                ui.loadFailed -> {
+                    ErrorLine(stringResource(R.string.problems_app_read_failed))
+                    SecondaryButton(stringResource(R.string.rooms_try_again), true, model::load)
                 }
+                else -> CircularProgressIndicator()
             }
         }
     }
@@ -148,7 +146,6 @@ private fun Content(nav: ProblemNav, book: ProblemBook) {
     val id = nav.page.substringAfter(':', "")
     val case = book.cases.firstOrNull { it.id == id }
     val problem = book.problems.firstOrNull { it.id == id }
-    BackButton(stringResource(R.string.back), nav.back)
     when (kind) {
         Pages.LIST -> ListPage(nav, book)
         Pages.NEW_CASE -> CaseFormPage(nav, book, null, plantId = id)

@@ -13,7 +13,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.OnPhone
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.Waiting
 import kotlinx.coroutines.CancellationException
@@ -212,13 +212,14 @@ internal fun HiddenOnPhone(people: List<OnPhone>, state: PhoneState, onRemove: (
                 }
                 // What can still be sent is never offered for removal.
                 if (person.waiting.canSend) Text(stringResource(R.string.on_phone_send))
-                else OutlinedButton(
+                else OutlineButton(
                     onClick = {
                         anyway = !person.waiting.nothing
                         asking = person.personId
                     },
                     enabled = !state.busy,
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = ButtonDefaults.outlinedShape,
+                    color = MaterialTheme.colorScheme.error,
                 ) {
                     Text(stringResource(if (person.waiting.nothing) R.string.remove_from_phone else R.string.remove_anyway))
                 }

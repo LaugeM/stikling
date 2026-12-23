@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import app.stikling.FormSheet
 import app.stikling.R
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
@@ -42,11 +43,13 @@ internal val ControlShape = RoundedCornerShape(10.dp)
 @Composable
 internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
+    /** Something was changed that is lost when the sheet closes, so it asks first. */
+    changed: Boolean = false,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val low = lowScreen()
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
+    // One that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
+    FormSheet(close, changed && !busy,
         dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
@@ -75,6 +78,7 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.Failed -> R.string.plant_page_problem_failed
     SaveProblem.Refused -> R.string.plant_page_problem_refused
     SaveProblem.Gone -> R.string.plant_page_problem_gone
+    SaveProblem.Changed -> R.string.plant_actions_changed
     SaveProblem.PlantGone -> R.string.one_plant_note_gone
 }
 
@@ -97,10 +101,10 @@ internal fun NoteSheet(
 @Composable
 internal fun CorrectNoteSheet(
     entry: DiaryNote, text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (String, LocalDate) -> Unit, close: () -> Unit, submit: () -> Unit,
+    change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit, submit: () -> Unit,
 ) {
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
-        entry.isMeasured || text.isNotBlank() || entry.photos.isNotEmpty(), busy, problem, close, submit) {
+        entry.isMeasured || text.isNotBlank() || entry.photos.isNotEmpty(), busy, problem, close, submit, changed) {
         // Measurements are put together by the app, so only their day can be corrected here
         if (entry.isMeasured) words.body(entry)?.let { Text(it) }
         else WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null, focused = true)
@@ -146,7 +150,8 @@ internal fun CorrectCareSheet(
     entry: DiaryCare, form: CareForm, page: PlantPage, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
     change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
 ) {
-    Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save), form.ready, busy, problem, close, submit) {
+    Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save), form.ready, busy, problem, close, submit,
+        form != CareForm.of(entry)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(listOfNotNull(words.title(entry, page.form), entry.feed).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
             if (entry.doses.isNotEmpty()) Meta(entry.doses.joinToString("\n", transform = words::dose))
@@ -298,12 +303,12 @@ private fun NumberField(
 /** The day something happened, today or earlier. */
 @Composable
 private fun DayField(label: Int, day: LocalDate, today: LocalDate, words: DiaryText, pick: (LocalDate) -> Unit) =
-    DayField(stringResource(label), words.picked(day, today), day, today, today, pick)
+    DayField(stringResource(label), words.picked(day, today), day, today, today, pick = pick)
 
-/** A button that shows a day and opens a calendar. With no [latest] a day to come can be picked too. */
+/** A button that shows a day and opens a calendar. With no [latest] a day to come can be picked too. Days before [earliest] can't. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalDate, latest: LocalDate?, pick: (LocalDate) -> Unit) {
+internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalDate, latest: LocalDate?, earliest: LocalDate? = null, pick: (LocalDate) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val change = stringResource(R.string.plant_page_change_date)
     OutlinedButton({ open = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { onClick(change, null) }, shape = ControlShape,
@@ -323,7 +328,8 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
     val lastYear = latest?.year ?: maxOf(day.year, today.year + 60)
     val state = rememberDatePickerState(day.millis(), yearRange = minOf(day.year, today.year - 60)..lastYear,
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = latest == null || utcTimeMillis <= latest.millis()
+            override fun isSelectableDate(utcTimeMillis: Long) = (latest == null || utcTimeMillis <= latest.millis()) &&
+                (earliest == null || utcTimeMillis >= earliest.millis())
             override fun isSelectableYear(year: Int) = year <= lastYear
         })
     val colours = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface)

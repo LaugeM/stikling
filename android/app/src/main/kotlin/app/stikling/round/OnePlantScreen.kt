@@ -1,7 +1,6 @@
 package app.stikling.round
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +23,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.Announced
 import app.stikling.BricolageNarrow
+import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.largeText
 import app.stikling.movedOn
@@ -185,13 +184,9 @@ private fun Showing(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                         .semantics { toggleableState = ToggleableState(state.lookedOver) },
                 ) { Answer(stringResource(R.string.round_looked_over), state.lookedOver) }
-                OutlinedButton(
-                    // Green text, as the web's outline buttons: the Material default here is a muted grey
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                OutlineButton(
                     onClick = actions::water,
                     enabled = !state.busy && !state.watered,
-                    shape = Control,
-                    border = BorderStroke(1.dp, if (state.busy || state.watered) colors.outlineVariant else colors.primary),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                         .semantics { toggleableState = ToggleableState(state.watered) },
                 ) { Answer(state.waterLabel, state.watered) }
@@ -220,20 +215,14 @@ private fun Showing(
         }
     }
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        OutlineButton(
             onClick = onClose,
-            shape = Control,
-            border = BorderStroke(1.dp, colors.primary),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(stringResource(R.string.one_plant_enough), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)) }
-        OutlinedButton(
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        OutlineButton(
             onClick = actions::oneMore,
             // A photo on its way stays with this plant on screen, so what became of it is seen
             enabled = !waits,
-            shape = Control,
-            border = BorderStroke(1.dp, if (waits) colors.outlineVariant else colors.primary),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(stringResource(R.string.one_plant_more), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)) }
     }
@@ -267,13 +256,9 @@ private fun LeftBehind(note: String?, result: PhotoResult?) {
 
 @Composable
 private fun NoteButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+    OutlineButton(
         onClick = onClick,
         enabled = enabled,
-        shape = Control,
-        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant),
         modifier = modifier.heightIn(min = 52.dp),
     ) {
         Icon(painterResource(R.drawable.ic_note), contentDescription = null, Modifier.size(20.dp))
