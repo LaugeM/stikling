@@ -970,7 +970,7 @@
     <value>Set på</value>
   </data>
   <data name="CaseEditSeenOnHint" xml:space="preserve">
-    <value>Valgfrit. De planter, du fandt dem på. De øvrige behandles stadig.</value>
+    <value>De planter du fandt dem på. De øvrige behandles stadig.</value>
   </data>
   <data name="CaseEditRemoveSeen" xml:space="preserve">
     <value>Fjern {0}</value>

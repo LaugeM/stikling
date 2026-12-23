@@ -7,9 +7,14 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.ActiveRecords
+import app.stikling.careintervals.DoneCareAction
+import app.stikling.careintervals.TodayCareSession
+import app.stikling.careintervals.TodayCareState
+import app.stikling.core.sync.RecordKinds
+import kotlinx.serialization.json.JsonNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +35,17 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
     private val mutableState = MutableStateFlow<TodayUi>(TodayUi.Loading)
     val state: StateFlow<TodayUi> = mutableState.asStateFlow()
 
+    private val mutableCareState = MutableStateFlow(TodayCareState())
+    internal val careState: StateFlow<TodayCareState> = mutableCareState.asStateFlow()
+
+    private val careSession = TodayCareSession(
+        openStore = { getApplication<StiklingApplication>().records.open() },
+        clock = clock,
+        failed = { e -> Log.e(TAG, "Care interval action failed: ${e.javaClass.name}") },
+    )
+
     private var loading: Job? = null
+    private var lastActive: ActiveRecords? = null
 
     internal fun refresh(active: ActiveRecords? = null) {
         loading?.cancel()
@@ -43,9 +58,24 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
             val today = now.toLocalDateTime(zone).date
             val result = try {
                 val owner = active ?: app.sync.active()
+                lastActive = owner
+                careSession.resetIfChanged(owner, today)
                 val store = app.records.open()
                 withContext(Dispatchers.Default) {
-                    builder.load(store, owner, zone, now, app.backupDays.read(owner.space))
+                    careSession.pruneDeleted { ids ->
+                        store.findMany(owner.space, RecordKinds.careLogs.name, ids)
+                            .filter { it.data["deletedAt"].let { v -> v == null || v is JsonNull } }
+                            .mapTo(mutableSetOf()) { it.key.id }
+                    }
+                    mutableCareState.value = careSession.snapshot()
+                    val built = builder.load(store, owner, zone, now, app.backupDays.read(owner.space), app.readRecords)
+                    if (built is TodayUi.Ready) {
+                        careSession.mergeInto(
+                            built,
+                            app.resources.getString(R.string.today_care),
+                            app.resources.getString(R.string.today_coming_up),
+                        )
+                    } else built
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -55,6 +85,39 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 TodayUi.Failed(builder.date(today), e.javaClass.name)
             }
             mutableState.value = result
+        }
+    }
+
+    internal fun logCare(active: ActiveRecords, group: CareGroupUi, items: List<CareItemUi>, all: Boolean) {
+        val app = getApplication<StiklingApplication>()
+        viewModelScope.launch {
+            careSession.log(
+                active = active,
+                group = group,
+                items = items,
+                all = all,
+                isCurrent = { app.sync.state.value.active == active },
+                saved = { app.sync.localWrite(active) },
+                onState = { mutableCareState.value = it },
+            )
+        }
+    }
+
+    internal fun careFocused(id: String) {
+        careSession.focused(id)
+        mutableCareState.value = careSession.snapshot()
+    }
+
+    internal fun undoCare(active: ActiveRecords, action: DoneCareAction) {
+        val app = getApplication<StiklingApplication>()
+        viewModelScope.launch {
+            careSession.undo(
+                active = active,
+                action = action,
+                isCurrent = { app.sync.state.value.active == active },
+                saved = { app.sync.localWrite(active) },
+                onState = { mutableCareState.value = it },
+            )
         }
     }
 

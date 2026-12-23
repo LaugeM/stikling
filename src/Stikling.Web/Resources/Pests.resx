@@ -1278,7 +1278,7 @@
     <comment>Label of the field on the pest case form listing the plants the pest was seen on.</comment>
   </data>
   <data name="CaseEditSeenOnHint" xml:space="preserve">
-    <value>Optional. The plants you found them on. The rest are still treated.</value>
+    <value>The plants you found them on. The rest are still treated.</value>
     <comment>Hint under the Seen on field of the pest case form.</comment>
   </data>
   <data name="CaseEditRemoveSeen" xml:space="preserve">

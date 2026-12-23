@@ -670,7 +670,7 @@
     <value>fx 117a</value>
   </data>
   <data name="EditNumberHint" xml:space="preserve">
-    <value>Nummeret på dens etiket, fx 117a for en stikling fra plante 117. Valgfrit.</value>
+    <value>Nummeret på etiketten, fx 117a for en stikling fra plante 117.</value>
   </data>
   <data name="EditNameLegend" xml:space="preserve">
     <value>Navn</value>
@@ -741,9 +741,6 @@
   <data name="EditGallery" xml:space="preserve">
     <value>Galleri</value>
   </data>
-  <data name="EditPhotoHint" xml:space="preserve">
-    <value>Det nyeste billede bliver profilbillede. Du kan tilføje flere senere på dens side.</value>
-  </data>
   <data name="EditMoreDetails" xml:space="preserve">
     <value>Flere detaljer</value>
   </data>
@@ -766,7 +763,7 @@
     <value>Rodhjælp</value>
   </data>
   <data name="EditAidsHint" xml:space="preserve">
-    <value>Valgfrit. Vælg det du brugte, så sammenligner resultatsiden batches med og uden.</value>
+    <value>Vælg det du brugte, så sammenligner resultatsiden batches med og uden.</value>
   </data>
   <data name="EditDryFirst" xml:space="preserve">
     <value>Lad snitfladen tørre først</value>
@@ -825,9 +822,6 @@
   <data name="EditHowFar" xml:space="preserve">
     <value>Hvor langt den er nået</value>
   </data>
-  <data name="EditStageHint" xml:space="preserve">
-    <value>Er den allerede i gang med at slå rødder når du skriver den ind? Vælg hvor langt den er nået.</value>
-  </data>
   <data name="EditStageDone" xml:space="preserve">
     <value>Den er færdig, da der ikke er flere tilbage.</value>
   </data>
@@ -859,16 +853,13 @@
     <value>Første gang</value>
   </data>
   <data name="EditSeedsHint" xml:space="preserve">
-    <value>Hvor mange frø der er spiret indtil nu, ud af dem du såede. Lad feltet stå tomt til det første spirer.</value>
+    <value>Hvor mange frø der er spiret indtil nu, ud af dem du såede.</value>
   </data>
   <data name="EditFirstRoot" xml:space="preserve">
     <value>Første rod</value>
   </data>
   <data name="EditFirstLeaf" xml:space="preserve">
     <value>Første blad</value>
-  </data>
-  <data name="EditSignsHint" xml:space="preserve">
-    <value>Dagen hvor du først så en rod eller et nyt blad. Lad felterne stå tomme til det sker.</value>
   </data>
   <data name="EditDried" xml:space="preserve">
     <value>tørret {0}</value>

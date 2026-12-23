@@ -3,6 +3,7 @@ package app.stikling.core.model
 
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.isWireTimestamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
@@ -25,23 +26,42 @@ private val records = Json {
     decodeEnumsCaseInsensitive = true
 }
 
+private val intervalNumbers = setOf("every", "fromMonth", "toMonth")
+private val intervalNames = intervalNumbers + listOf(
+    "id", "kind", "ownKindId", "feedId", "unit", "scope", "onlySemiHydro", "placeId", "tag", "plantIds",
+    "startsOn", "notes", "createdAt", "updatedAt", "deletedAt",
+)
+
+/** Core reads a care interval's field names in any letter case and its numbers written as text. */
+internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
+    buildMap {
+        for ((key, value) in stored) {
+            val name = intervalNames.firstOrNull { it.equals(key, ignoreCase = true) } ?: key
+            val text = if (name in intervalNumbers) value.string?.toIntOrNull() else null
+            put(name, text?.let(::JsonPrimitive) ?: value)
+        }
+    },
+)
+
 /** Decode only live records, except for the links left by a merge. */
 internal class RecordReader(private val zone: TimeZone) {
-    inline fun <reified T> decode(fields: JsonObject, keepMerges: Boolean = false): T? {
+    inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
+        val fields = if (T::class == CareInterval::class) careIntervalFields(stored) else stored
         if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
         return records.decodeFromJsonElement<T>(normalize(fields))
     }
 
     // Guid fields compare by value. Older timestamps can lack an offset or have more than seven decimals.
     private fun normalize(fields: JsonObject): JsonObject {
-        fun id(value: JsonElement) = guid(value.string)?.let { JsonPrimitive(it) } ?: value
+        fun id(value: JsonElement) = guid(value.string)?.takeIf { it != value.string }?.let { JsonPrimitive(it) } ?: value
         return JsonObject(fields.mapValues { (key, value) ->
             when {
                 key == "id" || key.endsWith("Id") -> id(value)
                 (key.endsWith("Ids") || key == "roundOrder") && value is JsonArray -> JsonArray(value.map(::id))
                 key == "planSteps" && value is JsonArray ->
                     JsonArray(value.map { if (it is JsonObject) normalize(it) else it })
-                key.endsWith("At") && value.string != null ->
+                // Decoding reads a timestamp written as Stikling does by itself.
+                key.endsWith("At") && value.string?.let(::isWireTimestamp) == false ->
                     timestamp(value.string, zone)?.let { JsonPrimitive(it.toString()) } ?: value
                 else -> value
             }

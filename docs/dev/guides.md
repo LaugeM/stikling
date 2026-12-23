@@ -16,13 +16,13 @@ In the app a line marked *growers* says "many growers" or "some growers" in the 
 - **Semi-hydro and tracking**: opened from a plant in soil or water that isn't moving, the guide ends with "Track the move for Monstera", which opens the plant's existing start-tracking sheet. Already moving: says since when, with a link. From the list: a sentence that tracking starts from a plant's page.
 - **Entry points**: quiet text links with a stroked open-book icon, at the places listed under each guide.
 - **Built as**: text in `Resources/Guides.resx` and `Guides.da.resx`; each guide's structure and source ids in Core, with tests that every guide has sources and every key has Danish.
-- **On the live site**: the deploy also serves the list and every guide as plain HTML at `/guides/` and `/guides/{name}`, and in Danish under `/da/`, for search engines and for people who arrive from a search (`tools/static-pages/render.cs` and `.github/scripts/prepare-pages.py`). Every method shows there one under the other, since nothing can switch between them, and links to pages only the app has are left as text. Each guide has a title for search results, `Static` followed by its title key in `Guides.resx` (like `StaticTitleThrips`), written for search results, with " · Stikling" added after it. A new guide needs one in both languages, and a line in `.github/scripts/llms.txt`, or the tests and the deploy stop.
+- **On the live site**: the deploy also serves the list and every guide as plain HTML at `/guides/` and `/guides/{name}`, and in Danish under `/da/`, for search engines and for people who arrive from a search (`tools/static-pages/render.cs` and `.github/scripts/prepare-pages.py`). Every method shows there one under the other, since nothing can switch between them, and links to pages only the app has are left as text. Each guide has a title for search results, `Static` followed by its title key in `Guides.resx` (like `StaticTitleThrips`), written for search results, with " · Stikling" added after it, and a description of at most 160 characters to go under it, `StaticDescription` followed by the rest of the title key (like `StaticDescriptionThrips`). A link preview shows the guide's first photo, or the picture of the app when it has none. A new guide needs both texts in both languages, and a line in `.github/scripts/llms.txt`, or the tests and the deploy stop.
 - **Left out on purpose**: ticks that save which steps are done, any "best" method, advice about a particular plant. Part (a) has no pictures. The pest guides have photos, since pests are hard to tell apart from words alone (see Photos below).
 
 ## Pest guides (shape confirmed Nov 11)
 
 - **Which guides**: one for each pest a case can be for (thrips, spider mites, fungus gnats, mealybugs, scale, aphids, whitefly), and Checking for pests, which a case for Other opens. Listed under a Pests heading on `/guides`, Checking for pests first, then thrips, spider mites, fungus gnats, mealybugs, scale, aphids and whitefly.
-- **Every pest guide** has the same parts: what you see, with photos; what it is mistaken for; why it comes back (the life cycle); what to do first; the ways to treat it, as methods side by side; when it is over; In Stikling.
+- **Every pest guide** has the same parts: what you see, with photos; what it is mistaken for, with links to the guides of the pests it names and to Checking for pests; why it comes back (the life cycle); what to do first; the ways to treat it, as methods side by side; when it is over; In Stikling.
 - **Treatments are kinds, not products**: rinsing and wiping off, insecticidal soap and horticultural oil, natural enemies, and "a product sold for houseplants, used as its label says". No active ingredients or brand names, since what may be sold differs between countries. Natural enemies are named by species, since that is what is bought.
 - **Links only**: the guides explain cases, treatment plans and traps and link to them, and start nothing.
 - **Opens from**: a pest case's page (its pest's guide, or Checking for pests for Other), the new case form once a pest is picked (in a new tab, like the other edit form links), the Pests page and its empty state, the symptom check's Pests cause, and a plant's quarantine card. The back link names the case or the plant.
@@ -196,6 +196,8 @@ Sources differ on how long to wait, and both ways are common:
 
 Pot each one into a small pot, 8 to 10 cm, of peat-free multipurpose compost. [rhs-cuttings] Some growers keep the compost a little moister than usual for the first week or two while the roots get used to it, then water as normal. Others add a spoonful of compost to the water over a few days before the move. *growers*
 
+See Mixing soil.
+
 **In Stikling.** Mark the propagation Rooting when the first root shows and Rooted when it is ready, and Pot up when it goes into a pot. The days it took are then counted for you.
 
 ---
@@ -300,7 +302,7 @@ The switch starts on: Semi-hydro when the plant is in LECA or PON, Soil otherwis
 *Semi-hydro*
 - Why people pick it: the pebbles never stand in the water, so the roots always have air, and a slow drinker is less likely to rot. *growers*
 - Mix: LECA alone wicks poorly, since the round pebbles barely touch. Many growers use PON, pumice or perlite, or mix some into the LECA. *growers*
-- Watch for: a dry top layer, and roots that grow out through the hole into the water, which is fine. *growers*
+- Watch for: a dry top layer, and roots that grow out through the hole into the water, which is fine. *growers* See Moving a plant to semi-hydro.
 
 **Looking after it**
 
@@ -664,6 +666,8 @@ The switch starts on: Scrape off.
 
 Photo: scale-ficus.webp
 Photo: scale-single.webp
+
+See Checking for pests.
 
 **Soft and armoured.** Soft scale is rounded, its shell is its body, and it makes sticky honeydew. Armoured scale is flat, its cover lifts off and leaves the insect behind, it makes no honeydew, and sprays reach it less well. [ucipm-scales]
 

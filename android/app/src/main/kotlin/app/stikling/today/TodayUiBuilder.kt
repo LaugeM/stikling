@@ -3,6 +3,7 @@ package app.stikling.today
 import android.content.res.Resources
 import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.careintervals.CareIntervalTexts
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
 import app.stikling.core.care.AwayTime
@@ -20,6 +21,7 @@ import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.Subject
+import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.BackReason
 import app.stikling.core.today.BackRow
@@ -82,9 +84,10 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     suspend fun load(
         store: RecordStore, owner: ActiveRecords, zone: TimeZone, now: Instant, lastBackup: LocalDate?,
+        kept: ReadRecords = ReadRecords(),
     ): TodayUi {
         val today = now.toLocalDateTime(zone).date
-        val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
+        val data = TodayLoader(store, owner.person, kept).load(owner.space, today, zone)
         currentCoroutineContext().ensureActive()
         val sections = TodaySections.forDay(data, today, zone, now, language).shown()
         return build(data, sections, lastBackup, owner.login != null)
@@ -472,9 +475,20 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val lead = sections.careNextRound?.let { nextRound(it, R.plurals.today_next_round_plants, day) }
         if (sections.careNow.isEmpty() && sections.careComing.isEmpty() && lead == null) return null
         fun groups(intervals: List<IntervalGroup>, coming: Boolean) = intervals.map { group ->
+            val items = group.items.map { item ->
+                val row = careRow(group, item, day, coming)
+                CareItemUi(item.interval.id, item.plant.id, row.name, item.last, row)
+            }
             CareGroupUi(
                 key = "${group.kind}:${group.ownKindId}:${group.feedId}",
-                rows = group.items.map { careRow(group, it, day, coming) },
+                rows = items.map { it.row },
+                label = group.label,
+                every = CareIntervalTexts.everyText(resources, group.interval.every, group.interval.unit),
+                kind = group.kind,
+                ownKindId = group.ownKindId,
+                feedId = group.feedId,
+                items = items,
+                coming = coming,
             )
         }
         return SectionUi(
@@ -499,7 +513,9 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                 else -> text(R.string.today_card_due_in, days)
             }
         }
-        return plantRow(item.plant, day, key = "${item.interval.id}:${item.plant.id}", meta = joined(group.label, due, last))
+        val row = plantRow(item.plant, day, key = "${item.interval.id}:${item.plant.id}", meta = joined(due, last))
+        // The card's title says what is due, as on the web. A screen reader on the row alone still hears it.
+        return row.copy(description = listOf(row.name, joined(group.label, due, last)).joinToString(", "))
     }
 
     private fun worthALook(sections: TodaySections, active: Int): SectionUi {

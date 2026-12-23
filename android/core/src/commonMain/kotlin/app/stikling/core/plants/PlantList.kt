@@ -4,6 +4,7 @@ import app.stikling.core.model.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.select
 import app.stikling.core.sync.*
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
@@ -94,7 +95,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     init { require(space.owner == RecordOwner.Collection) }
 
     internal suspend fun <T : Any> live(kind: RecordKind, read: (String, JsonObject) -> T?): List<T> =
-        store.list(space, kind.name).mapNotNull { record ->
+        store.select(space, kind.name) { record ->
             val data = record.data
             if (data.hasValue("deletedAt")) null else read(record.key.id, data)
         }
