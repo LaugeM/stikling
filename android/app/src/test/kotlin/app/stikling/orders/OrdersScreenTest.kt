@@ -46,6 +46,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -62,6 +63,11 @@ class OrdersScreenTest {
 
     private fun await(what: SemanticsMatcher) = ui.waitUntil(15_000) { ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
     private fun awaitGone(what: SemanticsMatcher) = ui.waitUntil(15_000) { ui.onAllNodes(what).fetchSemanticsNodes().isEmpty() }
+    /** For what isn't on the screen. A wait like that doesn't run the main thread's work by itself. */
+    private fun awaitState(met: () -> Boolean) = ui.waitUntil(15_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        met()
+    }
     private fun button(text: String) = hasText(text) and hasClickAction()
     private fun box(label: String) = hasSetTextAction() and hasText(label)
     private fun tap(text: String) {
@@ -289,7 +295,7 @@ class OrdersScreenTest {
     private fun show(content: @Composable () -> Unit) = ui.activityRule.scenario.onActivity { it.setContent { StiklingTheme { content() } } }
 
     private fun open(): ActiveRecords {
-        ui.waitUntil(15_000) { app.sync.state.value.active != null }
+        awaitState { app.sync.state.value.active != null }
         return checkNotNull(app.sync.state.value.active)
     }
 
@@ -331,12 +337,12 @@ class OrdersScreenTest {
         parcel(space = active.space)
         val model = OrdersViewModel(app, active, "en")
         ui.runOnUiThread { model.refresh() }
-        ui.waitUntil(15_000) { model.data != null }
+        awaitState { model.data != null }
         ui.runOnUiThread {
             val choices = OrderPageRules.startingChoices(checkNotNull(model.data?.parcel(id(1))))
             model.unpack("a box that is gone", id(1), choices, model.today, null)
         }
-        ui.waitUntil(15_000) { model.job?.state == OrderWorkState.Failed }
+        awaitState { model.job?.state == OrderWorkState.Failed }
 
         show { OrderPage(model, id(1), false, R.string.orders_list_title, {}, {}, {}) }
 
@@ -399,7 +405,7 @@ class OrdersScreenTest {
             listOf(ParcelChoice(id(2), "Fern", false), ParcelChoice(id(3), "Hoya", true, ticked = false)), saveStarted = true)
         val model = OrdersViewModel(app, open(), "en")
         ui.runOnUiThread { model.refresh() }
-        ui.waitUntil(15_000) { model.data != null }
+        awaitState { model.data != null }
         var closed = false
 
         show {
@@ -407,7 +413,7 @@ class OrdersScreenTest {
             UnpackSheet(model, data, checkNotNull(data.parcel(id(1))), input, orderText(), {}, { closed = true })
         }
 
-        ui.waitUntil(15_000) { closed }
+        awaitState { closed }
     }
 
     @Test
