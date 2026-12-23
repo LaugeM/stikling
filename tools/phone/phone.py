@@ -63,7 +63,10 @@ def http(path):
 
 class Tab:
     def __init__(self, target, timeout=60):
-        import websocket
+        try:
+            import websocket
+        except ImportError:
+            sys.exit("phone.py needs websocket-client: pip install websocket-client")
         self.target = target
         url = target["webSocketDebuggerUrl"].replace("ws://localhost", "ws://127.0.0.1")
         self.ws = websocket.create_connection(url, timeout=timeout, suppress_origin=True)
