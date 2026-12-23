@@ -7,6 +7,8 @@ import app.stikling.core.goldenVectors
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.reminders.DailyReminders
+import app.stikling.core.settings.SettingsWrites
+import app.stikling.core.settings.ThemeMode
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.PendingChange
@@ -19,6 +21,8 @@ import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.storedUpdatedAt
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -730,6 +734,49 @@ class SyncEngineTest {
             assertEquals(case.getValue("expected").jsonObject - "updatedAt", api.settings!!.recordObject()!! - "updatedAt", name)
             assertEquals(api.settings, device.list(personal, SyncKinds.SETTINGS).single().json, name)
         }
+    }
+
+    /** Sync [local] as the first settings while another device gets [theirs] to the server first. */
+    private suspend fun afterFirstRace(local: String, theirs: String): JsonObject {
+        val device = Device()
+        val api = Server()
+        device.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, local)))
+        api.put = {
+            if (api.settings == null) {
+                api.settings = theirs
+                throw SyncHttpException(412)
+            }
+            api.settings = it
+            it
+        }
+        SyncEngine(device, api, zone) { now }.syncSettings(person)
+        return api.settings!!.recordObject()!!
+    }
+
+    private val otherChoices = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,
+        "theme":"Dark","photoReminder":true,"dailyRound":true,"language":"da","notifyOn":"Picked"}"""
+
+    @Test
+    fun aSettingPickedOnThePhoneIsTheOnlyOneToMoveAlsoWhenItIsTheDefault() = runTest {
+        val context = WriteContext(personal, now, zone, person) { error("No id is needed.") }
+        val theirs = otherChoices.recordObject()!!
+
+        val first = (SettingsWrites(context, null).setTheme(ThemeMode.System) as RecordWrite.New).record
+        assertEquals(theirs - "updatedAt" + ("theme" to JsonPrimitive("System")), afterFirstRace(first.json, otherChoices) - "updatedAt")
+
+        // With both of these set, the record must still not be taken for one from the web.
+        val both = first.edit((SettingsWrites(context, first).setPhotoReminder(false) as RecordWrite.Edit).edits)
+        val picked = mapOf("theme" to JsonPrimitive("System"), "photoReminder" to JsonPrimitive(false))
+        assertEquals(theirs - "updatedAt" + picked, afterFirstRace(both.json, otherChoices) - "updatedAt")
+    }
+
+    @Test
+    fun aRecordFromAnOlderWebVersionKeepsItsChoicesAndTheOtherDevices() = runTest {
+        // The first web version knew two settings. Its default theme can't be told from an untouched one.
+        val old = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"System","photoReminder":true}"""
+        val theirs = otherChoices.replace("\"photoReminder\":true", "\"photoReminder\":false")
+        val merged = afterFirstRace(old, theirs)
+        assertEquals(theirs.recordObject()!! - "updatedAt" + ("photoReminder" to JsonPrimitive(true)), merged - "updatedAt")
     }
 
     @Test

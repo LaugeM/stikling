@@ -2,6 +2,120 @@
   "description": "Synthetic seller choices, edits, transfers, deletions and source adoption through SellerService. Check the result and every write in order, preserving unknown fields.",
   "cases": [
     {
+      "name": "A seller with no name can be deleted without creating a replacement.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ],
+        "invalidStandInAfterDeletion": true
+      }
+    },
+    {
+      "name": "Whitespace is not a replacement name.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "   ",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "   ",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ],
+        "invalidStandInAfterDeletion": true
+      }
+    },
+    {
       "name": "Blank text clears the choice without a write.",
       "input": {
         "action": "choose",

@@ -9,7 +9,12 @@ internal fun containerId(name: String): String {
     val namespace = Uuid.parse("6f3c1f0e-8a52-4d6b-9b8e-2d4a7c1e5f93")
     // Invariant .NET casing leaves capital dotted I unchanged, unlike English or Danish casing.
     val lower = name.split('\u0130').joinToString("\u0130", transform = DotNetText::lower)
-    val bytes = namespace.toByteArray() + "container:$lower".encodeToByteArray()
+    return nameBasedRecordId(namespace, "container:$lower")
+}
+
+/** UUID v5 wire identity shared with the web client's NameBasedId.For. */
+internal fun nameBasedRecordId(namespace: Uuid, value: String): String {
+    val bytes = namespace.toByteArray() + value.encodeToByteArray()
     val hash = sha1Prefix(bytes)
     hash[6] = (hash[6].toInt() and 15 or 0x50).toByte()
     hash[8] = (hash[8].toInt() and 63 or 0x80).toByte()

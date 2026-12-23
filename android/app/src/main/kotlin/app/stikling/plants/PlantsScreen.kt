@@ -49,7 +49,12 @@ private val querySaver = Saver<PlantQuery, String>(
 )
 
 @Composable
-internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
+internal fun PlantsScreen(
+    app: StiklingApplication,
+    view: CollectionView,
+    addPlant: Boolean = false,
+    onAdded: () -> Unit = {},
+) {
     var query by rememberSaveable(stateSaver = querySaver) { mutableStateOf(PlantQuery()) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -62,6 +67,15 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
     val signedOutLeft by remember { derivedStateOf { sync.value.signedOutLeft } }
     val canEdit by remember(view) { derivedStateOf { sync.value.active?.let { it.space == view.space && it.canEdit } == true } }
     var attempt by remember { mutableIntStateOf(0) }
+
+    // Today can ask for the form once. It is opened here and the request is dropped at once,
+    // so a closed form stays closed through a rotation and a later visit to the tab.
+    LaunchedEffect(addPlant) {
+        if (addPlant) {
+            if (canEdit) pages = listOf(newPlantPage())
+            onAdded()
+        }
+    }
 
     // A changed space or revision discards the old load, including its images, before drawing again.
     key(view, language, attempt) {

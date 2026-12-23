@@ -96,7 +96,7 @@ public partial class GoldenVectors
             async Task Example(string title, string action, JsonElement[] sellers, JsonElement[]? plants = null,
                 JsonElement[]? propagations = null, Guid? id = null, Guid? intoId = null, string? text = null,
                 SellerKind kind = SellerKind.Other, string? notes = null, CollectionRole role = CollectionRole.Editor,
-                Guid? newId = null)
+                Guid? newId = null, bool blankStandIn = false)
             {
                 plants ??= [];
                 propagations ??= [];
@@ -104,6 +104,7 @@ public partial class GoldenVectors
                 var service = new SellerService(new Sellers(sellers, writes, newId), new Plants(plants, writes),
                     new Batches(propagations, writes));
                 bool refused = !HelperSync.MaySend("sellers", Json(new { }), new MemberAccess(RoundPerson, role, false, false));
+                var failedAfterDelete = false;
                 object? result = null;
                 if (!refused)
                     try
@@ -119,9 +120,17 @@ public partial class GoldenVectors
                         }
                     }
                     catch (ArgumentException) { refused = true; }
+                    catch (InvalidOperationException) when (blankStandIn)
+                    {
+                        // The service has already persisted the deletion; only its invalid stand-in fails.
+                        failedAfterDelete = true;
+                        Assert.Single(writes);
+                    }
+                Assert.Equal(blankStandIn, failedAfterDelete);
                 cases.Add(new(title, new { action, now = RoundNow, role = role.ToString(), personId = RoundPerson, id,
                     intoId, text, kind = kind.ToString(), notes, newId, stored = new { sellers, plants, propagations } },
-                    new { refused, result, writes }));
+                    failedAfterDelete ? (object)new { refused, result, writes, invalidStandInAfterDeletion = true }
+                        : new { refused, result, writes }));
             }
 
             var a = Id(101);
@@ -129,6 +138,8 @@ public partial class GoldenVectors
             var c = Id(103);
             var oldId = SellerName.IdFor("Old nursery");
             var lakeId = SellerName.IdFor("Lake");
+            await Example("A seller with no name can be deleted without creating a replacement.", "delete", [Seller(a, "")], id:a, blankStandIn:true);
+            await Example("Whitespace is not a replacement name.", "delete", [Seller(a, "   ")], id:a, blankStandIn:true);
             var baseline = new[] { Seller(a, "Lake"), Seller(b, "City"), Seller(c, "Former", a, deleted: true) };
             JsonElement[] linked = [Subject(212, "Lake"), Subject(211, "stale", c), Subject(213, "else", b),
                 Subject(214, "invalid old plant", a, valid: false), Subject(215, "deleted", a, deleted: true)];
