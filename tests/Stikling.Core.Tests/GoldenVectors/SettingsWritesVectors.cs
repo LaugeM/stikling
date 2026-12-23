@@ -94,7 +94,13 @@ public partial class GoldenVectors
                     result.TouchUpdatedAt(Now);
                     var saved = Json(result);
                     if (before is null)
+                    {
                         expected = JsonNode.Parse(saved.GetRawText())!.AsObject();
+                        // Android's first record holds only the changed field. It has to read the same here.
+                        var sparse = new JsonObject();
+                        foreach (var key in new[] { "id", field, "createdAt", "updatedAt" }) sparse[key] = expected[key]?.DeepClone();
+                        Assert.True(JsonElement.DeepEquals(saved, Json(Read<UserSettings>(Json(sparse)))), name);
+                    }
                     else
                     {
                         expected = old!.DeepClone().AsObject();

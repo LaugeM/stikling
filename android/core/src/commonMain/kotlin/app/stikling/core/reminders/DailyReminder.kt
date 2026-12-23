@@ -16,6 +16,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.sync.settingsReady
 import app.stikling.core.sync.string
@@ -33,7 +34,6 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -232,9 +232,7 @@ class DailyReminders(
             checkNotNull(store.edit(current.key, edits))
             return
         }
-        val record = JsonObject(
-            mapOf("id" to JsonPrimitive(SETTINGS_ID), name to value, "createdAt" to stamp, "updatedAt" to stamp),
-        )
+        val record = firstSettings(SETTINGS_ID, stamp.content, name, value)
         store.saveLocal(listOf(RawRecord.read(person, RecordKinds.settings.name, record.toString())))
     }
 }

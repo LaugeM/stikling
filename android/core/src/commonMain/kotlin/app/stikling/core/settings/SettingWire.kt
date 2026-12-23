@@ -2,7 +2,6 @@ package app.stikling.core.settings
 
 import app.stikling.core.measurements.webField
 import app.stikling.core.model.NotifyDays
-import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.Weekday
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.sync.guid
@@ -126,5 +125,5 @@ internal fun validateSettings(row: JsonObject, c: WriteContext) {
             else -> canonical(known, raw)
         }
     }
-    require(guid(asString(requireNotNull(row.webField("id")))) == SETTINGS_ID)
+    requireNotNull(row.webField("id"))
 }

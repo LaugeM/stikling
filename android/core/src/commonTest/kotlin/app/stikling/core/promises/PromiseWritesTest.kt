@@ -5,6 +5,7 @@ import app.stikling.core.model.PromiseState
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.settingDefaults
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -74,8 +75,12 @@ class PromiseWritesTest {
                 assertEquals(if (row.key.kind == "settings") personal else space, row.key.space, name)
                 val entries = captured.getOrPut(row.key.kind) { mutableListOf() }
                 val next = expected.getValue(row.key.kind).jsonArray[entries.size].jsonObject
-                assertEquals(next, row.data, "$name: " + row.key.kind)
-                if (write is RecordWrite.New) assertEquals(next.keys.toList(), row.data.keys.toList(), "$name: field order")
+                if (write is RecordWrite.New && row.key.kind == "settings") {
+                    // The web saves every field, the app only the one it turns on.
+                    assertEquals(listOf("id", "promisesOnToday", "createdAt", "updatedAt"), row.data.keys.toList(), name)
+                    assertEquals(next, JsonObject(settingDefaults + row.data + ("deletedAt" to JsonNull)), name)
+                } else assertEquals(next, row.data, "$name: " + row.key.kind)
+                if (write is RecordWrite.New && row.key.kind != "settings") assertEquals(next.keys.toList(), row.data.keys.toList(), "$name: field order")
                 entries.add(row.data)
                 current[row.key] = row
             }

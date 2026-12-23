@@ -32,7 +32,7 @@ suspend fun RecordStore.settingsReady(person: RecordSpace): Boolean =
     person == MainSpaces.person || syncState(person)?.cursor in setOf(SETTINGS_PULLED, SETTINGS_EMPTY)
 
 // Older copies can have another id. The same record must supply both the display and the edit.
-internal suspend fun RecordStore.latestSettings(person: RecordSpace, zone: TimeZone): RawRecord? =
+suspend fun RecordStore.latestSettings(person: RecordSpace, zone: TimeZone): RawRecord? =
     list(person, SyncKinds.SETTINGS).maxByOrNull { RecordStamp.read(it.data, zone)?.updatedAt ?: Instant.DISTANT_PAST }
 
 data class SyncRun(
@@ -176,9 +176,7 @@ class SyncEngine(
         return received
     }
 
-    // DailyReminders creates a sparse record. Even a null or default value present there is an edit.
-    // A record from the web app or a backup holds every field, so there only what differs from the
-    // defaults is, as in SyncService. The server's record is the base and keeps the rest.
+    // The server's record is the base, and what was picked here goes on top of it.
     private suspend fun mergeFirstSettings(space: RecordSpace, remote: String, stamp: RecordStamp): Boolean =
         store.withPullLock {
             val change = store.pending(space, setOf(SyncKinds.SETTINGS), 1, null).firstOrNull()
@@ -187,10 +185,7 @@ class SyncEngine(
             val base = RawRecord.read(space, SyncKinds.SETTINGS, remote)
             val previous = maxOf(stamp.updatedAt, checkNotNull(RecordStamp.read(local.data, zone)).updatedAt)
             val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, now()))
-            val whole = holdsEverySetting(local.data)
-            val edits = local.data.filter { (key, value) ->
-                key !in SyncRules.keptWhenDeleted && (!whole || settingChanged(key, value, base.data))
-            }.map { (key, value) ->
+            val edits = pickedSettings(local.data, base.data).map { (key, value) ->
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
             } + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
             // The server can know the settings by another id. Only one of the two records may stay.

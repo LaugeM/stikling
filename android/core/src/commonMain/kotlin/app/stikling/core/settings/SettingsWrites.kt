@@ -7,13 +7,12 @@ import app.stikling.core.model.Weekday
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formUpdated
-import app.stikling.core.promises.newPromiseSettings
 import app.stikling.core.reminders.DailyReminder
 import app.stikling.core.stock.compareDecimal
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
+import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.settingDefaults
 import app.stikling.core.sync.timestamp
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
@@ -34,11 +33,13 @@ enum class WaterCheck { Meter, Soil }
 enum class EverydayNameLanguage { English, Danish }
 
 /**
- * Each setter returns one personal record write. Pass the fixed settings row from the active
- * person's space, or null if no row is stored. Nothing is written until the caller applies the result.
+ * Each setter returns one personal record write. Pass what `latestSettings` finds in the active
+ * person's space, whatever its id, or null if no row is stored. With no row the first write holds only
+ * the setting that was changed, so a later sign-in moves that and nothing else. The web reads a
+ * missing setting as its default. Nothing is written until the caller applies the result.
  * Settings are not collection content: a viewer or a helper can still update their own preferences.
  */
-class SettingsWrites(private val context: WriteContext, stored: RawRecord?) {
+class SettingsWrites(private val context: WriteContext, private val stored: RawRecord?) {
     private val live: RawRecord?
 
     init {
@@ -47,7 +48,7 @@ class SettingsWrites(private val context: WriteContext, stored: RawRecord?) {
         require(if (person == null) context.space == MainSpaces.person else
             guid(person) != null && guid(context.space.id) == guid(person)) { "Settings belong to the active person." }
         stored?.let {
-            require(it.key == RecordKey(context.space, "settings", SETTINGS_ID))
+            require(it.key.space == context.space && it.key.kind == "settings")
             validateSettings(it.data, context)
         }
         live = stored?.takeIf { (it.data.webField("deletedAt") ?: JsonNull) == JsonNull }
@@ -101,11 +102,10 @@ class SettingsWrites(private val context: WriteContext, stored: RawRecord?) {
     private fun write(field: String, value: JsonElement): RecordWrite {
         val row = live
         if (row == null) {
-            // Use the web's complete wire order, but use the actual default for every unset field.
-            val fresh = newPromiseSettings(formStamp(context.now)).mapValues { (key, existing) ->
-                if (key == field) value else settingDefaults[key] ?: existing
-            }
-            return RecordWrite.New(RawRecord.read(context.space, "settings", JsonObject(fresh).toString()))
+            // A deleted row keeps its id, and the new stamp has to be past its deletion.
+            val stamp = formUpdated(stored?.data?.webField("updatedAt")?.jsonPrimitive?.content, context)
+            val fresh = firstSettings(stored?.key?.id ?: SETTINGS_ID, stamp, field, value)
+            return RecordWrite.New(RawRecord.read(context.space, "settings", fresh.toString()))
         }
 
         val data = row.data
