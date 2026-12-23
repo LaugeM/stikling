@@ -477,4 +477,7 @@
   <data name="Dec2026RoundFeedUndo" xml:space="preserve">
     <value>Fortryder du en vanding på en runde, bliver gødningen fra samme vanding nu også fortrudt.</value>
   </data>
+  <data name="Dec2026FiltersStay" xml:space="preserve">
+    <value>Søgningen og filtrene på Planter og Stiklinger bliver nu stående når du åbner en plante eller en stikling og går tilbage.</value>
+  </data>
 </root>
