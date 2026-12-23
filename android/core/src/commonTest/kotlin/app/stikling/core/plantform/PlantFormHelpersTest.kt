@@ -312,6 +312,32 @@ class PlantFormHelpersTest {
     }
 
     @Test
+    fun aStoredEntryThisVersionDoesNotKnowIsSavedWithAChangedList() {
+        for (key in PlantFormSave.lists - "rootingAids") {
+            val (old, mine) = if (key == "arrivalProblems") "Pests" to "RootRot" else "Old" to "Mine"
+            val now = all(plant(""""nickname":"Fern","$key":["$old","Frostbite",99]"""))
+            assertEquals(wireJson.parseToJsonElement("""["$old","Frostbite",99,"$mine"]"""),
+                saved(now.edit(plantId)!!.toggle(key, mine), now)[key], key)
+            assertEquals(wireJson.parseToJsonElement("""["Frostbite",99]"""),
+                saved(now.edit(plantId)!!.toggle(key, old), now)[key], key)
+            assertEquals(now.edit(plantId)!!.values[key], saved(now.edit(plantId)!!.write("notes", "x"), now)[key], key)
+        }
+        val months = all(plant(""""nickname":"Fern","goodMonths":{"Pruning":[3],"Later":["Spring"]}"""))
+        assertEquals(wireJson.parseToJsonElement("""{"Pruning":[3,4],"Later":["Spring"]}"""),
+            saved(months.edit(plantId)!!.toggleMonth(GoodMonthKind.Pruning, 4), months)["goodMonths"])
+    }
+
+    @Test
+    fun aNewArrivalProblemMustBeAKnownOne() {
+        val now = all(plant(""""nickname":"Fern","arrivalProblems":["Frostbite"]"""))
+        for (unknown in listOf(JsonPrimitive("Mould"), JsonPrimitive(99))) {
+            val draft = now.edit(plantId)!!
+            val changed = draft.copy(values = JsonObject(draft.values + ("arrivalProblems" to JsonArray(listOf(JsonPrimitive("Frostbite"), unknown)))))
+            assertFailsWith<IllegalArgumentException> { plan(changed, now) }
+        }
+    }
+
+    @Test
     fun aRecordThisVersionCannotReadIsLeftOutOfTheChoicesAndNotEdited() {
         val broken = all(plant(""""nickname":"Fern","medium":"Cloud""""))
         assertFailsWith<IllegalArgumentException> { broken.edit(plantId) }

@@ -249,6 +249,29 @@ class BatchFormSaveTest {
     }
 
     @Test
+    fun arrivalProblemsThisVersionDoesNotKnowSurviveAChange() {
+        val from = records(row("propagations", 1, "$cutting,\"arrivalProblems\":[\"Pests\",\"Frostbite\"]"))
+        fun after(name: String) = saved(edit(from).edit { it.toggle("arrivalProblems", name) }, from).batch.getValue("arrivalProblems").jsonArray.toSet()
+        assertEquals(setOf("Pests", "Frostbite", "Damaged").map(::JsonPrimitive).toSet<JsonElement>(), after("Damaged"))
+        assertEquals(setOf<JsonElement>(JsonPrimitive("Frostbite")), after("Pests"))
+    }
+
+    @Test
+    fun aFirstRootOrLeafOnAWrongDayIsSaidAtItsOwnBox() {
+        val from = records(row("propagations", 1, cutting))
+        fun wrong(vararg days: Pair<String, String>) = problems(edit(from).edit { form ->
+            days.fold(form) { now, (key, day) -> now.pick(key, day) }
+        }, from)
+        fun before(key: String) = PlantFormError(BatchFormProblem.SignBeforeStart, key)
+        fun future(key: String) = PlantFormError(BatchFormProblem.SignFuture, key)
+        assertEquals(listOf(before("firstLeafOn")), wrong("firstLeafOn" to "2026-01-01"))
+        assertEquals(listOf(before("firstRootOn")), wrong("firstRootOn" to "2026-01-01"))
+        assertEquals(listOf(before("firstRootOn"), before("firstLeafOn")), wrong("firstRootOn" to "2026-01-01", "firstLeafOn" to "2026-01-01"))
+        assertEquals(listOf(future("firstLeafOn")), wrong("firstRootOn" to "2026-01-03", "firstLeafOn" to "2099-01-01"))
+        assertEquals(listOf(before("firstLeafOn"), future("firstRootOn")), wrong("firstRootOn" to "2099-01-01", "firstLeafOn" to "2026-01-01"))
+    }
+
+    @Test
     fun photosFollowThePropagationAndMoveTheDayItWasStarted() {
         val from = records()
         val photo = StoredPhoto(id(700), 800, 600, null, null, Instant.parse("2026-01-03T12:00:00Z"))

@@ -42,9 +42,10 @@ object BatchFormChecks {
         fun date(key: String) = fields.batchText(key)?.let(LocalDate::parse)
         val start = date("startedOn") ?: LocalDate(1,1,1)
         if (date("rootedOn")?.let { it < start } == true) problem(BatchFormProblem.RootedBeforeStart, "rootedOn")
-        val signs = listOfNotNull(date("firstRootOn"),date("firstLeafOn"))
-        if (signs.any { it < start }) problem(BatchFormProblem.SignBeforeStart, "firstRootOn")
-        if (signs.any { it > today }) problem(BatchFormProblem.SignFuture, "firstRootOn")
+        // The web asks about the two together. Here each says it at its own box.
+        val signs = listOf("firstRootOn","firstLeafOn").mapNotNull { key -> date(key)?.let { key to it } }
+        for ((key, day) in signs) if (day < start) problem(BatchFormProblem.SignBeforeStart, key)
+        for ((key, day) in signs) if (day > today) problem(BatchFormProblem.SignFuture, key)
         if (type == "Seed") {
             val up = fields.batchCount("seedsGerminated")
             if (up != null && up < 0) problem(BatchFormProblem.CameUpNegative, "seedsGerminated")

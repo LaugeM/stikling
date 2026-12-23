@@ -121,7 +121,7 @@ object FullPlantFormWrites {
         require(before.data["deletedAt"].let { it == null || it == JsonNull }) { "deleted" }
         require(PlantRecordRules.readable(before.data)) { "record" }
         require(changes.keys.all { it in allowed }) { "field" }
-        require(changes.all { (key, value) -> PlantRecordRules.fits(key, value) }) { "format" }
+        require(changes.all { (key, value) -> PlantRecordRules.fits(key, value, before.data[key]) }) { "format" }
         return LinkedHashMap<String, JsonElement>(before.data).apply { putAll(changes) }
     }
 
