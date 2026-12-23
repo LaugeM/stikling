@@ -68,6 +68,8 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
 private val PageWidth = 600.dp
@@ -174,7 +176,9 @@ internal fun RoomsScreen(
     var listState by remember(space) { mutableStateOf<ListState>(ListState.Loading) }
     LaunchedEffect(collection, retry, language) {
         listState = try {
-            ListState.Ready(RoomReader(openStore(), space, TimeZone.currentSystemDefault()).list(language))
+            withContext(Dispatchers.Default) {
+                ListState.Ready(RoomReader(openStore(), space, TimeZone.currentSystemDefault()).list(language))
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -186,7 +190,9 @@ internal fun RoomsScreen(
     LaunchedEffect(collection, open, retry, language) {
         if (open == null) return@LaunchedEffect
         pageState = try {
-            PageState.Ready(open, RoomReader(openStore(), space, TimeZone.currentSystemDefault()).page(open, language))
+            withContext(Dispatchers.Default) {
+                PageState.Ready(open, RoomReader(openStore(), space, TimeZone.currentSystemDefault()).page(open, language))
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
