@@ -81,6 +81,7 @@ internal fun PropagationRoute(
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        val doing = rememberBatchDoing(app, selected ?: start, active, view.revision, deleted = back)
         if (pages.isNotEmpty()) {
             OpenPages(app, view, pages, R.string.back) { pages = it }
         } else {
@@ -90,6 +91,7 @@ internal fun PropagationRoute(
                 onDispose { if (activity?.isChangingConfigurations != true) actions.createdBatchOpened() }
             }
             PropagationSheets(actions, view, text)
+            doing?.let { BatchMenuSheets(it) }
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
@@ -110,7 +112,8 @@ internal fun PropagationRoute(
                 }
                 if (list.isEmpty) {
                     LaunchedEffect(Unit) { selected = null }
-                    empty()
+                    // The last one was deleted on a page that is about to be left
+                    if (doing?.isDeleting != true) empty()
                     return@Load
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
@@ -136,12 +139,17 @@ internal fun PropagationRoute(
                             if (split) VerticalDivider()
                             key(selected) {
                                 Column(Modifier.weight(1.2f)) {
-                                    TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        // After a split it goes back to the propagation it came from
-                                        Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.weight(1f)) {
+                                            TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
+                                                // After a split it goes back to the propagation it came from
+                                                Text(stringResource(if (splitFrom == null) backLabel else R.string.back))
+                                            }
+                                        }
+                                        if (batch != null) doing?.let { BatchMenuButton(it) }
                                     }
                                     if (batch == null) {
-                                        Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
+                                        BatchMissing(doing)
                                     } else {
                                         Load(loader, { loader.history(batch) }) { history ->
                                             BatchProfile(batch, history, text, photos, ProfileActions(
@@ -154,6 +162,7 @@ internal fun PropagationRoute(
                                                 addPhoto = {
                                                     AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
                                                 },
+                                                doing = doing,
                                             ))
                                         }
                                     }

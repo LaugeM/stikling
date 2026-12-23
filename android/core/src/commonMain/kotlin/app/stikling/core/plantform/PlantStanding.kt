@@ -13,8 +13,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 /** The three things to tick on the way to semi-hydro, under the names the rules know them by. */
 enum class MoveStep(internal val field: String) {
@@ -31,7 +29,7 @@ data class MoveOver(val since: LocalDate, val to: GrowingMedium?, val checkWeeks
     val weeksToSettle get() = settledOn?.let { maxOf(1, since.daysUntil(it) / 7) }
 }
 
-/** Something the plant needs. [from] is the month or the day it was put off to. */
+/** Something a plant or a propagation needs. [from] is the month or the day it was put off to. */
 @Serializable
 data class PlantFlag(val reason: String, val from: String? = null)
 
@@ -65,23 +63,12 @@ class PlantStanding private constructor(row: PlantRow, data: JsonObject, /** The
         else -> row.tolerant("raisedAs", RaisedName.entries).let { it == RaisedName.Seed || it == RaisedName.Cutting }
     }
 
-    val flag: PlantFlag?
-    val flagSince: LocalDate?
-
-    init {
-        val stored = data["attention"] as? JsonObject
-        val since = (stored?.get("since") as? JsonPrimitive)?.contentOrNull
-        val later = data["attentionLater"] as? JsonObject
-        flagSince = since?.let(::looseStart)
-        flag = stored?.let {
-            // A later only counts for the flag it was set for
-            val from = (later?.get("from") as? JsonPrimitive)?.contentOrNull.takeIf { (later?.get("flagSince") as? JsonPrimitive)?.contentOrNull == since }
-            PlantFlag((it["reason"] as? JsonPrimitive)?.contentOrNull.orEmpty(), from)
-        }
-    }
+    private val raised = StoredFlag(data)
+    val flag = raised.flag
+    val flagSince = raised.since
 
     /** The month or the day the flag waits for, or null when it counts already. */
-    fun waitsFor(today: LocalDate): String? = flag?.from?.takeIf { from -> looseStart(from)?.let { it > today } == true }
+    fun waitsFor(today: LocalDate): String? = raised.waitsFor(today)
 
     val move: MoveOver? = row.day("transitionSince")?.let { since ->
         val steps = MoveStep.entries.mapNotNull { step -> row.day(step.field)?.let { step to it } }.toMap()

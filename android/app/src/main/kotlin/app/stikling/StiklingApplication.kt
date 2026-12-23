@@ -48,6 +48,7 @@ open class StiklingApplication : Application() {
             active = { sync.state.value.active }, saved = { sync.localWrite(it) }, signInRead = { sync.cachedActive() },
         )
     }
+    internal val names by lazy { BundledNames(reminderScope, assets::open) }
     internal val backupDays by lazy { BackupDays(this) }
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
@@ -95,7 +96,9 @@ open class StiklingApplication : Application() {
     // Reading everything again takes a moment the next time, but it keeps the app from being stopped.
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) readRecords.clear()
+        if (level < ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) return
+        readRecords.clear()
+        names.clear()
     }
 
     // The widget is laid out for one text size. No broadcast tells a stopped app about a new one.

@@ -96,6 +96,8 @@ class DiaryTextTest {
         assertEquals(listOf("Silica, 0,5 ml/L", "Grøn, 5 dråber pr. 4 L", "Kalk"), care.doses.map(text()::dose))
         assertEquals("40 g", text().details(care.copy(kind = CareKind.Harvested, feed = null, waterLitres = null, ec = null, ph = null,
             harvestAmount = "40", harvestUnit = HarvestUnit.Grams)))
+        assertEquals("40", text().details(care.copy(kind = CareKind.Harvested, feed = null, waterLitres = null, ec = null, ph = null,
+            harvestAmount = "40", harvestUnit = null)))
         assertEquals("Fyldt på", text().care(CareKind.ToppedUp, WateringForm.Reservoir))
         assertEquals("Fyldt op", text().care(CareKind.ToppedUp, WateringForm.InWater))
     }

@@ -38,6 +38,7 @@ internal fun MorePage(
     onOpenCareIntervals: () -> Unit = {},
     onOpenWishlist: () -> Unit = {},
     onOpenAway: () -> Unit = {},
+    onOpenSupplies: () -> Unit = {},
     photos: @Composable () -> Unit = {},
     onOpenProblems: () -> Unit = {},
     removal: RemoveFromPhone? = null,
@@ -49,6 +50,7 @@ internal fun MorePage(
         HelpRow(R.string.problems_pests_title, onOpenProblems)
         HelpRow(R.string.rooms_title, onOpenRooms)
         HelpRow(R.string.wishes_wishlist_title, onOpenWishlist)
+        HelpRow(R.string.supplies_supplies_back_to_supplies, onOpenSupplies)
         HelpRow(R.string.ci_title, onOpenCareIntervals)
         HelpRow(R.string.away_title, onOpenAway)
         photos()

@@ -105,7 +105,7 @@ internal fun PlantFormRoute(
     }
     val activity = LocalActivity.current as? MainActivity
     PlantFormScreen(
-        state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null,
+        state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = model::refresh, save = {
@@ -116,7 +116,7 @@ internal fun PlantFormRoute(
         },
         leave = {
             // Also with none here yet, since one can still be on its way in
-            if (target != null) app.photos.drop(target)
+            if (target != null && !model.state.value.saved) app.photos.drop(target)
             leave()
         },
         removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
@@ -130,13 +130,15 @@ internal fun PlantFormRoute(
 @Composable
 internal fun PlantFormScreen(
     state: PlantFormState, draft: PlantFormDraft?, canEdit: Boolean, language: String, backLabel: Int, photos: List<WaitingPhoto>, photosBusy: Boolean,
+    /** One hung and is tried again at the next start, unless the form is left. */
+    photoLater: Boolean,
     update: ((PlantFormDraft) -> PlantFormDraft) -> Unit, retry: () -> Unit, save: () -> Unit, leave: () -> Unit, removePhoto: (String) -> Unit,
     takesPhotos: Boolean, addPhoto: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
     val records = state.records
     val choices = state.choices
-    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
+    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy || photoLater)
     var asking by rememberSaveable { mutableStateOf(false) }
     // Where a tap outside the form was headed, when that is what asked
     var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -165,7 +167,7 @@ internal fun PlantFormScreen(
                 Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            if (low && ui != null) SaveButton(state, R.string.plant_form_save, canEdit && !photosBusy, save, Modifier.heightIn(min = 48.dp))
+            if (low && ui != null) SaveButton(state.busy, state.saved, R.string.plant_form_save, canEdit && !photosBusy, save, Modifier.heightIn(min = 48.dp))
         }
         when {
             ui != null -> Form(ui, state, canEdit, photos, photosBusy, save.takeUnless { low }, removePhoto, addPhoto.takeIf { takesPhotos },
@@ -179,7 +181,7 @@ internal fun PlantFormScreen(
             else -> Loading(Modifier.padding(32.dp))
         }
     }
-    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy, stay = { asking = false }) {
+    if (asking) LeaveDialog(photos.isNotEmpty() || photosBusy || photoLater, stay = { asking = false }) {
         asking = false
         leave()
         headed?.invoke()
@@ -187,10 +189,10 @@ internal fun PlantFormScreen(
 }
 
 @Composable
-private fun SaveButton(state: PlantFormState, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
+internal fun SaveButton(busy: Boolean, saved: Boolean, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
     val focus = LocalFocusManager.current
-    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !state.busy && !state.saved, shape = ControlShape) {
-        Text(stringResource(if (state.busy) R.string.plant_form_saving else label))
+    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !busy && !saved, shape = ControlShape) {
+        Text(stringResource(if (busy) R.string.plant_form_saving else label))
     }
 }
 
@@ -265,7 +267,7 @@ private fun Form(
                     OriginGroup(ui)
                     if (addPhoto != null) Group(R.string.plant_form_photos) {
                         if (photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (photo in photos) key(photo.id) { PhotoTile(photo, !state.busy && !photosBusy) { removePhoto(photo.id) } }
+                            for (photo in photos) key(photo.id) { WaitingPhotoTile(photo, !state.busy && !photosBusy, { removePhoto(photo.id) }, R.string.plant_form_photo_of_new) }
                         }
                         addPhoto()
                     }
@@ -289,7 +291,7 @@ private fun Form(
                 }
                 if (photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (save != null) SaveButton(state, if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
+                if (save != null) SaveButton(state.busy, state.saved, if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
                     canEdit && !photosBusy, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
             }
         }
@@ -298,7 +300,7 @@ private fun Form(
 
 /** Something that has to be put right, on top of the form. */
 @Composable
-private fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
+internal fun Notice(title: String, modifier: Modifier, lines: List<String> = emptyList()) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(12.dp), color = colors.errorContainer, contentColor = colors.onErrorContainer) {
@@ -312,15 +314,13 @@ private fun Notice(title: String, modifier: Modifier, lines: List<String> = empt
     }
 }
 
+/** The chrome of a photo tile in a form: the picture's space and a button that removes it. */
 @Composable
-private fun PhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit) {
-    val image by produceState<ImageBitmap?>(null, photo.id) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
-    }
+internal fun PhotoTile(enabled: Boolean, remove: () -> Unit, picture: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Box(Modifier.size(104.dp)) {
         Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.primaryContainer)) {
-            image?.let { Image(it, stringResource(R.string.plant_form_photo_of_new), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            picture()
         }
         IconButton(remove, Modifier.align(Alignment.TopEnd), enabled = enabled) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.plant_form_photo_remove),
@@ -328,3 +328,15 @@ private fun PhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit)
         }
     }
 }
+
+/** A photo that waits to be saved, with its thumbnail in the tile. */
+@Composable
+internal fun WaitingPhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit, alt: Int) {
+    val image by produceState<ImageBitmap?>(null, photo.id) {
+        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
+    }
+    PhotoTile(enabled, remove) {
+        image?.let { Image(it, stringResource(alt), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    }
+}
+

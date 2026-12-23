@@ -309,6 +309,22 @@ object WishWrites {
         return WishDelete(writes, own.map { it.key.id })
     }
 
+    /**
+     * The soft delete of one stored photo removed in the wish form, written only by Save. It is the same soft delete
+     * [delete] uses for the wish's photos, so the rule is not written a second time.
+     */
+    fun removePhoto(photo: RawRecord, context: WriteContext, role: CollectionRole): RecordWrite.Edit {
+        require(photo.key.space == context.space && context.space.owner == RecordOwner.Collection) {
+            "A photo belongs to the collection it is read from."
+        }
+        require(photo.key.kind == RecordKinds.photos.name) { "The record is not a photo." }
+        require(!photo.data.hasValue("deletedAt")) { "The photo is already deleted." }
+        require(HelperSync.maySend(RecordKinds.photos.name, photo.json, context.createdBy.orEmpty(), role)) {
+            "This role cannot change a photo."
+        }
+        return RecordWrite.Edit(photo.key, softDelete(photo.data, context.now, context.zone))
+    }
+
     /** WishService.MarkGotAsync. A wish that is deleted or already got gives no writes. */
     fun markGot(wish: RawRecord, photos: List<RawRecord>, plantId: String?, propagationId: String?,
                 context: WriteContext, role: CollectionRole): WishGot {

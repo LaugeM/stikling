@@ -21,15 +21,29 @@ class PlantDepartureTest {
     fun thePriceIsCheckedAsItIsTypedAndOnlyWhenItWasSold() {
         val form = PlantDeparture.read(plant())!!.to(PlantStatus.Sold)
         assertNull(form.priceProblem)
-        val typed = form.price("12,5")
+        val typed = form.price("12,5", danish = true)
         assertNull(typed.priceProblem)
-        assertEquals("12,5", typed.price)
+        assertEquals("12,5", typed.priceBox(danish = true))
         assertEquals(12.5, typed.changes.getValue("soldPrice").jsonPrimitive.double)
-        assertEquals(PlantFormProblem.NotANumber, form.price("ten").priceProblem)
-        assertEquals("ten", form.price("ten").price)
-        assertEquals(PlantFormProblem.SoldPriceNegative, form.price("-1").priceProblem)
-        assertNull(form.price("ten").to(PlantStatus.GivenAway).priceProblem)
-        assertEquals(JsonNull, typed.price("").changes["soldPrice"] ?: JsonNull)
+        assertEquals(PlantFormProblem.NotANumber, form.price("ten", danish = false).priceProblem)
+        assertEquals("ten", form.price("ten", danish = false).priceBox(danish = false))
+        assertEquals(PlantFormProblem.SoldPriceNegative, form.price("-1", danish = false).priceProblem)
+        assertNull(form.price("ten", danish = false).to(PlantStatus.GivenAway).priceProblem)
+        assertEquals(JsonNull, typed.price("", danish = false).changes["soldPrice"] ?: JsonNull)
+    }
+
+    @Test
+    fun theSoldPriceIsReadInThePersonsLanguage() {
+        val form = PlantDeparture.read(plant())!!.to(PlantStatus.Sold)
+        for ((typed, danish, expected) in listOf(Triple("1.500", true, 1500.0), Triple("1,500", false, 1500.0),
+            Triple("1.500,50", true, 1500.5), Triple("1,5", true, 1.5), Triple("1.5", false, 1.5))) {
+            val sold = form.price(typed, danish)
+            assertNull(sold.priceProblem, typed)
+            assertEquals(expected, sold.changes.getValue("soldPrice").jsonPrimitive.double, typed)
+        }
+        val stored = PlantDeparture.read(plant(""","status":"Sold","soldPrice":12.5"""))!!
+        assertEquals("12,5", stored.priceBox(danish = true))
+        assertEquals("12.5", stored.priceBox(danish = false))
     }
 
     @Test

@@ -33,7 +33,11 @@
     <string name="wishes_share_button">Share</string>
     <string name="wishes_share_copied">Copied</string>
     <string name="wishes_share_failed">Couldn\'t share it</string>
+    <string name="wishes_form_gone">This wish is no longer on the list, so it can\'t be saved.</string>
+    <string name="wishes_form_not_allowed">You can\'t change wishes in this collection.</string>
+    <string name="wishes_form_not_deleted">The wish couldn\'t be deleted. Try again.</string>
     <string name="wishes_wish_edit_add_more">Add more</string>
+    <string name="wishes_wish_edit_delete">Delete</string>
     <string name="wishes_wish_edit_delete_confirm">Delete this wish?</string>
     <string name="wishes_wish_edit_delete_error">Couldn\'t delete: %1$s</string>
     <string name="wishes_wish_edit_delete_got_note">The plant you got stays.</string>

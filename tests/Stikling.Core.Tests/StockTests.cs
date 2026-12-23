@@ -148,6 +148,73 @@ public class StockTests
         Assert.Equal(Today.AddDays(-3), status.CountedOn);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(5, 5)]
+    [InlineData(5, 7)]
+    public void Bought_without_an_amount_after_nothing_was_left_leaves_the_amount_unknown(int counted, int used)
+    {
+        var leca = Leca();
+        var view = View([leca],
+        [
+            Entry(leca, SupplyEntryKind.Counted, 3, counted, created: 1),
+            Entry(leca, SupplyEntryKind.Used, 2, used, created: 2),
+            Entry(leca, SupplyEntryKind.Bought, 1, created: 3)
+        ]);
+
+        var status = Assert.Single(view.Supplies);
+        Assert.Null(status.Amount);
+        Assert.Null(status.CountedOn);
+        Assert.Equal(SupplyLevel.Have, status.Level);
+        Assert.Empty(view.ToBuy);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(5, 5)]
+    public void Bought_with_an_amount_after_nothing_was_left_is_what_there_is(int counted, int used)
+    {
+        var leca = Leca();
+        var status = StatusOf(leca,
+            Entry(leca, SupplyEntryKind.Counted, 3, counted, created: 1),
+            Entry(leca, SupplyEntryKind.Used, 2, used, created: 2),
+            Entry(leca, SupplyEntryKind.Bought, 1, 10, created: 3));
+
+        Assert.Equal(10m, status.Amount);
+        Assert.Equal(Today.AddDays(-3), status.CountedOn);
+        Assert.Equal(SupplyLevel.Have, status.Level);
+    }
+
+    [Theory]
+    [InlineData(SupplyEntryKind.RunningLow, SupplyLevel.Low)]
+    [InlineData(SupplyEntryKind.Out, SupplyLevel.Out)]
+    public void What_is_said_after_a_purchase_without_an_amount_is_the_level(SupplyEntryKind said, SupplyLevel level)
+    {
+        var leca = Leca();
+        var status = StatusOf(leca,
+            Entry(leca, SupplyEntryKind.Counted, 3, 0, created: 1),
+            Entry(leca, SupplyEntryKind.Bought, 2, created: 2),
+            Entry(leca, said, 1, created: 3));
+
+        Assert.Null(status.Amount);
+        Assert.Null(status.CountedOn);
+        Assert.Equal(level, status.Level);
+    }
+
+    [Fact]
+    public void Of_two_purchases_the_one_with_an_amount_counts_while_it_covers_what_was_used()
+    {
+        var leca = Leca();
+        var count = Entry(leca, SupplyEntryKind.Counted, 4, 5, created: 1);
+        var without = Entry(leca, SupplyEntryKind.Bought, 3, created: 2);
+        var with = Entry(leca, SupplyEntryKind.Bought, 2, 2, created: 3);
+
+        Assert.Equal(7m, StatusOf(leca, count, without, with).Amount);
+        var allUsed = StatusOf(leca, count, without, with, Entry(leca, SupplyEntryKind.Used, 1, 8, created: 4));
+        Assert.Null(allUsed.Amount);
+        Assert.Equal(SupplyLevel.Have, allUsed.Level);
+    }
+
     [Fact]
     public void A_later_count_replaces_the_earlier_one()
     {

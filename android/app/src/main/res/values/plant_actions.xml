@@ -7,6 +7,8 @@
     <string name="plant_actions_saved">It\'s saved.</string>
     <string name="plant_actions_changed">It wasn\'t saved, because the plant or something it needs has changed in the meantime. Look at it and try again.</string>
     <string name="plant_actions_replaces">It now says: %1$s. If you save, yours replaces it.</string>
+    <string name="plant_actions_now_says">It now says: %1$s.</string>
+    <string name="plant_actions_removed_elsewhere">Another device has removed it in the meantime. If you save, it comes back as it is here.</string>
     <string name="plant_actions_not_read">What there is to choose from couldn\'t be read.</string>
     <string name="plant_actions_unreadable">This version of the app can\'t change this plant.</string>
     <string name="plant_actions_done">Done</string>
@@ -42,6 +44,7 @@
     <string name="plant_actions_semihydro">semi-hydro</string>
     <string name="plant_actions_move_going">Moving to %1$s</string>
     <string name="plant_actions_move_settled">Settled in to %1$s</string>
+    <string name="plant_actions_move_elsewhere">Another device has started the move in the meantime: to %1$s, since %2$s. Nothing was saved from here. The move and its steps are on the plant\'s page.</string>
     <string name="plant_actions_move_week">Since %1$s · week %2$s</string>
     <plurals name="plant_actions_move_after">
         <item quantity="one">After %1$s week</item>

@@ -109,6 +109,7 @@ import app.stikling.today.TodayAwayState
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
+import app.stikling.supplies.SuppliesScreen
 import app.stikling.wishes.WishlistScreen
 
 class MainActivity : ComponentActivity() {
@@ -381,6 +382,7 @@ internal fun StiklingApp(
     var awayReturnsToToday by rememberSaveable { mutableStateOf(false) }
     // Goes up each time the away page is opened, so it can tell a fresh opening from a turn of the phone
     var awayNavId by rememberSaveable { mutableIntStateOf(0) }
+    var suppliesOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -424,6 +426,7 @@ internal fun StiklingApp(
         awayOpen = false
         awayEditId = null
         awayReturnsToToday = false
+        suppliesOpen = false
         backupOpen = false
         settingsOpen = false
         problems = null
@@ -446,6 +449,7 @@ internal fun StiklingApp(
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
             awayOpen -> closeAway()
+            suppliesOpen -> suppliesOpen = false
             settingsOpen -> settingsOpen = false
             else -> current = Tab.Today
         }
@@ -491,8 +495,10 @@ internal fun StiklingApp(
         },
         bottomBar = {
             BottomNavigation(current) { tab ->
-                // The tab that is shown already keeps its page
-                if (tab == current && !searchOpen && problems == null && pagesOnToday.isEmpty()) selectTab(tab) else unsaved.leave { selectTab(tab) }
+                // The tab that is shown already keeps its page, so it only asks when that would close one
+                val closes = searchOpen || problems != null || pagesOnToday.isNotEmpty() || help != null || roomsOpen ||
+                    careIntervalsOpen || wishlistOpen || awayOpen || suppliesOpen || backupOpen || settingsOpen
+                if (tab == current && !closes) selectTab(tab) else unsaved.leave { selectTab(tab) }
             }
         },
     ) { insets ->
@@ -575,7 +581,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || awayOpen) -> CollectionUnavailable(sync)
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || awayOpen || suppliesOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                             current != Tab.More -> EmptyPage(current)
@@ -595,6 +601,7 @@ internal fun StiklingApp(
                                     navId = awayNavId,
                                 )
                             }
+                            suppliesOpen -> key(sync.active?.space) { SuppliesScreen(collection, onBack = { suppliesOpen = false }) }
                             help == MoreHelp.Migration -> MigrationGuide { help = null }
                             help == MoreHelp.Report -> ReportProblemPage { help = null }
                             backupOpen -> backup { backupOpen = false }
@@ -617,6 +624,7 @@ internal fun StiklingApp(
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
                                 onOpenAway = { openAway(false) },
+                                onOpenSupplies = { suppliesOpen = true },
                                 onOpenProblems = { problems = "" },
                             )
                         }
