@@ -8,7 +8,6 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.photos.PhotoTarget
-import app.stikling.plantform.readEverydayNames
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
@@ -80,7 +79,7 @@ internal class WishFormViewModel(
             write = { plan -> app.photos.saveWith(photos, active, plan) },
             dropPhotos = { app.photos.drop(photos) },
             changed = ::publish, failed = ::log,
-            everyday = { readEverydayNames(app.assets::open) },
+            searchIndex = { app.names.searchIndex(language) },
         )
         return made.also { session = it }
     }

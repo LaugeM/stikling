@@ -34,6 +34,15 @@ public partial class GoldenVectors
                     Synonyms = new Dictionary<string, string> { ["trifasciata"] = "Dracaena trifasciata" },
                 },
                 new GenusNames { Name = "Thaumatophyllum", Now = "Philodendron" },
+                // Made up names that tie on every key but the one their query is about
+                new GenusNames { Name = "Qolda", Now = "Qnewa" },
+                new GenusNames { Name = "Qoldb", Species = ["wwwwwwww"] },
+                new GenusNames { Name = "Qculx", Species = ["wwwwwwww"], Cultivars = [new("Aa")] },
+                new GenusNames { Name = "Qcomb", Species = ["a", "wwwww"] },
+                new GenusNames { Name = "Qknow", Species = ["a", "wwwww"] },
+                new GenusNames { Name = "Qlen", Species = ["aaaaaaa", "bb"] },
+                new GenusNames { Name = "Qevex", Species = ["aa"] },
+                new GenusNames { Name = "Qtie", Species = ["bb", "aa"] },
             ],
         };
         var english = new EverydayNameData
@@ -48,6 +57,14 @@ public partial class GoldenVectors
                 new("Hoya", null, null, ["Wax plant"], Common: true),
                 new("Hoya", "carnosa", null, ["Hoya carnosa", "Porcelain flower"]),
                 new("Pachira", "aquatica", null, ["Money tree"]),
+                new("Qculx", null, "Bb", ["Qculx with a long everyday name"]),
+                new("Qcomb", "a", null, ["Jolly one"]),
+                new("Qcomb", "wwwww", null, ["Jolly two"], Common: true),
+                new("Qknow", "wwwww", null, ["Jolly three"]),
+                new("Qzed", "a", null, ["Qran with a long name"]),
+                new("Qzed", "b", null, ["Jolly four", "Qran b"]),
+                new("Qevex", "aa", null, ["Jolly five"]),
+                new("Qzed", "d", null, ["Qevex yy"]),
             ],
         };
         var danish = new EverydayNameData
@@ -64,6 +81,13 @@ public partial class GoldenVectors
         [
             new() { Genus = "Crassula", Species = "perforata" },
             new() { Genus = "Hoya", Species = "carnosa", Cultivar = "'Home Made'" },
+            // Your own names: the most used first, then A to Z, and those that start with what's typed first
+            new() { Genus = "Qown", Species = "cc" },
+            new() { Genus = "Qown", Species = "bb" },
+            new() { Genus = "Qown", Species = "aa" },
+            new() { Genus = "Qown", Species = "yy" },
+            new() { Genus = "Qown", Species = "yy" },
+            new() { Genus = "Zed", Species = "qownb", Cultivar = "Qowna" },
         ];
         var files = new[] { english, danish };
         var used = plants.Select(p => new { p.Genus, p.Species, p.Cultivar }).ToList();
@@ -111,6 +135,15 @@ public partial class GoldenVectors
             ("wax plant", "en", 8),
             ("snake", "en", 1),
             ("pothos", "en", 2),
+            ("qold", "en", 8),
+            ("qcul", "en", 8),
+            ("qcom", "en", 8),
+            ("qkno", "en", 8),
+            ("qran", "en", 8),
+            ("qlen", "en", 8),
+            ("qeve", "en", 8),
+            ("qtie", "en", 8),
+            ("qown", "en", 8),
         ];
         for (var i = 0; i < queries.Length; i++)
         {

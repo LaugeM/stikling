@@ -262,6 +262,25 @@ class WishFormScreenTest {
     }
 
     @Test
+    fun theSearchResultsAreThereAgainAfterThePhoneIsTurned() {
+        await("More")
+        tap("More")
+        await("Wishlist")
+        ui.onNode(hasText("Wishlist") and hasClickAction()).performScrollTo().performClick()
+        await("Keep the plants you're after here")
+        ui.onAllNodesWithText("Add a wish")[0].performClick()
+        await("Genus")
+        type("What plant is it?", "snake plant")
+        val description = "Snake plant, Dracaena trifasciata"
+        awaitDescription(description)
+
+        ui.activityRule.scenario.recreate()
+
+        awaitDescription(description)
+        box("What plant is it?").assertTextContains("snake plant")
+    }
+
+    @Test
     fun aSearchPickFillsHiddenSpeciesAndLeavesTheQualifierAndOtherText() {
         showPage(listOf("wish-new:|${id(2)}"),
             plant(1, """"genus":"Testus","species":"hidden","cultivar":"Chosen""""))

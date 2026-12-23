@@ -611,6 +611,18 @@ class PlantFormScreenTest {
         ui.activityRule.scenario.recreate()
         await(hasSetTextAction() and hasText("What plant is it?"))
         box("What plant is it?").assertTextContains("snake")
+        awaitDescription("Snake plant, Dracaena trifasciata")
+    }
+
+    @Test
+    fun theKeyboardsSearchKeyFillsTheFirstResult() {
+        openNew()
+        type("What plant is it?", "snake plant")
+        awaitDescription("Snake plant, Dracaena trifasciata")
+        box("What plant is it?").performImeAction()
+
+        box("Genus").assertTextContains("Dracaena")
+        box("Species").assertTextContains("trifasciata")
     }
 
     @Test

@@ -1,7 +1,7 @@
 package app.stikling.plantform
 
 import app.stikling.ActiveRecords
-import app.stikling.core.names.EverydayNames
+import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.StoredPhoto
@@ -84,7 +84,8 @@ internal class PlantFormSession(
     private val changed: () -> Unit = {},
     private val failed: (Exception) -> Unit = {},
     private val newId: () -> String = { Uuid.random().toString() },
-    private val everyday: suspend () -> List<EverydayNames> = { emptyList() },
+    /** What the search box looks through. The app has one for all forms. */
+    private val searchIndex: suspend (PlantDictionary) -> NameSearchIndex = { NameSearchIndex(it, emptyList(), language) },
 ) {
     @Volatile
     var state = PlantFormState(today())
@@ -116,7 +117,8 @@ internal class PlantFormSession(
                         choices = choices, today = today(), trouble = if (start == null) PlantFormTrouble.Gone else it.trouble)
                 }
                 // The names are only a help, so the form is there before them, and also without them
-                val names = NameSuggester(dictionary(), choices.names, everyday(), language)
+                val words = dictionary()
+                val names = NameSuggester(words, choices.names, searchIndex(words))
                 update { it.copy(names = names) }
             }
         } catch (e: CancellationException) {

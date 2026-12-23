@@ -86,10 +86,13 @@ class PlantDictionary internal constructor(data: NameData) {
 
 /** `NameSuggester`: what can be put in a name field while it is typed in, the collection's own names first. */
 class NameSuggester(
-    private val dictionary: PlantDictionary, used: List<NameInUse>,
-    everyday: List<EverydayNames> = emptyList(), shownLanguage: String = "en",
+    private val dictionary: PlantDictionary, used: List<NameInUse>, private val searchIndex: NameSearchIndex,
 ) {
-    private val searchIndex by lazy(LazyThreadSafetyMode.PUBLICATION) { SearchIndex(dictionary, everyday, shownLanguage) }
+    constructor(
+        dictionary: PlantDictionary, used: List<NameInUse>,
+        everyday: List<EverydayNames> = emptyList(), shownLanguage: String = "en",
+    ) : this(dictionary, used, NameSearchIndex(dictionary, everyday, shownLanguage))
+
     private val named = used.mapNotNull {
         NameSuggestion(PlantNames.genus(it.genus) ?: return@mapNotNull null, PlantNames.species(it.species), PlantNames.cultivar(it.cultivar))
     }
@@ -175,10 +178,16 @@ class NameSuggester(
     }
 }
 
-/** The web dictionary's search index, built once from the names and everyday names the app already has. */
-private class SearchIndex(dictionary: PlantDictionary, everyday: List<EverydayNames>, shownLanguage: String) {
-    private val book = EverydayNameBook(everyday, shownLanguage)
-    private val entries = buildList {
+/**
+ * The web dictionary's search index, from the names and everyday names the app already has. It is built at the first
+ * search and can be shared between suggesters.
+ */
+class NameSearchIndex(
+    private val dictionary: PlantDictionary, private val everyday: List<EverydayNames>, private val shownLanguage: String,
+) {
+    private val book by lazy { EverydayNameBook(everyday, shownLanguage) }
+
+    private fun entries(): List<SearchEntry> = buildList {
         val common = everyday.flatMap { it.plants }.filter { it.common }
         val commonGenera = common.mapTo(mutableSetOf()) { nameKey(it.genus) }
         val commonSpecies = common.filter { it.species != null }.mapTo(mutableSetOf()) {
@@ -215,13 +224,15 @@ private class SearchIndex(dictionary: PlantDictionary, everyday: List<EverydayNa
         }
     }
 
-    private val byInitial = entries.flatMap { entry ->
-        entry.key.split(' ').filter { it.isNotEmpty() }.map { it[0] }.distinct().map { initial -> initial to entry }
-    }.groupBy({ it.first }, { it.second })
+    private val byInitial by lazy {
+        entries().flatMap { entry ->
+            entry.key.split(' ').filter { it.isNotEmpty() }.map { it[0] }.distinct().map { initial -> initial to entry }
+        }.groupBy({ it.first }, { it.second })
+    }
 
-    fun forInitial(initial: Char): List<SearchEntry> = byInitial[initial].orEmpty()
+    internal fun forInitial(initial: Char): List<SearchEntry> = byInitial[initial].orEmpty()
 
-    fun shown(name: NameSuggestion): String? = book.of(name.genus, name.species, name.cultivar)
+    internal fun shown(name: NameSuggestion): String? = book.of(name.genus, name.species, name.cultivar)
 }
 
 /** `PlantNames`: a name as it is written, whatever way it was typed. Null when nothing was. */
