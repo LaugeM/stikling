@@ -10,15 +10,35 @@ import app.stikling.core.sync.string
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 
-internal fun JsonObject.batchText(name: String) = webField(name).string
+/** The web's strict enum reader accepts numbers and case-insensitive names. Never confuse a present number with a missing field. */
+internal fun JsonObject.batchChoice(name: String): JsonElement? {
+    val raw = webField(name) ?: return null
+    val known = when (name) {
+        "type" -> BatchFormRules.types
+        "medium" -> BatchFormRules.media
+        "stage" -> PropagationStage.entries.map { it.name }
+        "rootingAids" -> PropagationFormRow.aids
+        else -> return raw
+    }
+    if (name == "rootingAids") {
+        if (raw is JsonArray && raw.all { it.string in known }) return raw
+    } else if (raw.string in known) return raw
+    // Reuse the write package's strict conversion without validating an unrelated field or preparing a write.
+    return PropagationFormRow.read(JsonObject(mapOf(name to raw)),null,EMPTY_ID,MIN_DAY,original=true).getValue(name)
+}
+
+internal fun JsonObject.batchText(name: String): String? = when (name) {
+    "type","medium","stage" -> (batchChoice(name) as? JsonPrimitive)?.content
+    else -> webField(name).string
+}
 internal fun JsonObject.batchId(name: String) = guid(batchText(name))
 internal fun JsonObject.batchCount(name: String) = webField(name)?.takeUnless { it == JsonNull }?.let {
     requireNotNull((it as? JsonPrimitive)?.intOrNull) { "Invalid count: $name" }
 }
 internal fun JsonObject.batchPresent(name: String) = webField(name)?.let { it != JsonNull } ?: false
-internal fun JsonObject.batchList(name: String): List<String> = webField(name)?.let {
+internal fun JsonObject.batchList(name: String): List<String> = batchChoice(name)?.let {
     require(it is JsonArray)
-    it.map { item -> requireNotNull(item.string) }
+    it.map { item -> if (name == "rootingAids") item.jsonPrimitive.content else requireNotNull(item.string) }
 }.orEmpty()
 
 data class BatchFormSections(

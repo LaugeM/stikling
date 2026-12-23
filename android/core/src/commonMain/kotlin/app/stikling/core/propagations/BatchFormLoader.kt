@@ -25,7 +25,7 @@ data class BatchFormData(
     val soilBatches: List<RawRecord>, val mixings: List<RawRecord>, val experiments: List<String>,
     val traits: List<String>, val wish: RawRecord?, val wishes: List<RawRecord>, val plants: List<RawRecord>,
     val propagations: List<RawRecord>, val sections: BatchFormSections,
-    val knownSeller: Boolean, val knownContainer: Boolean, val inches: Boolean,
+    val knownSeller: Boolean, val knownContainer: Boolean, val inches: Boolean, val places: Places,
 )
 
 /** Reads the records for one visit. A form does not reload during edits. */
@@ -85,12 +85,22 @@ class BatchFormLoader internal constructor(private val read: suspend (String) ->
         fun time(row: RawRecord, key: String) = timestamp(row.data.batchText(key),zone) ?: MIN_INSTANT
         val sellerLinks = MergeTargets(allSellers.map { MergeLink(it.key.id,time(it,"createdAt"),it.data.batchPresent("deletedAt"),it.data.batchId("mergedIntoId")) })
         val liveSellers = allSellers.filterNot { it.data.batchPresent("deletedAt") }.sortedWith(compareBy({time(it,"createdAt")},{it.key.id}))
-        fun clean(value: String?) = value?.trim()?.split(Regex("\\s+"))?.joinToString(" ")?.ifEmpty { null }
+        fun clean(value: String?) = value?.let {
+            buildString {
+                var spacePending = false
+                for (ch in it) if (DotNetText.isWhiteSpace(ch)) spacePending = isNotEmpty() else {
+                    if (spacePending) append(' ')
+                    append(ch)
+                    spacePending = false
+                }
+            }.ifEmpty { null }
+        }
+        fun sameName(text: String?, cleaned: String) = clean(text)?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(cleaned)
         fun seller(row: JsonObject): RawRecord? {
             val id = row.batchId("sellerId")
             if (id != null) return sellerMap[sellerLinks.find(id)]
             val name = clean(row.batchText("source")) ?: return null
-            return liveSellers.firstOrNull { clean(it.data.batchText("name")).equals(name,true) } ?: sellerMap[sellerLinks.find(sellerId(name))]
+            return liveSellers.firstOrNull { sameName(it.data.batchText("name"),name) } ?: sellerMap[sellerLinks.find(sellerId(name))]
         }
         val sellerText = seller(start)?.data?.batchText("name") ?: start.batchText("source")
         val uses = (plantRows+batches).mapNotNull { seller(it.data)?.key?.id }.groupingBy { it }.eachCount()
@@ -100,7 +110,7 @@ class BatchFormLoader internal constructor(private val read: suspend (String) ->
             val id = row.batchId("containerPotId")
             if (id != null) return pots.firstOrNull { it.key.id == id }
             val name = clean(row.batchText("container")) ?: return null
-            return pots.firstOrNull { clean(it.data.batchText("name")).equals(name,true) } ?: pots.firstOrNull { it.key.id == containerId(name) }
+            return pots.firstOrNull { sameName(it.data.batchText("name"),name) } ?: pots.firstOrNull { it.key.id == containerId(name) }
         }
         val lastUse = batches.mapNotNull { batch -> pot(batch.data)?.let { it.key.id to time(batch,"updatedAt") } }
             .groupBy({it.first},{it.second}).mapValues { it.value.max() }
@@ -117,12 +127,15 @@ class BatchFormLoader internal constructor(private val read: suspend (String) ->
             live("soilBatches"),live("batchMixings"),names(batches.mapNotNull { it.data.batchText("experiment")?.trim()?.ifEmpty { null } }),
             names((plantRows+batches).flatMap { PlantRecordRules.labels(it.data.batchList("traits")) }),wish,wishes,plantRows,batches,
             BatchFormRules.initialSections(start,new,numbers.any { !it.isNullOrBlank() },sellerText,location,request.field), seller(start) != null, pot(start) != null,
-            personalSettings().filterNot { it.data.batchPresent("deletedAt") }.maxByOrNull { time(it,"updatedAt") }?.data?.batchText("lengths") == "Inches")
+            personalSettings().filterNot { it.data.batchPresent("deletedAt") }.maxByOrNull { time(it,"updatedAt") }?.data?.batchText("lengths") == "Inches",places)
     }
 
+    private enum class SeedUnit { Seeds, Grams }
+
     private fun seedCount(lot: JsonObject): Int {
-        val unit = lot.batchText("amountUnit")
-        if (unit != null && !unit.equals("Seeds",true)) return 1
+        // SeedLot uses the tolerant nullable converter. Unknown names and non-string JSON values mean no unit.
+        val unit = lot.webField("amountUnit").string?.let { DotNetEnum.parse(it,SeedUnit.entries) }
+        if (unit == SeedUnit.Grams) return 1
         val amount = storedDecimal(lot.webField("amount")) ?: return 1
         if (compareDecimal(amount,"1") < 0 || compareDecimal(amount,"2147483647") > 0) return 1
         val whole = amount.substringBefore('.').toInt()

@@ -6,8 +6,11 @@ import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
+import app.stikling.core.today.Places
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
+
+data class BatchParentChange(val fields: JsonObject, val location: String?)
 
 /** Interactive choices transform only form data and never touch the stored copy. */
 object BatchFormChoices {
@@ -22,14 +25,17 @@ object BatchFormChoices {
             fields.batchText(key).orEmpty().trim() == fromParent(parent,key).jsonPrimitive.contentOrNull.orEmpty().trim()
         }
 
-    fun parentChanged(fields: JsonObject, parent: RawRecord?, new: Boolean, previousSuggestion: String?, used: List<String?>): JsonObject =
-        JsonObject(fields + buildMap {
+    fun parentChanged(fields: JsonObject, parent: RawRecord?, new: Boolean, previousSuggestion: String?, used: List<String?>,
+                      location: String?, places: Places): BatchParentChange {
+        val nextPlace = if (parent != null && PlantRecordRules.blank(location)) places.nameOf(parent.data.batchId("placeId")) else location
+        return BatchParentChange(JsonObject(fields + buildMap {
             put("parentPlantId",JsonPrimitive(parent?.key?.id))
             if (new && (fields.batchText("collectionNumber").isNullOrBlank() || fields.batchText("collectionNumber") == previousSuggestion))
                 put("collectionNumber",JsonPrimitive(BatchFormRules.nextNumber(parent?.data?.batchText("collectionNumber"),used)))
             if (parent != null && fields.batchText("genus").isNullOrBlank() && fields.batchText("nickname").isNullOrBlank())
                 for (key in names) put(key,fromParent(parent.data,key))
-        })
+        }),nextPlace)
+    }
 
     fun clashes(code: String?, self: String?, plants: List<RawRecord>, batches: List<RawRecord>): List<RawRecord> {
         val wanted = PlantRecordRules.collectionNumber(code) ?: return emptyList()
@@ -59,7 +65,7 @@ object BatchFormChoices {
     }
 
     fun useLastTime(fields: JsonObject, previous: JsonObject): JsonObject = JsonObject(fields + buildMap {
-        for (key in setup) put(key,previous.webField(key) ?: when(key) {
+        for (key in setup) put(key,previous.batchChoice(key) ?: when(key) {
             "type" -> JsonPrimitive("Cutting"); "medium" -> JsonPrimitive("Water")
             "rootingAids" -> JsonArray(emptyList()); else -> JsonNull
         })
