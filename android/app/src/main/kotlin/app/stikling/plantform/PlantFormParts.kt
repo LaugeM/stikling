@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -89,10 +90,13 @@ internal fun TextBox(
     error: String? = null, lines: Int = 1, keyboard: KeyboardType = KeyboardType.Text,
     capitals: KeyboardCapitalization = KeyboardCapitalization.Sentences, correct: Boolean = true, done: (() -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth()) {
+    // The field only makes room for a label of one line, so a longer one would cover what is above it
+    var moreLines by remember { mutableIntStateOf(0) }
+    val room = with(LocalDensity.current) { (MaterialTheme.typography.bodySmall.lineHeight * moreLines / 2).toDp() }
+    Column(modifier.fillMaxWidth().padding(top = room)) {
         OutlinedTextField(
             value, change, Modifier.fillMaxWidth().semantics { if (error != null) error(error) },
-            label = { Text(label) }, placeholder = example?.let { { Text(it) } },
+            label = { Text(label, onTextLayout = { moreLines = it.lineCount - 1 }) }, placeholder = example?.let { { Text(it) } },
             isError = error != null, singleLine = lines == 1, minLines = lines, shape = ControlShape,
             keyboardOptions = KeyboardOptions(capitals, autoCorrectEnabled = correct, keyboardType = keyboard,
                 imeAction = if (lines > 1) ImeAction.Default else if (done != null) ImeAction.Done else ImeAction.Next),

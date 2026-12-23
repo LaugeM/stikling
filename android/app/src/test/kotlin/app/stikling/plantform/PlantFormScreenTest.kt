@@ -1,5 +1,7 @@
 package app.stikling.plantform
 
+import android.media.ExifInterface
+import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,10 +21,19 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.TestPhotos
 import app.stikling.plants.OpenPages
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayInputStream
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -118,6 +130,22 @@ class PlantFormScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rGB-w907dp-h412dp-land")
+    fun onAPhoneOnItsSideSaveIsBesideTheTitle() {
+        seed(fern)
+        openEdit()
+        type("Nickname", "Fred")
+        val title = ui.onNode(hasText("Edit plant") and !hasClickAction()).getUnclippedBoundsInRoot()
+        val save = ui.onNode(hasText("Save") and hasClickAction()).assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+        assertTrue(save.top < title.bottom && save.bottom > title.top)
+        tap("Save")
+
+        // The rest of the plant's page is below the edge of so low a screen, and not there yet
+        await(hasContentDescription("Edit plant"))
+        assertEquals("Fred", plants().single().text("nickname"))
+    }
+
+    @Test
     fun aYoungPlantIsMadeFromItsParentsPage() {
         seed(fern)
         openPlant()
@@ -132,6 +160,35 @@ class PlantFormScreenTest {
         val young = plants().single { it.text("id") != id(1) }
         assertEquals(id(1), young.text("parentPlantId"))
         assertEquals(id(5), young.text("placeId"))
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
+    fun largeTextIsNeitherSqueezedNorOnTopOfAnotherField() {
+        seed(fern.replace("}", ""","lowestTemperature":12,"acquiredOn":"2024-05-03"}"""))
+        ui.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { OpenPages(app, CollectionView(), listOf("edit:${id(1)}|f"), R.string.plants_back) {} } }
+        }
+        await(hasSetTextAction() and hasText("Slægt"))
+        val day = ui.onNode(hasText("2024", substring = true) and hasClickAction()).performScrollTo()
+        val dayText = ui.onNode(hasText("2024", substring = true) and !hasClickAction(), useUnmergedTree = true)
+        assertTrue("The day has room for its words", dayText.getUnclippedBoundsInRoot().run { right - left } > 100.dp)
+        assertTrue(dayText.getUnclippedBoundsInRoot().right <= day.getUnclippedBoundsInRoot().right)
+
+        val label = "Laveste temperatur den tåler (°C)"
+        ui.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
+        val above = ui.onNode(hasContentDescription("Vækstsæson", substring = true)).getUnclippedBoundsInRoot()
+        assertTrue("The label is under the field above", ui.onNode(hasText(label) and !hasSetTextAction(), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().top >= above.bottom)
+    }
+
+    @Test
+    fun aCollectionWithAPotIsNotToldItHasNone() {
+        seed(fern.replace("}", ""","innerPotId":"${id(10)}"}"""))
+        runBlocking { app.records.open().saveLocal(listOf(record("pots", """{"id":"${id(10)}","name":"Terracotta","topCm":12}"""))) }
+        openEdit()
+        ui.onNode(hasContentDescription("Outer pot: No outer pot")).performScrollTo().assertExists()
+        ui.onNodeWithText("No pots yet", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -242,11 +299,170 @@ class PlantFormScreenTest {
         type("Genus", "Hoya")
         restart.now()
         seed("""{"id":"${id(2)}","genus":"Hoya"}""")
-        await(hasSetTextAction() and hasText("Genus"))
-        tap("Add plant")
+        await("Edit plant")
+        // It is no longer a new plant, and what is typed now is saved on the one that is there
+        type("Nickname", "Climber")
+        tap("Save")
 
         await("About this plant")
         assertEquals(1, plants().size)
+        assertEquals("Climber", plants().single().text("nickname"))
+        assertEquals("Hoya", plants().single().text("genus"))
+    }
+
+    /** Keeps a save from getting through until [block] is done. */
+    private fun whileSavesWait(block: () -> Unit) {
+        val gate = CompletableDeferred<Unit>()
+        val held = CompletableDeferred<Unit>()
+        // Asked for here, since the activity can't be had from another thread while this one waits
+        val records = app.records
+        val holding = CoroutineScope(Dispatchers.IO).launch {
+            records.open().withPullLock {
+                held.complete(Unit)
+                gate.await()
+            }
+        }
+        ui.waitUntil(10_000) { held.isCompleted }
+        try { block() } finally { gate.complete(Unit) }
+        ui.waitUntil(10_000) { holding.isCompleted }
+    }
+
+    @Test
+    fun theDayFromAPhotoStaysWhenTheAppEndedDuringTheSaveAndThePhotosAreReadFirst() {
+        seed()
+        val restart = Restart()
+        restart.show(app, listOf("new:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Hoya")
+        val address = Uri.parse("content://gallery.test/march")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) {
+            ByteArrayInputStream(TestPhotos.jpeg(exif = mapOf(ExifInterface.TAG_DATETIME_ORIGINAL to "2024:03:05 10:20:30")))
+        }
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(2), draft = true)
+        val adding = app.photos.add(listOf(address), target)!!
+        ui.waitUntil(10_000) { adding.isCompleted }
+        await(hasText("2024", substring = true))
+        whileSavesWait {
+            tap("Add plant")
+            await("Saving…")
+            restart.stop()
+        }
+        // The plant and its photo were saved as the app ended, so the photo no longer waits
+        seed("""{"id":"${id(2)}","genus":"Hoya","acquiredOn":"2024-03-05"}""")
+        val dropping = app.photos.drop(target, app.photos.state.value.waiting!!.map { it.id })
+        ui.waitUntil(10_000) { dropping.isCompleted }
+        assertEquals(0, app.photos.state.value.waiting!!.size)
+
+        // The photos are known from before, so they are there ahead of the plant
+        restart.start()
+        await("Edit plant")
+        type("Nickname", "Climber")
+        tap("Save")
+
+        await("About this plant")
+        assertEquals("Climber", plants().single().text("nickname"))
+        assertEquals("2024-03-05", plants().single().text("acquiredOn"))
+    }
+
+    @Test
+    fun nothingIsTypedInAFormThatIsBeingSaved() {
+        openNew()
+        type("Genus", "Hoya")
+        whileSavesWait {
+            tap("Add plant")
+            await("Saving…")
+            type("Genus", "Hoya and more")
+            box("Genus").assertTextContains("Hoya")
+            ui.onNode(hasText("Add a photo") and hasClickAction()).performScrollTo().assertIsNotEnabled()
+        }
+        await("About this plant")
+        assertEquals("Hoya", plants().single().text("genus"))
+    }
+
+    @Test
+    fun onlyAPlantInTheCollectionCanBeMarkedAsGone() {
+        val more = hasContentDescription("More about this plant")
+        fun show(plant: String) {
+            seed(plant)
+            Restart().show(app, listOf("plant:${id(1)}"))
+            await("About this plant")
+        }
+        for (out in listOf(""","pottedWithPlantId":"${id(3)}"}""", ""","livesElsewhere":true}""")) {
+            show(fern.replace("}", out))
+            ui.onNode(more).assertDoesNotExist()
+        }
+        show(fern)
+        await(more)
+        ui.onNode(more).performClick()
+        ui.onNodeWithText("It died").assertExists()
+    }
+
+    @Test
+    fun aTapOutsideTheFormAsksWhereverItWasOpenedFrom() {
+        seed(fern)
+        fun editFern() {
+            await(hasContentDescription("Edit plant"))
+            ui.onNodeWithContentDescription("Edit plant").performClick()
+            await(hasSetTextAction() and hasText("Genus"))
+            type("Nickname", "Fred")
+        }
+        fun staysAndThenLeaves(tap: () -> Unit) {
+            tap()
+            ui.onNodeWithText("Leave without saving?").assertExists()
+            ui.onNodeWithText("Keep editing").performClick()
+            box("Nickname").assertTextContains("Fred")
+            tap()
+            ui.onNodeWithText("Leave").performClick()
+        }
+        // From the search, both with its own button and with the bar at the bottom
+        for (way in listOf("Close search", "Today")) {
+            ui.onNodeWithContentDescription("Search").performClick()
+            await(hasSetTextAction())
+            ui.onNode(hasSetTextAction()).performTextInput("Fern")
+            await(hasText("Fern") and hasClickAction() and !hasSetTextAction())
+            ui.onNode(hasText("Fern") and hasClickAction() and !hasSetTextAction()).performClick()
+            editFern()
+            staysAndThenLeaves { if (way == "Today") tap("Today") else ui.onNodeWithContentDescription(way).performClick() }
+            ui.onNodeWithContentDescription("Search").assertExists()
+        }
+        // From the Plants tab
+        openPlant()
+        editFern()
+        staysAndThenLeaves { tap("Today") }
+        // The tab it is on keeps it, and with nothing changed no one is asked
+        openPlant()
+        ui.onNodeWithContentDescription("Edit plant").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        tap("Plants")
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        tap("Today")
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        assertEquals("Fern", plants().single().text("nickname"))
+    }
+
+    @Test
+    fun aPhotoStillOnItsWayInGoesWhenTheFormIsLeft() {
+        seed()
+        Restart().show(app, listOf("new:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        val gate = CountDownLatch(1)
+        val address = Uri.parse("content://gallery.test/slow")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) {
+            gate.await()
+            ByteArrayInputStream(TestPhotos.jpeg())
+        }
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(2), draft = true)
+        val adding = app.photos.add(listOf(address), target)!!
+        ui.waitUntil(10_000) { target in app.photos.state.value.busy }
+
+        goBack()
+        ui.onNodeWithText("The photos you added here are removed too.", substring = true).assertExists()
+        ui.onNodeWithText("Leave").performClick()
+        gate.countDown()
+        runBlocking { adding.join() }
+
+        ui.waitUntil(10_000) { app.photos.state.value.busy.isEmpty() }
+        assertEquals(emptyList<String>(), app.photos.state.value.waiting.orEmpty().map { it.id })
     }
 
     @Test
@@ -303,11 +519,21 @@ class PlantFormScreenTest {
             }
         }
 
+        private var kept: Map<String, List<Any?>> = emptyMap()
+
         fun now() {
-            val kept = ui.runOnIdle { registry.performSave() }
+            stop()
+            start()
+        }
+
+        fun stop() {
+            kept = ui.runOnIdle { registry.performSave() }
             ui.runOnIdle { running = false }
+            ui.runOnIdle { owner.viewModelStore.clear() }
+        }
+
+        fun start() {
             ui.runOnIdle {
-                owner.viewModelStore.clear()
                 registry = SaveableStateRegistry(kept) { true }
                 owner = owner()
                 running = true

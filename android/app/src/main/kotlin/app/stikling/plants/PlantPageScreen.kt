@@ -171,6 +171,8 @@ private fun Ready(
         drafts.start(it, page.diary.first { day -> it in day.entries }.day)
         open("correct:${it.id}")
     }, delete = { open("delete:${it.id}") })
+    // One that is potted with another, or lives elsewhere, can't leave the collection from here
+    val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
     val bar = Bar(
         canLog = canLog, canCare = page.row.active, busy = state.busy,
         kind = WateringForms.doneKind(page.form),
@@ -249,10 +251,10 @@ private fun Ready(
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
             send { actions.delete(entry) }
         }
-        isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.let { stored ->
+        isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->
             PlantLeaving({ status -> drafts.departure = stored.to(status); open("gone") }) { close(); actions.setStatus(PlantDeparture.back) }
         })
-        which == "gone" && links.edit != null && drafts.departure != null -> drafts.departure?.let { form ->
+        which == "gone" && links.edit != null && canMark && drafts.departure != null -> drafts.departure?.let { form ->
             GoneSheet(form, busy, state.problem, { drafts.departure = it }, close) { send { actions.setStatus(form.changes) } }
         }
         // The entry is gone, or the person may no longer change it

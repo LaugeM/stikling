@@ -17,42 +17,57 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.plants.*
 import app.stikling.core.today.HarvestUnit
+import app.stikling.lowScreen
 import kotlin.time.Instant
 import kotlinx.datetime.*
 
 /** The corners of buttons and fields. */
 internal val ControlShape = RoundedCornerShape(10.dp)
 
-/** A sheet with a title, its fields, what went wrong, and one button that saves. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * A sheet with a title, its fields, what went wrong, and one button that saves. The button stays in place while the
+ * fields scroll. On a phone on its side the keyboard leaves no room for that, so there it scrolls along.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
+    val low = lowScreen()
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface) {
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
             .padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             // The title takes the focus when the sheet opens. Otherwise the first text field would, and bring up the keyboard.
             Text(title, Modifier.focusable().semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             fields()
+            if (low) SaveRow(save, ready && !busy, problem, submit)
         }
-        // The button stays in place while the fields scroll under the keyboard
-        if (scroll.canScrollForward) HorizontalDivider()
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            problem?.let { ProblemLine(stringResource(it.inForm)) }
-            Button(submit, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready && !busy, shape = ControlShape) { Text(save) }
+        if (!low) {
+            if (scroll.canScrollForward) HorizontalDivider()
+            SaveRow(save, ready && !busy, problem, submit, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp))
         }
+    }
+}
+
+@Composable
+private fun SaveRow(save: String, enabled: Boolean, problem: SaveProblem?, submit: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        problem?.let { ProblemLine(stringResource(it.inForm)) }
+        Button(submit, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = ControlShape) { Text(save) }
     }
 }
 
@@ -61,6 +76,7 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.Refused -> R.string.plant_page_problem_refused
     SaveProblem.Gone -> R.string.plant_page_problem_gone
     SaveProblem.Changed -> R.string.plant_actions_changed
+    SaveProblem.PlantGone -> R.string.one_plant_note_gone
 }
 
 @Composable
@@ -249,7 +265,17 @@ private val CircleShape = RoundedCornerShape(50)
 private fun WordsField(text: String, change: (String) -> Unit, label: Int, hint: Int?, lines: Int = 3, focused: Boolean = false) {
     val focus = remember { FocusRequester() }
     if (focused) LaunchedEffect(Unit) { focus.requestFocus() }
-    OutlinedTextField(text, change, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(stringResource(label)) },
+    // The cursor starts after the text, so a letter typed first doesn't end up in front of it
+    var field by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    if (field.text != text) field = TextFieldValue(text, TextRange(text.length))
+    OutlinedTextField(
+        field,
+        {
+            field = it
+            if (it.text != text) change(it.text)
+        },
+        Modifier.fillMaxWidth().focusRequester(focus),
+        label = { Text(stringResource(label)) },
         placeholder = hint?.let { { Text(stringResource(it)) } }, minLines = lines, shape = ControlShape,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
 }
@@ -285,9 +311,12 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
         Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(iconSize(20)), tint = MaterialTheme.colorScheme.primary)
-        Text(name, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.weight(1f))
-        Text(shown, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge)
+        // With large text the day goes under the name instead of being squeezed beside it
+        FlowRow(Modifier.weight(1f).padding(start = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+            Text(shown, style = MaterialTheme.typography.labelLarge)
+        }
     }
     if (!open) return
     // The picker counts in whole days of UTC, whatever zone the phone is in

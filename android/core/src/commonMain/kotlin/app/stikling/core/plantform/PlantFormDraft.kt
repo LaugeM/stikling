@@ -1,7 +1,6 @@
 package app.stikling.core.plantform
 
 import app.stikling.core.care.WateringForm
-import app.stikling.core.model.DotNetText
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.Plant
@@ -89,11 +88,48 @@ data class PlantFormDraft(
 
     fun isWrong(key: String, units: PlantFormUnits) = typed[key]?.let { units.read(key, it) == null } == true
 
+    /** False for a number box that isn't shown for the plant as it is now. */
+    fun asks(key: String, selfWatering: (String) -> Boolean) = when (key) {
+        "pricePaid" -> isBought
+        "waterAt" -> wateringForm(selfWatering) == WateringForm.TopWatered
+        "reservoirFillCm" -> wateringForm(selfWatering) == WateringForm.Reservoir
+        "quarantineDays" -> inQuarantine
+        else -> true
+    }
+
+    /**
+     * This form for a new plant, once the plant turns out to be stored: `PlantForm.Stored`. It goes on as an edit of
+     * [stored], the form for the plant as it is there now. [sent] is the form as it was last saved, so only what was
+     * changed after that is still a change. Without it, everything the person filled in counts.
+     */
+    fun continued(stored: PlantFormDraft, sent: PlantFormDraft?): PlantFormDraft {
+        require(isNew && !stored.isNew && stored.id == id)
+        val base = sent ?: copy(values = opened, seller = openedSeller, newRoom = null, newSpot = null, typed = emptyMap(), ownFields = emptyMap())
+        val next = values.filter { (key, value) -> value != base.values[key] }.mapValues { (key, value) ->
+            when (key) {
+                in PlantFormSave.lists -> PlantFormSave.merged(base.names(key), names(key), stored.names(key))
+                "goodMonths" -> GoodMonthKind.entries.fold(stored.values[key] ?: JsonNull) { map: JsonElement, kind ->
+                    if (goodMonths(kind) == base.goodMonths(kind)) map else withMonths(map, kind.name, goodMonths(kind))
+                }
+                else -> value
+            }
+        } - "placeId"
+        val moved = placeId != base.placeId || newRoom != base.newRoom || newSpot != base.newSpot
+        val edit = copy(
+            isNew = false, opened = stored.opened, values = JsonObject(stored.values + next),
+            openedSeller = stored.openedSeller, seller = if (seller == base.seller) stored.seller else seller,
+            newRoom = newRoom.takeIf { moved }, newSpot = newSpot.takeIf { moved },
+            typed = typed.filter { (key, text) -> base.typed[key] != text }, ownFields = emptyMap(), dayFromPhotos = null,
+        ).let { if (moved) it.pick("placeId", placeId) else it }
+        return (ownFields.keys + base.ownFields.keys).filter { ownField(it) != base.ownField(it) }
+            .fold(edit) { form, field -> form.ownField(field, ownField(field)) }
+    }
+
     /** Adds a word to a list of them, or takes it off, whatever letters it was written in. */
     fun toggle(key: String, name: String): PlantFormDraft {
         val now = names(key)
-        val word = DotNetText.ignoreCaseKey(name)
-        val rest = now.filter { DotNetText.ignoreCaseKey(it) != word }
+        val word = PlantRecordRules.labelKey(name)
+        val rest = now.filter { PlantRecordRules.labelKey(it) != word }
         return list(key, if (rest.size < now.size) rest else PlantRecordRules.labels(now + name))
     }
 
@@ -168,6 +204,9 @@ data class PlantFormDraft(
     fun keepToday(today: LocalDate) = copy(keepsDay = true, dayFromPhotos = null).pick("acquiredOn", today.toString())
 
     companion object {
+        /** True for two spellings of the same tag, mark or trait. */
+        fun sameWord(a: String, b: String) = PlantRecordRules.labelKey(a) == PlantRecordRules.labelKey(b)
+
         private val outside = setOf(PlantOriginName.Purchased.name, PlantOriginName.Gift.name, PlantOriginName.Swap.name)
 
         val origins = PlantOriginName.entries.map { it.name }

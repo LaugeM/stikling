@@ -1,0 +1,603 @@
+package app.stikling.livesync
+
+import app.stikling.core.care.AwayKind
+import app.stikling.core.care.AwayWrites
+import app.stikling.core.care.CareKind
+import app.stikling.core.care.SubjectType
+import app.stikling.core.care.WateringForm
+import app.stikling.core.crosses.CrossWrites
+import app.stikling.core.crosses.SeedRecordKind
+import app.stikling.core.fields.FieldKind
+import app.stikling.core.fields.OwnFieldWrites
+import app.stikling.core.flowering.FlowerStage
+import app.stikling.core.flowering.FloweringWrites
+import app.stikling.core.measurements.MeasureKind
+import app.stikling.core.measurements.MeasureValue
+import app.stikling.core.measurements.MeasurementWrites
+import app.stikling.core.model.Pest
+import app.stikling.core.model.PestCaseStatus
+import app.stikling.core.model.PestScope
+import app.stikling.core.model.Plant
+import app.stikling.core.model.PropagationCareKind
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.orders.OrderRows
+import app.stikling.core.orders.OrderWrites
+import app.stikling.core.pots.PotWrites
+import app.stikling.core.promises.PromiseRecords
+import app.stikling.core.promises.PromiseWrites
+import app.stikling.core.propagations.PotUpRequest
+import app.stikling.core.propagations.PotUpWrites
+import app.stikling.core.propagations.PropagationCareWrites
+import app.stikling.core.propagations.PropagationWrites
+import app.stikling.core.rooms.PlaceWrites
+import app.stikling.core.sellers.SellerKind
+import app.stikling.core.sellers.SellerWrites
+import app.stikling.core.stock.StockKind
+import app.stikling.core.stock.StockMark
+import app.stikling.core.stock.StockUnit
+import app.stikling.core.stock.StockWrites
+import app.stikling.core.stock.SupplyForm
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.CaseForm
+import app.stikling.core.today.CaseLogKind
+import app.stikling.core.today.CaseWrites
+import app.stikling.core.today.PlantCareEntry
+import app.stikling.core.today.PlantCareWrites
+import app.stikling.core.today.PlantLogWrites
+import app.stikling.core.today.ProblemWrites
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.RoundWrites
+import app.stikling.core.today.TodayData
+import app.stikling.core.today.WriteContext
+import app.stikling.core.wishes.WishForm
+import app.stikling.core.wishes.WishWrites
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * The app's write rules against the real API: what a rule writes on one device reaches a second
+ * device unchanged, and a second rule on the same record agrees on both.
+ */
+class WritesRoundTripTest : LiveTest() {
+
+    /** The clock a rule writes with, a little in the past so the server never finds a time too far ahead. */
+    private fun context(space: RecordSpace, personId: String?): WriteContext =
+        WriteContext(space, Clock.System.now() - 30.seconds, TimeZone.UTC, personId) { newId() }
+
+    private fun WriteContext.day(): LocalDate = now.toLocalDateTime(zone).date
+
+    private fun LocalDate.addDays(days: Int): LocalDate = LocalDate.fromEpochDays(toEpochDays() + days)
+
+    /** The keys a rule touched, in the order it wrote them. */
+    private fun keys(writes: List<RecordWrite>): List<RecordKey> = writes.map {
+        when (it) {
+            is RecordWrite.New -> it.record.key
+            is RecordWrite.Edit -> it.key
+        }
+    }
+
+    /**
+     * Both devices hold the same records and nothing waits to be sent. The server strips a deleted
+     * record to its id and dates, so for one only the dates must agree.
+     */
+    private suspend fun assertAgree(first: Device, second: Device, keys: List<RecordKey>, vararg spaces: RecordSpace) {
+        for (key in keys.distinct()) {
+            val a = requireNotNull(first.json(key)) { "Missing $key on the first device" }
+            val b = requireNotNull(second.json(key)) { "Missing $key on the second device" }
+            if (parse(a)["deletedAt"]?.let { it != JsonNull } == true) {
+                assertEquals(parse(a)["deletedAt"], parse(b)["deletedAt"], "$key deletedAt")
+                assertEquals(parse(a)["updatedAt"], parse(b)["updatedAt"], "$key updatedAt")
+            } else {
+                assertEquals(a, b, "$key")
+            }
+        }
+        for (space in spaces) {
+            assertEquals(emptyList(), first.pendingIds(space), "pending on the first device")
+            assertEquals(emptyList(), second.pendingIds(space), "pending on the second device")
+        }
+    }
+
+    private suspend fun assertDeleted(device: Device, key: RecordKey) {
+        assertTrue(parse(requireNotNull(device.json(key)))["deletedAt"]?.let { it != JsonNull } == true, "$key is not deleted")
+    }
+
+    /** A batch with a name, which the propagation rules need before they will change it. */
+    private fun batch(id: String, parentId: String, startedOn: LocalDate) =
+        """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}","deletedAt":null,"nickname":"Cuttings",""" +
+            """"parentPlantId":"$parentId","type":"Cutting","medium":"Water","startedOn":"$startedOn","initialCount":3,"stage":"Started"}"""
+
+    @Test
+    fun `care on a plant is logged, corrected and deleted on both devices`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Care plant"))
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+
+        val logged = PlantCareWrites(ctx, CollectionRole.Editor, listOf(first.store.find(plantKey)!!))
+            .log(plantKey.id, PlantCareEntry(day, CareKind.Watered))
+        first.write(logged)
+        val logKey = keys(logged).single()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(logged) + plantKey, space)
+
+        val corrected = PlantCareWrites(context(space, person.personId()), CollectionRole.Editor,
+            listOf(second.store.find(plantKey)!!, second.store.find(logKey)!!))
+            .update(logKey.id, PlantCareEntry(day, CareKind.Watered, notes = "Half a litre"))
+        second.write(listOf(corrected))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(logged) + plantKey, space)
+
+        val deleted = PlantCareWrites(context(space, person.personId()), CollectionRole.Editor,
+            listOf(first.store.find(plantKey)!!, first.store.find(logKey)!!))
+            .delete(logKey.id)
+        first.write(deleted)
+        first.sync()
+        second.sync()
+        assertAgree(first, second, keys(logged) + plantKey, space)
+        assertDeleted(first, logKey)
+        assertDeleted(second, logKey)
+    }
+
+    @Test
+    fun `a note on a plant is written, corrected and deleted on both devices`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Note plant"))
+
+        val written = PlantLogWrites(context(space, person.personId()), CollectionRole.Editor)
+            .addNote(listOf(plantKey.id), "First leaf")
+        first.write(written)
+        val noteKey = keys(written).single()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(written) + plantKey, space)
+
+        val ctxB = context(space, person.personId())
+        val corrected = PlantLogWrites(ctxB, CollectionRole.Editor)
+            .correctEntry(plantKey.id, second.store.find(noteKey)!!, "First leaf, opened", ctxB.day(), emptyList())
+        second.write(corrected)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(written) + keys(corrected) + plantKey, space)
+
+        val deleted = PlantLogWrites(context(space, person.personId()), CollectionRole.Editor)
+            .deleteEntry(plantKey.id, first.store.find(noteKey), listOf(first.store.find(plantKey)!!))
+        first.write(deleted)
+        first.sync()
+        second.sync()
+        assertAgree(first, second, keys(written) + plantKey, space)
+        assertDeleted(first, noteKey)
+        assertDeleted(second, noteKey)
+    }
+
+    @Test
+    fun `the watering round reaches a second device and its log is deleted there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Round plant"))
+        val ctx = context(space, person.personId())
+
+        val watered = RoundWrites.water(Plant(plantKey.id), WateringForm.TopWatered, ctx.day(), TodayData(), emptyList(), ctx)
+        first.write(watered)
+        val logKey = keys(watered).single()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(watered) + plantKey, space)
+
+        val deleted = RoundWrites.delete(second.store.find(logKey)!!, context(space, person.personId()))
+        second.write(deleted)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(watered) + keys(deleted) + plantKey, space)
+        assertDeleted(first, logKey)
+        assertDeleted(second, logKey)
+    }
+
+    @Test
+    fun `a pest case is opened, logged and closed on both devices`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Pest plant"))
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+
+        val opened = CaseWrites.openCase(ctx, CollectionRole.Editor,
+            CaseForm(Pest.SpiderMites, day, PestCaseStatus.Active, null, PestScope.Everywhere, null,
+                emptyList(), listOf(plantKey.id), 4, null),
+            setOf(plantKey.id))
+        val caseKey = keys(opened).first()
+        first.write(opened)
+        val logged = ProblemWrites.log(first.store.find(caseKey)!!, ctx, CollectionRole.Editor,
+            CaseLogKind.Treated, day, note = "Sprayed the leaves")
+        first.write(listOf(logged))
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(opened) + keys(listOf(logged)) + plantKey, space)
+
+        val closed = CaseWrites.resolve(second.store.find(caseKey)!!, context(space, person.personId()), CollectionRole.Editor)
+        second.write(listOf(closed))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(opened) + keys(listOf(logged, closed)) + plantKey, space)
+    }
+
+    @Test
+    fun `a propagation changes stage and logs care on both devices`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val plantKey = first.create(space, "plants", plant(newId(), "Parent plant"))
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+        val batchKey = first.create(space, "propagations", batch(newId(), plantKey.id, day.addDays(-10)))
+
+        val staged = PropagationWrites.setStage(first.store.find(batchKey)!!, PropagationStage.Rooting,
+            false, CollectionRole.Editor, ctx)
+        first.write(staged)
+        val cared = PropagationCareWrites.log(first.store.find(batchKey)!!, PropagationCareKind.ChangedWater,
+            day, null, null, emptyList(), CollectionRole.Editor, ctx)
+        first.write(listOf(cared))
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(staged) + keys(listOf(cared)) + batchKey + plantKey, space)
+
+        val rooted = PropagationWrites.setStage(second.store.find(batchKey)!!, PropagationStage.Rooted,
+            false, CollectionRole.Editor, context(space, person.personId()))
+        second.write(rooted)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(staged) + keys(listOf(cared)) + keys(rooted) + batchKey + plantKey, space)
+    }
+
+    @Test
+    fun `potting up a batch writes several records that reach a second device`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+        val plantKey = first.create(space, "plants", plant(newId(), "Parent plant"))
+        val batchKey = first.create(space, "propagations", batch(newId(), plantKey.id, day.addDays(-10)))
+
+        val potted = PotUpWrites(ctx, CollectionRole.Editor).potUp(first.store.find(batchKey)!!,
+            PotUpRequest(2, day, "Sprig"), listOf(first.store.find(plantKey)!!), emptyList(), emptyList(), emptyList())
+        first.write(potted)
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(potted) + batchKey + plantKey, space)
+
+        val ctxB = context(space, person.personId())
+        val rest = PotUpWrites(ctxB, CollectionRole.Editor).potUp(second.store.find(batchKey)!!,
+            PotUpRequest(1, ctxB.day(), "Sprig"), second.store.list(space, "plants"),
+            emptyList(), emptyList(), second.store.list(space, "timeline"))
+        second.write(rest)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(potted) + keys(rest) + batchKey + plantKey, space)
+    }
+
+    @Test
+    fun `rooms and spots are added, renamed and removed on both devices`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+
+        val added = PlaceWrites(emptyList(), CollectionRole.Editor, ctx).add("Kitchen", null)
+        first.write(added.writes.map { RecordWrite.New(it) })
+        val roomKey = RecordKey(space, "places", added.id)
+        val spot = PlaceWrites(listOf(first.store.find(roomKey)!!), CollectionRole.Editor, ctx).add("Windowsill", added.id)
+        first.write(spot.writes.map { RecordWrite.New(it) })
+        val spotKey = RecordKey(space, "places", spot.id)
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(roomKey, spotKey), space)
+
+        val renamed = PlaceWrites(second.store.list(space, "places"), CollectionRole.Editor, context(space, person.personId()))
+            .rename(added.id, "Living room")
+        second.write(renamed.map { RecordWrite.New(it) })
+        second.sync()
+        first.sync()
+        assertAgree(first, second, listOf(roomKey, spotKey), space)
+
+        val removed = PlaceWrites(first.store.list(space, "places"), CollectionRole.Editor, context(space, person.personId()))
+            .remove(spot.id, emptyList(), emptyList())
+        first.write(removed.map { RecordWrite.New(it) })
+        first.sync()
+        second.sync()
+        assertAgree(first, second, listOf(roomKey, spotKey), space)
+        assertDeleted(first, spotKey)
+        assertDeleted(second, spotKey)
+    }
+
+    @Test
+    fun `a pot is chosen on one device and deleted on the other`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+
+        val choice = PotWrites.chooseContainer("Clay pot", null, emptyList(), ctx, CollectionRole.Editor)
+        first.write(choice.writes)
+        val potKey = keys(choice.writes).single()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(choice.writes), space)
+
+        val deletion = PotWrites.delete(choice.potId!!, second.store.find(potKey), emptyList(),
+            context(space, person.personId()), CollectionRole.Editor)
+        second.write(deletion.writes)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(choice.writes) + keys(deletion.writes), space)
+        assertDeleted(first, potKey)
+        assertDeleted(second, potKey)
+    }
+
+    @Test
+    fun `stock is saved, marked, corrected and deleted on both devices`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+
+        val stock = StockWrites(ctx, CollectionRole.Editor)
+        val saved = stock.saveSupply(SupplyForm("Fern food", StockKind.Mixing, StockUnit.Packs))
+        first.write(listOf(saved))
+        val supplyKey = keys(listOf(saved)).single()
+        val marked = stock.mark(supplyKey.id, StockMark.Bought, JsonPrimitive(2), JsonPrimitive(10))
+        first.write(listOf(marked))
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(listOf(saved, marked)), space)
+
+        val corrected = StockWrites(context(space, person.personId()), CollectionRole.Editor)
+            .saveSupply(SupplyForm("Fern food", StockKind.Mixing, StockUnit.Packs, notes = "Half left"),
+                second.store.find(supplyKey))
+        second.write(listOf(corrected))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(listOf(saved, marked, corrected)), space)
+
+        val deleted = StockWrites(context(space, person.personId()), CollectionRole.Editor)
+            .deleteSupply(supplyKey.id, first.store.find(supplyKey), first.store.list(space, "supplyEntries"))
+        first.write(deleted)
+        first.sync()
+        second.sync()
+        assertAgree(first, second, keys(listOf(saved, marked, corrected)) + keys(deleted), space)
+        assertDeleted(first, supplyKey)
+        assertDeleted(second, supplyKey)
+    }
+
+    @Test
+    fun `an order with a wish reaches a second device and the line is marked there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+
+        val wished = WishWrites.create(WishForm(genus = "Hoya", species = "carnosa"), ctx, CollectionRole.Editor)
+        first.write(listOf(wished))
+        val wishKey = keys(listOf(wished)).single()
+
+        val orderId = newId()
+        val ordered = OrderWrites.save(buildJsonObject {
+            put("id", orderId)
+            put("sellerName", "Rare plants")
+            put("orderedOn", day.toString())
+        }, emptyList(), emptySet(), OrderRows(), ctx, CollectionRole.Editor)
+        first.write(ordered)
+        val orderKey = RecordKey(space, "orders", orderId)
+
+        val link = OrderWrites.addWish(orderId, wishKey.id,
+            OrderRows(orders = listOf(first.store.find(orderKey)!!), wishes = listOf(first.store.find(wishKey)!!)),
+            ctx, CollectionRole.Editor)
+        first.write(link.writes)
+        val itemKey = RecordKey(space, "orderItems", link.itemId!!)
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(wishKey, orderKey, itemKey), space)
+
+        val marked = OrderWrites.setDidNotCome(itemKey.id, true,
+            OrderRows(items = listOf(second.store.find(itemKey)!!)), context(space, person.personId()), CollectionRole.Editor)
+        second.write(marked)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, listOf(wishKey, orderKey, itemKey) + keys(marked), space)
+    }
+
+    @Test
+    fun `an away stretch is created on one device and edited on the other`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+
+        val created = AwayWrites.create(day.addDays(2), day.addDays(9), AwayKind.Away, ctx, CollectionRole.Editor)
+        first.write(listOf(created))
+        val stretchKey = keys(listOf(created)).single()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, listOf(stretchKey), space)
+
+        val edited = AwayWrites.edit(second.store.find(stretchKey)!!, day.addDays(3), day.addDays(9), AwayKind.Away,
+            context(space, person.personId()), CollectionRole.Editor)
+        second.write(listOf(edited))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, listOf(stretchKey) + keys(listOf(edited)), space)
+    }
+
+    @Test
+    fun `a seller and a promise reach a second device and are changed there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+        val plantKey = first.create(space, "plants", plant(newId(), "Promised plant"))
+
+        val choice = SellerWrites(emptyList(), ctx, CollectionRole.Editor).choose("Rare plants", SellerKind.Shop)
+        first.write(choice.writes)
+        val promised = PromiseWrites(ctx, CollectionRole.Editor,
+            PromiseRecords(emptyList(), listOf(first.store.find(plantKey)!!)))
+            .create(buildJsonObject {
+                put("of", "Plant")
+                put("subjectId", plantKey.id)
+                put("to", "Rae")
+                put("madeOn", day.toString())
+                put("state", "Reserved")
+                put("count", 1)
+            })
+        first.write(promised)
+        val promiseKey = keys(promised).first()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(choice.writes) + keys(promised) + plantKey, space, personSpace(person.personId()))
+
+        val renamed = SellerWrites(second.store.list(space, "sellers"), context(space, person.personId()), CollectionRole.Editor)
+            .update(choice.sellerId!!, "Rare plants north", SellerKind.Shop, null,
+                second.store.list(space, "plants"), emptyList())
+        second.write(renamed)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(choice.writes) + keys(promised) + keys(renamed) + plantKey,
+            space, personSpace(person.personId()))
+
+        val deleted = PromiseWrites(context(space, person.personId()), CollectionRole.Editor,
+            PromiseRecords(first.store.list(space, "promises"), first.store.list(space, "plants")))
+            .delete(promiseKey.id)
+        first.write(deleted)
+        first.sync()
+        second.sync()
+        assertAgree(first, second, keys(choice.writes) + keys(promised) + keys(renamed) + keys(deleted) + plantKey,
+            space, personSpace(person.personId()))
+        assertDeleted(first, promiseKey)
+        assertDeleted(second, promiseKey)
+    }
+
+    @Test
+    fun `a flowering mark and a cross reach a second device and are changed there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+        val plantKey = first.create(space, "plants", plant(newId(), "Flowering plant"))
+
+        val marked = FloweringWrites(ctx, CollectionRole.Editor).mark(first.store.find(plantKey)!!, FlowerStage.InFlower, day)
+        first.write(marked)
+        val markKey = keys(marked).last()
+        val crossed = CrossWrites.save(SeedRecordKind.Cross, null, buildJsonObject {
+            put("podParentName", "Seed mother")
+            put("pollenParentName", "Pollen father")
+            put("pollinatedOn", day.toString())
+        }, ctx, CollectionRole.Editor)
+        first.write(listOf(crossed))
+        val crossKey = keys(listOf(crossed)).single()
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(marked) + keys(listOf(crossed)) + plantKey, space)
+
+        val noted = CrossWrites.save(SeedRecordKind.Cross, second.store.find(crossKey)!!,
+            buildJsonObject { put("note", "It took") }, context(space, person.personId()), CollectionRole.Editor)
+        second.write(listOf(noted))
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(marked) + keys(listOf(crossed, noted)) + plantKey, space)
+
+        val removed = FloweringWrites(context(space, person.personId()), CollectionRole.Editor)
+            .remove(first.store.find(markKey)!!, first.store.list(space, "timeline"))
+        first.write(removed)
+        first.sync()
+        second.sync()
+        assertAgree(first, second, keys(marked) + keys(listOf(crossed, noted)) + keys(removed) + plantKey, space)
+        assertDeleted(first, markKey)
+        assertDeleted(second, markKey)
+    }
+
+    @Test
+    fun `a measurement and an own field reach a second device and are corrected there`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val plantKey = first.create(space, "plants", plant(newId(), "Measured plant"))
+
+        val added = OwnFieldWrites(emptyList(), listOf(first.store.find(plantKey)!!), ctx, CollectionRole.Editor)
+            .add("Leaf span", FieldKind.Number)
+        first.write(added.writes)
+        val fieldKey = RecordKey(space, "ownFields", added.id)
+
+        val valued = OwnFieldWrites(listOf(first.store.find(fieldKey)!!), listOf(first.store.find(plantKey)!!),
+            ctx, CollectionRole.Editor).setValue(added.id, listOf(plantKey.id), "12")
+        first.write(valued.writes)
+
+        val measured = MeasurementWrites(ctx, CollectionRole.Editor)
+            .add(SubjectType.Plant, plantKey.id, listOf(MeasureValue(MeasureKind.Height, null, JsonPrimitive(30))), emptyList())
+        first.write(measured.writes)
+        val entryKey = RecordKey(space, "timeline", measured.id!!)
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(added.writes) + keys(valued.writes) + keys(measured.writes) + plantKey, space)
+
+        val corrected = MeasurementWrites(context(space, person.personId()), CollectionRole.Editor)
+            .set(second.store.find(entryKey)!!, listOf(MeasureValue(MeasureKind.Height, null, JsonPrimitive(35))),
+                second.store.list(space, "measurements"), emptyList())
+        second.write(corrected)
+        second.sync()
+        first.sync()
+        assertAgree(first, second,
+            keys(added.writes) + keys(valued.writes) + keys(measured.writes) + keys(corrected) + plantKey, space)
+    }
+}

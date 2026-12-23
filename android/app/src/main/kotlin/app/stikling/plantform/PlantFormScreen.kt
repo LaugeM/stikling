@@ -45,6 +45,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.plantform.PlantFormDraft
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.WaitingPhoto
+import app.stikling.lowScreen
 import app.stikling.plants.ControlShape
 import app.stikling.plants.DiaryText
 import app.stikling.rooms.Hint
@@ -78,15 +79,23 @@ internal fun PlantFormRoute(
     }
     val state by model.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
-    LaunchedEffect(state.start) { if (draft == null) draft = state.start }
+    // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
+    var sent by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
+    LaunchedEffect(state.start) {
+        val start = state.start ?: return@LaunchedEffect
+        val typed = draft
+        draft = if (typed == null) start else if (typed.isNew && !start.isNew) typed.continued(start, sent) else typed
+    }
     LaunchedEffect(state.saved) { if (state.saved) saved() }
 
     val target = model.photos
     val photos by app.photos.state.collectAsStateWithLifecycle()
     if (target != null) LaunchedEffect(target) { app.photos.load() }
     val mine = if (target == null) emptyList() else photos.waiting.orEmpty().filter { it.draft == target.id }
-    // Not before the photos have been read, or a restored form would lose the day it took from them
-    if (target != null && photos.waiting != null) LaunchedEffect(mine, draft == null) {
+    // Not before both the photos and the plant have been read, or a restored form would lose the day it took from them.
+    // Once the plant is saved its photos no longer wait, and that must not change the day either.
+    val follows = target != null && photos.waiting != null && state.start?.isNew == true && !state.busy && !state.saved
+    if (follows) LaunchedEffect(mine, draft == null) {
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
         val oldest = mine.minOfOrNull { it.photo.taken(now, zone).first.instant.toLocalDateTime(zone).date }
@@ -95,16 +104,23 @@ internal fun PlantFormRoute(
     val activity = LocalActivity.current as? MainActivity
     PlantFormScreen(
         state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null,
-        update = { change -> draft = draft?.let(change) },
-        retry = model::refresh, save = { draft?.let(model::save) },
+        // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
+        update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
+        retry = model::refresh, save = {
+            draft?.let {
+                sent = it
+                model.save(it)
+            }
+        },
         leave = {
-            if (target != null && mine.isNotEmpty()) app.photos.drop(target)
+            // Also with none here yet, since one can still be on its way in
+            if (target != null) app.photos.drop(target)
             leave()
         },
-        removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) },
+        removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
     ) {
         if (target != null && activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
-            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) })
+            { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) }, enabled = !state.busy && !state.saved)
     }
 }
 
@@ -112,14 +128,22 @@ internal fun PlantFormRoute(
 internal fun PlantFormScreen(
     state: PlantFormState, draft: PlantFormDraft?, canEdit: Boolean, language: String, backLabel: Int, photos: List<WaitingPhoto>, photosBusy: Boolean,
     update: ((PlantFormDraft) -> PlantFormDraft) -> Unit, retry: () -> Unit, save: () -> Unit, leave: () -> Unit, removePhoto: (String) -> Unit,
-    addPhoto: @Composable () -> Unit,
+    takesPhotos: Boolean, addPhoto: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
     val records = state.records
     val choices = state.choices
-    val unsaved = draft != null && (draft.changed || photos.isNotEmpty())
+    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
     var asking by rememberSaveable { mutableStateOf(false) }
-    val back = { if (state.busy) Unit else if (unsaved && !state.saved) asking = true else leave() }
+    // Where a tap outside the form was headed, when that is what asked
+    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val back = { if (state.busy) Unit else if (unsaved && !state.saved) { headed = null; asking = true } else leave() }
+    val hold by rememberUpdatedState { go: () -> Unit -> if (!state.busy) { headed = go; asking = true } }
+    val outside = LocalUnsavedForm.current
+    if (outside != null && !state.saved && (unsaved || state.busy)) DisposableEffect(outside) {
+        outside.ask = { hold(it) }
+        onDispose { outside.ask = null }
+    }
     BackHandler(enabled = unsaved || state.busy, onBack = back)
 
     val ui = if (draft == null || records == null || choices == null) null else {
@@ -129,6 +153,8 @@ internal fun PlantFormScreen(
         val days = remember(resources, language) { DiaryText(resources, language) }
         FormUi(draft, state, records, choices, text, names, days, update)
     }
+    // A phone on its side has no room for a bar under the form, least of all with the keyboard open
+    val low = lowScreen()
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         val title = stringResource(if (draft?.isNew ?: (state.start?.isNew == true)) R.string.plant_form_add else R.string.plant_form_edit)
         Row(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -136,9 +162,11 @@ internal fun PlantFormScreen(
                 Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            if (low && ui != null) SaveButton(state, R.string.plant_form_save, canEdit && !photosBusy, save, Modifier.heightIn(min = 48.dp))
         }
         when {
-            ui != null -> Form(ui, state, canEdit, photos, photosBusy, save, removePhoto, addPhoto, Modifier.weight(1f))
+            ui != null -> Form(ui, state, canEdit, photos, photosBusy, save.takeUnless { low }, removePhoto, addPhoto.takeIf { takesPhotos },
+                Modifier.weight(1f))
             draft == null && state.phase == PlantFormPhase.Gone -> Text(stringResource(R.string.plants_missing), Modifier.padding(16.dp))
             state.phase == PlantFormPhase.Failed -> Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -152,10 +180,10 @@ internal fun PlantFormScreen(
         title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
         text = {
             Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
-                if (photos.isEmpty()) null else stringResource(R.string.plant_form_leave_photos)).joinToString(" "))
+                if (photos.isEmpty() && !photosBusy) null else stringResource(R.string.plant_form_leave_photos)).joinToString(" "))
         },
         confirmButton = {
-            TextButton({ asking = false; leave() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+            TextButton({ asking = false; leave(); headed?.invoke() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                 Text(stringResource(R.string.plant_form_leave_yes))
             }
         },
@@ -163,9 +191,18 @@ internal fun PlantFormScreen(
 }
 
 @Composable
+private fun SaveButton(state: PlantFormState, label: Int, enabled: Boolean, save: () -> Unit, modifier: Modifier) {
+    val focus = LocalFocusManager.current
+    Button({ focus.clearFocus(); save() }, modifier, enabled = enabled && !state.busy && !state.saved, shape = ControlShape) {
+        Text(stringResource(if (state.busy) R.string.plant_form_saving else label))
+    }
+}
+
+/** [save] is null when the button is somewhere else than under the form. */
+@Composable
 private fun Form(
-    ui: FormUi, state: PlantFormState, canEdit: Boolean, photos: List<WaitingPhoto>, photosBusy: Boolean, save: () -> Unit,
-    removePhoto: (String) -> Unit, addPhoto: @Composable () -> Unit, modifier: Modifier,
+    ui: FormUi, state: PlantFormState, canEdit: Boolean, photos: List<WaitingPhoto>, photosBusy: Boolean, save: (() -> Unit)?,
+    removePhoto: (String) -> Unit, addPhoto: (@Composable () -> Unit)?, modifier: Modifier,
 ) {
     val draft = ui.draft
     val scroll = rememberScrollState()
@@ -209,13 +246,14 @@ private fun Form(
                     NameGroup(ui, numberOnTop, openSure)
                     PlaceGroup(ui)
                     OriginGroup(ui)
-                    if (draft.isNew) Group(R.string.plant_form_photos) {
+                    if (addPhoto != null) Group(R.string.plant_form_photos) {
                         if (photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (photo in photos) key(photo.id) { PhotoTile(photo, !state.busy && !photosBusy) { removePhoto(photo.id) } }
                         }
                         addPhoto()
                         Hint(stringResource(R.string.plant_form_photos_note))
-                    } else Group(R.string.plant_form_about) { AboutBox(ui) }
+                    }
+                    if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
                 }
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { first() }
@@ -226,22 +264,23 @@ private fun Form(
                 }
             }
         }
-        HorizontalDivider()
-        Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val trouble = when (state.trouble) {
-                PlantFormTrouble.NotAllowed -> R.string.plant_form_not_allowed
-                PlantFormTrouble.Gone -> R.string.plant_form_gone
-                PlantFormTrouble.NotSaved -> R.string.plant_form_not_saved
-                null -> null
-            }
-            // Read out each time, also when the same thing went wrong again
-            if (trouble != null) key(state.tries) {
-                Text(stringResource(trouble), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
-            }
-            if (photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(save, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = canEdit && !state.busy && !state.saved && !photosBusy, shape = ControlShape) {
-                Text(stringResource(if (state.busy) R.string.plant_form_saving else if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save))
+        if (save != null || state.trouble != null || photosBusy) {
+            HorizontalDivider()
+            Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val trouble = when (state.trouble) {
+                    PlantFormTrouble.NotAllowed -> R.string.plant_form_not_allowed
+                    PlantFormTrouble.Gone -> R.string.plant_form_gone
+                    PlantFormTrouble.NotSaved -> R.string.plant_form_not_saved
+                    null -> null
+                }
+                // Read out each time, also when the same thing went wrong again
+                if (trouble != null) key(state.tries) {
+                    Text(stringResource(trouble), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+                }
+                if (photosBusy) Text(stringResource(R.string.plant_form_photos_wait), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (save != null) SaveButton(state, if (draft.isNew) R.string.plant_form_add else R.string.plant_form_save,
+                    canEdit && !photosBusy, save, Modifier.fillMaxWidth().heightIn(min = 52.dp))
             }
         }
     }

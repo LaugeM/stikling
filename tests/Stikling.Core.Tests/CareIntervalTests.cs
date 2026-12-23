@@ -64,6 +64,36 @@ public class CareIntervalTests
         Assert.Equal(new DateOnly(2026, 2, 28), due);
     }
 
+    [Theory]
+    [InlineData(IntervalUnit.Days, 3_000_000)]
+    [InlineData(IntervalUnit.Weeks, 500_000)]
+    [InlineData(IntervalUnit.Weeks, int.MaxValue)]
+    [InlineData(IntervalUnit.Months, 120_000)]
+    [InlineData(IntervalUnit.Months, int.MaxValue)]
+    [InlineData(IntervalUnit.Years, 9999)]
+    [InlineData(IntervalUnit.Years, int.MaxValue)]
+    public void An_interval_past_the_last_date_there_is_is_due_on_it(IntervalUnit unit, int every)
+    {
+        var plant = Plant("Monstera");
+        var interval = Interval(every: every, unit: unit);
+
+        Assert.Equal(DateOnly.MaxValue, CareIntervals.DueFor(interval, plant, [], Time).Due);
+        var item = Assert.Single(Plan([interval], [plant], round: [Weekday.Saturday]));
+        Assert.Equal(DateOnly.MaxValue, item.Due);
+        Assert.Empty(CareIntervals.Now([item], Today, PutOffs.Empty()));
+        Assert.Empty(CareIntervals.Coming([item], Today, PutOffs.Empty()));
+    }
+
+    [Fact]
+    public void A_season_that_next_starts_after_the_last_date_there_is_ends_on_it()
+    {
+        var interval = Interval();
+        interval.FromMonth = 4;
+        interval.ToMonth = 10;
+
+        Assert.Equal(DateOnly.MaxValue, CareIntervals.InWindow(interval, new DateOnly(9999, 11, 15)));
+    }
+
     [Fact]
     public void The_newest_matching_entry_is_the_base()
     {

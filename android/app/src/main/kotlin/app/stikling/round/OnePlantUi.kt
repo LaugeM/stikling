@@ -4,11 +4,13 @@ import android.content.res.Resources
 import androidx.compose.runtime.Immutable
 import app.stikling.R
 import app.stikling.core.care.WateringForm
+import app.stikling.plants.SaveProblem
 import app.stikling.today.SubjectNames
+import kotlinx.datetime.LocalDate
 
 /** What the Just one plant screen shows, with every text already worked out. */
 @Immutable
-sealed interface OnePlantUi {
+internal sealed interface OnePlantUi {
     data object Loading : OnePlantUi
 
     /** The records could not be read. [detail] is for the log, never shown. */
@@ -40,11 +42,19 @@ sealed interface OnePlantUi {
         val status: String?,
         /** The whole card as one sentence for a screen reader. */
         val description: String,
+        val today: LocalDate,
+        /** The photo the plant is shown by, or null when it has none. */
+        val photoId: String? = null,
+        /** A note on this plant was saved in this visit. */
+        val noted: Boolean = false,
+        /** Why the note wasn't saved. */
+        val noteProblem: SaveProblem? = null,
     ) : OnePlantUi
 }
 
 /** What the screen can ask the view model to do. */
-interface OnePlantActions {
+internal interface OnePlantActions {
+    fun addNote(note: OnePlantNote)
     fun lookedOver()
     fun water()
     fun oneMore()
@@ -83,7 +93,13 @@ internal class OnePlantUiBuilder(private val resources: Resources) {
                     watered = snapshot.watered,
                     waterLabel = resources.getString(label),
                     busy = snapshot.busy,
-                    status = snapshot.failure?.let { resources.getString(R.string.round_save_failed) },
+                    // The note has its own line, which says what became of the text
+                    status = if (snapshot.failure == null || snapshot.noteProblem != null) null
+                             else resources.getString(R.string.round_save_failed),
+                    today = snapshot.today,
+                    photoId = snapshot.photoId,
+                    noted = snapshot.noted,
+                    noteProblem = snapshot.noteProblem,
                     description = listOfNotNull(
                         name.text, names.botanicalUnderNickname(plant), snapshot.place,
                         flag?.let { "${resources.getString(R.string.today_needs_attention)} $it".trim() },

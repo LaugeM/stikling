@@ -1,6 +1,5 @@
 package app.stikling.core.plantform
 
-import app.stikling.core.model.DotNetText
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.propagations.PotChoice
@@ -26,7 +25,7 @@ sealed interface PlantFormOutcome {
     /** Everything to save, in one go. */
     data class Save(val records: List<RawRecord>) : PlantFormOutcome
     data class Refused(val errors: List<PlantFormError>) : PlantFormOutcome
-    /** The new plant is stored already, so this is the same form once more. */
+    /** The new plant is stored already just as the form has it, so this is the same form once more. */
     data object SavedBefore : PlantFormOutcome
     /** The plant is no longer in the collection. */
     data object Gone : PlantFormOutcome
@@ -36,7 +35,7 @@ sealed interface PlantFormOutcome {
 object PlantFormSave {
     /** Text the web stores as it was typed. Here the spaces around it go, since a phone's keyboard adds them. */
     private val texts = setOf("nickname", "genus", "species", "cultivar", "nameNote", "livesWith", "notes", "sitterNote", "arrivalNote", "collectionNumber")
-    private val lists = setOf("tags", "needsAHand", "traits", "arrivalProblems")
+    internal val lists = setOf("tags", "needsAHand", "traits", "arrivalProblems")
 
     fun plan(
         draft: PlantFormDraft, now: PlantFormRecords, photos: List<StoredPhoto>, role: CollectionRole, ctx: WriteContext, danish: Boolean,
@@ -45,13 +44,21 @@ object PlantFormSave {
     ): PlantFormOutcome {
         require(role == CollectionRole.Editor) { "role" }
         val stored = now.raw(RecordKinds.plants).firstOrNull { it.key.id == draft.id }
-        if (draft.isNew && stored != null) return PlantFormOutcome.SavedBefore
-        if (!draft.isNew && (stored == null || stored.data.hasValue("deletedAt"))) return PlantFormOutcome.Gone
+        if (stored?.data?.hasValue("deletedAt") ?: !draft.isNew) return PlantFormOutcome.Gone
+        if (draft.isNew && stored != null) {
+            // An earlier try saved it, and what was typed since then must not be lost
+            val edit = now.edit(draft.id) ?: return PlantFormOutcome.Gone
+            val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, danish, potName)
+            val same = outcome is PlantFormOutcome.Save &&
+                outcome.records.all { it.key == stored.key && it.data - "updatedAt" == stored.data - "updatedAt" }
+            return if (same) PlantFormOutcome.SavedBefore else outcome
+        }
         val today = ctx.now.toLocalDateTime(ctx.zone).date
         val settings = now.settings
 
         val errors = mutableListOf<PlantFormError>()
-        for (key in draft.typed.keys) if (draft.isWrong(key, settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
+        // A box that isn't shown can't be put right. Its last value that could be read is kept, as on the web.
+        for (key in draft.typed.keys) if (draft.asks(key, now::selfWatering) && draft.isWrong(key, settings.units)) errors += PlantFormError(PlantFormProblem.NotANumber, key)
         val base = stored?.data ?: JsonObject(emptyMap())
         val changes = changes(draft, base, today).toMutableMap()
         ownFields(draft, now, base, danish, errors)?.let { changes["ownFields"] = it }
@@ -81,7 +88,8 @@ object PlantFormSave {
                 changes["quarantineDays"] = JsonPrimitive(settings.quarantineDays)
             }
             edit(draft, stored, JsonObject(changes), now,
-                now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx)
+                now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx) +
+                PhotoWrites(ctx, role).add(stored, photos)
         }
         return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, stored))
     }
@@ -102,7 +110,7 @@ object PlantFormSave {
             }
             if (!draft.isNew && value == draft.opened[key]) continue
             put(key, when (key) {
-                in lists -> if (draft.isNew) value else merged(opened.texts(key), values.texts(key), PlantRow(stored).texts(key))
+                in lists -> if (draft.isNew) words(values.texts(key)) else merged(opened.texts(key), values.texts(key), PlantRow(stored).texts(key))
                 "goodMonths" -> GoodMonthKind.entries.fold(if (draft.isNew) value else stored[key] ?: JsonNull) { map: JsonElement, kind ->
                     val months = draft.goodMonths(kind)
                     if (months == PlantFormDraft.months(draft.opened, kind.name)) map else PlantFormDraft.withMonths(map, kind.name, months)
@@ -123,13 +131,15 @@ object PlantFormSave {
     }
 
     /** The stored words without the ones taken off in the form, and with the ones put on. */
-    private fun merged(opened: List<String>, now: List<String>, stored: List<String>): JsonArray {
-        fun keys(names: List<String>) = names.map(DotNetText::ignoreCaseKey).toSet()
+    internal fun merged(opened: List<String>, now: List<String>, stored: List<String>): JsonArray {
+        fun keys(names: List<String>) = names.map(PlantRecordRules::labelKey).toSet()
         val off = keys(opened) - keys(now)
-        val on = now.filter { DotNetText.ignoreCaseKey(it) !in keys(opened) }
-        val kept = stored.filter { DotNetText.ignoreCaseKey(it) !in off }
-        return JsonArray((kept + on.filter { DotNetText.ignoreCaseKey(it) !in keys(kept) }).map(::JsonPrimitive))
+        val on = now.filter { PlantRecordRules.labelKey(it) !in keys(opened) }
+        return words(stored.filter { PlantRecordRules.labelKey(it) !in off } + on)
     }
+
+    /** Tidied as the web's `TagPicker` does it, for the traits too, which the saved plant's own rules leave alone. */
+    private fun words(names: List<String>) = JsonArray(PlantRecordRules.labels(names).map(::JsonPrimitive))
 
     /** Null when no own field was changed. A field that was removed while the form was open is left alone. */
     private fun ownFields(draft: PlantFormDraft, now: PlantFormRecords, stored: JsonObject, danish: Boolean, errors: MutableList<PlantFormError>): JsonObject? {

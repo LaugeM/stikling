@@ -88,7 +88,7 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
             val whole = if (decimals == null) text else text.substringBeforeLast(decimals)
             val fraction = if (decimals == null) "" else text.substringAfterLast(decimals)
             val separator = whole.firstOrNull { it == '.' || it == ',' }
-            if (separator != null && !Regex("[-+]?[0-9]{1,3}(\\$separator[0-9]{3})+").matches(whole)) return null
+            if (separator != null && !Regex("[-+]?[0-9]{1,3}([$separator][0-9]{3})+").matches(whole)) return null
             return whole.filterNot { it == separator } + if (fraction.isEmpty()) "" else ".$fraction"
         }
     }

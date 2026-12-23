@@ -4,6 +4,7 @@
 @inject RoomService RoomService
 @inject PhotoService Photos
 @inject NavigationManager Navigation
+@inject ListFilterMemory FilterMemory
 @inject TimeProvider Time
 
 <PageTitle>@Strings.Shelf.ListPageTitle</PageTitle>
@@ -11,7 +12,7 @@
 
 @if (PlaceFilter is not null)
 {
-    <a class="back-link" href="plants?room=@PlaceFilter">@Strings.Shared.BackToPlants</a>
+    <a class="back-link" href="@(FilterMemory.Has("plants") ? "plants" : $"plants?room={PlaceFilter}")">@Strings.Shared.BackToPlants</a>
 }
 else
 {

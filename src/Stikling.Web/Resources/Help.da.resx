@@ -1618,7 +1618,7 @@
     <value>Det er tre spørgsmål om et rum eller en plads, til når du ikke har en lysmåler: hvor meget direkte sol det får, hvor langt der er til vinduet, og om der står noget i vejen. Du åbner det fra &lt;em&gt;Lystjek&lt;/em&gt; på siden for rummet eller pladsen, eller fra linket under lysfeltet i en plantes formular. Buddet starter ved solen (ingen sol er moderat lys, op til 4 timers sol er lyst uden direkte sol, over 4 timer er direkte sol). Står det 1 til 2 meter (3 til 6 fod) fra vinduet, går det et trin ned, og over 2 meter (6 fod) to trin. Lidt i vejen, fx et tyndt gardin, giver et trin ned, og meget i vejen, fx en bygning tæt på, giver to. Det går aldrig lavere end lidt lys. Det er et groft bud, der gemmes ikke noget på en plante, og plantens formular udfylder kun lysfeltet når du trykker på &lt;em&gt;Brug det&lt;/em&gt;.</value>
   </data>
   <data name="WinterLightQ" xml:space="preserve">
-    <value>Hvorfor skriver I dag at de korte dage nærmer sig?</value>
+    <value>Hvorfor skriver I dag at dagene er korte?</value>
   </data>
   <data name="WinterLightA1" xml:space="preserve">
     <value>Fra 15. oktober til udgangen af februar, eller fra 15. april til 31. august på den sydlige halvkugle, viser I dag de planter i din samling som du har sat til at kunne lide lyst uden direkte sol eller direkte sol, og som hverken har vækstlys eller står udendørs. Det er en påmindelse om at flytte dem tættere på et vindue eller tilføje et vækstlys på rummets side. Det ændrer aldrig en plante. &lt;em&gt;Ikke denne vinter&lt;/em&gt; skjuler påmindelsen til sæsonen er slut. Har du sat hvor du er i Indstillinger, starter og slutter den i stedet efter dagens længde: når dagene er kortere end 10 t 30 der hvor du bor. Hvor dagene aldrig bliver så korte, bruger den de faste datoer.</value>
@@ -1939,7 +1939,7 @@
     <value>Kan jeg gemme et filter jeg bruger ofte?</value>
   </data>
   <data name="SaveFilterOftenA1" xml:space="preserve">
-    <value>Vælg søgning, filtre og sortering, og i tabellen også kolonnerne. Åbn så Visninger på plantelisten, og gem det hele under et navn. Visningen ligger som en knap øverst på listen, og ét tryk åbner den igen. Visninger er en del af samlingen, så de synkroniseres og kommer med i sikkerhedskopien. Gemmer du under et navn der allerede findes, erstatter du den visning.</value>
+    <value>Vælg søgning, filtre og sortering, og i tabellen også kolonnerne. Åbn så Visninger på plantelisten, og gem det hele under et navn. Visningen ligger som en knap øverst på listen, og ét tryk åbner den igen. Visninger er en del af samlingen, så de synkroniseres og kommer med i sikkerhedskopien. Gemmer du under et navn der allerede findes, erstatter du den visning. Søgningen og filtrene bliver også stående uden en visning, men kun til du rydder dem eller lukker appen.</value>
   </data>
   <data name="OpenedUseByQ" xml:space="preserve">
     <value>Hvordan holder jeg styr på hvornår noget blev åbnet?</value>

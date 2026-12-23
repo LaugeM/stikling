@@ -333,6 +333,9 @@
   <data name="CasePlanStopped" xml:space="preserve">
     <value>Stoppet {0}. Sagen fortsætter med sit interval.</value>
   </data>
+  <data name="CasePlanStoppedClosed" xml:space="preserve">
+    <value>Stoppet {0}.</value>
+  </data>
   <data name="CaseStopConfirm_One" xml:space="preserve">
     <value>Vil du stoppe planen? Sagen fortsætter med sit interval på {0} dag, og det du har logget, bliver gemt.</value>
   </data>
@@ -967,7 +970,7 @@
     <value>Set på</value>
   </data>
   <data name="CaseEditSeenOnHint" xml:space="preserve">
-    <value>Valgfrit. De planter, du fandt dem på. De øvrige behandles stadig.</value>
+    <value>De planter du fandt dem på. De øvrige behandles stadig.</value>
   </data>
   <data name="CaseEditRemoveSeen" xml:space="preserve">
     <value>Fjern {0}</value>

@@ -15,12 +15,12 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2f7d4f" />
-    <meta name="description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
-    <title>Stikling · Free houseplant and cutting tracker</title>
+    <meta name="description" content="A free app to track your houseplants and propagations, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
+    <title>Stikling · Free houseplant and propagation tracker app</title>
     <link rel="canonical" href="https://stikling.app/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Stikling · Free houseplant and cutting tracker" />
-    <meta property="og:description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
+    <meta property="og:title" content="Stikling · Free houseplant and propagation tracker app" />
+    <meta property="og:description" content="A free app to track your houseplants and propagations, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
     <meta property="og:url" content="https://stikling.app/" />
     <meta property="og:image" content="https://stikling.app/img/preview.png" />
     <meta property="og:image:width" content="1200" />
@@ -432,6 +432,27 @@
         .intro .intro-row p {
             margin-top: 0.25rem;
             font-size: 0.875rem;
+        }
+
+        /* Rows that are links, like the guides */
+        .intro-links a {
+            display: flex;
+            align-items: center;
+            height: 100%;
+            min-height: 2.75rem;
+            padding: 0.8rem 1rem;
+            background: var(--intro-surface);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .intro-links a:hover {
+            text-decoration: underline;
+        }
+
+        .intro-links a:focus-visible {
+            outline: 2px solid var(--intro-green);
+            outline-offset: -2px;
         }
 
         /* Questions that fold open, like the Help page */

@@ -87,7 +87,8 @@ internal class RoundUiBuilder(
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.pos == 0 },
             onePlant = snapshot.pos == 0,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
-            card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today),
+            card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today)
+                .copy(photoId = snapshot.covers[card.subject.id]),
             busy = snapshot.busy,
             status = snapshot.failure?.let { text(R.string.round_save_failed) },
         )
@@ -100,9 +101,12 @@ internal class RoundUiBuilder(
         val name = card.name
         val dueLine = card.guess?.takeIf { plant != null && card.dueNow && day.wateredId == null }
             ?.let { dueLine(it, today) }
+        val dueNamesReading = dueLine != null && card.guess?.let {
+            it.form == WateringForm.TopWatered && it.mode == WateringMode.Meter && it.latestReading != null
+        } == true
         val lines = listOfNotNull(
             plant?.let { NeedsAHand.line(it, language) }?.let { text(R.string.round_hand_line, it) },
-            meta(card, day, logs, today)?.takeIf { it.isNotEmpty() }, dueLine,
+            meta(card, day, logs, today, dueNamesReading)?.takeIf { it.isNotEmpty() }, dueLine,
         )
         val dormantLabel = text(R.string.round_dormant).takeIf { card.dormant }
         return RoundCardUi(
@@ -154,7 +158,9 @@ internal class RoundUiBuilder(
     }
 
     // "watered 9 days ago · reads 4", or the newest reading when none is logged today
-    private fun meta(card: RoundCard, day: RoundDay, logs: List<CareLog>, today: LocalDate): String? {
+    private fun meta(
+        card: RoundCard, day: RoundDay, logs: List<CareLog>, today: LocalDate, dueNamesReading: Boolean,
+    ): String? {
         val form = card.form ?: return null
         val mine = logs.filter { !it.isDeleted && it.plantId == card.subject.id }
             .sortedWith(compareByDescending<CareLog> { it.occurredOn }.thenByDescending { it.createdAt })
@@ -171,7 +177,7 @@ internal class RoundUiBuilder(
         val reading = day.reading
         if (reading != null) {
             parts += text(R.string.round_reads, reading.value)
-        } else {
+        } else if (!dueNamesReading) {
             mine.firstOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }?.let {
                 parts += text(R.string.round_last_reading, it.moisture!!, this.today.daysAgo(daysBetween(it.occurredOn, today)))
             }

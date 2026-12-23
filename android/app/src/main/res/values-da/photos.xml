@@ -47,6 +47,8 @@
     <string name="photos_not_saved">Kunne ikke tilføje billederne.</string>
     <string name="photos_still_waiting">De venter stadig.</string>
     <string name="photos_waiting_in_more">De venter på siden Tilføj billeder under Mere.</string>
+    <string name="photos_for_form">Valgt til en plante du ikke har gemt endnu</string>
+    <string name="photos_for_form_note">De bliver gemt sammen med planten. Sæt kun hak ved dem hvis du vil bruge dem til noget andet.</string>
     <plurals name="photos_waiting">
         <item quantity="one">%1$d billede venter</item>
         <item quantity="other">%1$d billeder venter</item>

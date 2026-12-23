@@ -1,4 +1,5 @@
 @using System.Net
+@using Stikling.Core.Guides
 @* The front page: what a first visit sees before opening the app, and what search engines read. It is not a
    page of the app (it has no @page). The deploy renders it with tools/static-pages/render.cs, once for each
    language, and prepare-pages.py puts it into index.html between the intro markers. Its text is in
@@ -155,6 +156,19 @@
                 </ul>
             </section>
 
+            <section class="intro-split" aria-labelledby="intro-guides">
+                <div>
+                    <h2 id="intro-guides">@Strings.FrontPage.GuidesTitle</h2>
+                    <p>@Markup(Strings.FrontPage.GuidesText, Link("guides", Strings.FrontPage.GuidesAllLink))</p>
+                </div>
+                <ul class="intro-rows intro-links">
+                    @foreach (var guide in FeaturedGuides.Select(GuideBook.Find).OfType<Guide>())
+                    {
+                        <li><a href="@GuideLinks.Href(guide.Id)">@GuideLinks.Text(guide.StaticTitleKey)</a></li>
+                    }
+                </ul>
+            </section>
+
             <section class="intro-split" aria-labelledby="intro-questions">
                 <div>
                     <h2 id="intro-questions">@Strings.FrontPage.QuestionsTitle</h2>
@@ -200,6 +214,13 @@
 </div>
 
 @code {
+    // The guides most people look for, in the order of the list of guides. The names are the ones search results show.
+    private static readonly string[] FeaturedGuides =
+    [
+        GuideBook.Cutting, GuideBook.SemiHydro, GuideBook.Mixing, GuideBook.CheckingForPests,
+        GuideBook.Thrips, GuideBook.FungusGnats, GuideBook.Aroids, GuideBook.Orchids
+    ];
+
     private static MarkupString Markup(string text, params string[] inner) =>
         new(F(text, inner));
 

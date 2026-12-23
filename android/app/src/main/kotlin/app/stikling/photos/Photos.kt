@@ -20,7 +20,9 @@ import app.stikling.core.today.WriteContext
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,12 +102,16 @@ internal class Photos(
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** Waits until it is known who is signed in. A photo can come back from the camera to an app that just started. */
+    private val signInRead: suspend () -> Unit = {},
 ) {
     private val current = MutableStateFlow(PhotosState())
     val state = current.asStateFlow()
 
     // One thing at a time with the inbox and its files
     private val turn = Mutex()
+    /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
+    private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
 
     /** Reads what is waiting. Also finishes or undoes what was going on when the app was last stopped. */
@@ -178,6 +184,7 @@ internal class Photos(
     /** Takes off photos that were chosen for the new plant [target], one by one or all of them when its form is left. */
     fun drop(target: PhotoTarget, ids: List<String>? = null): Job {
         require(target.draft)
+        if (ids == null) left += target.id
         return work(target) {
             try {
                 inbox.remove(inbox.list().filter { it.draft == target.id && (ids == null || it.id in ids) }.map { it.id })
@@ -294,14 +301,24 @@ internal class Photos(
     private suspend fun finish(
         target: PhotoTarget?, ids: List<String>, problems: List<PhotoProblem>, keptByCamera: Boolean = false,
     ): PhotoResult {
+        if (target != null && isLeft(target.draftId)) {
+            inbox.remove(ids)
+            return PhotoResult(target)
+        }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
-        return if (target == null || target.draft || ids.isEmpty()) result else place(ids, target, note = null, day = null, result)
+        if (target?.draft == true) {
+            val now = clock.now()
+            return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })
+        }
+        return if (target == null || ids.isEmpty()) result else place(ids, target, note = null, day = null, result)
     }
 
     // The camera's file is only kept when there was no room, since then it can still become a photo.
     private fun takeIn(file: File, id: String, draft: String? = null): PhotoProblem? =
         attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft) }
-        .also { if (it != PhotoProblem.Full) file.delete() }
+        .also { if (it != PhotoProblem.Full || isLeft(draft)) file.delete() }
+
+    private fun isLeft(draft: String?) = draft != null && draft in left
 
     private fun attempt(add: () -> Unit): PhotoProblem? = try {
         add()
@@ -315,6 +332,7 @@ internal class Photos(
     private suspend fun place(
         ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?, result: PhotoResult,
     ): PhotoResult {
+        signInRead()
         val who = active()
         if (who == null || who.space != target.space) return result.copy(failure = PhotoFailure.OtherCollection)
         if (!who.canLog) return result.copy(failure = PhotoFailure.NotAllowed)
@@ -373,21 +391,24 @@ internal class Photos(
         val fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
         val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
         val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day)
-        val records = writes.filterIsInstance<RecordWrite.New>().map { it.record }
+        // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
+        val records = writes.map {
+            when (it) {
+                is RecordWrite.New -> it.record
+                is RecordWrite.Edit -> {
+                    check(it.key == subject.key)
+                    subject.edit(it.edits)
+                }
+            }
+        }
         if (records.isEmpty()) return 0
 
         saveImagesAnd(records, fresh, who, store)
-        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) try {
-            if (active() == who) store.edit(edit.key, edit.edits)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // The photos are saved. Without a chosen cover the newest photo is shown, which is the same one.
-        }
-        return if (day != null) 0 else fresh.count {
-            !it.taken && it.photo.taken(context.now, context.zone).second != PhotoDateSource.Camera
-        }
+        return if (day != null) 0 else fresh.count { it.isGuess(context.now, context.zone) }
     }
+
+    /** True when neither the camera nor Stikling's own button says which day the photo is from. */
+    private fun WaitingPhoto.isGuess(now: Instant, zone: TimeZone) = !taken && photo.taken(now, zone).second != PhotoDateSource.Camera
 
     /** Frees images that got no record. If the records can't be asked, the note stays and the next call tries again. */
     private suspend fun undo(store: RecordStore, space: RecordSpace, ids: List<String>) {

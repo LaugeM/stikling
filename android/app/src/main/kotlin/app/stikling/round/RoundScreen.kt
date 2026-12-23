@@ -90,12 +90,13 @@ internal val Control = RoundedCornerShape(10.dp)
  * lays out what [RoundUi] already worked out and hands every tap to [actions].
  */
 @Composable
-fun RoundScreen(
+internal fun RoundScreen(
     state: RoundUi,
     actions: RoundActions,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onOnePlant: (() -> Unit)? = null,
+    photo: ShowPhoto = { _, _, space -> Box(space) },
 ) {
     KeepScreenOn()
     BackHandler(onBack = onClose)
@@ -143,7 +144,7 @@ fun RoundScreen(
                         )
                         Button(onClick = onClose, shape = Control) { Text(stringResource(R.string.round_back_today_button)) }
                     }
-                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved)
+                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved, photo)
                     is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved)
                 }
             }
@@ -172,7 +173,9 @@ internal fun Title(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?, moved: Boolean) {
+private fun Going(
+    state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?, moved: Boolean, photo: ShowPhoto,
+) {
     val colors = MaterialTheme.colorScheme
     val where: @Composable RowScope.() -> Unit = {
         Text(
@@ -234,7 +237,7 @@ private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -
         val settled = {
             transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
         }
-        Card(shown, actions.onlyWhen(settled), moved)
+        Card(shown, actions.onlyWhen(settled), moved, photo)
     }
 }
 
@@ -264,26 +267,14 @@ private fun RoundActions.onlyWhen(settled: () -> Boolean): RoundActions {
 }
 
 @Composable
-private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean) {
+private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean, photo: ShowPhoto) {
     val card = state.card
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.outlineVariant, shape),
     ) {
-        // Where the photo goes: there are no photos on the phone yet, so it shows the tile's drawing.
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = 112.dp)
-                .background(if (card.isPropagation) colors.primaryContainer else colors.tertiaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(if (card.isPropagation) R.drawable.ic_propagate else R.drawable.ic_sprout),
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-                tint = if (card.isPropagation) colors.primary else colors.tertiary,
-            )
-        }
+        CardPhoto(card.photoId, card.name, card.isPropagation, photo)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // One sentence for a screen reader, and where focus goes when an answer brings up the next card
             Column(

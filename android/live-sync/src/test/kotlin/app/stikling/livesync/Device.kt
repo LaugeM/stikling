@@ -12,6 +12,7 @@ import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
+import app.stikling.core.today.RecordWrite
 import app.stikling.storage.FileMediaStore
 import app.stikling.storage.SqlRecordStore
 import app.stikling.storage.db.RecordDatabase
@@ -69,6 +70,17 @@ internal class Device(private val person: Person) : AutoCloseable {
     suspend fun edit(key: RecordKey, vararg fields: Pair<String, String>): String {
         val edits = fields.map { (name, value) -> JsonEdit.Set(listOf(JsonStep.Field(name)), JsonPrimitive(value)) }
         return requireNotNull(store.edit(key, edits)).json
+    }
+
+    /** What a write rule returned, saved in one write per space, as the app's sessions save it. */
+    suspend fun write(writes: List<RecordWrite>) {
+        val records = writes.map {
+            when (it) {
+                is RecordWrite.New -> it.record
+                is RecordWrite.Edit -> requireNotNull(store.find(it.key)) { "Missing ${it.key}" }.edit(it.edits)
+            }
+        }
+        records.groupBy { it.key.space }.values.forEach { store.saveLocal(it) }
     }
 
     suspend fun json(key: RecordKey): String? = store.find(key)?.json

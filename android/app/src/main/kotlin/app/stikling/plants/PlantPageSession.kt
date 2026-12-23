@@ -20,6 +20,7 @@ import app.stikling.core.propagations.PotChoice
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
@@ -40,6 +41,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -62,7 +64,7 @@ internal sealed interface JustSaved {
 }
 
 /** [Changed] is an action that no longer fits, because the plant was changed after the person opened it. */
-internal enum class SaveProblem { Refused, Gone, Failed, Changed }
+internal enum class SaveProblem { Refused, Gone, PlantGone, Failed, Changed }
 
 /** The plant isn't as it was when the person chose what to do. */
 internal class PlantChangedException : Exception("The plant was changed in the meantime.")
@@ -239,9 +241,17 @@ internal class PlantPageSession(
     private suspend fun list(kind: RecordKind): List<RawRecord> = store.list(space, kind.name)
 
     private suspend fun careWrites(context: WriteContext) = PlantCareWrites(context, role,
-        listOf(RecordKinds.plants, RecordKinds.careLogs, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds).flatMap { list(it) })
+        listOf(RecordKinds.plants, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds).flatMap { list(it) } + careLogs())
 
-    private suspend fun entry(id: String) = list(RecordKinds.timeline).firstOrNull { it.key.id == id } ?: throw RecordGoneException()
+    // A feed that comes with the watering is only worked out when every care log can be read
+    private suspend fun careLogs(): List<RawRecord> {
+        val plant = store.find(RecordKey(space, RecordKinds.plants.name, plantId))
+        val feeds = plant?.data?.get("wateringFeedId").let { it != null && it !is JsonNull }
+        return if (feeds) list(RecordKinds.careLogs) else store.mentioning(space, RecordKinds.careLogs.name, plantId)
+    }
+
+    private suspend fun entry(id: String) =
+        store.mentioning(space, RecordKinds.timeline.name, id).firstOrNull { it.key.id == id } ?: throw RecordGoneException()
 
     private suspend fun photosAndMeasurements() = list(RecordKinds.photos) + list(RecordKinds.measurements)
 

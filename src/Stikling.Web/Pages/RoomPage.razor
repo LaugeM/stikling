@@ -10,6 +10,7 @@
 @inject IPlantRepository PlantRepository
 @inject IPropagationRepository PropagationRepository
 @inject NavigationManager Navigation
+@inject ListFilterMemory FilterMemory
 @inject TimeProvider Time
 @inject ILogger<RoomPage> Logger
 
@@ -617,7 +618,7 @@ else
         if (PropagationId is { } propagationId && await PropagationRepository.GetAsync(propagationId) is { IsDeleted: false } propagation)
             return ($"propagations/{propagationId}", propagation.DisplayName);
         if (From == "plants" && view is { } here)
-            return ($"plants?room={here.Place.Id}", Strings.Shared.BackToPlants);
+            return (FilterMemory.Has("plants") ? "plants" : $"plants?room={here.Place.Id}", Strings.Shared.BackToPlants);
         if (view?.Room is { } room)
             return ($"rooms/{room.Id}", room.Name);
 

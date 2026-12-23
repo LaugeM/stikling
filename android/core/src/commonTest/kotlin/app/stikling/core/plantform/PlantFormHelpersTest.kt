@@ -212,8 +212,82 @@ class PlantFormHelpersTest {
     }
 
     @Test
+    fun aNewFormWhosePlantIsStoredGoesOnAsAnEditOfIt() {
+        val units = PlantFormUnits()
+        val sent = all().new(plantId, null, ctx.now).write("nickname", "Fern").write("notes", "First").toggle("tags", "Old")
+            .toggleMonth(GoodMonthKind.Pruning, 3).number("count", "2", units).typeRoom("Kitchen").copy(seller = "Market")
+        val first = assertIs<PlantFormOutcome.Save>(plan(sent, all())).records
+        // Another phone has changed it since, and the same form comes back with a little more typed in it
+        val now = all(*first.map { record ->
+            if (record.key.kind != "plants") record else raw("plants", JsonObject(record.data + mapOf("notes" to JsonPrimitive("Theirs"),
+                "tags" to JsonArray(listOf("Old", "Synced").map(::JsonPrimitive)), "count" to JsonPrimitive(4))))
+        }.toTypedArray())
+        val stored = now.edit(plantId)!!
+
+        val same = sent.continued(stored, sent)
+        assertFalse(same.changed)
+        assertEquals(stored.values, same.values)
+
+        val more = sent.write("nickname", "Fred").toggle("tags", "Mine").toggleMonth(GoodMonthKind.Dividing, 4).continued(stored, sent)
+        assertTrue(more.changed && !more.isNew)
+        val after = saved(more, now)
+        assertEquals("Fred", after.str("nickname"))
+        assertEquals("Theirs", after.str("notes"))
+        assertEquals("4", after["count"].toString())
+        assertEquals(listOf("Old", "Synced", "Mine"), after.getValue("tags").texts())
+        assertEquals(wireJson.parseToJsonElement("""{"Pruning":[3],"Dividing":[4]}"""), after["goodMonths"])
+        assertEquals(stored.values["placeId"], after["placeId"])
+        assertEquals(stored.values["sellerId"], after["sellerId"])
+        // A box that was emptied, and a number that can't be read, are changes too
+        val wrong = sent.write("nickname", "").number("count", "2x", units).continued(stored, sent)
+        assertEquals("" to "2x", wrong.text("nickname") to wrong.shown("count", units))
+    }
+
+    @Test
+    fun aNewPlantThatIsStoredWithoutTheNewestTextIsNotTakenForSaved() {
+        val draft = all().new(plantId, null, ctx.now).write("nickname", "Fern")
+        val stored = assertIs<PlantFormOutcome.Save>(plan(draft, all())).records.single { it.key.kind == "plants" }
+        val after = saved(draft.write("species", "exaltata").write("genus", "Nephrolepis"), all(stored))
+        assertEquals("Fern" to "exaltata", after.str("nickname") to after.str("species"))
+        val deleted = raw("plants", JsonObject(stored.data + ("deletedAt" to JsonPrimitive("2026-10-01T00:00:00+00:00"))))
+        assertEquals(PlantFormOutcome.Gone, plan(draft, all(deleted)))
+    }
+
+    @Test
+    fun aWrongNumberInABoxThatIsNotShownKeepsTheLastOneAndStopsNothing() {
+        val units = PlantFormUnits()
+        val today = LocalDate(2026, 11, 1)
+        val here = all(plant(""""nickname":"Fern","origin":"Purchased","pricePaid":10,"waterAt":3"""))
+        val draft = here.edit(plantId)!!.number("pricePaid", "12 kr", units).number("waterAt", "x", units)
+        assertEquals(setOf("pricePaid", "waterAt"), assertIs<PlantFormOutcome.Refused>(plan(draft, here)).errors.map { it.field }.toSet())
+        val after = saved(draft.pickOrigin("Gift", today, false, 14).pickMedium("Leca"), here)
+        assertEquals(listOf("Gift", "10", "3"), listOf(after.str("origin"), after["pricePaid"].toString(), after["waterAt"].toString()))
+
+        val leca = all(plant(""""nickname":"Fern","medium":"Leca","reservoirFillCm":4"""))
+        val fill = leca.edit(plantId)!!.number("reservoirFillCm", "y", units)
+        assertEquals("reservoirFillCm", assertIs<PlantFormOutcome.Refused>(plan(fill, leca)).errors.single().field)
+        assertEquals("4", saved(fill.pickMedium("Soil"), leca)["reservoirFillCm"].toString())
+    }
+
+    @Test
+    fun traitsAreTidiedLikeTagsWhenTheyAreChanged() {
+        val here = all(plant(""""nickname":"Fern","traits":[" Dark  leaves ","Silver"]"""))
+        val opened = here.edit(plantId)!!
+        assertEquals(listOf("Dark leaves", "Silver", "New one"),
+            saved(opened.list("traits", opened.names("traits") + " New  one "), here).getValue("traits").texts())
+        assertEquals(listOf("Silver"), saved(opened.toggle("traits", "dark leaves"), here).getValue("traits").texts())
+        // Taken off under another spelling than the one a sync brought
+        val synced = all(plant(""""nickname":"Fern","traits":["Dark leaves","Silver"]"""))
+        assertEquals(listOf("Silver"), saved(opened.list("traits", listOf("Silver")), synced).getValue("traits").texts())
+        // Traits nobody touched stay as they are stored
+        assertEquals(here.edit(plantId)!!.values["traits"], saved(opened.write("notes", "x"), here)["traits"])
+        val new = all().new(plantId, null, ctx.now).write("nickname", "Fern").list("traits", listOf(" Dark  leaves ", "dark leaves"))
+        assertEquals(listOf("Dark leaves"), saved(new, all()).getValue("traits").texts())
+    }
+
+    @Test
     fun aNumberThatCannotBeReadIsRefusedAndKeptAsTyped() {
-        val here = all(plant(""""nickname":"Fern","pricePaid":10.5"""))
+        val here = all(plant(""""nickname":"Fern","origin":"Purchased","pricePaid":10.5"""))
         val units = PlantFormUnits()
         val draft = here.edit(plantId)!!.number("pricePaid", "ten", units)
         assertEquals("ten", draft.shown("pricePaid", units))
