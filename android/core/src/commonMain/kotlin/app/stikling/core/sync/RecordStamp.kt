@@ -29,6 +29,7 @@ internal fun String.recordObject(): JsonObject? =
 internal val JsonElement?.string: String?
     get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
+@PublishedApi
 internal fun JsonObject.hasValue(key: String) = this[key]?.let { it !== JsonNull } == true
 
 // Dashed lowercase GUIDs sort in Guid.CompareTo order, with unsigned components.

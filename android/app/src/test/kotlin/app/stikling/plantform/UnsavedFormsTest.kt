@@ -31,6 +31,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.photos.PhotoInbox
 import app.stikling.photos.PhotoRound
 import app.stikling.photos.PhotoTarget
+import app.stikling.photos.ShareActivity
 import app.stikling.photos.TestPhotos
 import app.stikling.problems.ProblemRecords.collection
 import app.stikling.reminders.ReminderNotification
@@ -39,6 +40,7 @@ import app.stikling.today.TodayRecords.record
 import app.stikling.today.TodayUi
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -137,11 +139,11 @@ class UnsavedFormsTest {
         ui.onNode(hit).performClick()
     }
 
-    private fun staysAndThenLeaves(about: String = one, way: () -> Unit) {
+    private fun staysAndThenLeaves(about: String = one, photos: String = "there", way: () -> Unit) {
         way()
         await(question)
         ui.onNodeWithText(about, substring = true).assertExists()
-        ui.onNodeWithText("The photos you added there are removed too.", substring = true).assertExists()
+        ui.onNodeWithText("The photos you added $photos are removed too.", substring = true).assertExists()
         ui.onNodeWithText("Keep editing").performClick()
         box("Genus").assertExists()
         assertEquals(1, waiting())
@@ -152,9 +154,121 @@ class UnsavedFormsTest {
         noQuestion()
     }
 
-    private fun tapWidget() {
-        val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java)).putExtra(ReminderNotification.EXTRA_OPEN_TODAY, true)
+    private fun tapWidget() = openWith(ReminderNotification.EXTRA_OPEN_TODAY)
+    private fun openWith(extra: String) {
+        val open = Intent.makeMainActivity(ComponentName(app, MainActivity::class.java)).putExtra(extra, true)
         ui.activityRule.scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open) }
+    }
+
+    private fun typeAWish() {
+        tapTab("More")
+        await("Wishlist")
+        ui.onNodeWithText("Wishlist").performScrollTo().performClick()
+        await("Add a wish")
+        ui.onAllNodesWithText("Add a wish")[0].performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Monstera")
+    }
+
+    @Test
+    fun aWishThatThePhotosPageCoveredAsks() {
+        val here = "What you changed here isn't saved yet."
+        for (way in listOf<() -> Unit>({ tapTab("More") }, ::tapWidget)) {
+            typeAWish()
+            choosePhoto()
+            openWith(ShareActivity.EXTRA_OPEN_PHOTOS)
+            await("Chosen for a wish that wasn't saved")
+            ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+            await(hasSetTextAction() and hasText("Genus"))
+            box("Genus").assertTextContains("Monstera")
+            staysAndThenLeaves(here, "here", way)
+            box("Genus").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun aWishIsStillKnownWhenThePhoneIsTurned() {
+        typeAWish()
+        choosePhoto()
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Genus"))
+
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Monstera")
+        assertEquals(1, waiting())
+
+        tapTab("Plants")
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { waiting() == 0 }
+        tapTab("More")
+        noQuestion()
+    }
+
+    @Test
+    fun aWishAndACoveredPropagationAreAskedAboutAtOnce() {
+        startFromPropagateAndCover()
+        typeAWish()
+
+        tapTab("Propagate")
+        await(question)
+        ui.onNodeWithText(two, substring = true).assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Genus").assertTextContains("Monstera")
+        assertEquals(1, waiting())
+
+        tapTab("Propagate")
+        ui.onNodeWithText("Leave").performClick()
+        await("Start a propagation")
+        ui.waitUntil(20_000) { waiting() == 0 }
+        tapTab("More")
+        noQuestion()
+    }
+
+    @Test
+    fun thePhotosOfAWishThatIsNotDrawnAreDropped() {
+        val dropped = mutableListOf<PhotoTarget>()
+        val before = UnsavedForms({})
+        before.draw(UnsavedForm(id(9), FormPlace.More, MainSpaces.collection.id, SubjectType.Wish, photos = true), true) {}
+        val guard = UnsavedForms(dropped::add, Json.decodeFromString<List<UnsavedForm>>(before.save()))
+        var gone = 0
+
+        guard.ask({ form, _ -> form.place == FormPlace.More }) { gone++ }
+        assertEquals(0, gone)
+        guard.leave()
+
+        assertEquals(listOf(PhotoTarget(MainSpaces.collection, SubjectType.Wish, id(9), draft = true)), dropped)
+        assertEquals(1, gone)
+    }
+
+    @Test
+    fun aSupplyThatIsTypedAsksWhenTheWidgetIsTapped() {
+        tapTab("More")
+        await("Supplies")
+        ui.onNodeWithText("Supplies").performScrollTo().performClick()
+        await("Stock")
+        ui.onNodeWithText("Stock").performClick()
+        await("Add a supply")
+        ui.onNodeWithText("Add a supply").performClick()
+        val name = hasSetTextAction() and hasText("Name", substring = true)
+        await(name)
+        ui.onNode(name).performScrollTo().performTextInput("Orchid bark")
+        ui.activityRule.scenario.recreate()
+        await(name)
+
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(name).assertTextContains("Orchid bark")
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(name).fetchSemanticsNodes().isEmpty() }
+        tapTab("More")
+        noQuestion()
     }
 
     @Test

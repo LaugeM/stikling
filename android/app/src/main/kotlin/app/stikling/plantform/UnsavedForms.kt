@@ -71,6 +71,8 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
         if (asked.any { it.id == id }) stay()
     }
 
+    fun knows(id: String) = id in forms
+
     fun forget(place: FormPlace) = forms.values.filter { it.place == place }.forEach { forget(it.id) }
 
     /** Does [go] at once when it drops no unsaved form, and else asks once about all of them. */

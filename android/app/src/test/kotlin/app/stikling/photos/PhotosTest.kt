@@ -544,4 +544,10 @@ class PhotosTest {
         assertEquals(id(2), restored.id)
         assertEquals("wishes", restored.key.kind)
     }
+
+    @Test
+    fun aPropagationDraftTextKeepsItsType() {
+        val draft = PhotoTarget(MainSpaces.collection, SubjectType.Propagation, id(2), draft = true)
+        assertEquals(draft, readTarget(saveTarget(draft)))
+    }
 }
