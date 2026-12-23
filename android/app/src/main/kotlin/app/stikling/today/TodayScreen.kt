@@ -122,6 +122,8 @@ internal fun TodayScreen(
     signIn: SignIn? = null,
     /** When false, the empty collection is stated as plain text, with no card and no buttons. */
     canEdit: Boolean = true,
+    /** Says that photos didn't come along. It also shows when there is nothing else here. */
+    missingPhotos: @Composable () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -135,7 +137,7 @@ internal fun TodayScreen(
                 TodayUi.Loading -> item(key = "heading") { Heading(date = null) }
                 is TodayUi.FirstRun -> {
                     item(key = "heading") { Heading(state.date) }
-                    notice(signInEnded, tooOld)
+                    notice(signInEnded, tooOld, missingPhotos)
                     if (signInEnded == null) item(key = "first-run") {
                         if (canEdit) {
                             FirstRunCard(
@@ -181,7 +183,7 @@ internal fun TodayScreen(
                 }
                 is TodayUi.Failed -> {
                     item(key = "heading") { Heading(state.date) }
-                    notice(signInEnded, tooOld)
+                    notice(signInEnded, tooOld, missingPhotos)
                     item(key = "failed") {
                         Text(
                             stringResource(R.string.today_failed),
@@ -191,16 +193,17 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, missingPhotos)
             }
         }
     }
 }
 
-private fun LazyListScope.notice(signInEnded: SignIn?, tooOld: Boolean) {
+private fun LazyListScope.notice(signInEnded: SignIn?, tooOld: Boolean, missingPhotos: @Composable () -> Unit) {
     val space = Modifier.padding(top = 16.dp, bottom = 16.dp)
     if (signInEnded != null) item(key = "sign-in-ended") { SignInEndedCard(signInEnded, space) }
     else if (tooOld) item(key = "too-old") { TooOldCard(space) }
+    item(key = "missing-photos") { missingPhotos() }
 }
 
 private fun LazyListScope.ready(
@@ -212,9 +215,10 @@ private fun LazyListScope.ready(
     signInEnded: SignIn?,
     tooOld: Boolean,
     careActions: TodayCareActions?,
+    missingPhotos: @Composable () -> Unit,
 ) {
     item(key = "heading") { Heading(state.date) }
-    notice(signInEnded, tooOld)
+    notice(signInEnded, tooOld, missingPhotos)
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }

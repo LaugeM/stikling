@@ -80,15 +80,24 @@ internal fun AddPhotoButton(
 @Composable
 internal fun MissingPhotosLine(missing: List<MissingPhotos>, onSeen: (List<MissingPhotos>) -> Unit) {
     if (missing.isEmpty()) return
-    val count = missing.sumOf { it.count }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            pluralStringResource(R.plurals.photos_missing, count, count),
+            missingPhotosText(missing),
             Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
         )
         TextButton({ onSeen(missing) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.act_close)) }
     }
+}
+
+/** How many didn't come along, and that there may be more when a note about some couldn't be read. */
+@Composable
+internal fun missingPhotosText(missing: List<MissingPhotos>): String {
+    val count = missing.sumOf { it.count ?: 0 }
+    return listOfNotNull(
+        if (count > 0) pluralStringResource(R.plurals.photos_missing, count, count) else null,
+        if (missing.any { it.count == null }) stringResource(R.string.photos_missing_unknown) else null,
+    ).joinToString("\n")
 }
 
 /** A button that asks where the photo comes from. [button] sizes the button inside [modifier]. */

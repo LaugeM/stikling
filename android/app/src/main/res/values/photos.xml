@@ -85,6 +85,7 @@
         <item quantity="one">%1$d photo couldn’t be fetched and was skipped. It may have been removed from the gallery.</item>
         <item quantity="other">%1$d photos couldn’t be fetched and were skipped. They may have been removed from the gallery.</item>
     </plurals>
+    <string name="photos_missing_unknown">Some photos may not have come along. Choose them again if they’re missing.</string>
     <plurals name="photos_missing">
         <item quantity="one">%1$d photo didn’t come along. Choose it again.</item>
         <item quantity="other">%1$d photos didn’t come along. Choose them again.</item>

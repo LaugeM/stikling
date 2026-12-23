@@ -85,6 +85,7 @@
         <item quantity="one">%1$d billede kunne ikke hentes og blev sprunget over. Det er måske fjernet fra galleriet.</item>
         <item quantity="other">%1$d billeder kunne ikke hentes og blev sprunget over. De er måske fjernet fra galleriet.</item>
     </plurals>
+    <string name="photos_missing_unknown">Nogle billeder er måske ikke kommet med. Vælg dem igen, hvis de mangler.</string>
     <plurals name="photos_missing">
         <item quantity="one">%1$d billede kom ikke med. Vælg det igen.</item>
         <item quantity="other">%1$d billeder kom ikke med. Vælg dem igen.</item>

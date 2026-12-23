@@ -19,8 +19,11 @@ internal data class PhotoRound(val id: String, val target: PhotoTarget?, val at:
 
 internal data class RoundPhoto(val id: String, val uri: Uri)
 
-/** How many photos of one round didn't come along when the app was stopped. Kept until the person has closed it. */
-internal data class MissingPhotos(val round: String, val target: PhotoTarget?, val count: Int)
+/**
+ * How many photos of one round didn't come along when the app was stopped. Kept until the person has closed it. The
+ * [count] is null when the note about the round couldn't be read, so nobody knows how many there were or what they were for.
+ */
+internal data class MissingPhotos(val round: String, val target: PhotoTarget?, val count: Int?)
 
 /**
  * A note on the phone for each round of photos that isn't finished, so a round goes on after the app was stopped.
@@ -150,26 +153,36 @@ internal class PhotoRounds(
     }
 
     @Synchronized
-    fun missing(): List<MissingPhotos> = lost.listFiles { file -> file.extension == NOTE }.orEmpty().sortedBy { it.name }.mapNotNull { file ->
-        reading(file) { MissingPhotos(file.nameWithoutExtension, it.target(), it.getInt("count")) }
+    fun missing(): List<MissingPhotos> {
+        val counted = lost.notes().mapNotNull { file ->
+            readOrPutAside(file) { MissingPhotos(file.nameWithoutExtension, it.target(), it.getInt("count")) }
+        }
+        return counted + aside.notes().map { MissingPhotos(it.nameWithoutExtension, null, null) }
     }
 
     @Synchronized
     fun seen(missing: List<MissingPhotos>) {
-        for (one in missing) lost(one.round).delete()
+        for (one in missing) {
+            if (one.count != null) lost(one.round).delete()
+            // What couldn't be read is kept under another name
+            else File(aside, "${one.round}.$NOTE").let { it.renameTo(File(aside, "${it.name}.$SEEN")) }
+        }
     }
 
-    private fun all(): List<PhotoRound> = notes.listFiles { file -> file.extension == NOTE }.orEmpty().mapNotNull { file ->
-        val round = reading(file) { about ->
+    private fun File.notes() = listFiles { file -> file.extension == NOTE }.orEmpty().sortedBy { it.name }
+
+    private fun all(): List<PhotoRound> = notes.notes().mapNotNull { file ->
+        readOrPutAside(file) { about ->
             val photos = about.getJSONArray("photos")
             PhotoRound(file.nameWithoutExtension, about.target(), about.getLong("at"), List(photos.length()) {
                 val photo = photos.getJSONObject(it)
                 RoundPhoto(photo.getString("id"), Uri.parse(photo.getString("uri")))
             })
         }
-        if (round == null && file.exists()) putAside(file)
-        round
     }
+
+    private fun <T : Any> readOrPutAside(file: File, read: (JSONObject) -> T): T? =
+        reading(file, read).also { if (it == null && file.exists()) putAside(file) }
 
     private fun <T : Any> reading(file: File, read: (JSONObject) -> T): T? = try {
         read(JSONObject(file.readText()))
@@ -221,6 +234,7 @@ internal class PhotoRounds(
         const val PLACE = "place"
         const val SETTLED = "settled"
         const val LEFT = "left"
+        const val SEEN = "seen"
         /** Once, and once more after a new start. */
         const val TRIES = 2
     }

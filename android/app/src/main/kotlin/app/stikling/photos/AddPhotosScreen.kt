@@ -148,15 +148,14 @@ internal fun AddPhotosRow(app: StiklingApplication, active: ActiveRecords?, onOp
     val state by app.photos.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { app.photos.load() }
     val count = state.waiting?.size ?: 0
-    val missing = state.missing.sumOf { it.count }
-    if (active?.canLog != true && count == 0 && missing == 0) return
+    if (active?.canLog != true && count == 0 && state.missing.isEmpty()) return
     ListItem(
         modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
-        supportingContent = if (count == 0 && missing == 0) null else {
+        supportingContent = if (count == 0 && state.missing.isEmpty()) null else {
             {
                 Column {
                     if (count > 0) Text(pluralStringResource(R.plurals.photos_waiting, count, count))
-                    if (missing > 0) Text(pluralStringResource(R.plurals.photos_missing, missing, missing), color = MaterialTheme.colorScheme.error)
+                    if (state.missing.isNotEmpty()) Text(missingPhotosText(state.missing), color = MaterialTheme.colorScheme.error)
                 }
             }
         },

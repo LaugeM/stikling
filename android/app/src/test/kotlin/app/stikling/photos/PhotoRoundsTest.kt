@@ -369,5 +369,41 @@ class PhotoRoundsTest {
         assertEquals(emptyList<Uri>(), rights())
         photos.add(listOf(photo("b")), target)!!.join()
         assertEquals(1, all("photos").size)
+
+        // It is said at every start until it is closed, without a number, and what couldn't be read is kept
+        val missing = restarted().state.value.missing
+        assertEquals(listOf(MissingPhotos(note.nameWithoutExtension, null, null)), missing)
+        assertTrue(photos.state.value.missingFor(target).isEmpty())
+        photos.missingSeen(missing)
+        assertTrue(photos.state.value.missing.isEmpty())
+        assertTrue(restarted().state.value.missing.isEmpty())
+        assertEquals("{\"at\":", File(root, "rounds/unreadable/${note.name}.seen").readText())
+    }
+
+    @Test
+    fun aCountThatCannotBeReadIsSaidWithoutANumber() {
+        val rounds = inbox().rounds
+        rounds.end(PhotoRound("first", target, 1, emptyList()), missing = 2)
+        File(root, "missing/first.json").writeText("{")
+        rounds.end(PhotoRound("second", target, 2, emptyList()), missing = 1)
+        assertEquals(listOf(MissingPhotos("second", target, 1), MissingPhotos("first", null, null)), rounds.missing())
+        assertEquals(2, inbox().rounds.missing().size)
+    }
+
+    @Test
+    fun theOnePlantTheyWereForIsOpenedWhenItIsThere() = runBlocking {
+        val main = MainSpaces.collection
+        val one = MissingPhotos("a", target, 1)
+        assertEquals(null, listOf(one).pageIn(records, main))
+        plant()
+        plant(2)
+        records.saveLocal(listOf(RawRecord.read(main, "propagations", """{"id":"${id(3)}"}"""),
+            RawRecord.read(main, "plants", """{"id":"${id(4)}","deletedAt":"2026-12-01T00:00:00Z"}""")))
+        assertEquals("plant:${id(1)}", listOf(one, one.copy(round = "b")).pageIn(records, main))
+        assertEquals("plant:${id(1)}", listOf(one.copy(target = target.copy(draft = true))).pageIn(records, main))
+        assertEquals("propagation:${id(3)}", listOf(one.copy(target = target.copy(type = SubjectType.Propagation, id = id(3)))).pageIn(records, main))
+        assertEquals(null, listOf(one.copy(target = target.copy(id = id(4)))).pageIn(records, main))
+        assertEquals(null, listOf(one, one.copy(target = target.copy(id = id(2)))).pageIn(records, main))
+        assertEquals(null, listOf(one, MissingPhotos("c", null, null)).pageIn(records, main))
     }
 }

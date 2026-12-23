@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -77,8 +78,10 @@ import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareActions
 import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
+import app.stikling.photos.MissingPhotosCard
 import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.ShareActivity
+import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
 import app.stikling.plantform.LocalUnsavedForm
 import app.stikling.plantform.UnsavedForm
@@ -224,6 +227,7 @@ class MainActivity : ComponentActivity() {
                         onOnePlant = startOnePlant,
                         careActions = todayCareActions,
                         photos = { AddPhotosRow(app, active) { addPhotos = true } },
+                        missingPhotos = { open -> MissingPhotosCard(app, active, open) { addPhotos = true } },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -332,6 +336,8 @@ internal fun StiklingApp(
     careActions: TodayCareActions? = null,
     removal: RemoveFromPhone? = null,
     photos: @Composable () -> Unit = {},
+    /** Gets what opens a plant or a propagation on top of Today. */
+    missingPhotos: @Composable (open: (String) -> Unit) -> Unit = {},
 
     notificationSettings: @Composable () -> Unit = {},
 ) {
@@ -347,6 +353,10 @@ internal fun StiklingApp(
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
     var problems by rememberSaveable { mutableStateOf<String?>(null) }
+    // The pages opened from Today, and the collection they are in
+    var todayPages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var todayPagesIn by rememberSaveable { mutableStateOf("") }
+    val pagesOnToday = todayPages.takeIf { todayPagesIn == collection.space.id }.orEmpty()
     // The search covers those pages, and what was typed on one of them is still there when it closes
     val problemPages = rememberSaveableStateHolder()
     // A page that the search or a problem covers, so Back from those leads to it again
@@ -367,6 +377,7 @@ internal fun StiklingApp(
         backupOpen = false
         settingsOpen = false
         problems = null
+        todayPages = emptyList()
         current = tab
     }
     LaunchedEffect(openToday) {
@@ -430,7 +441,7 @@ internal fun StiklingApp(
         bottomBar = {
             BottomNavigation(current) { tab ->
                 // The tab that is shown already keeps its page
-                if (tab == current && !searchOpen && problems == null) selectTab(tab) else unsaved.leave { selectTab(tab) }
+                if (tab == current && !searchOpen && problems == null && pagesOnToday.isEmpty()) selectTab(tab) else unsaved.leave { selectTab(tab) }
             }
         },
     ) { insets ->
@@ -464,7 +475,16 @@ internal fun StiklingApp(
                     }
                     else -> covered.SaveableStateProvider(current.name) {
                         when {
+                            current == Tab.Today && pagesOnToday.isNotEmpty() -> OpenPages(
+                                LocalContext.current.applicationContext as StiklingApplication, collection, pagesOnToday, R.string.round_back_today_button,
+                            ) { todayPages = it }
                             current == Tab.Today -> {
+                                val photosLine = @Composable {
+                                    missingPhotos {
+                                        todayPagesIn = collection.space.id
+                                        todayPages = listOf(it)
+                                    }
+                                }
                                 val start = onStartRound.takeIf { sync.active?.canRound == true }
                                 val one = onOnePlant.takeIf { sync.active?.canLog == true }
                                 val canEdit = sync.active?.canEdit != false
@@ -478,7 +498,7 @@ internal fun StiklingApp(
                                     PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                         if (sync.active == null) CollectionUnavailable(sync)
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
-                                            canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld)
+                                            canEdit = canEdit, careActions = careActions, tooOld = sync.tooOld, missingPhotos = photosLine)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant,
                                     canEdit = canEdit, onBackup = {
@@ -486,7 +506,7 @@ internal fun StiklingApp(
                                     settingsOpen = true
                                     backupOpen = true
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
-                                    careActions = careActions)
+                                    careActions = careActions, missingPhotos = photosLine)
                             }
                             sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
