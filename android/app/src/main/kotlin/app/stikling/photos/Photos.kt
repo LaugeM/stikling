@@ -388,17 +388,19 @@ internal class Photos(
         val fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
         val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)
         val writes = PhotoWrites(context, who.role ?: CollectionRole.Editor).add(subject, fresh.map { it.photo }, note, day)
-        val records = writes.filterIsInstance<RecordWrite.New>().map { it.record }
+        // The cover is saved with the photo's record, so if it fails the photo still waits and both are tried again.
+        val records = writes.map {
+            when (it) {
+                is RecordWrite.New -> it.record
+                is RecordWrite.Edit -> {
+                    check(it.key == subject.key)
+                    subject.edit(it.edits)
+                }
+            }
+        }
         if (records.isEmpty()) return 0
 
         saveImagesAnd(records, fresh, who, store)
-        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) try {
-            if (active() == who) store.edit(edit.key, edit.edits)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // The photos are saved. Without a chosen cover the newest photo is shown, which is the same one.
-        }
         return if (day != null) 0 else fresh.count { it.isGuess(context.now, context.zone) }
     }
 

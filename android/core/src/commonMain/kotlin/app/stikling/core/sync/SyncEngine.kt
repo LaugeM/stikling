@@ -99,18 +99,27 @@ class SyncEngine(
         var state = prepare(space)
         var received = 0
         var more = true
-        for (round in 0 until MAX_ROUNDS) {
+        var startedOver = false
+        var emptyPages = 0
+        while (more) {
             currentCoroutineContext().ensureActive()
             val page = server.pull(collectionId, state.cursor)
             if (page.startOver) {
+                if (startedOver) break
+                startedOver = true
+                emptyPages = 0
                 state = startOver(space)
                 continue
             }
+            val moved = page.next > state.cursor
             received += save(space, page.records.filter { SyncKinds.isCollection(it.kind) })
             state = state.copy(cursor = page.next)
             store.saveSyncState(space, state)
             more = page.more
-            if (!more) break
+            // A real page may contain only unknown kinds or records already here.
+            // Count empty replies, not discarded records, when guarding a broken feed.
+            emptyPages = if (page.records.isEmpty()) emptyPages + 1 else 0
+            if (!moved || emptyPages >= MAX_EMPTY_PAGES) break
         }
         val sent = send(space, personId, role, received, collectionId)
         return withMedia(sent.copy(more = more || sent.more), collectionId, personId, role)
@@ -171,7 +180,8 @@ class SyncEngine(
         } else {
             saveSettings(space, remote)
         }
-        checkNotNull(store.latestSettings(space, zone))
+        // Only the server's record, since an older one with another id may be unreadable.
+        checkNotNull(store.find(RecordKey(space, SyncKinds.SETTINGS, stamp.id)))
         if (state != null && state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
         return received
     }
@@ -228,12 +238,17 @@ class SyncEngine(
         var refused = 0
         var dropped = 0
         var more = true
-        for (round in 0 until MAX_ROUNDS) {
+        while (more) {
             currentCoroutineContext().ensureActive()
             val batch = store.pending(space, kinds, SyncRules.BATCH_SIZE, after)
+            if (batch.isEmpty()) {
+                more = false
+                break
+            }
+            // The store returns keys strictly after the cursor, even if refused rows stay pending.
+            // If it repeats a page, do not send those changes twice.
+            if (after != null && compareValuesBy(batch.first().key, after, { it.kind }, { it.id }) <= 0) break
             more = batch.size == SyncRules.BATCH_SIZE
-            if (batch.isEmpty()) break
-            // Strict key order walks past refusals and edits made again while sending.
             after = batch.last().key
             val done = mutableListOf<PendingChange>()
             val denied = mutableListOf<PendingChange>()
@@ -286,7 +301,6 @@ class SyncEngine(
                 dropped += denied.size
                 store.dropPending(denied)
             }
-            if (!more) break
         }
         return SyncResult(received + newer, sent, refused, dropped, more = more)
     }
@@ -304,7 +318,7 @@ class SyncEngine(
                 if (best == null || version.replaces(best)) winners[version.stamp.id] = version
             }
 
-            val here = store.findMany(space, kind, winners.keys).associateBy { it.key.id }
+            val here = store.findReadable(space, kind, winners.keys).associateBy { it.key.id }
             val copies = winners.mapNotNull { (id, version) ->
                 val local = here[id]
                 if (!SyncRules.shouldApplyPull(version, local?.json, zone)) return@mapNotNull null
@@ -330,7 +344,7 @@ class SyncEngine(
     }
 
     companion object {
-        internal const val MAX_ROUNDS = 100
+        private const val MAX_EMPTY_PAGES = 100
         private val knownKinds = SyncKinds.all.joinToString(",")
 
         internal fun forPush(kind: String, json: String, personId: String, role: CollectionRole): SyncRecord? =

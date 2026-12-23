@@ -195,6 +195,37 @@ class MediaSyncTest {
     }
 
     @Test
+    fun resumingAnInterruptedFullUploadDoesNotSendTheRefusedThumbnailAgain() = runTest {
+        takenPhoto(1)
+        server.photoAnswer = { _, size ->
+            if (size == PhotoSize.Thumbnail) UploadOutcome.Refused else error("Synthetic connection loss")
+        }
+        assertFailsWith<IllegalStateException> { upload() }
+        assertEquals(listOf(id(1)), listedPhotos())
+        server.calls.clear()
+        server.photoAnswer = { _, size -> if (size == PhotoSize.Thumbnail) UploadOutcome.Refused else UploadOutcome.Uploaded }
+
+        assertEquals(PhotoSyncResult(1, 0, false, refused = 1), upload())
+        assertEquals(listOf("put full ${id(1)}"), puts())
+        assertContentEquals(full, server.photos[id(1) to PhotoSize.Full])
+        assertEquals(listOf(id(1)), listedPhotos())
+    }
+
+    @Test
+    fun aRefusedFullSizeDoesNotHoldBackAMissingThumbnail() = runTest {
+        takenPhoto(1)
+        server.photoAnswer = { _, size -> if (size == PhotoSize.Full) UploadOutcome.Refused else UploadOutcome.Uploaded }
+        assertEquals(PhotoSyncResult(1, 0, false, refused = 1), upload())
+        server.photos.remove(id(1) to PhotoSize.Thumbnail)
+        server.calls.clear()
+
+        assertEquals(PhotoSyncResult(1, 0, false, refused = 1), upload())
+        assertEquals(listOf("put thumb ${id(1)}"), puts())
+        assertContentEquals(thumb, server.photos[id(1) to PhotoSize.Thumbnail])
+        assertEquals(listOf(id(1)), listedPhotos())
+    }
+
+    @Test
     fun aRefusedPhotoOrFileThatIsDeletedComesOff() = runTest {
         takenPhoto(1)
         addedFile(2)
