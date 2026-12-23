@@ -61,8 +61,9 @@ import app.stikling.propagations.PropagationText
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
 
 /** Where the page leads. */
 internal class PlantLinks(
@@ -144,14 +145,15 @@ private fun Ready(
     var viewer by rememberSaveable { mutableStateOf<String?>(null) }
     val drafts = rememberDrafts()
     val acting = rememberActionDraft()
-    val unsaved = rememberActionDraft()
+    val unsaved = rememberUnsaved()
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var writes by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(state.writes) {
         // Only the form that was sent closes. One that was opened while another tap was being saved stays.
         if (state.writes > writes && sent != null) {
             drafts.clear(sent!!)
-            if (unsaved.value.sheet == sent) unsaved.value = ActionDraft()
+            // One write goes at a time, so it is the last one that was put there
+            unsaved.value.lastOrNull { it.sheet == sent }?.let { unsaved.value -= it }
             if (sheet == sent) sheet = null
             if ((state.saved as? JustSaved.Action)?.action?.leadsToGone() == true) state.departure?.let { stored ->
                 drafts.leaving(stored.to(PlantStatus.Died).pick("leftBecause", "Culled"))
@@ -176,7 +178,7 @@ private fun Ready(
         // saved, since that can still fail.
         if (!state.busy) sheet?.let { closed ->
             if (closed != "note" && closed != "care") drafts.clear(closed)
-            if (unsaved.value.sheet == closed) unsaved.value = ActionDraft()
+            unsaved.value = unsaved.value.filterNot { it.isFor(closed, acting.value.step) }
         }
         sheet = null
         actions.messageSeen()
@@ -184,10 +186,7 @@ private fun Ready(
     val doing = PlantDoing(page, state, text, names, language == "da", links, actions, acting, unsaved, show = ::open, sending = ::send,
         close = close, leave = { sheet = null })
 
-    val diaryActions = DiaryActions({ viewer = it }, correct = {
-        drafts.start(it, page.dayOf(it))
-        open("correct:${it.id}")
-    }, delete = { open("delete:${it.id}") })
+    val diaryActions = DiaryActions({ viewer = it }, correct = { open("correct:${it.id}") }, delete = { open("delete:${it.id}") })
     // One that is potted with another, or lives elsewhere, can't leave the collection from here
     val canMark = page.row.active || page.row.status.let { it != null && it != PlantStatus.Active }
     val bar = Bar(
@@ -250,15 +249,18 @@ private fun Ready(
                 }
             }
         }
-        which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> CorrectNoteSheet(entry, drafts.correction.text,
-            drafts.correction.date ?: today, today, text, busy, state.problem,
-            { words, day -> drafts.correction = NoteDraft(words, day.toString()) },
-            drafts.correction != NoteDraft(entry.text.orEmpty(), page.dayOf(entry)?.toString()), close) {
-            send { actions.correctNote(entry.id, drafts.correction.text, drafts.correction.date ?: today) }
+        which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> {
+            val stored = NoteDraft(entry.text.orEmpty(), page.dayOf(entry)?.toString())
+            val note = drafts.corrected(id, stored, NoteDraft.serializer())
+            CorrectNoteSheet(entry, note.text, note.date ?: today, today, text, busy, state.problem,
+                { words, day -> drafts.correct(id, stored, NoteDraft(words, day.toString()), NoteDraft.serializer()) }, note != stored, close) {
+                send { actions.correctNote(entry.id, note.text, note.date ?: today) }
+            }
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
-            val form = drafts.correctedCare ?: CareForm.of(entry)
-            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correctedCare = it }, close) {
+            val stored = CareForm.of(entry)
+            val form = drafts.corrected(id, stored, CareForm.serializer())
+            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correct(id, stored, it, CareForm.serializer()) }, close) {
                 send { actions.correctCare(entry.id, form.entry(today)) }
             }
         }
@@ -292,11 +294,15 @@ private data class NoteDraft(val text: String = "", val day: String? = null) {
     val date get() = day?.let(LocalDate::parse)
 }
 
+private val every = Json { encodeDefaults = true }
+
+/** A number says nothing without its unit, so they are changed together. */
+private val inOneUnit = listOf(listOf("water", "millilitres"), listOf("harvest", "harvestUnit")).flatMap { pair -> pair.map { it to pair } }.toMap()
+
 /** What is typed. A note and care stay when the sheet is closed or the phone is turned, until they are saved. */
 private class Drafts(
-    note: MutableState<NoteDraft>, care: MutableState<String>, correction: MutableState<NoteDraft>, correctedCare: MutableState<String>,
-    correcting: MutableState<String?>, departure: MutableState<String>, opened: MutableState<String>,
-    leavingSent: MutableState<Boolean>,
+    note: MutableState<NoteDraft>, care: MutableState<String>, corrections: MutableState<Map<String, JsonObject>>,
+    departure: MutableState<String>, opened: MutableState<String>, leavingSent: MutableState<Boolean>,
 ) {
     private var savedDeparture by departure
     var departure: PlantDeparture?
@@ -315,36 +321,34 @@ private class Drafts(
         openedDeparture = savedDeparture
     }
 
-    /** The entry the correction is for. */
-    private var correcting by correcting
     var note by note
-    var correction by correction
+    /** What was changed in each entry that is being corrected, by the entry's id and the name of the field. */
+    private var corrections by corrections
     private var savedCare by care
-    private var savedCorrectedCare by correctedCare
     var care: CareForm?
         get() = read(savedCare)
         set(value) { savedCare = write(value) }
-    var correctedCare: CareForm?
-        get() = read(savedCorrectedCare)
-        set(value) { savedCorrectedCare = write(value) }
 
     private fun read(saved: String): CareForm? = saved.ifEmpty { null }?.let { Json.decodeFromString(it) }
     private fun write(form: CareForm?) = form?.let { Json.encodeToString(it) }.orEmpty()
 
-    /** A correction starts from the entry as it is, or goes on with one that was sent and not saved. */
-    fun start(entry: DiaryEntry, day: LocalDate?) {
-        if (correcting == entry.id) return
-        correcting = entry.id
-        when (entry) {
-            is DiaryNote -> correction = NoteDraft(entry.text.orEmpty(), day?.toString())
-            is DiaryCare -> correctedCare = null
-        }
+    /** The entry as it is [stored] now, with what the person changed in it. */
+    fun <T> corrected(id: String, stored: T, kind: KSerializer<T>): T =
+        corrections[id]?.let { every.decodeFromJsonElement(kind, JsonObject(fields(stored, kind) + it)) } ?: stored
+
+    fun <T> correct(id: String, stored: T, now: T, kind: KSerializer<T>) {
+        val before = fields(corrected(id, stored, kind), kind)
+        val after = fields(now, kind)
+        val changed = after.keys.filter { after[it] != before[it] }.flatMap { inOneUnit[it] ?: listOf(it) }
+        corrections += id to JsonObject(corrections[id].orEmpty() + changed.associateWith(after::getValue))
     }
+
+    private fun <T> fields(form: T, kind: KSerializer<T>) = every.encodeToJsonElement(kind, form).jsonObject
 
     fun clear(sheet: String) {
         if (sheet == "note") note = NoteDraft()
         if (sheet == "care") care = null
-        if (sheet.startsWith("correct:")) correcting = null
+        if (sheet.startsWith("correct:")) corrections -= sheet.substringAfter(':')
         if (sheet == "gone") leavingSent = false
     }
 }
@@ -353,13 +357,11 @@ private class Drafts(
 private fun rememberDrafts(): Drafts {
     val note = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
     val care = rememberSaveable { mutableStateOf("") }
-    val correction = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
-    val correctedCare = rememberSaveable { mutableStateOf("") }
-    val correcting = rememberSaveable { mutableStateOf<String?>(null) }
+    val corrections = rememberSaveable(stateSaver = jsonSaver<Map<String, JsonObject>>()) { mutableStateOf(emptyMap()) }
     val departure = rememberSaveable { mutableStateOf("") }
     val opened = rememberSaveable { mutableStateOf("") }
     val leavingSent = rememberSaveable { mutableStateOf(false) }
-    return remember { Drafts(note, care, correction, correctedCare, correcting, departure, opened, leavingSent) }
+    return remember { Drafts(note, care, corrections, departure, opened, leavingSent) }
 }
 
 /** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */

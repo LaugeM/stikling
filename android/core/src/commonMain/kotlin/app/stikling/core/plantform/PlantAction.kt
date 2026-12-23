@@ -10,6 +10,7 @@ import app.stikling.core.sync.hasValue
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -109,7 +110,8 @@ object PlantActionPlan {
                 val now = PlantVerdict(pick(action.was.verdict, action.now.verdict, stored.verdict),
                     pick(formText(action.was.reason), formText(action.now.reason), stored.reason), pick(action.was.rating, action.now.rating, stored.rating))
                 // Taking the answer away takes its reason too, whatever that says
-                val reworded = action.now.verdict != null && bothChanged(formText(action.was.reason), formText(action.now.reason), formText(stored.reason))
+                val reworded = action.now.verdict != null && (bothChanged(formText(action.was.reason), formText(action.now.reason), formText(stored.reason)) ||
+                    bothChanged(action.was.rating, action.now.rating, stored.rating))
                 if (stored.verdict !in answers || reworded) changed
                 else save(PlantActionWrites.setVerdict(plant, now.verdict, now.reason, now.rating, lookups, role, ctx))
             }
@@ -118,10 +120,14 @@ object PlantActionPlan {
                 val stored = standing.flag
                 val was = action.was
                 val reason = pick(was?.reason?.let(::formText), formText(action.now.reason), stored?.reason)
-                val from = pick(was?.from, action.now.from, stored?.from)
+                // A day that has come counts as none on every side, as the sheet shows it
+                val today = ctx.now.toLocalDateTime(ctx.zone).date
+                fun waits(from: String?) = from?.takeIf { stillAhead(it, today) }
+                val from = if (waits(action.now.from) == waits(was?.from)) stored?.from else action.now.from
                 // The flag that was changed is gone, or another device raised another one since
                 val another = (was == null) != (stored == null) || was != null && standing.flagSince != action.since
-                val reworded = was != null && bothChanged(formText(was.reason), formText(action.now.reason), formText(stored?.reason))
+                val reworded = was != null && (bothChanged(formText(was.reason), formText(action.now.reason), formText(stored?.reason)) ||
+                    bothChanged(waits(was.from), waits(action.now.from), waits(stored?.from)))
                 if (reason == null || another || reworded) changed
                 else save(PlantActionWrites.setAttention(plant, reason, from, role, ctx))
             }

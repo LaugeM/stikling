@@ -81,7 +81,7 @@ class PlantStanding private constructor(row: PlantRow, data: JsonObject, /** The
     }
 
     /** The month or the day the flag waits for, or null when it counts already. */
-    fun waitsFor(today: LocalDate): String? = flag?.from?.takeIf { from -> looseStart(from)?.let { it > today } == true }
+    fun waitsFor(today: LocalDate): String? = flag?.from?.takeIf { stillAhead(it, today) }
 
     val move: MoveOver? = row.day("transitionSince")?.let { since ->
         val steps = MoveStep.entries.mapNotNull { step -> row.day(step.field)?.let { step to it } }.toMap()

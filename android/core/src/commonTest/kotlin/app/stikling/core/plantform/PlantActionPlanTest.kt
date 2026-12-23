@@ -111,7 +111,7 @@ class PlantActionPlanTest {
         val stored = records(fern(""","attention":{"reason":"Look closer","since":"2026-12-10","more":7},"attentionLater":{"flagSince":"2026-12-10","from":"2027-02"}"""))
         val raised = LocalDate(2026, 12, 10)
         // It said "Repot soon" when the sheet was opened, and was reworded on another device
-        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Repot soon", "2027-03"), raised), stored)
+        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-02"), PlantFlag("Repot soon", "2027-03"), raised), stored)
         assertEquals("Look closer", onlyWhen["attention"]!!.jsonObject.text("reason"))
         assertEquals("2027-03", onlyWhen["attentionLater"]!!.jsonObject.text("from"))
         assertEquals(JsonPrimitive(7), onlyWhen["attention"]!!.jsonObject["more"])
@@ -133,15 +133,40 @@ class PlantActionPlanTest {
     }
 
     @Test
+    fun aDayAFlagWaitsForThatBothChangedIsShownBeforeItIsReplaced() {
+        val raised = LocalDate(2026, 12, 10)
+        fun waiting(from: String) =
+            records(fern(""","attention":{"reason":"Repot soon","since":"$raised"},"attentionLater":{"flagSince":"$raised","from":"$from"}"""))
+        fun flag(was: String?, now: String?) = PlantAction.Flag(PlantFlag("Repot soon", was), PlantFlag("Repot soon", now), raised)
+        fun JsonObject.from() = (this["attentionLater"] as? JsonObject)?.text("from")
+
+        assertEquals(PlantActionOutcome.Changed, plan(flag("2027-01", "2027-03"), waiting("2027-02")))
+        assertEquals(PlantActionOutcome.Changed, plan(flag("2027-01", null), waiting("2027-02")))
+        // Saving again is about what is there now, so it goes through
+        assertEquals("2027-03", after(flag("2027-02", "2027-03"), waiting("2027-02")).from())
+        assertEquals(null, after(flag("2027-02", null), waiting("2027-02")).from())
+
+        // The sheet shows a flag whose day has come as one that doesn't wait
+        val passed = waiting("2026-12-15")
+        assertEquals("2027-03", after(flag(null, "2027-03"), passed).from())
+        assertEquals("Needs a stake", after(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake"), raised), passed)["attention"]!!.jsonObject.text("reason"))
+        // The day came while the sheet was open
+        assertEquals("2027-03", after(flag("2026-12-15", "2027-03"), passed).from())
+        assertEquals(PlantActionOutcome.Changed, plan(flag("2027-01", "2027-03"), passed))
+    }
+
+    @Test
     fun aVerdictKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
         val stored = records(fern(""","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2"""))
         val was = PlantVerdict("Keep", "Dark leaves", 4)
-        val rated = after(PlantAction.Verdict(was, was.copy(rating = 5)), stored)
+        val rated = after(PlantAction.Verdict(was.copy(rating = 2), was.copy(rating = 5)), stored)
         assertEquals(listOf("Keep", "Weak roots", "5"), listOf("verdict", "verdictReason", "verdictRating").map { rated.text(it) })
         val cleared = after(PlantAction.Verdict(was, PlantVerdict()), stored)
         assertEquals(listOf(null, null, null), listOf("verdict", "verdictReason", "verdictRating").map { cleared.text(it) })
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), records(fern())))
-        // Both changed the reason, so the other device's is shown before it is replaced
+        // Both changed the rating or the reason, so the other device's is shown before it is replaced
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), stored))
+        assertEquals("2", after(PlantAction.Verdict(was, was.copy(rating = 2)), stored).text("verdictRating"))
         assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(reason = "Lovely leaves")), stored))
         assertEquals("Lovely leaves", after(PlantAction.Verdict(was.copy(reason = "Weak roots"), was.copy(reason = "Lovely leaves")), stored).text("verdictReason"))
         // A reason for keeping it isn't put on another device's Pass

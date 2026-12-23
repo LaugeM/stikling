@@ -69,12 +69,12 @@ class PlantPageScreenTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf"): PlantPage {
+    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain"): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
-            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(-1)}T10:00:00Z"}""")
-            store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"Rain"}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"}""")
+            store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
     }
@@ -186,6 +186,33 @@ class PlantPageScreenTest {
         ui.onNodeWithText("Delete").performClick()
         assertEquals("delete ${id(30)}", asked.last())
         assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun aCorrectionThatWasNotTouchedFollowsWhatAnotherDeviceSaves() {
+        show()
+        menu("Note", "Correct entry")
+        state = state.copy(page = page(note = "Two leaves"))
+        ui.onNode(hasSetTextAction()).assertTextContains("Two leaves")
+        ui.pressBackInSheet()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+
+        menu("Watered", "Correct entry")
+        state = state.copy(page = page(care = "Tap water"))
+        button("Save").performClick()
+        assertEquals(listOf("correct ${id(30)} Tap water"), asked)
+    }
+
+    @Test
+    fun aCorrectionSavesOnlyWhatWasChangedInIt() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        // Another device gives the note another day
+        state = state.copy(page = page(noted = -3))
+        button("Save").performClick()
+        assertEquals(listOf("correct ${id(50)} Two leaves ${day(-3)}"), asked)
     }
 
     @Test

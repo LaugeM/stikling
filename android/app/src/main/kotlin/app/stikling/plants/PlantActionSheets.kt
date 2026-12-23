@@ -52,10 +52,7 @@ internal fun PlantActionSheet(which: String, doing: PlantDoing) {
     }
     // After a change that came in the meantime, saving again is about what is there now
     LaunchedEffect(doing.state.problem) {
-        if (doing.state.problem == SaveProblem.Changed) doing.change {
-            it.copy(wasVerdict = standing.verdict, wasFlag = standing.flag?.let { flag -> PlantFlag(flag.reason, standing.waitsFor(doing.today)) }, flagSince = standing.flagSince,
-                move = standing.move?.since, was = it.step?.let { step -> standing.move?.steps?.get(step) }, wasCount = standing.count, replaces = true)
-        }
+        if (doing.state.problem == SaveProblem.Changed) doing.change { it.after(standing, doing.today) }
     }
     when (which) {
         "act:move" -> MoveSheet(doing)

@@ -601,6 +601,26 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun twoActionsThatFailAreBothStillThere() {
+        show(""","verdict":"Undecided"""")
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        saveAndLeaveBeforeItFails("Flag it")
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Weak roots")
+        saveAndLeaveBeforeItFails("Save")
+
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+        menu("Health", "Keep or pass")
+        ui.onNode(hasSetTextAction()).assertTextContains("Weak roots")
+        save()
+        assertEquals("Weak roots", plant().text("verdictReason"))
+    }
+
+    @Test
     fun aFlagThatFailedAndWasDroppedStartsOver() {
         show()
         menu("Health", "Flag it")
@@ -660,6 +680,46 @@ class PlantActionsScreenTest {
         says("It now says: Kept · 4 of 5.")
         save()
         assertEquals(listOf("Undecided", "Weak roots"), listOf("verdict", "verdictReason").map { plant().text(it) })
+    }
+
+    @Test
+    fun aRatingFromElsewhereIsShownAndOnlyWhatWasPickedHereReplacesIt() {
+        show(""","verdict":"Keep","verdictReason":"Dark leaves","verdictRating":4""")
+        menu("Health", "Keep or pass")
+        tap("5")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Keep","verdictReason":"Weak roots","verdictRating":2}""")
+        save()
+        says("It now says: Kept · 2 of 5")
+        assertEquals("2", plant().text("verdictRating"))
+        save()
+        assertEquals(listOf("Weak roots", "5"), listOf("verdictReason", "verdictRating").map { plant().text(it) })
+    }
+
+    @Test
+    fun aMonthFromElsewhereIsShownBeforeTheFlagStopsWaiting() {
+        fun fern(reason: String, from: String) = """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"$reason","since":"${day(-3)}"},
+            "attentionLater":{"flagSince":"${day(-3)}","from":"$from"}}"""
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"2027-01"}""")
+        menu("Health", "Change the flag")
+        tap("Now")
+        put("plants", fern("Spots on a leaf", "2027-03"))
+        save()
+        says("It now says: Spots on a leaf, from March 2027.")
+        assertEquals("2027-03", plant()["attentionLater"]!!.jsonObject.text("from"))
+        // The words weren't touched here, so they are the other device's
+        save()
+        assertEquals("Spots on a leaf", plant()["attention"]!!.jsonObject.text("reason"))
+        assertEquals(JsonNull, plant()["attentionLater"])
+    }
+
+    @Test
+    fun aFlagWhoseDayHasComeIsSavedTheFirstTime() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"},"attentionLater":{"flagSince":"${day(-3)}","from":"${day(-1)}"}""")
+        menu("Health", "Change the flag")
+        tap("Later")
+        save()
+        assertEquals("2027-01", plant()["attentionLater"]!!.jsonObject.text("from"))
+        assertEquals("Look closer", plant()["attention"]!!.jsonObject.text("reason"))
     }
 
     @Test
