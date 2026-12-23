@@ -82,7 +82,8 @@ private fun SheetFrame(
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
-    GuardForm(sheet.key, model.space?.id.orEmpty(), makes = null, unsaved = model.done != sheet.key && (sheet.changed || model.busy), photos = false, leave = close)
+    GuardForm(sheet.key, model.space?.id.orEmpty(), makes = null, unsaved = model.done != sheet.key && (sheet.changed || model.busy), photos = false, leave = close,
+        saving = model.busy)
     PlaceSheet(title, close, changed = sheet.changed, saving = model.busy) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             content { if (sheet.changed) asking = true else close() }

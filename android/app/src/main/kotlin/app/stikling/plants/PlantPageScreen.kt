@@ -257,7 +257,7 @@ private fun Ready(
             send { actions.addNote(drafts.note.text, drafts.note.date ?: today) }
         }
         which == "care" && canLog && page.row.active -> {
-            val form = drafts.care ?: CareForm.new(page)
+            val form = drafts.care ?: CareForm.new(page, language == "da")
             CareSheet(form, page, today, text, busy, state.problem, { drafts.care = it }, close) {
                 send {
                     val level = form.level
@@ -280,11 +280,13 @@ private fun Ready(
             }
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
-            val stored = CareForm.of(entry)
+            // The numbers are read in the language the sheet opened with, also when the language changes
+            val openedInDanish = rememberSaveable(id) { language == "da" }
+            val stored = CareForm.of(entry, openedInDanish)
             val changes = drafts.changes(id)
             val form = changes.over(stored, CareForm.serializer())
             CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correct(id, stored, it, CareForm.serializer()) }, close) {
-                send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now), CareForm.serializer()).entry(today) } }
+                send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now, openedInDanish), CareForm.serializer()).entry(today) } }
             }
         }
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {

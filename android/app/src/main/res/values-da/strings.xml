@@ -18,7 +18,10 @@
     <string name="today_account">Alt gemmes på denne enhed, og du behøver ingen konto. Vil du også have dine planter på dine andre enheder, kan du logge ind.</string>
     <string name="today_empty">Der er ikke noget her endnu. Ingen har tilføjet nogen planter.</string>
     <string name="today_failed">Siden I dag kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
-    <string name="today_days_unit">dage</string>
+    <plurals name="today_thumb_day_unit">
+        <item quantity="one">dag</item>
+        <item quantity="other">dage</item>
+    </plurals>
     <string name="plants_title">Ingen planter endnu</string>
     <string name="plants_text">Et navn er nok til at starte samlingen. Resten kan vente.</string>
     <string name="propagate_title">Ingen stiklinger endnu</string>

@@ -20,6 +20,7 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
+import app.stikling.rooms.PlaceEntry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -98,16 +99,13 @@ internal class PotUpInput(start: PotUpStart, today: LocalDate) {
         private set
     var date by mutableStateOf(today)
 
-    /** "Kitchen / Window", as the web's room picker holds it. */
-    var place by mutableStateOf(start.place)
-    var typingRoom by mutableStateOf(false)
-    var typingSpot by mutableStateOf(false)
-    var draft by mutableStateOf("")
+    var room by mutableStateOf(PlaceEntry(start.place))
+    val place get() = room.place
     var intoPlantId by mutableStateOf<String?>(null)
     private val opened = filled()
 
     /** True when something was typed or picked that closing the sheet would lose. */
-    val isChanged get() = filled() != opened || draft.isNotBlank()
+    val isChanged get() = filled() != opened || room.draft.isNotBlank()
 
     private fun filled() = listOf(mode, count, nickname, medium, soilMixId, soilBatchId, potId, date, place, intoPlantId)
 

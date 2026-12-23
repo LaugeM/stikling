@@ -147,7 +147,7 @@ internal fun <D : FormDraft<D>> FormRoute(
     // Before the photos are read, a form that came back doesn't know whether it has some
     val known = draft != null && (target == null || photos.waiting != null)
     GuardForm(formId, active.space.id, target?.type, if (!state.saved && (form.unsaved || state.busy)) true else if (known || state.saved) false else null,
-        form.hasPhotos, form.leave)
+        form.hasPhotos, form.leave, saving = state.busy)
     screen(form)
 }
 
@@ -169,11 +169,7 @@ internal fun <D : FormDraft<D>> FormFrame(
     val low = lowScreen()
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         val title = stringResource(if (draft?.isNew ?: (state.start?.isNew == true)) words.add else words.edit)
-        Row(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(back) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        FormHeader(title, backLabel, back) {
             if (low && body != null) SaveButton(state.busy, state.saved, R.string.plant_form_save, form.canEdit && !form.photosBusy, form.save, Modifier.heightIn(min = 48.dp))
         }
         when {
@@ -190,6 +186,18 @@ internal fun <D : FormDraft<D>> FormFrame(
     if (asking) LeaveDialog(form.hasPhotos, stay = { asking = false }) {
         asking = false
         leave()
+    }
+}
+
+/** The top of a form: the way back, what the form is, and Save on a phone on its side. */
+@Composable
+internal fun FormHeader(title: String, backLabel: Int, back: () -> Unit, save: @Composable () -> Unit) {
+    Row(Modifier.widthIn(max = 1240.dp).fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(back) {
+            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        save()
     }
 }
 

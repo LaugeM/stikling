@@ -27,6 +27,7 @@ permissions:
 jobs:
   debug:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,12 +48,23 @@ jobs:
       - name: Test, lint and build the debug APK
         working-directory: android
         run: ./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      # The log names only the first line of an error. The reports have all of it, also one that another test left behind.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-test-reports
+          path: |
+            android/*/build/test-results
+            android/*/build/reports
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The release build never needs Node. This job turns on the JavaScript target in :core
   # and :storage-contract and runs the shared tests, the storage contract included, on Node
   # as well as the JVM.
   core-js:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,6 +175,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

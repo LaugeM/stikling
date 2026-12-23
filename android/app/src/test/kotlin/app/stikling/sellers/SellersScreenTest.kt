@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -747,6 +749,20 @@ class SellersScreenTest {
         await { rows("sellers").isEmpty() }
         waitFor("No sellers yet.")
         assertFalse(seen("Leave without saving?"))
+    }
+
+    @Test
+    fun theDeleteAndMergeQuestionsCloseTheKeyboard() {
+        show(seller(1, "Plant shop"), seller(2, "Garden centre"))
+        openSeller("Plant shop")
+        for (link in listOf("Delete", "Merge into…")) {
+            app.onNode(hasScrollToNodeAction()).performScrollToNode(hasSetTextAction() and hasText("Name", substring = true))
+            field("Name").performClick()
+            field("Name").assertIsFocused()
+            tap(link)
+            app.onAllNodes(isFocused() and hasSetTextAction()).assertCountEquals(0)
+            tap("Cancel")
+        }
     }
 
     @Test

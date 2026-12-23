@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +54,6 @@ class AppearanceSettingsTest {
     private fun openSettings(more: String, settings: String) {
         // The navigation item and the page heading both use the same label after this click.
         app.onNodeWithText(more).performClick()
-        app.onNodeWithText(settings).performClick()
+        app.onNodeWithText(settings).performScrollTo().performClick()
     }
 }

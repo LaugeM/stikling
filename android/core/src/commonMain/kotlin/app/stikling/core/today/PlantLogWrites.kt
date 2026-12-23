@@ -80,20 +80,21 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     /** Changes only the date, number and note of a plain moisture reading; future fields stay untouched. */
     fun correctReading(plantId: String, stored: RawRecord, day: LocalDate, value: Int, notes: String?): RecordWrite.Edit {
         checkCare(plantId, stored)
-        val kind = (stored.data["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val data = stored.dataAsRead()
+        val kind = (data["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
         require(kind == CareKind.MoistureReading && !stored.set("deletedAt"))
         require(!stored.set("ownKindId") && !stored.set("feedName") && !stored.set("reservoirLevel") && !stored.set("waterLitres") &&
             !stored.set("ec") && !stored.set("ph") && !stored.set("harvestAmount") && !stored.set("harvestUnit") &&
-            (stored.data["products"] as? JsonArray).orEmpty().isEmpty())
+            (data["products"] as? JsonArray).orEmpty().isEmpty())
         checkReading(day, value)
-        val edits = mutableListOf(set("occurredOn", JsonPrimitive(day.toString())),
-            set("moisture", JsonPrimitive(value)), set("notes", JsonPrimitive(clean(notes))),
-            set("updatedAt", nextStamp(stored)))
-        val created = timestamp(stored.data["createdAt"]?.jsonPrimitive?.contentOrNull, context.zone)
+        fun change(name: String, value: JsonElement) = stored.data.setEdits(name, value)
+        val edits = (change("occurredOn", JsonPrimitive(day.toString())) + change("moisture", JsonPrimitive(value)) +
+            change("notes", JsonPrimitive(clean(notes))) + change("updatedAt", nextStamp(stored))).toMutableList()
+        val created = timestamp(data["createdAt"]?.jsonPrimitive?.contentOrNull, context.zone)
         if (created == null || created == minStamp) {
-            edits += set("createdAt", JsonPrimitive(PlantLogMoment(context.now).wire()))
-            if (!stored.set("createdBy") && context.createdBy != null) edits += set("createdBy", JsonPrimitive(validId(context.createdBy)))
+            edits += change("createdAt", JsonPrimitive(PlantLogMoment(context.now).wire()))
+            if (!stored.set("createdBy") && context.createdBy != null) edits += change("createdBy", JsonPrimitive(validId(context.createdBy)))
         }
         return RecordWrite.Edit(stored.key, edits)
     }
@@ -105,7 +106,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         checkCare(plantId, stored)
         if (stored.set("deletedAt")) return emptyList()
         val stamp = nextStamp(stored)
-        return listOf(RecordWrite.Edit(stored.key, listOf(set("updatedAt", stamp), set("deletedAt", stamp))))
+        return listOf(RecordWrite.Edit(stored.key,
+            stored.data.setEdits("updatedAt", stamp) + stored.data.setEdits("deletedAt", stamp)))
     }
 
     /**
@@ -114,7 +116,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
      * measurements only changes its day. [stored] is a fresh read of the collection's photos and measurements.
      */
     fun correctEntry(plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>): List<RecordWrite> {
-        val data = entry.data
+        val data = entry.dataAsRead()
         checkEntry(plantId, entry)
         val kind = data["kind"].string
         val measured = kind == "Change" && data["event"].string == "Measured"
@@ -135,14 +137,15 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val kept = if (measured) emptyList() else Mentions.keep(clean, before)
         if (clean == old && sameDay && kept == before) return emptyList()
 
-        val edits = mutableListOf(set("updatedAt", nextStamp(entry)))
-        if (!sameDay) edits += set("occurredAt", at)
+        fun change(name: String, value: JsonElement) = entry.data.setEdits(name, value)
+        val edits = change("updatedAt", nextStamp(entry)).toMutableList()
+        if (!sameDay) edits += change("occurredAt", at)
         if (!measured) {
-            edits += set("text", JsonPrimitive(clean))
+            edits += change("text", JsonPrimitive(clean))
             // A helper may only save notes, also when only the photos are left
-            edits += set("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
-            if (kept != before) edits += set("mentions", if (kept.isEmpty()) JsonNull else JsonArray(kept))
-            edits += set("edits", JsonArray((data["edits"] as? JsonArray).orEmpty() + buildJsonObject {
+            edits += change("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
+            if (kept != before) edits += change("mentions", if (kept.isEmpty()) JsonNull else JsonArray(kept))
+            edits += change("edits", JsonArray((data["edits"] as? JsonArray).orEmpty() + buildJsonObject {
                 put("text", JsonPrimitive(old))
                 put("occurredAt", data.getValue("occurredAt"))
                 put("replacedAt", PlantLogMoment(context.now).wire())
@@ -167,13 +170,13 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         if (entry == null) return emptyList()
         checkEntry(plantId, entry)
         if (entry.set("deletedAt")) return emptyList()
-        val photos = photosOf(entry.data, stored)
+        val photos = photosOf(entry.dataAsRead(), stored)
         val plant = stored.firstOrNull { it.key.kind == "plants" && it.key.id == validId(plantId) }
         val cover = guid(plant?.data?.get("coverPhotoId").string)
         return buildList {
             for (row in photos + entry + measurementsOf(entry, stored)) {
                 val stamp = nextStamp(row)
-                add(RecordWrite.Edit(row.key, listOf(set("updatedAt", stamp), set("deletedAt", stamp))))
+                add(RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", stamp) + row.data.setEdits("deletedAt", stamp)))
             }
             // A plant without the photo shows the newest one, so a helper doesn't need to change it
             if (plant != null && role == CollectionRole.Editor && photos.any { it.key.id == cover }) {
@@ -184,7 +187,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun checkEntry(plantId: String, entry: RawRecord) {
         require(entry.key.space == context.space && entry.key.kind == "timeline")
-        require(guid(entry.data["subjectId"].string) == validId(plantId) && (entry.data["subjectType"].string ?: "Plant") == "Plant")
+        val data = entry.dataAsRead()
+        require(guid(data["subjectId"].string) == validId(plantId) && (data["subjectType"].string ?: "Plant") == "Plant")
         require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
     }
 
@@ -217,7 +221,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     private val offsetSuffix = Regex("([+-][0-9]{2}:[0-9]{2})$")
 
     private fun nextStamp(row: RawRecord): JsonPrimitive {
-        val old = row.data["updatedAt"]?.jsonPrimitive?.contentOrNull
+        val old = row.dataAsRead()["updatedAt"]?.jsonPrimitive?.contentOrNull
         val next = SyncRules.nextUpdatedAt(timestamp(old, context.zone) ?: minStamp, context.now)
         val offset = if (next > context.now && old != null) offsetSuffix.find(old)?.value?.let(UtcOffset::parse) else null
         return JsonPrimitive(PlantLogMoment(next, offset ?: UtcOffset.ZERO).wire())
@@ -227,11 +231,11 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         "A record needs a plant or photo id."
     }.also { require(it != "00000000-0000-0000-0000-000000000000") }
 
-    private fun RawRecord.set(field: String) = data[field].let { it != null && it != JsonNull }
+    private fun RawRecord.set(field: String) = dataAsRead()[field].let { it != null && it != JsonNull }
 
     private fun checkCare(plantId: String, record: RawRecord) {
         require(record.key.space == context.space && record.key.kind == "careLogs")
-        require(guid(record.data["plantId"]?.jsonPrimitive?.contentOrNull) == validId(plantId))
+        require(guid(record.dataAsRead()["plantId"]?.jsonPrimitive?.contentOrNull) == validId(plantId))
         require(HelperSync.maySend("careLogs", record.json, context.createdBy.orEmpty(), role))
     }
 

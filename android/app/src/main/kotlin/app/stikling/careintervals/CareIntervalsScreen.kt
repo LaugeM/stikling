@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -88,6 +89,9 @@ import app.stikling.core.model.CareScope
 import app.stikling.core.model.IntervalUnit
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.CareIntervals
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardForm
+import app.stikling.plantform.GuardFormPlace
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
@@ -154,6 +158,9 @@ internal fun CareIntervalsScreen(
     }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by rememberSaveable(editing, stateSaver = CareIntervalDraft.Saver) { mutableStateOf(null) }
+    // The form as it opened, to know whether anything was changed in it
+    var opened by rememberSaveable(editing, stateSaver = CareIntervalDraft.Saver) { mutableStateOf(null) }
+    var asking by rememberSaveable(editing) { mutableStateOf(false) }
     val writer = viewModel<CareIntervalWriter>(key = "care-intervals:${active.space.owner}:${active.space.id}")
     var retry by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
@@ -190,19 +197,26 @@ internal fun CareIntervalsScreen(
                 ready.data.intervals.firstOrNull { it.id == currentEditing }
                     ?.let { CareIntervalDraft.from(it, ready.data.places) }
             }
-        }
-    }
-
-    BackHandler {
-        if (editing != null) {
-            editing = null
-            draft = null
-        } else {
-            onBack()
+            opened = draft
         }
     }
 
     val openEdit = editing
+    val form = draft
+    // One that was deleted on another device can't be saved, and the page no longer shows it
+    val gone = openEdit != NEW_INTERVAL && (state as? LoadState.Ready)?.data?.intervals?.none { it.id == openEdit } == true
+    val changed = form != null && !gone && opened?.let(form::differsFrom) == true
+    val leaveForm = {
+        editing = null
+        draft = null
+    }
+    // While it saves, the answer decides whether the form closes
+    val closeForm = { if (writer.busy) Unit else if (changed) asking = true else leaveForm() }
+    GuardFormPlace(FormPlace.More)
+    if (openEdit != null) GuardForm("care-interval|${active.space.id}", active.space.id, makes = null,
+        unsaved = if (form == null) null else changed || writer.busy, photos = false, leave = leaveForm, saving = writer.busy)
+    BackHandler { if (openEdit != null) closeForm() else onBack() }
+
     if (openEdit != null && active.canEdit) {
         CareIntervalEditScreen(
             isNew = openEdit == NEW_INTERVAL,
@@ -221,12 +235,10 @@ internal fun CareIntervalsScreen(
                 draft = null
                 retry++
             },
-            onCancel = {
-                editing = null
-                draft = null
-            },
+            onCancel = closeForm,
             modifier = modifier,
         )
+        if (asking) LeaveDialog(stay = { asking = false }, leave = leaveForm)
     } else {
         CareIntervalListScreen(
             state = state,
@@ -235,11 +247,9 @@ internal fun CareIntervalsScreen(
             onBack = onBack,
             onRetry = { retry++ },
             onAdd = {
-                draft = CareIntervalDraft()
                 editing = NEW_INTERVAL
             },
             onOpen = { id ->
-                draft = null
                 editing = id
             },
             modifier = modifier,

@@ -86,6 +86,41 @@ class PlantLogWritesGoldenVectorsTest {
         assertEquals(JsonPrimitive("2026-01-15"), after["occurredOn"])
     }
 
+    private val imported = "abcdef00-1234-4567-89ab-000000000002"
+    private fun editor() = PlantLogWrites(
+        WriteContext(space, Instant.parse("2026-01-15T12:00:00Z"), zone, null) { error("Nothing is new.") },
+        CollectionRole.Editor,
+    )
+
+    @Test
+    fun anImportedReadingIsCorrectedAndDeletedInEverySpelling() {
+        val stored = RawRecord.read(space, "careLogs", """{"id":"abcdef00-1234-4567-89ab-000000000001",
+            "PlantId":"$imported","OccurredOn":"2026-01-14","Kind":"MoistureReading","Moisture":1,
+            "CreatedAt":"2026-01-14T09:00:00+00:00","UpdatedAt":"2026-01-14T09:00:00+00:00"}""")
+
+        val corrected = stored.edit(editor().correctReading(imported, stored, LocalDate(2026, 1, 15), 6, null).edits).data
+        val deleted = stored.edit((editor().deleteCare(imported, stored).single() as RecordWrite.Edit).edits).data
+
+        assertEquals(JsonPrimitive(6), corrected["Moisture"])
+        assertEquals(JsonPrimitive(6), corrected["moisture"])
+        assertEquals(corrected["updatedAt"], corrected["UpdatedAt"])
+        assertEquals(deleted["updatedAt"], deleted["deletedAt"])
+    }
+
+    @Test
+    fun anImportedNoteIsCorrectedInTheSpellingThatIsShown() {
+        val note = RawRecord.read(space, "timeline", """{"id":"abcdef00-1234-4567-89ab-000000000003",
+            "SubjectId":"$imported","Kind":"Note","Text":"Old","OccurredAt":"2026-01-14T09:00:00+00:00",
+            "UpdatedAt":"2026-01-14T09:00:00+00:00"}""")
+
+        val edit = editor().correctEntry(imported, note, "New", LocalDate(2026, 1, 14), emptyList())
+            .filterIsInstance<RecordWrite.Edit>().single()
+        val after = note.edit(edit.edits).data
+
+        assertEquals(JsonPrimitive("New"), after["Text"])
+        assertEquals(JsonPrimitive("New"), after["text"])
+    }
+
     @Test
     fun anOffsetLessStampIsReadInTheContextZone() {
         // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.

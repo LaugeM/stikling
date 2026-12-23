@@ -94,6 +94,35 @@ class EmulatorCheckTests(unittest.TestCase):
             with self.assertRaises(check.CheckFailed):
                 phone.find("Not there")
 
+    def test_the_import_is_started_once_more_but_not_when_the_app_failed(self):
+        def prepare(first, crash=""):
+            """What the first try shows. A second one works."""
+            phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+            phone.picture = lambda name: None
+            clock, starts = [0.0], []
+
+            def adb(*args, **more):
+                clock[0] += 5
+                if "DebugImportActivity" in args[-1]:
+                    starts.append(args)
+                if "crash,system" in args:
+                    return crash
+                return SCREEN.replace("Photo of Test fern", first if len(starts) == 1 else "Imported. 9 plants")
+
+            phone.adb = adb
+            with unittest.mock.patch.object(check.time, "monotonic", lambda: clock[0]), \
+                    unittest.mock.patch.object(check.time, "sleep", lambda seconds: None), \
+                    unittest.mock.patch("builtins.print"):
+                check.prepare(phone, "app.apk")
+            return len(starts)
+
+        self.assertEqual(1, prepare("Imported. 9 plants"))
+        self.assertEqual(2, prepare("Importing"))
+        with self.assertRaisesRegex(check.CheckFailed, "The import failed: no room"):
+            prepare("The import failed: no room")
+        with self.assertRaisesRegex(check.CheckFailed, "Oh no"):
+            prepare("Importing", "E/AndroidRuntime( 99): Process: app.stikling, PID: 99\nE/AndroidRuntime( 99): Oh no")
+
     def test_the_example_uses_the_backups_names_and_ids_of_its_own(self):
         example = check.example(datetime.datetime(2026, 11, 1, 12, tzinfo=datetime.timezone.utc))
         lists = (ROOT / "android/core/src/commonMain/kotlin/app/stikling/core/backup/BackupLists.kt").read_text(encoding="utf-8")

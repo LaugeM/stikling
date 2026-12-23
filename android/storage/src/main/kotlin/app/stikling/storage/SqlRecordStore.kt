@@ -256,8 +256,11 @@ class SqlRecordStore(
         val spaces = media + collections + own
         if (spaces.any { !accepted.containsAll(onlyHere(it).records) }) return@write false
         for (space in spaces) {
+            // An earlier removal can still be waiting for its last upload entry to be cleared.
+            val unfinished = removedUploads(space)
             deleteSpace(space.id)
             putRemoval(space)
+            unfinished.forEach(::putRemovedUpload)
         }
         uploads.forEach(::putRemovedUpload)
         deleteDirectory(personId)

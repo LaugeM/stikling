@@ -37,6 +37,7 @@ MORE = [
     ("rooms", "rooms_title", ROOM),
     ("wishlist", "wishes_wishlist_title", WISH),
     ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
+    ("orders", "orders_list_title", "orders_list_intro"),
     ("care-intervals", "ci_title", "ci_add"),
     ("away", "away_title", "away_empty"),
     ("settings", "settings", "appearance"),
@@ -153,7 +154,8 @@ class Emulator:
             if found:
                 return found
             if time.monotonic() > end:
-                raise CheckFailed(f'"{text}" is not on the screen after {seconds} s')
+                seen = " | ".join(sorted({t for n in self.last for t in n["texts"]}))[:400]
+                raise CheckFailed(f'"{text}" is not on the screen after {seconds} s. It has: {seen or "no text"}')
             time.sleep(0.3)
 
     def tap(self, node):
@@ -344,8 +346,20 @@ def prepare(phone, apk):
     phone.shell(f"run-as {APP} mkdir -p files/debug-import")
     phone.shell(f"run-as {APP} sh -c 'cat > files/debug-import/data.json'", data=data)
     phone.adb("logcat", "-b", "all", "-c", check=False)
-    phone.shell(f"am start -W -n {APP}/{APP}.debug.DebugImportActivity")
-    phone.wait_for("Imported.", whole=False, seconds=60)
+    start = f"am start -W -n {APP}/{APP}.debug.DebugImportActivity"
+    print(phone.shell(start), flush=True)
+    try:
+        phone.wait_for("Imported.", whole=False, seconds=60)
+    except CheckFailed as e:
+        phone.picture("import-FAILED")
+        crash = phone.crash()
+        if crash or "The import failed" in str(e):
+            raise CheckFailed(f"{e}\n{crash or ''}") from e
+        # An emulator that has just started sometimes never gets there, though nothing is wrong with the app
+        print(f"The import is started again. {e}", flush=True)
+        phone.shell(f"am force-stop {APP}")
+        phone.shell(start)
+        phone.wait_for("Imported.", whole=False, seconds=60)
 
 
 def restore(phone):
