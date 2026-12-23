@@ -229,6 +229,22 @@ internal class PhotoRounds(
         for (missing in missing()) if (missing.target?.draftId == draft) lost(missing.round).delete()
     }
 
+    /** The form [draft] was saved as the record [id], so those of its photos that come later go there. */
+    @Synchronized
+    fun saved(draft: String, id: String) {
+        for (round in all().filter { it.target?.draftId == draft }.map { it.id } + unread) try {
+            write(round, "$SAVED $draft $id")
+        } catch (_: IOException) {
+            // They wait under Add photos instead
+        }
+    }
+
+    /** The id of the record the form of [round] was saved as, when it was written down. */
+    @Synchronized
+    fun savedAs(round: PhotoRound): String? = round.target?.draftId?.let { draft ->
+        log(round.id).lastOrNull { it.startsWith("$SAVED $draft ") }?.substringAfterLast(' ')
+    }
+
     @Synchronized
     fun isLeft(round: PhotoRound) = log(round.id).let { LEFT in it || "$LEFT ${round.target?.draftId}" in it }
 
@@ -371,6 +387,7 @@ internal class PhotoRounds(
         const val PLACED = "placed"
         const val SETTLED = "settled"
         const val LEFT = "left"
+        const val SAVED = "saved"
         const val SEEN = "seen"
         /** Once, and once more after a new start. */
         const val TRIES = 2

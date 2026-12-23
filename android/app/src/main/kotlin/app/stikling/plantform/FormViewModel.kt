@@ -85,7 +85,7 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
     }
 
     private suspend fun saveWithPhotos(plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) =
-        app.photos.saveWith(checkNotNull(photos), active, plan)
+        app.photos.saveWith(checkNotNull(photos), active, plan = plan)
 
     // Changes come from the thread that made them, so the newest state is set one at a time
     @Synchronized

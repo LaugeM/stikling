@@ -124,7 +124,7 @@ class PhotosTest {
         assertEquals(listOf(id(1), id(1)), photos.state.value.waiting!!.map { it.draft })
         assertTrue(all("photos").isEmpty())
 
-        photos.saveWith(draft, ActiveRecords(), whole)
+        photos.saveWith(draft, ActiveRecords(), plan = whole)
 
         assertEquals(1, all("plants").size)
         assertEquals(2, all("photos").size)

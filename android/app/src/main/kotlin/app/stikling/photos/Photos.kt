@@ -40,15 +40,14 @@ import kotlinx.serialization.json.JsonNull
 
 /**
  * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is one that isn't
- * saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish is always a draft
- * here, also when it is already stored, since its new photos wait until the form's Save. Its [id] is then the opening of
- * the form's and not the wish's.
+ * saved yet. Its photos wait until [Photos.saveWith] saves it with them. A wish that is already stored is a draft too
+ * while its form is open, since its new photos wait until the form's Save. The [id] is then the opening of the form's
+ * and not the wish's.
  */
 internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
         require(type == SubjectType.Plant || type == SubjectType.Propagation || type == SubjectType.Wish)
-        require(type != SubjectType.Wish || draft) { "A wish's photos wait for the form's Save." }
     }
 
     val draftId = id.takeIf { draft }
@@ -287,9 +286,12 @@ internal class Photos(
     /**
      * Saves the new plant or propagation [target] with the photos that wait for it, all at once. [plan] gets the photos and gives the
      * records from what is stored now. When it gives none, nothing is saved and the photos keep waiting. So they do
-     * when it throws, or when the collection isn't open for [who] any more.
+     * when it throws, or when the collection isn't open for [who] any more. A photo that can't be read before the next
+     * start goes to the record then. Its id is [savedAs], when that isn't the target's own.
      */
-    suspend fun saveWith(target: PhotoTarget, who: ActiveRecords, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) {
+    suspend fun saveWith(
+        target: PhotoTarget, who: ActiveRecords, savedAs: String = target.id, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>,
+    ) {
         require(target.draft && who.space == target.space)
         // Its own photos have to be here first, also those of a round that was cut off. Others don't matter.
         inTurn { }
@@ -306,7 +308,10 @@ internal class Photos(
                         records.isNotEmpty()
                     }
                 }
-                if (done) unlist(photos)
+                if (done) {
+                    if (savedAs != target.id) inbox.rounds.saved(target.id, savedAs)
+                    unlist(photos)
+                }
             } finally {
                 refresh()
             }
@@ -434,12 +439,13 @@ internal class Photos(
         }
     }
 
-    /** A new plant can be saved while one of its photos still waits for the next start. Then that one goes to the plant. */
+    /** A form can be saved while one of its photos still waits for the next start. Then that one goes to what was saved. */
     private suspend fun PhotoRound.withSavedPlant(): PhotoRound {
         if (target?.draft != true || isLeft(this)) return this
-        val space = setOfNotNull(target.space, active()?.space).firstOrNull { openStore().find(target.copy(space = it).key) != null } ?: return this
+        val stored = target.copy(id = inbox.rounds.savedAs(this) ?: target.id, draft = false)
+        val space = setOfNotNull(target.space, active()?.space).firstOrNull { openStore().find(stored.copy(space = it).key) != null } ?: return this
         val settled = inbox.rounds.settled(this)
-        return copy(target = target.copy(space = space, draft = false)).also { round ->
+        return copy(target = stored.copy(space = space)).also { round ->
             coming[id] = round.copy(photos = photos.filter { it.id !in settled })
             current.update { it.copy(coming = comingCounts()) }
         }
@@ -570,7 +576,7 @@ internal class Photos(
         }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
         // A wish's photos are of a plant someone else has, so their day doesn't matter
-        if (target?.type == SubjectType.Wish) return result
+        if (target?.type == SubjectType.Wish && target.draft) return result
         if (target?.draft == true) {
             val now = clock.now()
             return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })
@@ -669,7 +675,7 @@ internal class Photos(
         if (records.isEmpty()) return 0
 
         saveImagesAnd(records, fresh, who, store)
-        return if (day != null) 0 else fresh.count { it.isGuess(context.now, context.zone) }
+        return if (day != null || target.type == SubjectType.Wish) 0 else fresh.count { it.isGuess(context.now, context.zone) }
     }
 
     /** True when neither the camera nor Stikling's own button says which day the photo is from. */
