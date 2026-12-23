@@ -289,7 +289,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                     it.sellerName.orEmpty(),
                     format(it.expectedOn, R.string.today_format_day),
                 )
-                row(it.orderId, name, Thumb(ThumbKind.Order))
+                row(it.orderId, name, Thumb(ThumbKind.Order)).copy(open = "order:${it.orderId}|unpack")
             },
         )
 

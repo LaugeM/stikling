@@ -218,7 +218,8 @@ internal fun WishlistScreen(
                                 mayEdit = listing.mayEdit,
                                 onOpen = {
                                     pages = listOf("wish-edit:${card.wish.id}|${Uuid.random()}")
-                                })
+                                },
+                                onOpenOrder = { pages = listOf("order:$it") })
                         }
                     }
                     if (listing.got.isNotEmpty()) {
@@ -284,7 +285,7 @@ internal fun WishlistScreen(
     }
 }
 
-/** A card for an open wish. A tap opens it in the form for those who may edit. */
+/** A card for an open wish. A tap opens it in the form for those who may edit, and the order it is on has a link of its own. */
 @Composable
 private fun OpenWishCard(
     app: StiklingApplication,
@@ -293,6 +294,7 @@ private fun OpenWishCard(
     resources: android.content.res.Resources,
     mayEdit: Boolean,
     onOpen: () -> Unit,
+    onOpenOrder: (String) -> Unit,
 ) {
     val shape = MaterialTheme.shapes.medium
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -330,8 +332,8 @@ private fun OpenWishCard(
                     else -> null
                 }
                 if (have != null) Meta(have)
-                card.onOrder?.seller?.let {
-                    Meta(stringResource(R.string.wishes_wish_on_order_from, it))
+                card.onOrder?.let { order ->
+                    order.seller?.let { LinkButton(stringResource(R.string.wishes_wish_on_order_from, it), { onOpenOrder(order.id) }) }
                 }
             }
         }

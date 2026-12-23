@@ -272,11 +272,17 @@ private fun NameChip(field: NameField, name: NameSuggestion, genus: String, spec
         species.isBlank() -> name.species
         else -> null
     }
+    SuggestedName(shown, note, italic = field != NameField.Cultivar, pick)
+}
+
+/** A name to tap, with what it doesn't say itself after it. */
+@Composable
+internal fun SuggestedName(name: String, note: String?, italic: Boolean, pick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(pick, Modifier.padding(vertical = 4.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Text(buildAnnotatedString {
-            if (field == NameField.Cultivar) append(shown) else withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(shown) }
+            if (italic) withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(name) } else append(name)
             if (note != null) withStyle(SpanStyle(color = muted)) { append(" $note") }
         }, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), style = MaterialTheme.typography.bodyLarge)
     }

@@ -14,6 +14,7 @@ import app.stikling.core.today.sellerId
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** A snapshot from one collection. Lists keep the order in which the repositories returned them. */
@@ -167,12 +168,12 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
         live(row) -> row.data
         else -> requireNotNull(before[row.key]?.takeIf(::live)) { "A deleted record only comes back from the form that had it open." }.data
     }
-    fun save(kind: String, id: String, fields: JsonObject, existing: RawRecord?) {
+    fun save(kind: String, id: String, fields: JsonObject, existing: RawRecord?, madeAt: Instant = ctx.now) {
         if (existing == null) {
             val keys = if (kind == "orders") orderKeys else itemKeys
             val data = buildJsonObject {
                 for (key in keys) put(key, storedValue(key, fields[key] ?: fallback(key)))
-                put("id", id); put("createdAt", stamp(ctx.now)); put("updatedAt", stamp(ctx.now)); put("deletedAt", JsonNull)
+                put("id", id); put("createdAt", stamp(madeAt)); put("updatedAt", stamp(madeAt)); put("deletedAt", JsonNull)
             }
             val row = RawRecord.read(ctx.space, kind, data.toString())
             require(row.key !in state) { "A new record would replace an existing ID." }
@@ -245,10 +246,14 @@ object OrderWrites {
      * the order and its lines as the form loaded them, empty for a new order. An order or a line deleted on
      * another device since comes back from there, as the web saves its whole copy, because the server strips a
      * deleted record to its id and dates. A deleted one that isn't in [opened] is refused.
-     * The form passes every line it shows, since a deleted line that is left out stays deleted.
+     * A deleted line that is left out stays deleted. For the lines in [repriced] the person changed the price, so a plant gets
+     * it also when the line had that price already, or when it was emptied. The others follow the web, which compares with the line.
+     *
+     * An order lists its items by when they were made, and the web saves them one at a time. Here each new one is made
+     * [apart] after the one before it, so they stay in the order they were typed.
      */
     fun save(form: JsonObject, lines: List<JsonObject>, removed: Set<String>, rows: OrderRows, opened: OrderRows,
-             context: WriteContext, role: CollectionRole): List<RecordWrite> {
+             context: WriteContext, role: CollectionRole, repriced: Set<String> = emptySet(), apart: Duration = Duration.ZERO): List<RecordWrite> {
         val c = Changes(rows, context, role, "orders", opened)
         val orderId = requireNotNull(form.id("id"))
         val order = c.stored("orders", orderId)
@@ -268,17 +273,20 @@ object OrderWrites {
         val removedIds = removed.map { requireNotNull(guid(it)) }.toSet()
         val keep = prepared.map { it.first }.toSet()
         for ((id, row) in stored) if (id in removedIds && id !in keep) c.delete(row)
+        var added = 0
         for ((id, fields) in prepared) {
             val linked = fields.id("plantId")
             val previous = stored[id]
             if (previous == null) c.find("plants", linked)?.let { c.giveSeller(it, orderFields.id("sellerId"), clean(orderFields.s("sellerName"))) }
             val price = fields["price"]
-            if (price != null && price != JsonNull && !same("price", previous?.data?.value("price"), price))
+            if (price != null && (id in repriced || price != JsonNull && !same("price", previous?.data?.value("price"), price)))
                 c.find("plants", linked)?.let { plant ->
                     if (!same("pricePaid", plant.data.value("pricePaid"), price))
                         c.savePlant(plant, buildJsonObject { put("pricePaid", price) })
                 }
-            c.save("orderItems", id, fields, c.stored("orderItems", id))
+            val there = c.stored("orderItems", id)
+            c.save("orderItems", id, fields, there, context.now + apart * added)
+            if (there == null) added++
         }
         return c.writes
     }

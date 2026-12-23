@@ -165,6 +165,8 @@ internal fun Badge(text: String) {
 @Composable
 internal fun OpenRow(
     name: String, onClick: () -> Unit, icon: Int, alertTile: Boolean, italic: Boolean = false,
+    /** A short text at the end of the row, like an amount. */
+    end: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -197,6 +199,7 @@ internal fun OpenRow(
             )
             content()
         }
+        end?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = colors.onSurface) }
     }
 }
 

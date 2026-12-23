@@ -80,6 +80,7 @@ import app.stikling.away.AwayScreen
 import app.stikling.careintervals.CareIntervalsScreen
 import app.stikling.careintervals.DoneCareAction
 import app.stikling.careintervals.TodayCareActions
+import app.stikling.orders.OrdersScreen
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
@@ -386,6 +387,7 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var ordersOpen by rememberSaveable { mutableStateOf(false) }
     var awayOpen by rememberSaveable { mutableStateOf(false) }
     var awayEditId by rememberSaveable { mutableStateOf<String?>(null) }
     var awayReturnsToToday by rememberSaveable { mutableStateOf(false) }
@@ -446,6 +448,7 @@ internal fun StiklingApp(
             roomsOpen = false
             careIntervalsOpen = false
             wishlistOpen = false
+            ordersOpen = false
             awayOpen = false
             awayEditId = null
             awayReturnsToToday = false
@@ -474,6 +477,7 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            ordersOpen -> ordersOpen = false
             awayOpen -> closeAway()
             sellersOpen -> sellersOpen = false
             suppliesOpen -> suppliesOpen = false
@@ -534,7 +538,13 @@ internal fun StiklingApp(
         ) {
             HorizontalDivider()
             // A plant's page can also be open from the search, which would otherwise stay on top
+            // An order on Today opens on top of it. Another page is a case or a problem.
             fun openProblems(page: String) {
+                if (page.startsWith("order:")) {
+                    todayPagesIn = collection.space.id
+                    todayPages = listOf(page)
+                    return
+                }
                 // Another page of problems takes the place of the one under the search, with what was typed on it
                 val replaces = searchOpen && problems != null && problems != page
                 unsaved.ask({ form, _ ->
@@ -613,7 +623,8 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || ordersOpen ||
+                                awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
                                 EmptyPage(Tab.Propagate, add)
@@ -625,6 +636,9 @@ internal fun StiklingApp(
                             }
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            ordersOpen -> key(sync.active?.space) {
+                                OrdersScreen(collection, checkNotNull(sync.active), onBack = { ordersOpen = false })
                             }
                             awayOpen -> key(sync.active?.space) {
                                 AwayScreen(
@@ -658,6 +672,7 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenOrders = { ordersOpen = true },
                                 onOpenAway = { openAway(false) },
                                 onOpenSupplies = { suppliesOpen = true },
                                 onOpenProblems = { problems = "" },

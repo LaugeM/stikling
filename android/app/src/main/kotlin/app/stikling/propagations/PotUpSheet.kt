@@ -25,7 +25,7 @@ import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.*
 import app.stikling.plants.ControlShape
-import app.stikling.core.rooms.Room
+import app.stikling.rooms.RoomPicker
 import java.text.Collator
 import java.util.Locale
 
@@ -98,7 +98,7 @@ internal fun PotUpSheet(
     }
 
     DateField(stringResource(R.string.act_date), input.date, batch.startedOn, model.today(), text) { input.date = it }
-    if (mode != PotMode.Into) RoomPicker(input, data.rooms)
+    if (mode != PotMode.Into) RoomPicker(input.room, data.rooms, R.string.act_potup_where) { input.room = it }
 
     val word = stringResource(if (inMedium) R.string.act_plant_now else R.string.act_pot_up)
     Button(
@@ -291,86 +291,4 @@ private fun generatedPotName(pot: PotChoice, resources: Resources): String {
         else -> kind
     }
     return words.replaceFirstChar { it.uppercaseChar() }
-}
-
-@Composable
-private fun RoomPicker(input: PotUpInput, rooms: List<Room>) {
-    // "Kitchen / Window", the way the web keeps a picked room and spot
-    val place = input.place?.trim().orEmpty()
-    val room = place.substringBefore(" / ").trim().ifEmpty { null }
-    val spot = if (" / " in place) place.substringAfter(" / ").trim().ifEmpty { null } else null
-    fun same(a: String?, b: String?) = a?.trim().equals(b?.trim(), ignoreCase = true)
-    fun combine(room: String?, spot: String?) =
-        room?.takeIf { it.isNotBlank() }?.let { if (spot.isNullOrBlank()) it else "$it / $spot" }
-
-    Text(stringResource(R.string.act_potup_where), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(input.place == null && !input.typingRoom, stringResource(R.string.act_potup_no_room)) {
-            input.typingRoom = false
-            input.typingSpot = false
-            input.place = null
-        }
-        // A room the batch is already in stays on offer, even when it isn't one of the rooms any more
-        val names = rooms.map { it.name } +
-            listOfNotNull(room.takeIf { !input.typingRoom && rooms.none { known -> same(known.name, it) } })
-        for (name in names) {
-            Chip(!input.typingRoom && same(name, room), name) {
-                input.typingRoom = false
-                input.typingSpot = false
-                input.place = name
-            }
-        }
-        Chip(input.typingRoom, stringResource(R.string.act_potup_new_room)) {
-            input.typingRoom = true
-            input.typingSpot = false
-            input.draft = ""
-            input.place = null
-        }
-    }
-    if (input.typingRoom) {
-        OutlinedTextField(
-            input.draft, {
-                input.draft = it
-                input.place = it.trim().ifEmpty { null }
-            }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.act_potup_new_room_label)) },
-            placeholder = { Text(stringResource(R.string.act_potup_room_example)) },
-        )
-    }
-    if (room != null) {
-        Text(stringResource(R.string.act_potup_spot_in, room), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(spot == null && !input.typingSpot, stringResource(R.string.act_potup_anywhere, room)) {
-                input.typingRoom = false
-                input.typingSpot = false
-                input.place = room
-            }
-            val known = rooms.find { same(it.name, room) }?.spots?.map { it.name }.orEmpty()
-            val spots = known + listOfNotNull(spot.takeIf { !input.typingSpot && known.none { other -> same(other, it) } })
-            for (name in spots) {
-                Chip(!input.typingSpot && same(name, spot), name) {
-                    input.typingRoom = false
-                    input.typingSpot = false
-                    input.place = combine(room, name)
-                }
-            }
-            Chip(input.typingSpot, stringResource(R.string.act_potup_new_spot)) {
-                input.typingRoom = false
-                input.typingSpot = true
-                input.draft = ""
-                input.place = room
-            }
-        }
-        if (input.typingSpot) {
-            OutlinedTextField(
-                input.draft, {
-                    input.draft = it
-                    input.place = combine(room, it.trim())
-                }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(stringResource(R.string.act_potup_new_spot_label, room)) },
-                placeholder = { Text(stringResource(R.string.act_potup_spot_example)) },
-            )
-        }
-    }
-    Text(stringResource(R.string.act_potup_spot_hint), style = MaterialTheme.typography.bodyMedium)
 }
