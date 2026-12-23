@@ -471,7 +471,8 @@ internal class Photos(
     /**
      * With [again] the app was stopped during the round, and what goes wrong is kept until the person has seen it. A photo
      * that hangs doesn't hold up the others. The note about the round stays, and the next start tries that photo once more.
-     * The apps in [silent] let a photo hang already, so the rest from them are left for the next start without a try.
+     * The apps in [silent] let a photo hang already, so the rest from them are left for the next start without a try,
+     * apart from those Stikling may not read any more then.
      */
     private suspend fun takeInAndPlace(
         round: PhotoRound, photos: List<RoundPhoto> = round.photos, again: Boolean = false, silent: MutableSet<String?> = mutableSetOf(),
@@ -492,7 +493,9 @@ internal class Photos(
             // One that waits for a form or on the page can have been used or discarded since it was read
             val here = photos.map { it.id }.filter(inbox::has)
             val told = if (again) emptyList() else problems
-            val result = if (target != null && !target.draft && here.isNotEmpty() && !inbox.rounds.mayPlace(round)) {
+            val adds = target != null && !target.draft && here.isNotEmpty()
+            val mayPlace = !adds || inbox.rounds.mayPlace(round)
+            val result = if (!mayPlace) {
                 // Adding them is what stopped the app, twice. They are safe on the page.
                 PhotoResult(target, failure = PhotoFailure.NotSaved)
             } else finish(target, here, told)
@@ -500,7 +503,7 @@ internal class Photos(
                 stuck[round.id] = MissingPhotos(round.id, target, 0, again = true)
                 // How the others went is said now. After a stop, those that can't be read are counted when the whole round is done.
                 try {
-                    inbox.rounds.placeDone(round)
+                    if (adds && mayPlace) inbox.rounds.placeDone(round)
                     if (!again) inbox.rounds.settle(round.photos.map { it.id } - later)
                     else result.failure?.let { inbox.rounds.notAdded(round, it, here) }
                 } catch (_: IOException) {
@@ -520,8 +523,9 @@ internal class Photos(
             rounds.readDone(round, photo)
             return null
         }
-        // Without a note there is no next start for it, so then it gets its try
-        if (photo.uri.authority in silent && rounds.isNoted(round.id)) {
+        // One that can't be read at the next start, like most shared photos, gets a short try now
+        val hurried = photo.uri.authority in silent
+        if (hurried && rounds.canWait(round, photo)) {
             later += photo.id
             return null
         }
@@ -531,7 +535,7 @@ internal class Photos(
             if (!rounds.mayRead(round, photo)) throw PhotoException(PhotoProblem.Unreadable)
             read = true
             val fetched = try {
-                inbox.fetch(photo.id, photo.uri)
+                inbox.fetch(photo.id, photo.uri, hurried)
             } catch (e: PhotoHangs) {
                 hangs = true
                 silent += photo.uri.authority
