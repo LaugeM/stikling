@@ -483,11 +483,12 @@ class PropagationActionsTest {
     }
 
     @Test
-    fun aDayThatWasPickedIsAskedAboutBeforeAnythingElseOnTheStageSheet() {
+    fun aDayThatWasPickedIsAskedAboutBeforeAStageOrTheOtherDateAndKeptByTheForms() {
         openProfile()
         ui.onNodeWithText("Rooting?").performClick()
         waitFor("Saw a new leaf")
-        val input = ViewModelProvider(ui.activity)[PropagationActionsViewModel::class.java].sheet!!.stage
+        val model = ViewModelProvider(ui.activity)[PropagationActionsViewModel::class.java]
+        val input = model.sheet!!.stage
         val picked = LocalDate(2026, 3, 9)
         press("Add the date")
         ui.runOnUiThread { input.pick(picked) }
@@ -497,9 +498,18 @@ class PropagationActionsTest {
         ui.onNodeWithText("Keep editing").performClick()
         ui.runOnIdle { assertEquals(PropagationDate.FirstRoot to picked, input.editing to input.draft) }
 
+        // The forms don't take its place, so it is there again on the way back
         press("Pot up")
-        waitFor("Leave without saving?")
-        ui.onNodeWithText("Keep editing").performClick()
+        ui.waitUntil(10_000) { model.sheet!!.potUp != null }
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.runOnUiThread { model.backFromPotUp() }
+        waitFor("Mark failed")
+        press("Mark failed")
+        waitFor("It stays in the history")
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        ui.runOnUiThread { model.backFromEnd() }
+        waitFor("How far along")
+        ui.runOnIdle { assertEquals(PropagationDate.FirstRoot to picked, input.editing to input.draft) }
 
         press("Rooted")
         waitFor("Leave without saving?")

@@ -149,7 +149,7 @@ private fun StageSheet(
     endData: BatchEndSheetData?, text: PropagationText,
 ) {
     val input = open.stage
-    // What to go on with once it is known that the day that was picked may go
+    // What to go on with once it is known that the day that was picked may go. The forms leave it, for the way back.
     var next by remember { mutableStateOf<(() -> Unit)?>(null) }
     val ask: (() -> Unit) -> Unit = { go -> if (input.isChanged) next = go else go() }
     next?.let { go ->
@@ -188,7 +188,7 @@ private fun StageSheet(
     data.rootedOn?.let { Fact(stringResource(R.string.act_rooted_on), text.date(it)) }
     Button(
         shape = ControlShape,
-        onClick = { ask(model::startPotUp) }, enabled = !model.busy,
+        onClick = model::startPotUp, enabled = !model.busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         Text(stringResource(
@@ -198,7 +198,7 @@ private fun StageSheet(
     if (endData != null) {
         for (action in endData.unitActions) {
             OutlineButton(
-                onClick = { ask { model.startEnd(action) } }, enabled = !model.busy,
+                onClick = { model.startEnd(action) }, enabled = !model.busy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(when (action) {
