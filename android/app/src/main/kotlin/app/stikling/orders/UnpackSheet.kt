@@ -30,6 +30,7 @@ import app.stikling.plantform.PlantFormText
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
 import app.stikling.plants.DayField
+import app.stikling.plants.ProblemLine
 import app.stikling.plants.SaveProblem
 import app.stikling.plants.Sheet
 import app.stikling.rooms.LinkButton
@@ -47,6 +48,8 @@ internal data class UnpackInput(
     /** New each time the sheet opens, so a save is known to be from this one. */
     val id: String, val choices: List<ParcelChoice>, val day: String? = null, val room: PlaceEntry = PlaceEntry(),
     val more: Set<String> = emptySet(), val tidy: Set<String> = emptySet(),
+    /** Unpack was tapped, so a restored sheet can tell its own save from another device's change. */
+    val saveStarted: Boolean = false,
 ) {
     val changed get() = day != null || room != PlaceEntry() || choices.any { it != ParcelChoice(it.itemId, it.name, it.isBotanical) }
     fun choice(id: String, change: (ParcelChoice) -> ParcelChoice) = copy(choices = choices.map { if (it.itemId == id) change(it) else it })
@@ -70,8 +73,9 @@ internal fun UnpackSheet(
     // While it is saved the rows stay, though the items stop waiting before the sheet hears that it went well
     val shown = if (busy) input.choices else input.choices.filter { it.itemId in waiting }
     val asked = input.choices.filter { it.ticked || it.missing }
-    // Also when it was saved and the app stopped before the sheet closed, or another device unpacked the box
-    val over = !busy && (shown.isEmpty() || asked.isNotEmpty() && asked.none { it.itemId in waiting })
+    // The second case is a save from this sheet that finished while the app was stopped
+    val over = !busy && job?.state != OrderWorkState.Failed && job?.state != OrderWorkState.Gone &&
+        (shown.isEmpty() || input.saveStarted && asked.isNotEmpty() && asked.none { it.itemId in waiting })
     LaunchedEffect(job?.state, over) {
         if (job?.state == OrderWorkState.Done) close(job.skipped) else if (over) close(0)
     }
@@ -90,8 +94,12 @@ internal fun UnpackSheet(
         stringResource(R.string.orders_unpack_title, order.sellerName.orEmpty()),
         if (ticked == 0 && ready) stringResource(R.string.act_save) else pluralStringResource(R.plurals.orders_unpack_button, ticked, ticked),
         ready && data.canEdit, busy, SaveProblem.Failed.takeIf { job?.state == OrderWorkState.Failed }, { close(0) },
-        { model.unpack(input.id, order.id, input.choices, day, input.room.place) }, input.changed,
+        {
+            change { it.copy(saveStarted = true) }
+            model.unpack(input.id, order.id, input.choices, day, input.room.place)
+        }, input.changed,
     ) {
+        if (job?.state == OrderWorkState.Gone) ProblemLine(stringResource(R.string.orders_gone))
         DayField(stringResource(R.string.orders_unpack_arrived_on), words.days.picked(day, model.today), day, model.today, model.today) { picked ->
             set { it.copy(day = picked.toString().takeIf { picked != model.today }) }
         }

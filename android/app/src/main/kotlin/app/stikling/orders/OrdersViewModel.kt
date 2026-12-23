@@ -44,9 +44,8 @@ internal data class OrderJob(val from: String, val work: OrderWork, val state: O
  */
 internal class OrdersViewModel(
     private val app: StiklingApplication, private val active: ActiveRecords, private val language: String, private val clock: Clock = Clock.System,
+    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
-    private val zone = TimeZone.currentSystemDefault()
-
     var data by mutableStateOf<OrderPageData?>(null)
         private set
     /** Comes after the orders, and is only a help. */
@@ -54,7 +53,7 @@ internal class OrdersViewModel(
         private set
     var failed by mutableStateOf(false)
         private set
-    var today by mutableStateOf(clock.now().toLocalDateTime(zone).date)
+    var today by mutableStateOf(clock.now().toLocalDateTime(zone()).date)
         private set
     var job by mutableStateOf<OrderJob?>(null)
         private set
@@ -101,6 +100,7 @@ internal class OrdersViewModel(
                 log(e)
                 OrderJob(from, work, OrderWorkState.Failed)
             }
+            if (done.state == OrderWorkState.Gone) job = done
             // The page behind the form shows what was saved as soon as the form is gone
             if (done.state != OrderWorkState.Failed) {
                 loading?.cancel()
@@ -119,7 +119,7 @@ internal class OrdersViewModel(
     private suspend fun read() {
         val session = session()
         val read = withContext(Dispatchers.Default) { session.load() }
-        today = clock.now().toLocalDateTime(zone).date
+        today = clock.now().toLocalDateTime(zone()).date
         data = read
         failed = false
         if (!read.canEdit) return

@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,8 +32,9 @@ class OrderSessionTest {
     private val clock = object : Clock { override fun now(): Instant = TodayRecords.now }
     private var sent = 0
 
-    private fun session(role: CollectionRole? = null) = OrderSession(store, ActiveRecords(login = role?.let { Login("synthetic") }, role = role),
-        clock, TimeZone.UTC, "en", { current }, { sent++ })
+    private fun session(role: CollectionRole? = null, zone: () -> TimeZone = { TimeZone.UTC }) =
+        OrderSession(store, ActiveRecords(login = role?.let { Login("synthetic") }, role = role),
+            clock, zone, "en", { current }, { sent++ })
 
     private suspend fun rows(kind: String) = memory.list(MainSpaces.collection, kind)
 
@@ -90,5 +92,20 @@ class OrderSessionTest {
             assertTrue(runCatching { session(role).unpack(id(1), choices, TodayRecords.today, null) }.isFailure)
         }
         assertEquals(0, sent)
+    }
+
+    @Test
+    fun aZoneChangeIsReadByTheNextWrite() = runBlocking<Unit> {
+        parcel()
+        var zone: TimeZone = TimeZone.UTC
+        val changing = session(zone = { zone })
+        val choices = choices().map { it.copy(cutting = true) }
+        changing.unpack(id(1), choices.take(1), TodayRecords.today, null)
+        zone = TimeZone.of("+14:00")
+        changing.unpack(id(1), choices.drop(1), TodayRecords.today, null)
+
+        val occurred = rows("timeline").map { it.data.getValue("occurredAt").jsonPrimitive.content }
+        assertTrue(occurred.any { it.endsWith("+00:00") })
+        assertTrue(occurred.any { it.endsWith("+14:00") })
     }
 }

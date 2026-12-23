@@ -247,6 +247,8 @@ private fun Item(
                 Text(name, style = MaterialTheme.typography.bodyLarge, fontStyle = if (line.botanical == name) FontStyle.Italic else null)
                 Hint(stringResource(when (line.state) {
                     OrderLineIs.Cutting -> R.string.orders_form_became_cutting
+                    OrderLineIs.MissingPlant -> R.string.orders_state_became_plant_gone
+                    OrderLineIs.MissingCutting -> R.string.orders_state_became_cutting_gone
                     OrderLineIs.DidNotCome -> R.string.orders_did_not_come
                     else -> R.string.orders_state_aplant_you_have
                 }))

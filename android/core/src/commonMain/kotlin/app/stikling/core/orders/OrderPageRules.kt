@@ -19,7 +19,7 @@ import kotlinx.serialization.json.*
 
 /** What an item became, which decides what can still be changed on it. */
 @Serializable
-enum class OrderLineIs { Waiting, Plant, Cutting, DidNotCome }
+enum class OrderLineIs { Waiting, Plant, Cutting, DidNotCome, MissingPlant, MissingCutting }
 
 /** One item as it is typed. Its id is made when it is added, so saving twice never makes two. */
 @Serializable
@@ -97,8 +97,10 @@ object OrderPageRules {
                     val price = priceText(line.price, data.language)
                     OrderLineDraft(line.id, line.form.text("name").orEmpty(), line.form.text("genus"), line.form.text("species"),
                         line.form.text("cultivar"), price, price, line.form.idAt("wishId"), line.plantId, when (line.state) {
-                            ParcelState.OwnPlant, ParcelState.NowPlant, ParcelState.MissingPlant -> OrderLineIs.Plant
-                            ParcelState.NowCutting, ParcelState.MissingCutting -> OrderLineIs.Cutting
+                            ParcelState.OwnPlant, ParcelState.NowPlant -> OrderLineIs.Plant
+                            ParcelState.MissingPlant -> OrderLineIs.MissingPlant
+                            ParcelState.NowCutting -> OrderLineIs.Cutting
+                            ParcelState.MissingCutting -> OrderLineIs.MissingCutting
                             ParcelState.DidNotCome -> OrderLineIs.DidNotCome
                             ParcelState.Waiting, ParcelState.WishOnWay -> OrderLineIs.Waiting
                         })

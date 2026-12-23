@@ -31,9 +31,7 @@ import app.stikling.problems.Muted
 import app.stikling.problems.OpenRow
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
-import java.time.format.DateTimeFormatter
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalDate
 
 /** The words about an order. */
 internal class OrderText(private val resources: Resources, language: String) {
@@ -43,13 +41,12 @@ internal class OrderText(private val resources: Resources, language: String) {
 
     private fun plants(count: Int) = resources.getQuantityString(R.plurals.ci_plants, count, count)
 
-    private fun expected(day: LocalDate) = day.toJavaLocalDate()
-        .format(DateTimeFormatter.ofPattern(text(R.string.today_format_day), resources.configuration.locales[0]))
+    private fun expected(day: LocalDate, today: LocalDate) = days.date(day, today)
 
     /** The line under an order in the list. */
     fun row(order: Parcel, today: LocalDate): String {
         val count = order.lines.size
-        if (order.onWay || count == 0) return order.expectedOn?.let { text(R.string.orders_meta_expected, plants(count), expected(it)) }
+        if (order.onWay || count == 0) return order.expectedOn?.let { text(R.string.orders_meta_expected, plants(count), expected(it, today)) }
             ?: text(R.string.orders_meta_ordered, plants(count), days.date(order.orderedOn, today))
         val arrived = days.date(order.arrivedOn ?: order.orderedOn, today)
         return if (order.came == count) text(R.string.orders_meta_arrived, arrived, plants(count))
@@ -62,7 +59,7 @@ internal class OrderText(private val resources: Resources, language: String) {
         val expected = order.expectedOn
         val arrived = order.arrivedOn
         return when {
-            order.onWay && expected != null -> text(R.string.orders_detail_ordered_expected, ordered, expected(expected))
+            order.onWay && expected != null -> text(R.string.orders_detail_ordered_expected, ordered, expected(expected, today))
             !order.onWay && arrived != null -> text(R.string.orders_detail_ordered_arrived, ordered, days.date(arrived, today))
             else -> text(R.string.orders_detail_ordered, ordered)
         }

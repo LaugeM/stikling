@@ -9,7 +9,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 class OrderUnpackWritesTest {
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
@@ -93,5 +95,37 @@ class OrderUnpackWritesTest {
                     emptyList(), emptyList(), ctx, CollectionRole.Editor)
             }
         }
+    }
+
+    @Test
+    fun aDeletedPlantIsWrittenPastItsOwnTimestamp() = deletedTargetIsWrittenForward(true)
+
+    @Test
+    fun aDeletedCuttingIsWrittenPastItsOwnTimestamp() = deletedTargetIsWrittenForward(false)
+
+    private fun deletedTargetIsWrittenForward(plant: Boolean) {
+        val orderId = "bbbbbbbb-1111-2222-3333-444444444444"
+        val itemId = "cccccccc-1111-2222-3333-444444444444"
+        val now = Instant.parse("2026-03-17T17:00:00Z")
+        val ctx = WriteContext(space, now, TimeZone.UTC, null) { Uuid.random().toString() }
+        val order = RawRecord.read(space, "orders", """{"id":"$orderId","sellerName":"Leaf","orderedOn":"2026-03-17","createdAt":"2026-03-17T16:00:00Z","updatedAt":"2026-03-17T16:00:00Z"}""")
+        val item = RawRecord.read(space, "orderItems", """{"id":"$itemId","orderId":"$orderId","name":"Fern","createdAt":"2026-03-17T16:00:00Z","updatedAt":"2026-03-17T16:00:00Z"}""")
+        val rows = OrderRows(orders = listOf(order), items = listOf(item))
+        val choice = UnpackChoice(itemId, if (plant) UnpackAs.Plant else UnpackAs.Cutting)
+        fun unpack(rows: OrderRows, propagations: List<RawRecord> = emptyList()) =
+            OrderUnpackWrites.unpack(orderId, LocalDate.parse("2026-03-17"), null, listOf(choice), rows,
+                propagations, emptyList(), ctx, CollectionRole.Editor)
+
+        val first = unpack(rows)
+        val target = if (plant) first.plantIds.single() else first.propagationIds.single()
+        val kind = if (plant) "plants" else "propagations"
+        val ahead = now + 2.minutes
+        val deleted = RawRecord.read(space, kind, """{"id":"$target","createdAt":"2026-03-17T16:00:00Z","updatedAt":"$ahead","deletedAt":"$ahead"}""")
+        val result = if (plant) unpack(rows.copy(plants = listOf(deleted))) else unpack(rows, listOf(deleted))
+        val edit = result.writes.filterIsInstance<RecordWrite.Edit>().single { it.key == deleted.key }
+        val updated = edit.edits.filterIsInstance<JsonEdit.Set>().single {
+            (it.path.single() as JsonStep.Field).name.equals("updatedAt", ignoreCase = true)
+        }.value.jsonPrimitive.content
+        assertTrue(Instant.parse(updated) > ahead)
     }
 }

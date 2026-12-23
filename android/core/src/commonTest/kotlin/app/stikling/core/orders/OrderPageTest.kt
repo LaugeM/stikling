@@ -24,9 +24,9 @@ class OrderPageTest {
     private fun raw(kind: String, n: Int, vararg fields: Pair<String,JsonElement>) = RawRecord.read(space,kind,
         JsonObject(mapOf("id" to JsonPrimitive(id(n))) + fields.toMap()).toString())
     private fun obj(vararg f: Pair<String,String>) = JsonObject(f.associate { it.first to JsonPrimitive(it.second) })
-    private fun read(rows: OrderRows, role: CollectionRole = CollectionRole.Editor) =
-        OrderPageLoader.read(records(rows), c, role, "da")
-    private fun records(rows: OrderRows) = OrderRecords(rows, emptyList(), emptyList())
+    private fun read(rows: OrderRows, role: CollectionRole = CollectionRole.Editor, propagations: List<RawRecord> = emptyList()) =
+        OrderPageLoader.read(records(rows, propagations), c, role, "da")
+    private fun records(rows: OrderRows, propagations: List<RawRecord> = emptyList()) = OrderRecords(rows, propagations, emptyList())
 
     @Test
     fun pagesMatchTheOrderServiceForAllSevenReferenceCollections() {
@@ -210,5 +210,29 @@ class OrderPageTest {
         assertEquals("79228162514264337593543950335",OrderPageAmounts.add("79228162514264337593543950334","1"))
         assertEquals("-1.34",OrderPageAmounts.add("-4.25","2.91"))
         assertEquals("0",OrderPageAmounts.add("-4.25","4.25"))
+    }
+
+    @Test
+    fun aFormDistinguishesMissingTargetsFromLiveUnpackedItems() {
+        val plant = raw("plants", 17, "status" to JsonPrimitive(0))
+        val cutting = raw("propagations", 18)
+        val rows = OrderRows(
+            orders = listOf(order()),
+            items = listOf(
+                item(2, "Own", "plantId" to JsonPrimitive(id(17))),
+                item(3, "Now", "plantId" to JsonPrimitive(id(17)), "arrivedOn" to JsonPrimitive("2026-12-03")),
+                item(4, "Gone plant", "plantId" to JsonPrimitive(id(19)), "arrivedOn" to JsonPrimitive("2026-12-03")),
+                item(5, "Cutting", "propagationId" to JsonPrimitive(id(18)), "arrivedOn" to JsonPrimitive("2026-12-03")),
+                item(6, "Gone cutting", "propagationId" to JsonPrimitive(id(20)), "arrivedOn" to JsonPrimitive("2026-12-03")),
+            ),
+            plants = listOf(plant),
+        )
+        val form = OrderPageRules.form(read(rows, propagations = listOf(cutting)), today, id(1), { id(90) })!!
+        val states = form.draft.lines.associate { it.id to it.state.name }
+        assertEquals("Plant", states.getValue(id(2)))
+        assertEquals("Plant", states.getValue(id(3)))
+        assertEquals("MissingPlant", states.getValue(id(4)))
+        assertEquals("Cutting", states.getValue(id(5)))
+        assertEquals("MissingCutting", states.getValue(id(6)))
     }
 }

@@ -17,6 +17,8 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -198,6 +200,72 @@ class OrdersScreenTest {
         await(hasText("It couldn't be saved. What you wrote is still here, so you can try again."))
         ui.onNode(hasSetTextAction() and hasText("8")).assertExists()
         assertTrue(!closed)
+    }
+
+    @Test
+    fun anotherDevicesUnpackLeavesTheRowsThatStillWait() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Unpack")
+        await(button("Unpack 2 items"))
+        ui.onAllNodes(button("Cutting")).onLast().performScrollTo().performClick()
+        ui.onAllNodes(hasText("Hoya") and hasClickAction()).onLast().performScrollTo().performClick()
+        await(button("Unpack 1 item"))
+        put("orderItems" to """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","didNotCome":true,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""")
+
+        ui.activityRule.scenario.recreate()
+        ui.waitForIdle()
+
+        ui.onNode(hasText("Unpack order from Leaf shop")).assertExists()
+        ui.onNode(hasText("Hoya") and hasClickAction()).assertExists()
+        ui.onAllNodes(hasText("Hoya") and hasClickAction()).onLast().performScrollTo().performClick()
+        ui.onNode(hasText("Cutting") and isSelected()).assertExists()
+    }
+
+    @Test
+    fun anOldUnpackInputWithoutASaveMarkIsRead() {
+        val input = Json.decodeFromString<UnpackInput>("""{"id":"old","choices":[]}""")
+        assertEquals(false, input.saveStarted)
+    }
+
+    @Test
+    fun anExpectedDayInAnotherYearShowsTheYear() {
+        val expected = LocalDate.now().plusYears(1).withMonth(1).withDayOfMonth(15)
+        parcel(expected = expected.toString())
+        openOrders()
+        await(hasText("15 January ${expected.year}", substring = true))
+    }
+
+    @Test
+    fun aFormSaysWhenAPlantOrCuttingIsGone() {
+        parcel()
+        put(
+            "orderItems" to """{"id":"${id(4)}","orderId":"${id(1)}","name":"Gone fern","plantId":"${id(8)}","arrivedOn":"2026-12-03","createdAt":"2026-12-03T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""",
+            "orderItems" to """{"id":"${id(5)}","orderId":"${id(1)}","name":"Gone cutting","propagationId":"${id(9)}","arrivedOn":"2026-12-03","createdAt":"2026-12-03T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""",
+        )
+        openOrders()
+        tap("Leaf shop")
+        press("Edit")
+        await(hasText("Added as a plant that is gone now"))
+        await(hasText("Added as a cutting that is gone now"))
+    }
+
+    @Test
+    fun aDeletedOrderIsSaidWhenTheNextReadFails() {
+        parcel()
+        openOrders()
+        tap("Leaf shop")
+        press("Unpack")
+        await(button("Unpack 2 items"))
+        put(
+            "orders" to """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z","deletedAt":"2026-12-03T00:00:00Z"}""",
+            "orders" to """{"id":"${id(10)}","sellerName":"Other shop","orderedOn":"2026-12-02","createdAt":"2026-12-02T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z"}""",
+            "orderItems" to """{"id":"${id(9)}","orderId":"${id(10)}","name":"Bad","didNotCome":null,"createdAt":"2026-12-03T00:00:00Z","updatedAt":"2026-12-03T00:00:00Z"}""",
+        )
+        press("Unpack 2 items")
+        await(hasText("The order was deleted on another device, so it can't be saved."))
+        ui.onNode(hasText("Unpack order from Leaf shop")).assertExists()
     }
 
     @Test

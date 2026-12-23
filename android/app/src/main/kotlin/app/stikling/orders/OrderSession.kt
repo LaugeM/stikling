@@ -26,12 +26,17 @@ internal class OrderGoneException : Exception()
  * no Android and no texts, so it is tested with the in-memory store.
  */
 internal class OrderSession(
-    private val store: RecordStore, private val active: ActiveRecords, private val clock: Clock, private val zone: TimeZone,
+    private val store: RecordStore, private val active: ActiveRecords, private val clock: Clock, private val zone: () -> TimeZone,
     private val language: String, private val isCurrent: () -> Boolean, private val saved: () -> Unit,
 ) {
+    constructor(
+        store: RecordStore, active: ActiveRecords, clock: Clock, zone: TimeZone,
+        language: String, isCurrent: () -> Boolean, saved: () -> Unit,
+    ) : this(store, active, clock, { zone }, language, isCurrent, saved)
+
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
 
-    private fun context() = WriteContext(active.space, clock.now(), zone, createdBy = active.personId, newId = { Uuid.random().toString() })
+    private fun context() = WriteContext(active.space, clock.now(), zone(), createdBy = active.personId, newId = { Uuid.random().toString() })
 
     private suspend fun records() = OrderPageLoader(store, context()).records()
 
