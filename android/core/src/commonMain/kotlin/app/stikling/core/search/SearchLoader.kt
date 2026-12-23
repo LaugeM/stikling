@@ -3,6 +3,7 @@ package app.stikling.core.search
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordOwner
@@ -11,10 +12,10 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.select
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
+import app.stikling.core.today.careLogFields
 import app.stikling.core.today.displayName
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -129,7 +130,8 @@ class SearchLoader(
     private suspend fun <T : Any> live(kind: String, read: (String, JsonObject) -> T?): List<T> =
         store.select(space, kind) { record ->
             val data = record.data
-            if (data.hasValue("deletedAt")) null else read(record.key.id, data)
+            val deleted = data.webField("deletedAt")
+            if (deleted == null || deleted == JsonNull) read(record.key.id, data) else null
         }
 
     private fun readPlant(id: String, data: JsonObject): PlantData {
@@ -313,7 +315,8 @@ class SearchLoader(
         fun momentOn(day: LocalDate): Instant =
             if (day == today) now else day.atTime(12, 0).toInstant(zone)
 
-        val careLogs = live(RecordKinds.careLogs.name) { id, data ->
+        val careLogs = live(RecordKinds.careLogs.name) { id, stored ->
+            val data = careLogFields(stored)
             val plantId = guid(data.text("plantId")) ?: return@live null
             val day = data.day("occurredOn") ?: return@live null
             val kind = data.enumOrDefault("kind", CareKind.Watered) ?: CareKind.Watered
@@ -354,7 +357,8 @@ class SearchLoader(
             }
         }
 
-        val timeline = live(RecordKinds.timeline.name) { id, data ->
+        val timeline = live(RecordKinds.timeline.name) { id, stored ->
+            val data = timelineFields(stored)
             val subjectId = guid(data.text("subjectId")) ?: return@live null
             val subjectType = data.enumOrDefault("subjectType", SubjectType.Plant) ?: return@live null
             val kind = data.enumOrDefault("kind", TimelineKind.Created) ?: return@live null

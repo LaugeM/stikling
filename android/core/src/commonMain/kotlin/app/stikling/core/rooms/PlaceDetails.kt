@@ -2,6 +2,7 @@ package app.stikling.core.rooms
 
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.placeFields
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -36,7 +37,7 @@ data class PlaceDetails(
     val answered get() = sunHours != null || fromWindow != null || inTheWay != null
 
     companion object {
-        fun of(data: JsonObject) = PlaceDetails(
+        fun of(stored: JsonObject) = placeFields(stored).let { data -> PlaceDetails(
             notes = data["notes"].text(),
             windows = (data["windows"] as? JsonArray).orEmpty()
                 .mapNotNull { element -> element.text()?.let { DotNetEnum.parse(it, WindowDirection.entries) } }
@@ -44,7 +45,7 @@ data class PlaceDetails(
             sunHours = data["sunHours"].text()?.let { DotNetEnum.parse(it, SunHours.entries) },
             fromWindow = data["fromWindow"].text()?.let { DotNetEnum.parse(it, WindowDistance.entries) },
             inTheWay = data["inTheWay"].text()?.let { DotNetEnum.parse(it, Shade.entries) },
-        )
+        ) }
 
         private fun JsonElement?.text() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
     }

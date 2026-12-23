@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -71,12 +72,19 @@ internal fun FormSheet(
 
 /** Asks before what was changed on a form is dropped. */
 @Composable
-internal fun LeaveDialog(photos: Boolean = false, stay: () -> Unit, leave: () -> Unit) = AlertDialog(
+internal fun LeaveDialog(
+    photos: Boolean = false,
+    /** How many forms it is about, when it isn't just the one on screen. */
+    elsewhere: Int = 0,
+    stay: () -> Unit, leave: () -> Unit,
+) = AlertDialog(
     onDismissRequest = stay, containerColor = MaterialTheme.colorScheme.surface,
     title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
     text = {
-        Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
-            if (photos) stringResource(R.string.plant_form_leave_photos) else null).joinToString(" "))
+        val what = if (elsewhere == 0) stringResource(R.string.plant_form_leave_text)
+            else pluralStringResource(R.plurals.plant_form_leave_elsewhere, elsewhere, elsewhere)
+        val also = if (elsewhere == 0) R.string.plant_form_leave_photos else R.string.plant_form_leave_elsewhere_photos
+        Text(listOfNotNull(what, if (photos) stringResource(also) else null).joinToString(" "))
     },
     confirmButton = {
         TextButton(leave, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {

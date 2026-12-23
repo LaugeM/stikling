@@ -1,11 +1,14 @@
 /** Read-only projections. Edit raw records with JsonEdit so unknown fields survive. */
 package app.stikling.core.model
 
+import app.stikling.core.care.CareLog
+import app.stikling.core.care.TimelineEntry
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.isWireTimestamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.today.careLogFields
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -21,7 +24,8 @@ const val SETTINGS_ID = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
 const val SITTER_SHEET_ID = "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30"
 
 @OptIn(ExperimentalSerializationApi::class)
-private val records = Json {
+@PublishedApi
+internal val records = Json {
     ignoreUnknownKeys = true
     decodeEnumsCaseInsensitive = true
 }
@@ -33,6 +37,7 @@ private val intervalNames = intervalNumbers + listOf(
 )
 
 /** Core reads a care interval's field names in any letter case and its numbers written as text. */
+@PublishedApi
 internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     buildMap {
         for ((key, value) in stored) {
@@ -43,16 +48,66 @@ internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     },
 )
 
+private val timelineNames = setOf(
+    "createdBy", "subjectType", "subjectId", "occurredAt", "kind", "text", "lines", "event", "failReason", "count",
+    "price", "photoIds", "relatedType", "relatedId", "pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn",
+    "mentions", "edits", "createdAt", "updatedAt", "deletedAt",
+)
+
+private val placeNames = setOf(
+    "name", "roomId", "mergedIntoId", "outdoors", "frostFree", "notes", "windows", "sunHours", "fromWindow", "inTheWay",
+    "leftOn", "roundOrder", "map", "createdAt", "updatedAt", "deletedAt",
+)
+
+/**
+ * [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. A record
+ * with nothing to rename is returned as it is.
+ */
+internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
+    if (keys.none { key -> key !in names && names.any { it.equals(key, ignoreCase = true) } }) return this
+    return JsonObject(buildMap {
+        for ((key, value) in this@inAnyCase) put(names.firstOrNull { it.equals(key, ignoreCase = true) } ?: key, value)
+    })
+}
+
+/** The record with the names [T] reads, for the kinds whose fields the app takes in any letter case. */
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
+    CareInterval::class -> careIntervalFields(stored)
+    Place::class -> placeFields(stored)
+    CareLog::class -> careLogFields(stored)
+    TimelineEntry::class -> timelineFields(stored)
+    Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
+        fieldsInAnyCase(stored, serializer<T>().descriptor)
+    else -> stored
+}
+
+/** A history line with its names as the app reads them. */
+@PublishedApi
+internal fun timelineFields(stored: JsonObject): JsonObject = stored.inAnyCase(timelineNames)
+
+/** A room or spot with its names as the app reads them. */
+@PublishedApi
+internal fun placeFields(stored: JsonObject): JsonObject = stored.inAnyCase(placeNames)
+
+// The id stays as it is, since the record is kept under it
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal fun fieldsInAnyCase(stored: JsonObject, type: SerialDescriptor): JsonObject =
+    stored.inAnyCase((0 until type.elementsCount).map(type::getElementName).toSet() - "id")
+
 /** Decode only live records, except for the links left by a merge. */
-internal class RecordReader(private val zone: TimeZone) {
+class RecordReader(private val zone: TimeZone) {
     inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
-        val fields = if (T::class == CareInterval::class) careIntervalFields(stored) else stored
+        val fields = asRead<T>(stored)
         if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
         return records.decodeFromJsonElement<T>(normalize(fields))
     }
 
     // Guid fields compare by value. Older timestamps can lack an offset or have more than seven decimals.
-    private fun normalize(fields: JsonObject): JsonObject {
+    @PublishedApi
+    internal fun normalize(fields: JsonObject): JsonObject {
         fun id(value: JsonElement) = guid(value.string)?.takeIf { it != value.string }?.let { JsonPrimitive(it) } ?: value
         return JsonObject(fields.mapValues { (key, value) ->
             when {

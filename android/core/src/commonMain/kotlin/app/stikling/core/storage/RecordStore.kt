@@ -39,6 +39,9 @@ interface RecordStore {
     /** The given space and kind only, tombstones included, in id order. */
     suspend fun list(space: RecordSpace, kind: String): List<RawRecord>
 
+    /** As [list] without the rows that can't be read. Only where leaving one out keeps what belongs to it. */
+    suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> = list(space, kind)
+
     /** Read, apply the edits, write, and put the record on the change list. Null when missing. */
     suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord?
 

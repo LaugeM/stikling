@@ -3,6 +3,7 @@ package app.stikling.round
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.Weekday
+import app.stikling.core.reminders.DailyReminder
 import app.stikling.core.reminders.DailyReminders
 import app.stikling.core.storage.MainSpaces
 import app.stikling.storage.contract.MemoryRecordStore
@@ -124,9 +125,9 @@ class UnreadableRecordsTest {
         store.put("plants", unknownPlant, """{"id":"${id(4)}","nickname":"Ivy","quarantinedSince":"2026-11-20"}""")
         store.put("careLogs", log(3, plant = 2))
 
-        // The defaults apply while the settings can't be read, so the time is 08:00 on every day
+        // The days can't be read, so it comes every day, at the time that can be
         val due = DailyReminders(store, MainSpaces.person, space, zone)
-            .due(Instant.parse("2026-12-17T08:30:00Z"), zone, null, "en")!!
+            .due(Instant.parse("2026-12-17T19:30:00Z"), zone, null, "en")!!
 
         assertTrue(due.text!!.isNotBlank())
         assertFalse(due.text!!.contains("water", ignoreCase = true))
@@ -134,23 +135,24 @@ class UnreadableRecordsTest {
 
     @Test
     fun unreadableSettingsKeepWhatWasStored() = runBlocking {
-        val stored = """{"id":"$SETTINGS_ID","notifyOn":"Future","notifyWeekdays":["Monday"],"later":1}"""
+        val stored = """{"id":"$SETTINGS_ID","notifyOn":"Future","notifyWeekdays":["Someday"],"later":1}"""
         settings(stored)
         val reminders = DailyReminders(store, MainSpaces.person, space, zone)
         suspend fun record() = store.list(MainSpaces.person, "settings").single()
 
         assertNull(reminders.settings().notifyWeekdays)
-        // The shown days are not the stored ones, so a change of them is turned down
+        // No days are shown, so a change of them can't keep the stored ones and is turned down
         assertTrue(runCatching { reminders.setWeekdays(listOf(Weekday.Friday), TodayRecords.now) }.isFailure)
         assertEquals(stored, record().json)
 
         // A single picked value only changes that value
         reminders.setTime(LocalTime(9, 0), TodayRecords.now)
         assertEquals("Future", record().data["notifyOn"].toString().trim('"'))
-        assertEquals("""["Monday"]""", record().data["notifyWeekdays"].toString())
+        assertEquals("""["Someday"]""", record().data["notifyWeekdays"].toString())
         assertEquals("1", record().data["later"].toString())
 
         reminders.setDays(NotifyDays.Picked, TodayRecords.now)
-        assertEquals(listOf(Weekday.Monday), reminders.settings().notifyWeekdays)
+        assertEquals(NotifyDays.Picked, reminders.settings().notifyOn)
+        assertEquals(LocalTime(9, 0), DailyReminder.time(reminders.settings()))
     }
 }

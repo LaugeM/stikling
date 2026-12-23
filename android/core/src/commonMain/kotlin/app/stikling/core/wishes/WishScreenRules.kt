@@ -9,7 +9,7 @@ import app.stikling.core.today.sortName
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
 
-/** The optional on-device dictionary supplies both old names and everyday names in the current language. */
+/** What old names are called now, and the everyday names in the app's language. */
 interface WishNames {
     fun current(genus: String?, species: String?): Pair<String?, String?> = genus to species
     fun everyday(genus: String?, species: String?, cultivar: String?): String? = null
@@ -33,7 +33,11 @@ data class WishListing(val open: List<WishCard>, val got: List<WishCard>, val pl
 data class WishShareOptions(val notes: Boolean = false, val price: Boolean = false, val app: Boolean = true, val priority: Boolean = false)
 data class WishShareLabels(val heading: String, val mustHave: String, val maybe: String, val appLine: String,
     val amount: (String) -> String)
-enum class WishError { NeedsName, QualifierNeedsSpecies, QualifierNeedsGenus, NegativePrice }
+enum class WishError {
+    NeedsName, QualifierNeedsSpecies, QualifierNeedsGenus, NegativePrice,
+    /** What is typed as the price can't be read, which only the form knows. */
+    PriceNotNumber,
+}
 
 /** These decisions return data only. The caller owns navigation, storage and staged picture bytes. */
 object WishScreenRules {
@@ -58,13 +62,19 @@ object WishScreenRules {
         return Triple(clean(g),clean(s),clean(formText(f.cultivar)?.trim('\'', '"')))
     }
 
-    fun have(form: WishForm, plants: List<WishSubject>, names: WishNames = WishNames.None): WishHave {
-        val target = key(form, names)
-        val mine = plants.filter { it.inSearch }
-        val count = mine.count { p -> if (target.first != null) key(p.form, names) == target
+    /** The plants to compare wishes with, with what each is called now worked out once for all the wishes. */
+    private class Mine(plants: List<WishSubject>, val names: WishNames) {
+        val plants = plants.filter { it.inSearch }.map { it to key(it.form, names) }
+    }
+
+    fun have(form: WishForm, plants: List<WishSubject>, names: WishNames = WishNames.None) = have(form, Mine(plants, names))
+
+    private fun have(form: WishForm, mine: Mine): WishHave {
+        val target = key(form, mine.names)
+        val count = mine.plants.count { (p, k) -> if (target.first != null) k == target
             else clean(form.name) != null && clean(form.name) == clean(p.form.name) }
-        val another = if (count == 0 && target.second != null && mine.any {
-                    val k = key(it.form,names); k.first == target.first && k.second == target.second })
+        val another = if (count == 0 && target.second != null && mine.plants.any { (_, k) ->
+                    k.first == target.first && k.second == target.second })
             botanical(WishForm(form.genus, known(form))) else null
         return WishHave(count,another)
     }
@@ -119,11 +129,12 @@ object WishScreenRules {
         val searching = formText(query) != null
         val visibleOpen = open.filter { (!levels || level == null || priority(it.form) == level) && (!searching || match(it.form,query,names)) }
         val visibleGot = got.filter { !searching || match(it.form,query,names) }
+        val mine = Mine(plants, names)
         fun card(w: WishEntry): WishCard {
             val f = w.form
             val plant = plants.firstOrNull { it.id == w.plantId }
             val sub = if (w.botanical == null) null else formText(names.everyday(f.genus,f.species,f.cultivar)) ?: formText(f.name)
-            return WishCard(w,sub,have(f,plants,names),orders.firstOrNull { w.id in it.wishIds },
+            return WishCard(w,sub,have(f,mine),orders.firstOrNull { w.id in it.wishIds },
                 plant ?: batches.firstOrNull { it.id == w.propagationId },plant != null,
                 priority(f).takeIf { it != WishPriority.Want },formText(f.foundAt),price(f.mostToPay),formText(f.notes))
         }

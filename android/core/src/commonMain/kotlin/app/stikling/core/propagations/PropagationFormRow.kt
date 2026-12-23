@@ -120,6 +120,21 @@ internal object PropagationFormRow {
         return JsonObject(data)
     }
 
+    /**
+     * The changed arrival problems with the stored ones this version doesn't know, which [read] leaves out. Empty when
+     * they weren't changed.
+     */
+    fun arrivalKept(fields: JsonObject, base: JsonObject, before: JsonObject, after: JsonObject): Map<String, JsonElement> {
+        val key = "arrivalProblems"
+        val known = after.getValue(key).jsonArray
+        if (known == before[key]) return emptyMap()
+        val stored = (base.webField(key) as? JsonArray).orEmpty()
+        val kept = (fields.webField(key) as? JsonArray).orEmpty().filter { item ->
+            item in stored && item.string?.let { DotNetEnum.parse(it,ArrivalProblemName.entries) } == null
+        }
+        return mapOf(key to JsonArray(known + kept))
+    }
+
     fun equal(k: String, a: JsonElement?, b: JsonElement?): Boolean =
         if (k == "cormSizeMm") storedDecimal(a) == storedDecimal(b) else a == b
 

@@ -143,9 +143,9 @@ public partial class GoldenVectors
             static void PrepareRecipe(TreatmentRecipe r) { r.Name = r.Name?.Trim(); r.Method = Clean(r.Method); foreach (var i in r.Ingredients) i.Name = i.Name.Trim(); r.Ingredients.RemoveAll(i => i.Name.Length == 0 && i.Amount is null); }
             static void PreparePlan(TreatmentPlan p) { p.Name = p.Name?.Trim(); p.Notes = Clean(p.Notes); foreach (var s in p.Steps) { s.What = Clean(s.What); s.Notes = Clean(s.Notes); } }
             Feed Feed() => new() { Name = "  Ordered  ", Notes = "  ", KeepsMonths = 120, Products = [.. Doses()] };
-            Product Product() => new() { Name = "  Label  ", Notes = "  text  ", DefaultDose = 0.25m, Nutrients = [new() { Nutrient = Nutrient.Iron, Percent = 0.25m }] };
+            Product Product() => new() { Name = "  Label  ", Notes = "  text  ", DefaultDose = 0.25m, Nutrients = [new() { Nutrient = Nutrient.Iron, Percent = 0.25m, ExtensionData = Extra() }] };
             TreatmentRecipe Recipe() => new() { Name = "  Recipe  ", Method = "  Mix  ", KeepsMonths = 1, DaysBeforeEating = 365, Ingredients = [new() { Name = " ingredient ", Amount = 1, ExtensionData = Extra() }, new() { Name = " " }] };
-            SoilMix Soil() => new() { Name = " Not trimmed ", Notes = "  ", Ingredients = [new() { Name = "bark ", Amount = 12, SupplyId = Id(3) }, new() { Name = " " }] };
+            SoilMix Soil() => new() { Name = " Not trimmed ", Notes = "  ", Ingredients = [new() { Name = "bark ", Amount = 12, SupplyId = Id(3), ExtensionData = Extra() }, new() { Name = " " }] };
             TreatmentPlan Plan() => new() { Name = "  Plan  ", RepeatAfterDays = 1, Steps = [new() { Id = Id(20), What = "  Look  ", Notes = " ", ExtensionData = Extra() }, new() { Id = Id(21), DaysAfter = 2, RecipeId = Id(3) }] };
             foreach (var (op, exists) in new[] { ("save", false), ("save", true), ("delete", true), ("delete", false) })
             {

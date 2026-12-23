@@ -1,6 +1,7 @@
 package app.stikling.core.plants
 
 import app.stikling.core.care.*
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.propagations.Batch
 import app.stikling.core.propagations.PropagationLoader
@@ -33,10 +34,16 @@ class PlantPage internal constructor(
     val pottedWith: PlantRow?,
     val choices: CareChoices,
 ) {
-    private val care = diary.asSequence().flatMap { it.entries }.filterIsInstance<DiaryCare>()
-    val lastWatering = care.firstOrNull { it.isWatering }
-    val lastReading = care.firstOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }
-    val lastHarvestUnit = care.firstOrNull { it.harvestUnit != null }?.harvestUnit ?: HarvestUnit.Grams
+    // The diary orders entries by their display time. A backdated entry still has its original creation time.
+    private fun latestCare(matches: (DiaryCare) -> Boolean) = diary.firstNotNullOfOrNull { day ->
+        day.entries.asSequence().filterIsInstance<DiaryCare>().filter(matches).maxWithOrNull(compareBy { it.createdAt })
+    }
+
+    // Unlike [DiaryCare.isWatering], an own kind that counts as watering is one here
+    val lastWatering = latestCare { it.kind == CareKind.Watered || it.kind == CareKind.ToppedUp }
+    val lastReading = latestCare { it.kind == CareKind.MoistureReading && it.moisture != null }
+    val lastHarvestUnit = latestCare { it.kind == CareKind.Harvested && it.storedHarvestUnit != null }?.storedHarvestUnit
+        ?: HarvestUnit.Grams
 }
 
 /** Everything the care form can offer. */
@@ -111,9 +118,13 @@ data class DiaryCare(
     val ec: String?,
     val ph: String?,
     val harvestAmount: String?,
+    /** Null for a unit from a newer version. An amount stored without one is shown in grams. */
     val harvestUnit: HarvestUnit?,
     val notes: String?,
     override val canChange: Boolean,
+    val createdAt: Instant? = null,
+    /** The unit in the record itself. Only this one decides what the next harvest starts with. */
+    val storedHarvestUnit: HarvestUnit? = null,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
     val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
@@ -216,18 +227,18 @@ private suspend fun PlantReader.diary(
 
     val careWritten = mutableListOf<Pair<Instant, String?>>()
     for (record in all.mentioning(space, RecordKinds.careLogs.name, id)) {
-        val data = record.data
+        val data = careLogFields(record.data)
         if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
-        val care = readable { readCare(record, allowed(record), zone) }
+        val care = readable { readCare(record.key.id, data, allowed(record), zone) }
         if (care == null) {
             unreadable++
             continue
         }
-        timestamp(data.text("createdAt"), zone)?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
+        care.createdAt?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
         add(care.day, care)
     }
     for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
-        val data = record.data
+        val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
         val at = timestamp(data.text("occurredAt"), zone)
         if (at == null) {
@@ -246,24 +257,30 @@ private suspend fun PlantReader.diary(
 
 private inline fun <T> readable(read: () -> T?): T? = try { read() } catch (_: IllegalArgumentException) { null }
 
-private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): DiaryCare? {
-    val data = record.data
+/** [data] is the log as [careLogFields] reads it. */
+private fun readCare(id: String, data: JsonObject, canChange: Boolean, zone: TimeZone): DiaryCare? {
     val day = data.day("occurredOn") ?: return null
-    val created = timestamp(data.text("createdAt"), zone)
+    val created = timestamp(data.webField("createdAt").string, zone)
     // Care only has a day. What was logged on the day itself is placed at that time.
     val at = created?.takeIf { it.toLocalDateTime(zone).date == day } ?: day.atTime(12, 0).toInstant(zone)
-    fun whole(name: String, range: IntRange) = (data[name] as? JsonPrimitive)?.intOrNull?.takeIf { it in range }
+    fun whole(name: String, range: IntRange) = (data.webField(name) as? JsonPrimitive)?.intOrNull?.takeIf { it in range }
     fun number(name: String) = (data[name] as? JsonPrimitive)?.contentOrNull
-    val kind = data.text("kind") ?: "Watered"
+    val kind = when (val value = data.webField("kind")) {
+        null -> CareKind.Watered
+        is JsonPrimitive -> value.contentOrNull?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
+        else -> null
+    }
+    val stored = data.webField("harvestUnit")?.takeUnless { it == JsonNull }
+    val unit = stored?.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) }
     return DiaryCare(
-        id = record.key.id, at = at, day = day,
-        kind = CareKind.entries.firstOrNull { it.name.equals(kind, true) },
+        id = id, at = at, day = day,
+        kind = kind,
         ownKindId = guid(data.text("ownKindId")), ownName = data.text("ownKindName"),
         moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),
         doses = (data["products"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(CareDose::of).filter { it.name.isNotEmpty() },
         waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
-        harvestUnit = HarvestUnit.entries.firstOrNull { it.name.equals(data.text("harvestUnit"), true) },
-        notes = data.text("notes"), canChange = canChange,
+        harvestUnit = if (stored != null) unit else HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") },
+        notes = data.text("notes"), canChange = canChange, createdAt = created, storedHarvestUnit = unit,
     )
 }
 

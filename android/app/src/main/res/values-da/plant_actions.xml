@@ -6,6 +6,8 @@
     <string name="plant_actions_saved">Det er gemt.</string>
     <string name="plant_actions_changed">Det blev ikke gemt fordi planten eller noget den skal bruge er ændret i mellemtiden. Se på det og prøv igen.</string>
     <string name="plant_actions_replaces">Der står nu: %1$s. Gemmer du, bliver det erstattet af dit.</string>
+    <string name="plant_actions_now_says">Der står nu: %1$s.</string>
+    <string name="plant_actions_removed_elsewhere">En anden enhed har fjernet det i mellemtiden. Hvis du gemmer, kommer det tilbage, som det står her.</string>
     <string name="plant_actions_not_read">Det der er at vælge imellem, kunne ikke læses.</string>
     <string name="plant_actions_unreadable">Denne version af appen kan ikke ændre planten.</string>
     <string name="plant_actions_done">Færdig</string>
@@ -37,6 +39,7 @@
     <string name="plant_actions_semihydro">semi-hydro</string>
     <string name="plant_actions_move_going">Skifter til %1$s</string>
     <string name="plant_actions_move_settled">Faldet til i %1$s</string>
+    <string name="plant_actions_move_elsewhere">En anden enhed har startet skiftet i mellemtiden: til %1$s, siden %2$s. Der blev ikke gemt noget herfra. Du kan se skiftet og dets trin på plantens side.</string>
     <string name="plant_actions_move_week">Siden %1$s · uge %2$s</string>
     <plurals name="plant_actions_move_after">
         <item quantity="one">Efter %1$s uge</item>
@@ -83,7 +86,7 @@
     <string name="plant_actions_some_died">Nogle døde</string>
     <string name="plant_actions_some_given">Gav nogle væk</string>
     <string name="plant_actions_swap_hint">Tilbyd stiklinger eller selve planten</string>
-    <string name="plant_actions_swap_note">Vises på siden \"Til bytte\" på stikling.app. En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
+    <string name="plant_actions_swap_note">Vises på siden \"Tilgængelig til bytte\" på stikling.app. En plante der er væk, står ikke der, men markeringen bliver gemt i tilfælde af at den kommer tilbage.</string>
     <string name="plant_actions_marks">Tags og mærker</string>
     <string name="plant_actions_marks_hint">Tags, kræver en ekstra hånd</string>
     <string name="plant_actions_add_note">Tilføj %1$s til navnet</string>

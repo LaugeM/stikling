@@ -2,4 +2,5 @@
 <resources>
     <string name="today_easy_rest_can_wait">Resten kan vente til i morgen.</string>
     <string name="today_easy_nothing">Der er ikke noget i dag der ikke kan vente.</string>
+    <string name="today_easy_over">I dag viser det hele igen.</string>
 </resources>

@@ -1,6 +1,9 @@
 package app.stikling.core.today
 
+import app.stikling.core.care.CareKind
+import app.stikling.core.care.CareLog
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.string
@@ -81,6 +84,69 @@ class PlantCareWritesGoldenVectorsTest {
                 assertEquals(wanted.toString(), saved.toString(), label)
             }
         }
+    }
+
+    @Test
+    fun aUnitInAnotherLetterCaseIsKeptWhenOnlyTheNoteChanges() {
+        val log = "abcdef00-1234-4567-89ab-000000000001"
+        val row = RawRecord.read(space, "careLogs", """{"id":"$log","plantId":"abcdef00-1234-4567-89ab-000000000002",
+            "occurredOn":"2026-12-01","kind":"Harvested","harvestAmount":2,"harvestUnit":"pieces",
+            "createdAt":"2026-12-01T10:00:00+00:00","updatedAt":"2026-12-01T10:00:00+00:00"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-02T10:00:00Z"), zone, null) { error("Nothing is new.") }
+        val writer = PlantCareWrites(context, CollectionRole.Editor, listOf(row))
+
+        val edit = writer.update(log, PlantCareEntry(LocalDate(2026, 12, 1), CareKind.Harvested, harvestAmount = "2", notes = "Sweet"))
+
+        val after = row.edit(edit.edits).data
+        assertEquals(JsonPrimitive("pieces"), after["harvestUnit"])
+        assertEquals(JsonPrimitive("Sweet"), after["notes"])
+    }
+
+    @Test
+    fun aLogWithImportedNamesIsReadAndCorrectedAsTheWebReadsIt() {
+        val log = "abcdef00-1234-4567-89ab-000000000001"
+        val row = RawRecord.read(space, "careLogs", """{"id":"$log","PlantId":"abcdef00-1234-4567-89ab-000000000002",
+            "OccurredOn":"2026-12-01","Kind":"MoistureReading","moisture":1,"Moisture":4,
+            "createdAt":"2026-12-01T10:00:00+00:00","updatedAt":"2026-12-01T10:00:00+00:00"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-02T10:00:00Z"), zone, null) { error("Nothing is new.") }
+        val writer = PlantCareWrites(context, CollectionRole.Editor, listOf(row))
+
+        assertEquals(CareKind.MoistureReading, RecordReader(zone).decode<CareLog>(row.data)?.kind)
+
+        val edit = writer.update(log, PlantCareEntry(LocalDate(2026, 12, 1), CareKind.MoistureReading, moisture = 6))
+        val after = row.edit(edit.edits).data
+        // The web takes the last spelling and sync the exact one
+        assertEquals(JsonPrimitive(6), after["Moisture"])
+        assertEquals(JsonPrimitive(6), after["moisture"])
+        assertEquals(6, RecordReader(zone).decode<CareLog>(after)?.moisture)
+    }
+
+    @Test
+    fun undoingAnImportedWateringTakesTheFeedingWithIt() {
+        val plant = "abcdef00-1234-4567-89ab-000000000002"
+        fun log(n: Int, fields: String) = RawRecord.read(space, "careLogs",
+            """{"id":"abcdef00-1234-4567-89ab-00000000000$n","PlantId":"$plant","OccurredOn":"2026-12-01",
+            "CreatedAt":"2026-12-01T10:00:00+00:00","UpdatedAt":"2026-12-01T10:00:00+00:00",$fields}""")
+        val watering = log(3, """"Kind":"Watered"""")
+        val feeding = log(4, """"Kind":"Fertilised","FeedId":"abcdef00-1234-4567-89ab-000000000005"""")
+        val context = WriteContext(space, Instant.parse("2026-12-01T11:00:00Z"), zone, null) { error("Nothing is new.") }
+        val writer = PlantCareWrites(context, CollectionRole.Editor, listOf(watering, feeding))
+
+        val edits = writer.undoWatering(watering.key.id).filterIsInstance<RecordWrite.Edit>()
+
+        assertEquals(setOf(watering.key, feeding.key), edits.map { it.key }.toSet())
+        for (row in listOf(watering, feeding)) {
+            val after = row.edit(edits.single { it.key == row.key }.edits).data
+            assertNotNull(after["deletedAt"].string)
+        }
+    }
+
+    @Test
+    fun aLogWithNormalNamesIsNotCopiedToBeRead() {
+        val data = RawRecord.read(space, "careLogs", """{"id":"abcdef00-1234-4567-89ab-000000000001","kind":"Watered",
+            "products":[{"name":"Grow","amount":1}],"future":true}""").data
+
+        assertSame(data, careLogFields(data))
     }
 
     @Test

@@ -14,6 +14,9 @@ data class RecordSpace(val owner: RecordOwner, val id: String) {
     init {
         require(id.isNotBlank()) { "A record space needs an id." }
     }
+
+    // The same in every process, since Compose names a page's saved state from it. An enum's own hash is not.
+    override fun hashCode(): Int = owner.ordinal * 31 + id.hashCode()
 }
 
 /** Kind is the case-sensitive wire name, including kinds this app doesn't recognise. */
@@ -77,6 +80,14 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
         }
     }
 }
+
+/**
+ * Sets [field] under its own name and in every other spelling this record has. The pages read the last spelling and
+ * sync reads the exact name, so they have to say the same.
+ */
+internal fun JsonObject.setEdits(field: String, value: JsonElement): List<JsonEdit> =
+    (keys.filter { it.equals(field, ignoreCase = true) } + field).distinct()
+        .map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
 
 /** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */
 sealed interface JsonStep {

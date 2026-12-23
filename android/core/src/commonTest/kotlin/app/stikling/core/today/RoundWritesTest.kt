@@ -45,6 +45,15 @@ class RoundWritesTest {
     }
 
     @Test
+    fun aReadingWithImportedNamesIsReplaced() {
+        val record = stored("careLogs", "PlantId" to JsonPrimitive(plantId), "Kind" to JsonPrimitive("MoistureReading"),
+            "Moisture" to JsonPrimitive(2))
+        val edited = apply(RoundWrites.reading(plantId, 7, record, day, context), record).data
+        assertEquals(JsonPrimitive(7), edited["Moisture"])
+        assertEquals(JsonPrimitive(7), edited["moisture"])
+    }
+
+    @Test
     fun aReadingThatCannotBeReplacedIsAddedInstead() {
         val live = reading("2026-12-18T07:00:00.0000000+00:00")
         val deleted = RawRecord.read(space, "careLogs", JsonObject(live.data + ("deletedAt" to JsonPrimitive("2026-12-18T07:01:00.0000000+00:00"))).toString())

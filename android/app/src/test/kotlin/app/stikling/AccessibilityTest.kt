@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import app.stikling.account.AccountSection
@@ -211,7 +212,7 @@ class AccessibilityTest {
     @Test
     fun savingABackupIsReadOut() {
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Settings").performClick()
+        app.onNodeWithText("Settings").performScrollTo().performClick()
         app.onNodeWithText("Backup").performClick()
         app.onNodeWithText("Make a backup").performClick()
 

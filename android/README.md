@@ -74,7 +74,7 @@ Pages opened from a list, a search result or another page go on the stack in `pl
 
 `LocalRemoval` removes what one signed-out person has on the phone. The database deletes all their records in one transaction and leaves a receipt for each of their spaces. From then on the removal has happened, and the images and files are freed straight after or when the database is next opened. Nothing is removed while something can still be sent. When it can't be sent any more, for example because the account has lost the collection, More says what would be lost and asks once more. The notes about what the server refused are rows with owner keys of their own, which no sync reads.
 
-`transfer/PhoneTransfer.kt` sends the records, photos and files, and the photos that wait to be given to a plant, when Android copies one phone straight to another on Android 9 and later. The new phone starts signed out. What arrives waits in `files/transfer/in` and is put in place before the database is opened, but only on a phone without records of its own. `allowBackup` has to be on for this. `TransferAgent` sends nothing to Google's cloud backup, and the rules in `data_extraction_rules.xml` leave everything out of it too.
+`transfer/PhoneTransfer.kt` sends the records, photos and files, and the photos that wait to be given to a plant, when Android copies one phone straight to another on Android 9 and later. The new phone starts signed out. What arrives is received in `files/transfer/next`, waits in `files/transfer/in` once all of it is there, and is put in place before the database is opened, but only on a phone without records of its own. `allowBackup` has to be on for this. `TransferAgent` sends nothing to Google's cloud backup, and the rules in `data_extraction_rules.xml` leave everything out of it too.
 
 ## Live sync test
 
@@ -102,6 +102,16 @@ adb shell am start -n app.stikling/app.stikling.debug.DebugImportActivity
 ```
 
 To clear it again, run `adb shell am force-stop app.stikling` and then `adb shell run-as app.stikling rm -r databases files/debug-import`. A backup holds a real collection, so don't commit a `data.json`.
+
+On a pull request that changes the app, CI opens it on three emulators with a small made up collection, in English and Danish, light and dark, at 200% text and with the phone on its side. The check fails when the app crashes, a page doesn't open or a half typed plant is lost. It can't tell whether a page looks right, so look at the pictures it uploads, which are the artifacts that start with `emulator-pictures`. It is signed out, so it doesn't try signing in or syncing, and it doesn't try photos or notifications.
+
+To run the same check on an emulator of your own with Android 13 or later, run this from the repository root. It removes the app and its records from the emulator first, and refuses to run on a real phone:
+
+```sh
+python tools/phone/emulator_check.py android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+A new page goes in `MORE` or in `Walk.pages` in that script.
 
 ## Code
 

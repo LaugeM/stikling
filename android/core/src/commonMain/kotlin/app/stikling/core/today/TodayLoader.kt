@@ -2,6 +2,7 @@ package app.stikling.core.today
 
 import app.stikling.core.care.*
 import app.stikling.core.model.*
+import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
@@ -120,22 +121,22 @@ class TodayLoader(
         reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
         val feed = plant.wateringFeedId ?: return
         reader.mustRead<Feed>(space, RecordKinds.feeds) { it.key.id == feed }
-        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.data["plantId"].string) == plant.id }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.dataAsRead()["plantId"].string) == plant.id }
     }
 
     /** The same for the wait after Looked over, which is worked out from the plant's history. */
     suspend fun checkWait(space: RecordSpace, plant: Plant, zone: TimeZone) {
         val reader = RecordReader(zone)
         reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
-        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.data["plantId"].string) == plant.id }
-        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline, plant.id) { guid(it.data["subjectId"].string) == plant.id }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs, plant.id) { guid(it.dataAsRead()["plantId"].string) == plant.id }
+        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline, plant.id) { guid(it.dataAsRead()["subjectId"].string) == plant.id }
         reader.mustRead<AwayStretch>(space, RecordKinds.awayStretches)
         reader.mustRead<Place>(space, RecordKinds.places, keepMerges = true)
         reader.mustRead<GrowLight>(space, RecordKinds.growLights)
     }
 
     companion object {
-        /** The person's settings, or the defaults when none are saved, they are deleted or can't be read. */
+        /** The person's settings. One that isn't saved or can't be read has its default. */
         suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =
             Reading(store, zone, ReadRecords()).settings(person)
     }
@@ -157,21 +158,16 @@ private class Reading(val store: RecordStore, val zone: TimeZone, val kept: Read
     val records = RecordReader(zone)
     var unreadable = 0
 
-    inline fun <reified T> decode(raw: RawRecord): T? = try {
-        records.decode<T>(raw.data)
-    } catch (_: IllegalArgumentException) {
-        unreadable++
-        null
-    }
-
     suspend inline fun <reified T : Any> read(space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false): List<T> {
         val read = kept.read(store, space, zone, kind.name) { records.decode<T>(it.data, keepMerges) }
         unreadable += read.unreadable
         return read.values
     }
 
-    suspend fun settings(person: RecordSpace): UserSettings =
-        store.latestSettings(person, zone)?.let { decode<UserSettings>(it) } ?: UserSettings()
+    suspend fun settings(person: RecordSpace): UserSettings {
+        val reader = SettingsReader(store.latestSettings(person, zone)?.data)
+        return reader.today().also { if (reader.unreadable) unreadable++ }
+    }
 }
 
 private val TimelineEntry.isVisit get() = event == TimelineEvent.LookedOver || event == TimelineEvent.Measured

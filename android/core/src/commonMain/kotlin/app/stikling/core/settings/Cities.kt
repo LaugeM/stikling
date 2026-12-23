@@ -1,0 +1,41 @@
+package app.stikling.core.settings
+
+data class City(val name: String, val latitude: Double)
+
+/** A few cities to pick a latitude from, so nobody has to look one up. The same as in `Cities` on the web. */
+val cities = listOf(
+    City("Aalborg", 57.05),
+    City("Aarhus", 56.16),
+    City("Amsterdam", 52.37),
+    City("Auckland", -36.85),
+    City("Bergen", 60.39),
+    City("Berlin", 52.52),
+    City("Buenos Aires", -34.6),
+    City("Cape Town", -33.92),
+    City("Copenhagen", 55.68),
+    City("Dublin", 53.35),
+    City("Edinburgh", 55.95),
+    City("Esbjerg", 55.48),
+    City("Gothenburg", 57.71),
+    City("Hamburg", 53.55),
+    City("Helsinki", 60.17),
+    City("London", 51.51),
+    City("Madrid", 40.42),
+    City("Malmö", 55.6),
+    City("Melbourne", -37.81),
+    City("New York", 40.71),
+    City("Nuuk", 64.18),
+    City("Odense", 55.4),
+    City("Oslo", 59.91),
+    City("Paris", 48.86),
+    City("Reykjavík", 64.15),
+    City("Rome", 41.9),
+    City("Singapore", 1.35),
+    City("Stockholm", 59.33),
+    City("Sydney", -33.87),
+    City("Toronto", 43.65),
+    City("Tórshavn", 62.01),
+    City("Tromsø", 69.65),
+    City("Vienna", 48.21),
+    City("Warsaw", 52.23),
+)

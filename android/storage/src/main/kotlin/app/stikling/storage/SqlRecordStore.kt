@@ -64,6 +64,9 @@ class SqlRecordStore(
     override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
         rows(space, kind, null).map { it.read(space) }
 
+    override suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> =
+        rows(space, kind, null).mapNotNull { it.readOrNull(space) }
+
     // Reading the rows as JSON can take a while in a large collection, so it is done after the transaction.
     private suspend fun rows(space: RecordSpace, kind: String, mentioning: String?) =
         transactions.read { rows(space, kind, mentioning) }
@@ -253,8 +256,11 @@ class SqlRecordStore(
         val spaces = media + collections + own
         if (spaces.any { !accepted.containsAll(onlyHere(it).records) }) return@write false
         for (space in spaces) {
+            // An earlier removal can still be waiting for its last upload entry to be cleared.
+            val unfinished = removedUploads(space)
             deleteSpace(space.id)
             putRemoval(space)
+            unfinished.forEach(::putRemovedUpload)
         }
         uploads.forEach(::putRemovedUpload)
         deleteDirectory(personId)
