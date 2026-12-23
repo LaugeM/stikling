@@ -98,6 +98,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `feed-review-inputs.json` | Read raw catalogue rows with a null day offset or a list of enum names, and save them. Compare the refusal and the record. |
 | `light-reading-writes.json` | Run `saveLight`, `deleteLight`, `on`, `off`, `saveReading` or `deleteReading` for grow lights and place meters. Take ids for new history entries from the input. Compare the refusal and the writes in service order. |
 | `shelf-writes.json` | Run the action for a leaf log, a mark on a shelf photo or an answer in a stocktake. Compare each raw record in service order, or that it was `rejected`. |
+| `name-search.json` | Run each search with the shared botanical names, everyday names in both languages, own names, shown language and limit. Compare the ordered suggestions, including old and everyday names. |
 | `name-writes.json` | Run the action for a name note, a name check, a saved view or a tidying up. Compare the refusal, the result and the writes in service order. |
 | `moving-and-files.json` | Run `add`, `rename` or `delete` for a file's record, without the file itself, or `useAgain` for a closed room. Compare the refusal, whether it was `renamed` and the writes. |
 | `moving-house.json` | Move the household to new rooms, with room and history ids taken in the order they are made. Compare the refusal, the result and the writes in service order. |

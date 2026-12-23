@@ -4,6 +4,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,13 @@ class PlantFormScreenTest {
     private fun type(label: String, text: String) = box(label).performScrollTo().performTextReplacement(text)
     private fun tap(text: String) = ui.onNode(hasText(text) and hasClickAction()).performClick()
     private fun goBack() = ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+    private fun awaitDescription(text: String) = ui.waitUntil("Shows $text", 10_000) {
+        ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+    }
+    private fun tapDescription(text: String) {
+        awaitDescription(text)
+        ui.onNodeWithContentDescription(text).performScrollTo().performClick()
+    }
 
     private fun openNew() {
         tap("Plants")
@@ -527,6 +535,94 @@ class PlantFormScreenTest {
         ui.onNodeWithText("A new plant from it").assertDoesNotExist()
         ui.onNodeWithText("Back in the collection").performClick()
         ui.waitUntil(10_000) { plants().single().text("status") == "Active" }
+    }
+
+    @Test
+    fun aSearchResultFillsAllThreeNameBoxesWithoutTouchingTheRest() {
+        seed("""{"id":"${id(2)}","nickname":"Other","genus":"Testus","species":"hidden","cultivar":"Chosen"}""")
+        openNew()
+        type("Nickname", "Keep me")
+        type("What plant is it?", "testus")
+        tapDescription("Testus hidden 'Chosen'")
+
+        box("Genus").assertTextContains("Testus")
+        box("Species").assertTextContains("hidden")
+        box("Cultivar / variety").assertTextContains("Chosen")
+        box("Nickname").assertTextContains("Keep me")
+        assertEquals("", box("What plant is it?").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+    }
+
+    @Test
+    fun anEnglishEverydayNameIsFoundAndReadAsAWholeName() {
+        openNew()
+        type("What plant is it?", "snake plant")
+        val description = "Snake plant, Dracaena trifasciata"
+        awaitDescription(description)
+        ui.onNodeWithContentDescription(description).assertHeightIsAtLeast(48.dp)
+        tapDescription(description)
+
+        box("Genus").assertTextContains("Dracaena")
+        box("Species").assertTextContains("trifasciata")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun aDanishEverydayNameIsFoundInThePlantForm() {
+        tap("Planter")
+        await("Tilføj plante")
+        tap("Tilføj plante")
+        await(hasSetTextAction() and hasText("Slægt"))
+        type("Hvilken plante er det?", "svigermors tunge")
+        tapDescription("Svigermors tunge, Dracaena trifasciata")
+
+        box("Slægt").assertTextContains("Dracaena")
+        box("Art").assertTextContains("trifasciata")
+    }
+
+    @Test
+    fun anOldNameFillsTheNameItGoesByNow() {
+        openNew()
+        type("What plant is it?", "Scindapsus aureus")
+        tapDescription("Scindapsus aureus, now Epipremnum aureum")
+
+        box("Genus").assertTextContains("Epipremnum")
+        box("Species").assertTextContains("aureum")
+    }
+
+    @Test
+    fun nothingFoundSaysTheWebSentence() {
+        openNew()
+        type("What plant is it?", "no such plant")
+        await("Nothing by that name in the app's list. You can still type it in below.")
+    }
+
+    @Test
+    fun aSearchAloneDoesNotAskBeforeBack() {
+        openNew()
+        type("What plant is it?", "snake")
+        goBack()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSearchQuerySurvivesTurningThePhone() {
+        openNew()
+        type("What plant is it?", "snake")
+        ui.activityRule.scenario.recreate()
+        await(hasSetTextAction() and hasText("What plant is it?"))
+        box("What plant is it?").assertTextContains("snake")
+        awaitDescription("Snake plant, Dracaena trifasciata")
+    }
+
+    @Test
+    fun theKeyboardsSearchKeyFillsTheFirstResult() {
+        openNew()
+        type("What plant is it?", "snake plant")
+        awaitDescription("Snake plant, Dracaena trifasciata")
+        box("What plant is it?").performImeAction()
+
+        box("Genus").assertTextContains("Dracaena")
+        box("Species").assertTextContains("trifasciata")
     }
 
     @Test

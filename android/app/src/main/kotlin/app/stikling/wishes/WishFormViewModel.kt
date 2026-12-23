@@ -79,6 +79,7 @@ internal class WishFormViewModel(
             write = { plan -> app.photos.saveWith(photos, active, plan) },
             dropPhotos = { app.photos.drop(photos) },
             changed = ::publish, failed = ::log,
+            searchIndex = { app.names.searchIndex(language) },
         )
         return made.also { session = it }
     }

@@ -2,6 +2,7 @@ package app.stikling.wishes
 
 import app.stikling.ActiveRecords
 import app.stikling.core.names.NameInUse
+import app.stikling.core.names.NameSearchIndex
 import app.stikling.core.names.NameSuggester
 import app.stikling.core.names.PlantDictionary
 import app.stikling.core.photos.PhotoWrites
@@ -90,6 +91,8 @@ internal class WishFormSession(
     private val changed: () -> Unit = {},
     private val failed: (Exception) -> Unit = {},
     private val newId: () -> String = { Uuid.random().toString() },
+    /** What the search box looks through. The app has one for all forms. */
+    private val searchIndex: suspend (PlantDictionary) -> NameSearchIndex = { NameSearchIndex(it, emptyList(), language) },
 ) {
     @Volatile
     var state = WishFormState()
@@ -118,7 +121,8 @@ internal class WishFormSession(
             withContext(Dispatchers.Default) {
                 if (state.phase != WishFormPhase.Ready && !readWish(fallbacks)) return@withContext
                 // The names are only a help, so the form is there before them, and also without them
-                val suggester = NameSuggester(dictionary(), namesInUse)
+                val words = dictionary()
+                val suggester = NameSuggester(words, namesInUse, searchIndex(words))
                 val book = catalog()
                 update { it.copy(names = suggester, catalog = book) }
             }

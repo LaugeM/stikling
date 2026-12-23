@@ -7,7 +7,10 @@ import kotlinx.serialization.json.Json
 enum class NameField { Genus, Species, Cultivar }
 
 /** A name to put in. [formerly] is the old name it was found by. */
-data class NameSuggestion(val genus: String, val species: String? = null, val cultivar: String? = null, val formerly: String? = null)
+data class NameSuggestion(
+    val genus: String, val species: String? = null, val cultivar: String? = null, val formerly: String? = null,
+    val everyday: String? = null,
+)
 
 /** The names of one plant or propagation in the collection, as they are stored. */
 data class NameInUse(val genus: String?, val species: String?, val cultivar: String?)
@@ -30,6 +33,12 @@ internal class NameEntry(val name: NameSuggestion, private val text: String, val
     // Worked out the first time it is searched, since there are tens of thousands of them. Two forms can share them.
     val key by lazy(LazyThreadSafetyMode.PUBLICATION) { nameKey(text) }
 }
+
+/** A name the search box can find, with the facts its order depends on. */
+internal data class SearchEntry(
+    val name: NameSuggestion, val key: String, val common: Boolean, val old: Boolean, val known: Boolean,
+    val rank: Int = 0, val isEveryday: Boolean = false,
+)
 
 /** `PlantDictionary`: the names in the web's `plant-names.json`, without the everyday ones. */
 class PlantDictionary internal constructor(data: NameData) {
@@ -76,7 +85,14 @@ class PlantDictionary internal constructor(data: NameData) {
 }
 
 /** `NameSuggester`: what can be put in a name field while it is typed in, the collection's own names first. */
-class NameSuggester(private val dictionary: PlantDictionary, used: List<NameInUse>) {
+class NameSuggester(
+    private val dictionary: PlantDictionary, used: List<NameInUse>, private val searchIndex: NameSearchIndex,
+) {
+    constructor(
+        dictionary: PlantDictionary, used: List<NameInUse>,
+        everyday: List<EverydayNames> = emptyList(), shownLanguage: String = "en",
+    ) : this(dictionary, used, NameSearchIndex(dictionary, everyday, shownLanguage))
+
     private val named = used.mapNotNull {
         NameSuggestion(PlantNames.genus(it.genus) ?: return@mapNotNull null, PlantNames.species(it.species), PlantNames.cultivar(it.cultivar))
     }
@@ -113,6 +129,39 @@ class NameSuggester(private val dictionary: PlantDictionary, used: List<NameInUs
             .take(max).toList()
     }
 
+    /** What the search box finds for everyday and botanical names, with the collection's own names first. */
+    fun search(text: String?, max: Int = 8): List<NameSuggestion> {
+        val typed = nameKey(text)
+        if (typed.length < MIN_LETTERS_WITHOUT_GENUS) return emptyList()
+
+        val mine = (yourCultivars + yourSpecies + yourGenera).asSequence()
+            .mapNotNull { entry ->
+                val botanical = PlantNames.botanical(entry.name.genus, entry.name.species, entry.name.cultivar)
+                match(nameKey(botanical), typed)?.let { entry.name to it }
+            }
+            .sortedBy { it.second }
+            .map { (name, _) -> name.copy(everyday = searchIndex.shown(name)) }
+
+        val others = searchIndex.forInitial(typed[0]).asSequence()
+            .mapNotNull { entry -> match(entry.key, typed)?.let { entry to it } }
+            .sortedWith(compareBy<Pair<SearchEntry, Int>>(
+                { it.first.old },
+                { it.first.name.cultivar != null && !it.first.isEveryday },
+                { if (it.first.common) 0 else 1 },
+                { it.second },
+                { !it.first.known },
+                { it.first.rank },
+                { it.first.key.length },
+                { !it.first.isEveryday },
+                { it.first.key },
+            ))
+            .map { it.first.name }
+
+        return (mine + others)
+            .distinctBy { Triple(nameKey(it.genus), nameKey(it.species), nameKey(it.cultivar)) }
+            .take(max).toList()
+    }
+
     private fun unchanged(s: NameSuggestion, genus: String?, species: String?, cultivar: String?) = same(s.genus, genus) &&
         (s.species == null || same(s.species, species)) && (s.cultivar == null || same(s.cultivar, cultivar))
 
@@ -129,12 +178,76 @@ class NameSuggester(private val dictionary: PlantDictionary, used: List<NameInUs
     }
 }
 
+/**
+ * The web dictionary's search index, from the names and everyday names the app already has. It is built at the first
+ * search and can be shared between suggesters.
+ */
+class NameSearchIndex(
+    private val dictionary: PlantDictionary, private val everyday: List<EverydayNames>, private val shownLanguage: String,
+) {
+    private val book by lazy { EverydayNameBook(everyday, shownLanguage) }
+
+    private fun entries(): List<SearchEntry> = buildList {
+        val common = everyday.flatMap { it.plants }.filter { it.common }
+        val commonGenera = common.mapTo(mutableSetOf()) { nameKey(it.genus) }
+        val commonSpecies = common.filter { it.species != null }.mapTo(mutableSetOf()) {
+            nameKey(it.genus) to nameKey(it.species)
+        }
+
+        fun botanical(name: NameSuggestion, key: String): SearchEntry {
+            val called = book.of(name.genus, name.species, name.cultivar)
+            val isCommon = if (name.species == null) {
+                name.cultivar == null && nameKey(name.genus) in commonGenera
+            } else {
+                (nameKey(name.genus) to nameKey(name.species)) in commonSpecies
+            }
+            return SearchEntry(name.copy(everyday = called), nameKey(key), isCommon,
+                old = name.formerly != null, known = called != null)
+        }
+
+        for (entry in dictionary.genera) {
+            val name = entry.name
+            add(botanical(name, name.formerly ?: name.genus).copy(known = true))
+        }
+        for (entry in dictionary.species(null)) {
+            add(botanical(entry.name, "${entry.genus} ${entry.key}"))
+        }
+        for (entry in dictionary.cultivars(null)) {
+            add(botanical(entry.name, "${entry.genus} ${entry.name.species.orEmpty()} ${entry.key}"))
+        }
+        for (file in everyday) for (plant in file.plants) {
+            for ((rank, called) in plant.names.withIndex()) {
+                val name = NameSuggestion(plant.genus, plant.species, plant.cultivar, everyday = called)
+                add(SearchEntry(name, nameKey(called), plant.common, old = false, known = true,
+                    rank = rank, isEveryday = true))
+            }
+        }
+    }
+
+    private val byInitial by lazy {
+        entries().flatMap { entry ->
+            entry.key.split(' ').filter { it.isNotEmpty() }.map { it[0] }.distinct().map { initial -> initial to entry }
+        }.groupBy({ it.first }, { it.second })
+    }
+
+    internal fun forInitial(initial: Char): List<SearchEntry> = byInitial[initial].orEmpty()
+
+    internal fun shown(name: NameSuggestion): String? = book.of(name.genus, name.species, name.cultivar)
+}
+
 /** `PlantNames`: a name as it is written, whatever way it was typed. Null when nothing was. */
 object PlantNames {
     private fun clean(text: String?) = text?.let(DotNetText::trim)?.ifEmpty { null }
     fun genus(text: String?) = clean(text)?.let { DotNetText.lower(it).replaceFirstChar(Char::uppercaseChar) }
     fun species(text: String?) = clean(text)?.let(DotNetText::lower)
     fun cultivar(text: String?) = clean(text)?.trim('\'', '"')?.ifEmpty { null }
+
+    /** The genus, species and cultivar as one botanical name, with the cultivar in single quotes. */
+    fun botanical(genus: String?, species: String?, cultivar: String?): String? {
+        val parts = listOfNotNull(PlantNames.genus(genus), PlantNames.species(species),
+            PlantNames.cultivar(cultivar)?.let { "'$it'" })
+        return if (parts.isEmpty()) null else parts.joinToString(" ")
+    }
 
     /** False while sp. or a lost name hides the species box, as the web's form does. */
     fun showSpecies(qualifier: String?) = qualifier != "Sp" && qualifier != "Unknown"

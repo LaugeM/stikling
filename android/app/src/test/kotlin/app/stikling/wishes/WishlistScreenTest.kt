@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -241,6 +242,15 @@ class WishlistScreenTest {
     fun aPlantUnderItsOldNameCountsAsTheWishedOne() {
         show(wish(1, """"genus":"Dracaena","species":"trifasciata""""), plant(11, """"genus":"Sansevieria","species":"trifasciata""""))
         waitFor("You have 1")
+    }
+
+    @Test
+    fun aViewerCannotOpenTheWishForm() {
+        show(wish(1, """"genus":"Monstera","createdAt":"2024-01-01T00:00:00Z""""), viewer = true)
+        waitFor("Monstera")
+        app.onNodeWithText("Add a wish").assertDoesNotExist()
+        app.onNode(hasText("Monstera") and hasClickAction()).assertDoesNotExist()
+        app.onNodeWithText("What plant is it?").assertDoesNotExist()
     }
 
     @Test

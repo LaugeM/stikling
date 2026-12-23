@@ -64,9 +64,11 @@ internal class PlantFormViewModel(
         val isCurrent = { app.sync.state.value.active == active }
         val pot = { pot: app.stikling.core.propagations.PotChoice -> potName(pot, inches = false, app.resources) }
         val made = if (photos == null) PlantFormSession(store, clock, zone, language, subject, active, isCurrent,
-            { app.sync.localWrite(active) }, pot, app.names::dictionary, changed = ::publish, failed = ::log)
+            { app.sync.localWrite(active) }, pot, app.names::dictionary, changed = ::publish, failed = ::log,
+            searchIndex = { app.names.searchIndex(language) })
         else PlantFormSession(store, clock, zone, language, subject, active, isCurrent, { app.sync.localWrite(active) }, pot, app.names::dictionary,
-            { plan -> app.photos.saveWith(photos, active, plan) }, ::publish, ::log)
+            { plan -> app.photos.saveWith(photos, active, plan) }, ::publish, ::log,
+            searchIndex = { app.names.searchIndex(language) })
         return made.also { session = it }
     }
 
