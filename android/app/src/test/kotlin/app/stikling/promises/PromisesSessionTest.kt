@@ -122,12 +122,13 @@ class PromisesSessionTest {
         }
     }
 
-    private fun promiseOn(on: RecordStore, id: String? = null, recheck: suspend () -> Unit = {}) = runBlocking {
+    private fun promiseOn(on: RecordStore, id: String? = null, state: PromiseState = PromiseState.Reserved,
+        recheck: suspend () -> Unit = {}) = runBlocking {
         val session = PromisesSession(on, ActiveRecords(role = CollectionRole.Editor, personId = personId),
             clock, TimeZone.UTC, isCurrent = { true }, saved = { sent++ }, recheck = recheck,
             skipped = { skipped += it })
         val card = session.load(PromiseOf.Plant, id(1), asksCount = false, showWhenEmpty = true)
-        session.save(card, PromiseCardDraft(to = "Anna", state = PromiseState.Reserved), null, id)
+        session.save(card, PromiseCardDraft(to = "Anna", state = state), null, id)
     }
 
     private fun settingsOf(on: MemoryRecordStore) = runBlocking { on.list(personSpace, "settings") }.map { it.data }
@@ -154,9 +155,9 @@ class PromisesSessionTest {
         assertEquals(1, skipped.size)
         assertEquals(1, sent)
 
-        // The next promise tries again
+        // The next promise tries again. An ask, since the plant is reserved already
         runBlocking { fresh.saveSyncState(personSpace, SyncState(1L, "")) }
-        promiseOn(fresh)
+        promiseOn(fresh, state = PromiseState.Asked)
 
         assertEquals("true", settingsOf(fresh).single().text("promisesOnToday"))
     }
