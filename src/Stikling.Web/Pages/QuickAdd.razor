@@ -7,6 +7,7 @@
 @inject PlantNameService Names
 @inject RoomService RoomService
 @inject NavigationManager Navigation
+@inject ListFilterMemory FilterMemory
 @inject TimeProvider Time
 
 <PageTitle>@F(Strings.PlantDetail.PageTitle, Strings.Plants.QuickAddTitle)</PageTitle>
@@ -121,6 +122,7 @@
                 await PlantService.CreateAsync(draft);
                 drafts.Remove(draft); // so a retry after a failure doesn't add it twice
             }
+            FilterMemory.Forget(); // the new plants are in the list that opens
             Navigation.NavigateTo("plants");
         }
         catch (Exception ex)
