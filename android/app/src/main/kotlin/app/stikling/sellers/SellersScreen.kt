@@ -343,7 +343,7 @@ private fun SellerDetail(
     }
     if (current != null && detail?.editable == true) {
         GuardForm(formId, collection.space.id, makes = null, unsaved = changed || model.busy,
-            photos = false, leave = leaveForm)
+            photos = false, leave = leaveForm, saving = model.busy)
         // Back from the form asks before what was changed is dropped, and does nothing while a save runs
         BackHandler { closeForm() }
     }
