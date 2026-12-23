@@ -63,9 +63,10 @@ internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
 @Composable
 internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), !busy, onTake, onChoose)
+        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), enabled && !busy, onTake, onChoose)
         if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
     }
 }

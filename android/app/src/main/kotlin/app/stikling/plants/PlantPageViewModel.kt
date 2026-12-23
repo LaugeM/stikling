@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 /** Keeps one plant's page while the phone is turned. The work is in [PlantPageSession]. */
 internal class PlantPageViewModel(
@@ -83,6 +84,7 @@ internal class PlantPageViewModel(
     override fun correctCare(logId: String, entry: PlantCareEntry) = write { correctCare(logId, entry) }
     override fun correctNote(entryId: String, text: String?, day: LocalDate) = write { correctNote(entryId, text, day) }
     override fun delete(entry: DiaryEntry) = write { delete(entry) }
+    override fun setStatus(changes: JsonObject) = write { setStatus(changes) }
 }
 
 /** What the page can ask for. */
@@ -97,4 +99,5 @@ internal interface PlantPageActions {
     fun correctCare(logId: String, entry: PlantCareEntry)
     fun correctNote(entryId: String, text: String?, day: LocalDate)
     fun delete(entry: DiaryEntry)
+    fun setStatus(changes: JsonObject)
 }

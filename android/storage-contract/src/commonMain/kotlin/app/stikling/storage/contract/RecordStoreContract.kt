@@ -68,6 +68,21 @@ abstract class RecordStoreContract {
         JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
 
     @Test
+    fun requeuingPersonalSettingsKeepsTheCollectionsLocalMediaNotes() = runTest {
+        val store = newStore()
+        val photo = record(collection, "photos")
+        store.noteMediaOnlyHere(listOf(photo.key))
+        val before = store.onlyHere(collection).media
+        assertEquals(listOf(photo.key), before.map { it.key })
+
+        // The signed-out personal and collection stores share an id, not their data.
+        store.queueAll(person)
+        assertEquals(before, store.onlyHere(collection).media)
+        store.queueAll(collection)
+        assertTrue(store.onlyHere(collection).media.isEmpty())
+    }
+
+    @Test
     fun aFailedRestoreKeepsTheOriginalRecordsAndChangeMarksInBothSpaces() = runTest {
         val store = newStore()
         val plant = record(collection)

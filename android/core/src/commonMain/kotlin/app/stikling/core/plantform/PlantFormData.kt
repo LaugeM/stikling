@@ -1,0 +1,225 @@
+package app.stikling.core.plantform
+
+import app.stikling.core.fields.FieldKind
+import app.stikling.core.fields.FieldNames
+import app.stikling.core.fields.FieldValues
+import app.stikling.core.model.*
+import app.stikling.core.names.NameInUse
+import app.stikling.core.propagations.MixChoice
+import app.stikling.core.propagations.PotChoice
+import app.stikling.core.propagations.FeedChoice
+import app.stikling.core.propagations.soilMixRecipe
+import app.stikling.core.rooms.Room
+import app.stikling.core.sellers.SellerWrites
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.*
+import app.stikling.core.today.Places
+import app.stikling.core.today.WriteContext
+import app.stikling.core.today.displayName
+import app.stikling.core.today.sortName
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.*
+import kotlin.time.Instant
+
+/** One of the person's own fields. */
+class FormField internal constructor(val id: String, val name: String, val kind: FieldKind, val choices: List<String>,
+                                     val isLink: Boolean, val several: Boolean) {
+    /** The value to store, or null for an empty one. Throws when it doesn't fit the field. */
+    fun value(typed: String, danish: Boolean) = FieldValues.normalize(kind, choices, isLink, several, typed, danish)
+
+    /** What is wrong with the text, or null. */
+    fun problem(typed: String, danish: Boolean): PlantFormProblem? = try {
+        value(typed, danish)
+        null
+    } catch (_: IllegalArgumentException) {
+        when (kind) {
+            FieldKind.Number -> PlantFormProblem.NotANumber
+            FieldKind.Date -> PlantFormProblem.NotADate
+            else -> PlantFormProblem.TextTooLong
+        }
+    }
+
+    fun picks(value: String) = FieldValues.picks(value)
+    fun isPicked(value: String, choice: String, danish: Boolean) = picks(value).any { FieldNames(danish).equal(it, choice) }
+
+    /** The value with a choice put in or taken out, one to a line. */
+    fun toggle(value: String, choice: String, danish: Boolean): String {
+        val names = FieldNames(danish)
+        val rest = picks(value).filterNot { names.equal(it, choice) }
+        return names.join(if (rest.size == picks(value).size) rest + choice else rest, choices).orEmpty()
+    }
+}
+
+/** The settings of the person that the form follows. */
+data class PlantFormSettings(
+    val quarantineNew: Boolean = false, val quarantineDays: Int = 14, val wateringReminder: Boolean = false,
+    val units: PlantFormUnits = PlantFormUnits(),
+    /** How many centimetres wider a new pot can be before the form says so: `PotSizeChange.WarnLimit`. */
+    val potUpWarnCm: Double = 5.0,
+)
+
+/**
+ * The records the form works with, read together. The form offers what is in them, and a save reads them again under the
+ * lock the pulls take. A record that can't be read is left out of what is offered.
+ */
+class PlantFormRecords internal constructor(
+    internal val space: RecordSpace,
+    private val zone: TimeZone,
+    internal val all: Map<String, List<RawRecord>>,
+    private val settingsRecord: RawRecord?,
+) {
+    private val reader = RecordReader(zone)
+    internal fun raw(kind: RecordKind) = all.getValue(kind.name)
+    private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.hasValue("deletedAt") }?.let { row.key.id to it } }
+    private inline fun <reified T : Any> read(rows: List<RawRecord>, keepMerges: Boolean = false): List<T> = rows.mapNotNull {
+        try { reader.decode<T>(it.data, keepMerges) } catch (_: IllegalArgumentException) { null }
+    }
+    private inline fun <reified T : Any> read(kind: RecordKind): List<T> = read(raw(kind))
+    private fun readPlaces(rows: List<RawRecord>) = read<Place>(rows, keepMerges = true)
+
+    val places by lazy { Places(readPlaces(raw(RecordKinds.places))) }
+    internal val pots by lazy {
+        live(RecordKinds.pots).map { (id, data) ->
+            fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
+            flag("forPropagation") to PotChoice(id, formText(data["name"].string), data["group"].string, data["material"].string,
+                data["colour"].string, (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"))
+        }
+    }
+    val plants by lazy {
+        raw(RecordKinds.plants).mapNotNull { row ->
+            val data = row.data
+            try { reader.decode<Plant>(data)?.let { FormPlant(it, data) } } catch (_: IllegalArgumentException) { null }
+        }
+    }
+    val fields by lazy {
+        live(RecordKinds.ownFields).map { (id, data) ->
+            fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
+            FormField(id, data["name"].string.orEmpty(), data["kind"].string?.let { DotNetEnum.parse(it, FieldKind.entries) } ?: FieldKind.Text,
+                (data["choices"] as? JsonArray).orEmpty().mapNotNull { it.string }, flag("isLink"), flag("severalPicks"))
+        }
+    }
+    val settings by lazy {
+        val data = settingsRecord?.data?.takeUnless { it.hasValue("deletedAt") } ?: JsonObject(emptyMap())
+        fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
+        PlantFormSettings(flag("quarantineNewPlants"), (data["quarantineDays"] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 } ?: 14,
+            flag("wateringReminder"), PlantFormUnits(data["lengths"].string == "Inches", data["temperatures"].string == "Fahrenheit"),
+            (data["potUpWarnCm"] as? JsonPrimitive)?.doubleOrNull ?: 5.0)
+    }
+
+    internal fun sellers(ctx: WriteContext) = SellerWrites(raw(RecordKinds.sellers), ctx, CollectionRole.Editor)
+
+    /**
+     * The names the history is written with. [potName] writes a pot's, since a pot without one is named in the app's
+     * language. [made] are places that are saved along with the plant.
+     */
+    internal fun lookups(made: List<RawRecord>, potName: (PotChoice) -> String) = PlantLookups(
+        Places(readPlaces(raw(RecordKinds.places) + made)), read<GrowLight>(RecordKinds.growLights),
+        potName = { id -> pots.firstOrNull { it.second.id == id }?.second?.let(potName) },
+        mixName = { id -> live(RecordKinds.soilMixes).firstOrNull { it.first == id }?.second?.get("name").string },
+        feedName = { id -> live(RecordKinds.feeds).firstOrNull { it.first == id }?.second?.get("name").string },
+        selfWatering = ::selfWatering)
+
+    fun selfWatering(potId: String) = pots.any { it.second.id == potId && it.second.selfWatering }
+
+    fun choices(language: String): PlantFormChoices {
+        val batches = live(RecordKinds.propagations)
+        val decoded = read<Propagation>(RecordKinds.propagations)
+        val standing = batches.map { (id, data) -> Propagation(id, placeId = guid(data["placeId"].string)) }
+        fun words(key: String) = (plants.mapNotNull { plant -> raw(RecordKinds.plants).firstOrNull { it.key.id == plant.plant.id }?.data } +
+            if (key == "traits") batches.map { it.second } else emptyList()).flatMap { PlantRecordRules.labels(PlantRow(it).texts(key)) }
+            .distinctBy(DotNetText::ignoreCaseKey).sortedWith(compareBy { it.sortName(language) })
+        val rows = live(RecordKinds.sellers).mapNotNull { (id, data) -> formText(data["name"].string)?.let { id to it } }
+        val uses = (raw(RecordKinds.plants).map { it.data } + raw(RecordKinds.propagations).map { it.data })
+            .filterNot { it.hasValue("deletedAt") }.mapNotNull { sellerOf(it) }.groupingBy { it }.eachCount()
+        return PlantFormChoices(
+            rooms = Room.list(places, plants.map { it.plant }, standing, language),
+            pots = pots.filterNot { it.first }.map { it.second },
+            containers = pots.filter { it.first }.map { it.second },
+            mixes = live(RecordKinds.soilMixes).map { (id, data) -> MixChoice(id, data["name"].string.orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) }
+                .sortedWith(compareBy { it.name.sortName(language) }),
+            soilBatches = raw(RecordKinds.soilBatches), mixings = raw(RecordKinds.batchMixings),
+            feeds = live(RecordKinds.feeds).map { (id, data) -> FeedChoice(id, data["name"].string.orEmpty()) }
+                .sortedWith(compareBy { it.name.sortName(language) }),
+            sellers = rows.sortedWith(compareBy({ -(uses[it.first] ?: 0) }, { it.second.sortName(language) })).map { it.second },
+            fields = fields.sortedWith(compareBy { it.name.sortName(language) }),
+            plants = plants,
+            batches = decoded.map { batch ->
+                FormBatch(batch.id, batch.displayName(language, list = true), batches.firstOrNull { it.first == batch.id }?.second?.get("collectionNumber").string)
+            },
+            tags = words("tags"), hands = words("needsAHand"), traits = words("traits"),
+            names = plants.map { NameInUse(it.plant.genus, it.plant.species, it.plant.cultivar) } +
+                decoded.map { NameInUse(it.genus, it.species, it.cultivar) },
+            settings = settings,
+        )
+    }
+
+    private val sellerNames by lazy {
+        SellerWrites(raw(RecordKinds.sellers), WriteContext(space, Instant.DISTANT_PAST, zone, null) { error("Nothing is written.") }, CollectionRole.Editor)
+    }
+    private fun sellerOf(data: JsonObject): String? = try {
+        sellerNames.sellerId(guid(data["sellerId"].string), data["source"].string)
+    } catch (_: IllegalArgumentException) { null }
+
+    /** The form for a new plant, or for a young plant of [parentId]. A parent that is gone gives an empty form. */
+    fun new(id: String, parentId: String?, now: Instant): PlantFormDraft {
+        val parent = raw(RecordKinds.plants).firstOrNull { it.key.id == parentId }?.data?.takeUnless { it.hasValue("deletedAt") }?.let(::PlantRow)
+        return PlantFormDraft.new(id, today(now), settings.quarantineNew, settings.quarantineDays, parent, parentId,
+            parent?.id("placeId")?.let { places.find(it)?.id })
+    }
+
+    /** True when the plant has a record, also one that says it was deleted. */
+    fun isStored(id: String) = raw(RecordKinds.plants).any { it.key.id == id }
+
+    /** The form for a stored plant. Null when it is gone. Throws when it holds something this version can't read. */
+    fun edit(id: String): PlantFormDraft? {
+        val data = raw(RecordKinds.plants).firstOrNull { it.key.id == id }?.data?.takeUnless { it.hasValue("deletedAt") } ?: return null
+        require(PlantRecordRules.readable(data)) { "record" }
+        val row = PlantRow(data)
+        val seller = try { sellerNames.nameFor(row.id("sellerId"), row.text("source")) } catch (_: IllegalArgumentException) { null }
+        return PlantFormDraft.of(id, data, seller ?: row.text("source"))
+    }
+
+    private fun today(now: Instant): LocalDate = now.toLocalDateTime(zone).date
+
+    companion object {
+        private val kinds = with(RecordKinds) {
+            listOf(plants, propagations, places, pots, soilMixes, soilBatches, batchMixings, feeds, sellers, ownFields, growLights)
+        }
+
+        suspend fun read(store: RecordStore, space: RecordSpace, person: RecordSpace, zone: TimeZone) = PlantFormRecords(space, zone,
+            kinds.associate { it.name to store.list(space, it.name) }, store.latestSettings(person, zone))
+    }
+}
+
+/** What the form offers, in the order it is shown. */
+class PlantFormChoices internal constructor(
+    val rooms: List<Room>,
+    val pots: List<PotChoice>,
+    private val containers: List<PotChoice>,
+    val mixes: List<MixChoice>,
+    val soilBatches: List<RawRecord>,
+    val mixings: List<RawRecord>,
+    val feeds: List<FeedChoice>,
+    /** The names of the sellers, the most used first. */
+    val sellers: List<String>,
+    val fields: List<FormField>,
+    val plants: List<FormPlant>,
+    val batches: List<FormBatch>,
+    val tags: List<String>,
+    val hands: List<String>,
+    val traits: List<String>,
+    val names: List<NameInUse>,
+    val settings: PlantFormSettings,
+) {
+    val numbersInUse = plants.any { it.number != null }
+
+    /** The pots for the inside or the outside. The one the plant already has is always among them. */
+    fun potsFor(outer: Boolean, current: String?): List<PotChoice> {
+        val fitting = pots.filter { (it.group == "Outer") == outer }
+        return fitting + (pots + containers).filter { pot -> pot.id == current && fitting.none { it.id == current } }
+    }
+}

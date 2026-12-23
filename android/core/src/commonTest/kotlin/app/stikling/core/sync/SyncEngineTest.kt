@@ -471,7 +471,40 @@ class SyncEngineTest {
     }
 
     @Test
-    fun endlessPullStopsAtTheRoundLimitAndPushStillRuns() = runTest {
+    fun aLongPullReachesTheLastRecordInOneSync() = runTest {
+        server.pageSize = 1
+        server.changes += (1..105).map { record(it).wire() }
+        val result = sync()
+        assertEquals(105, result.received)
+        assertEquals(105L, phone.states[home]?.cursor)
+        assertEquals(record(105).json, phone.find(record(105).key)?.json)
+        assertFalse(result.more)
+    }
+
+    @Test
+    fun aStalledPullStillSendsLocalEditsWithoutRepeatingTheSameRequest() = runTest {
+        phone.states[home] = synced.copy(cursor = 3)
+        phone.saveLocal(listOf(record()))
+        server.onPull = { PullResponse(emptyList(), it, true) }
+        val result = sync()
+        assertEquals(1, result.sent)
+        assertTrue(result.more)
+        assertEquals(listOf("pull home 3", "push home"), server.calls)
+    }
+
+    @Test
+    fun aSecondRequestToStartOverWaitsForTheNextSync() = runTest {
+        phone.states[home] = synced.copy(cursor = 3)
+        phone.saveLocal(listOf(record()))
+        server.onPull = { PullResponse(emptyList(), 0, more = true, startOver = true) }
+        val result = sync()
+        assertEquals(1, result.sent)
+        assertTrue(result.more)
+        assertEquals(listOf("pull home 3", "pull home 0", "push home"), server.calls)
+    }
+
+    @Test
+    fun endlessEmptyPagesStopEvenIfTheServerAdvancesTheCursorAndPushStillRuns() = runTest {
         server.onPull = { PullResponse(emptyList(), it + 1, true) }
         phone.saveLocal(listOf(record()))
         val result = sync()
@@ -484,7 +517,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun aSendThatStopsAtTheRoundLimitSaysThereIsMore() = runTest {
+    fun aRepeatedPageOfPendingChangesIsNotCountedTwice() = runTest {
         val batch = List(SyncRules.BATCH_SIZE) { PendingChange(record().key, "mark", null, unreadable = true) }
         var rounds = 0
         val store = object : RecordStore by phone {
@@ -493,7 +526,31 @@ class SyncEngineTest {
         }
         val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
         assertTrue(result.more)
-        assertEquals(100, rounds)
+        assertEquals(2, rounds)
+        assertEquals(SyncRules.BATCH_SIZE, result.refused)
+    }
+
+    @Test
+    fun aPendingRecordAfterOneHundredFullPagesOfRefusalsStillTravels() = runTest {
+        val refused = 100 * SyncRules.BATCH_SIZE
+        val last = record(refused + 1)
+        val store = object : RecordStore by phone {
+            override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
+                val start = after?.id?.substringAfterLast('-')?.toInt() ?: 0
+                return (start + 1..minOf(start + max, refused + 1)).map { n ->
+                    if (n == refused + 1) PendingChange(last.key, "pending", last)
+                    else {
+                        val id = "550e8400-e29b-41d4-a716-${n.toString().padStart(12, '0')}"
+                        PendingChange(last.key.copy(id = id), "unreadable", null, unreadable = true)
+                    }
+                }
+            }
+        }
+        val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
+        assertEquals(1, result.sent)
+        assertEquals(refused, result.refused)
+        assertEquals(listOf(last.wire()), server.batches.single())
+        assertFalse(result.more)
     }
 
     @Test

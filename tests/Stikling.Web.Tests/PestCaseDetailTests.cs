@@ -128,6 +128,27 @@ public class PestCaseDetailTests : RoomMapTestSupport
     }
 
     [Fact]
+    public async Task A_resolved_case_with_a_stopped_plan_only_says_when_it_stopped()
+    {
+        var (_, _, pestCase) = await AddCaseWithNeighbourAsync();
+        pestCase.Status = PestCaseStatus.Resolved;
+        pestCase.ResolvedOn = Today;
+        pestCase.PlanName = "Spray twice";
+        pestCase.PlanStartedOn = Today.AddDays(-10);
+        pestCase.PlanStoppedOn = Today.AddDays(-3);
+        pestCase.PlanSteps = [new PlanStep { What = "Alcohol spray" }];
+        await PestCaseStore.SaveAsync(pestCase);
+
+        var cut = CasePage(pestCase.Id);
+        cut.WaitForAssertion(() =>
+        {
+            var note = cut.FindAll(".plan-progress-note").Single(n => n.TextContent.Contains("Stopped"));
+            Assert.Equal($"Stopped {Labels.Date(pestCase.PlanStoppedOn!.Value)}.", note.TextContent.Trim());
+            Assert.DoesNotContain("The case goes on at its interval.", note.TextContent);
+        });
+    }
+
+    [Fact]
     public async Task Making_a_plan_on_the_case_opens_a_sheet_and_saving_starts_the_plan_on_the_case()
     {
         var (_, _, pestCase) = await AddCaseWithNeighbourAsync();

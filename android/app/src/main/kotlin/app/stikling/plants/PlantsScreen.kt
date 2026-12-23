@@ -60,6 +60,7 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
     val names = remember(language) { SubjectNames(app.resources) }
     val sync = app.sync.state.collectAsStateWithLifecycle()
     val signedOutLeft by remember { derivedStateOf { sync.value.signedOutLeft } }
+    val canEdit by remember(view) { derivedStateOf { sync.value.active?.let { it.space == view.space && it.canEdit } == true } }
     var attempt by remember { mutableIntStateOf(0) }
 
     // A changed space or revision discards the old load, including its images, before drawing again.
@@ -113,9 +114,15 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
                                     ))
                                 }
                             }
-                            if (list.rows.isNotEmpty()) {
-                                TextButton(onClick = { grid = !grid }) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                                if (list.rows.isNotEmpty()) TextButton(onClick = { grid = !grid }) {
                                     Text(stringResource(if (grid) R.string.plants_list else R.string.plants_grid))
+                                }
+                                // The one button here with an empty collection too, since a name is all it takes
+                                if (canEdit) Button({ pages = listOf(newPlantPage()) }, Modifier.heightIn(min = 48.dp), shape = ControlShape,
+                                    contentPadding = PaddingValues(start = 12.dp, end = 16.dp)) {
+                                    Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(20.dp))
+                                    Text(stringResource(R.string.plant_form_add), Modifier.padding(start = 6.dp))
                                 }
                             }
                         }

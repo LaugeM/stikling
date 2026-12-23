@@ -1,6 +1,8 @@
 package app.stikling.core.photos
 
 import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.webField
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.RecordReader
@@ -11,12 +13,11 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
-import app.stikling.core.sync.timestamp
 import app.stikling.core.today.displayName
 import app.stikling.core.today.sortName
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -73,19 +74,14 @@ class PhotoDestinations internal constructor(val all: List<PhotoDestination>) {
     companion object {
         suspend fun load(store: RecordStore, space: RecordSpace, zone: TimeZone, language: String): PhotoDestinations {
             require(space.owner == RecordOwner.Collection)
-            val covers = store.list(space, RecordKinds.photos.name).mapNotNull { raw ->
-                val photo = raw.data
-                val owner = guid(photo["subjectId"].string)
-                if (owner == null || photo.hasValue("deletedAt") || photo.flag("isReference")) null
-                else Cover(owner, raw.key.id, timestamp(photo["takenAt"].string, zone)?.toEpochMilliseconds() ?: Long.MIN_VALUE)
-            }.groupBy { it.owner }
+            // The web hides known references and deletions. A chosen photo may not have synced yet.
+            val hidden = store.list(space, RecordKinds.photos.name)
+                .filter { it.data.hidesCover() }.mapTo(mutableSetOf()) { it.key.id }
             val reader = RecordReader(zone)
             suspend fun read(kind: RecordKind, decode: (JsonObject) -> Subject?) = store.list(space, kind.name).mapNotNull { raw ->
                 val subject = try { decode(raw.data) } catch (_: IllegalArgumentException) { null } ?: return@mapNotNull null
-                val photos = covers[subject.id].orEmpty()
-                val chosen = guid(raw.data["coverPhotoId"].string)
-                PhotoDestination(subject, raw.data["collectionNumber"].string,
-                    photos.firstOrNull { it.id == chosen }?.id ?: photos.maxByOrNull { it.taken }?.id)
+                val chosen = guid(raw.data.webField("coverPhotoId").string)
+                PhotoDestination(subject, raw.data["collectionNumber"].string, chosen?.takeUnless { it in hidden })
             }
             val plants = read(RecordKinds.plants) { data -> reader.decode<Plant>(data)?.takeIf { it.inCollection } }
             val propagations = read(RecordKinds.propagations) { data -> reader.decode<Propagation>(data)?.takeIf { it.isActive } }
@@ -93,8 +89,14 @@ class PhotoDestinations internal constructor(val all: List<PhotoDestination>) {
                 .sortedWith(compareBy({ it.subject.displayName(language, list = true).sortName(language) }, { it.id })))
         }
 
-        private class Cover(val owner: String, val id: String, val taken: Long)
-
-        private fun JsonObject.flag(name: String) = (this[name] as? JsonPrimitive)?.booleanOrNull == true
+        private fun JsonObject.hidesCover(): Boolean {
+            val deleted = webField("deletedAt")
+            if (deleted != null && deleted != JsonNull) return true
+            val reference = webField("isReference") as? JsonPrimitive
+            if (reference == null || reference.isString || reference.booleanOrNull != true) return false
+            val value = webField("subjectType") ?: return true // The default photo subject in C# is Plant.
+            val type = (value as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, SubjectType.entries, ignoreCase = true) }
+            return type == SubjectType.Plant || type == SubjectType.Propagation
+        }
     }
 }
