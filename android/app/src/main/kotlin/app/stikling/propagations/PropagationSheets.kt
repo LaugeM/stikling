@@ -45,8 +45,10 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
             ),
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
+            // Each form in the sheet starts at its top, however far down the choice was that opened it
+            val scroll = key(open.end != null, open.potUp != null) { rememberScrollState() }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
