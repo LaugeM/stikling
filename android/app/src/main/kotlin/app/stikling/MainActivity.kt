@@ -85,6 +85,7 @@ import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
 import app.stikling.plantform.LocalUnsavedForm
 import app.stikling.plantform.UnsavedForm
+import app.stikling.pots.PotsScreen
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
@@ -348,6 +349,7 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var potsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -374,6 +376,7 @@ internal fun StiklingApp(
         roomsOpen = false
         careIntervalsOpen = false
         wishlistOpen = false
+        potsOpen = false
         backupOpen = false
         settingsOpen = false
         problems = null
@@ -395,6 +398,7 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            potsOpen -> potsOpen = false
             settingsOpen -> settingsOpen = false
             else -> current = Tab.Today
         }
@@ -508,7 +512,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, missingPhotos = photosLine)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen) -> CollectionUnavailable(sync)
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || potsOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                             current != Tab.More -> EmptyPage(current)
@@ -518,6 +522,9 @@ internal fun StiklingApp(
                             }
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            potsOpen -> key(sync.active?.space) {
+                                PotsScreen(collection, onBack = { potsOpen = false })
                             }
                             help == MoreHelp.Migration -> MigrationGuide { help = null }
                             help == MoreHelp.Report -> ReportProblemPage { help = null }
@@ -539,6 +546,7 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenPots = { potsOpen = true },
                                 onOpenProblems = { problems = "" },
                             )
                         }
