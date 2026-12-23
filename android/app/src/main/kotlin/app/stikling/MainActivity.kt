@@ -11,18 +11,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -82,6 +85,8 @@ import app.stikling.photos.AddPhotosRow
 import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.ShareActivity
 import app.stikling.plants.PlantsScreen
+import app.stikling.plantform.LocalUnsavedForm
+import app.stikling.plantform.UnsavedForm
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
@@ -111,6 +116,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as StiklingApplication
+        // The counts survive the process ending, so a tap after that is not lost against seenToday.
+        if (savedInstanceState != null) {
+            openToday.intValue = savedInstanceState.getInt(KEY_OPEN_TODAY, 0)
+            openPhotos.intValue = savedInstanceState.getInt(KEY_OPEN_PHOTOS, 0)
+        }
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
@@ -169,14 +179,23 @@ class MainActivity : ComponentActivity() {
                 // Just one plant is a screen of its own, opened the same way
                 var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
                 var addPhotos by rememberSaveable { mutableStateOf(false) }
+                // The counts come back when the activity is recreated, so only one that has grown is a new tap
+                var seenToday by rememberSaveable { mutableIntStateOf(0) }
+                var seenPhotos by rememberSaveable { mutableIntStateOf(0) }
                 LaunchedEffect(openToday.intValue) {
-                    if (openToday.intValue > 0) {
+                    if (openToday.intValue != seenToday) {
+                        seenToday = openToday.intValue
                         round = null
                         onePlant = null
                         addPhotos = false
                     }
                 }
-                LaunchedEffect(openPhotos.intValue) { if (openPhotos.intValue > 0) addPhotos = true }
+                LaunchedEffect(openPhotos.intValue) {
+                    if (openPhotos.intValue != seenPhotos) {
+                        seenPhotos = openPhotos.intValue
+                        addPhotos = true
+                    }
+                }
                 val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
@@ -274,11 +293,22 @@ class MainActivity : ComponentActivity() {
         if (opensPhotos(intent)) openPhotos.intValue++
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_OPEN_TODAY, openToday.intValue)
+        outState.putInt(KEY_OPEN_PHOTOS, openPhotos.intValue)
+    }
+
     private fun opensPhotos(intent: Intent?) =
         intent?.getBooleanExtra(ShareActivity.EXTRA_OPEN_PHOTOS, false) == true
 
     private fun opensToday(intent: Intent?) =
         intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
+
+    private companion object {
+        const val KEY_OPEN_TODAY = "openToday"
+        const val KEY_OPEN_PHOTOS = "openPhotos"
+    }
 }
 
 private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = null, val emptyText: Int? = null) {
@@ -308,6 +338,7 @@ private fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Uni
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StiklingApp(
     account: AccountSession,
@@ -344,6 +375,7 @@ internal fun StiklingApp(
     LaunchedEffect(problems == null) { if (problems == null) problemPages.removeState("problems") }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
+    val unsaved = remember { UnsavedForm() }
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun selectTab(tab: Tab) {
         searchOpen = false
@@ -359,7 +391,7 @@ internal fun StiklingApp(
         // Coming back from a page that covered the tabs is not another tap
         val tapped = openToday > 0 && openToday != seenToday
         seenToday = openToday
-        if (tapped) selectTab(Tab.Today)
+        if (tapped) unsaved.leave { selectTab(Tab.Today) }
     }
     BackHandler(enabled = searchOpen || problems != null || current != Tab.Today) {
         when {
@@ -376,7 +408,9 @@ internal fun StiklingApp(
     Scaffold(
         topBar = {
             Surface {
-                Row(
+                // On a phone on its side the keyboard leaves room for little more than the field being typed in
+                if (lowScreen() && WindowInsets.isImeVisible) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
+                else Row(
                     Modifier.fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -396,7 +430,7 @@ internal fun StiklingApp(
                     Spacer(Modifier.weight(1f))
                     val colors = MaterialTheme.colorScheme
                     IconButton(
-                        onClick = { searchOpen = !searchOpen },
+                        onClick = { unsaved.leave { searchOpen = !searchOpen } },
                         modifier = Modifier.size(48.dp)
                             .clip(CircleShape)
                             .background(if (searchOpen) colors.primaryContainer else colors.surface),
@@ -411,7 +445,10 @@ internal fun StiklingApp(
             }
         },
         bottomBar = {
-            BottomNavigation(current, ::selectTab)
+            BottomNavigation(current) { tab ->
+                // The tab that is shown already keeps its page
+                if (tab == current && !searchOpen && problems == null) selectTab(tab) else unsaved.leave { selectTab(tab) }
+            }
         },
     ) { insets ->
         Column(
@@ -427,6 +464,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
+                LocalUnsavedForm provides unsaved,
                 LocalOpenProblem provides ::openProblems,
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {

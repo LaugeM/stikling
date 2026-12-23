@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
@@ -35,6 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -144,6 +146,23 @@ class ProblemsScreenTest {
         tap("Back")
         // The form is gone, so Back leaves
         app.waitUntil(5_000) { closed }
+    }
+
+    @Test
+    fun aResolvedCaseWithAStoppedPlanOnlySaysWhenItStopped() {
+        val stopped = TodayRecords.day(-70)
+        runBlocking {
+            store.saveLocal(listOf(TodayRecords.record(
+                "pestCases",
+                """{"id":"${ProblemRecords.oldMites}","pest":"SpiderMites","startedOn":"${TodayRecords.day(-90)}","status":"Resolved","resolvedOn":"${TodayRecords.day(-60)}","scope":"PickedPlants","plantIds":["${ProblemRecords.fig}"],"intervalDays":5,"planName":"Spray twice","planStartedOn":"${TodayRecords.day(-80)}","planStoppedOn":"$stopped","planSteps":[{"id":"${id(7010)}","daysAfter":0,"what":"Alcohol spray"}]}""",
+            )))
+        }
+        val words = ProblemWords(RuntimeEnvironment.getApplication().resources)
+        val expected = words.text(R.string.problems_case_plan_stopped_closed, words.date(stopped))
+        show(model(), "case:${ProblemRecords.oldMites}")
+
+        waitFor(expected)
+        app.onNodeWithText("The case goes on at its interval.", substring = true).assertDoesNotExist()
     }
 
     @Test

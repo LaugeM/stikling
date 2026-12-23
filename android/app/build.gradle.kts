@@ -83,6 +83,27 @@ android {
     }
 }
 
+// The plant form suggests names from the web app's own file, copied in when the app is built so there is only one.
+abstract class CopyPlantNames : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val names: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        // Git gives the file other line endings on Windows, and the app has to be the same wherever it is built
+        assets.file("plant-names.json").get().asFile.writeText(names.get().asFile.readText().replace("\r\n", "\n"))
+    }
+}
+
+val copyPlantNames = tasks.register<CopyPlantNames>("copyPlantNames") {
+    names = layout.projectDirectory.file("../../src/Stikling.Web/wwwroot/data/plant-names.json")
+}
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyPlantNames, CopyPlantNames::assets) }
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":storage"))

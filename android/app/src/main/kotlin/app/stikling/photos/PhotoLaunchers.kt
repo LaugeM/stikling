@@ -92,15 +92,17 @@ internal class PhotoLaunchers(private val activity: ComponentActivity) {
         }
     }
 
-    private fun PhotoTarget.save() = "$type|$id|${space.id}"
+    private fun PhotoTarget.save() = "${if (draft) DRAFT else type.name}|$id|${space.id}"
 
     private fun target(text: String): PhotoTarget {
         val (type, id, space) = text.split('|', limit = 3)
-        return PhotoTarget(RecordSpace(RecordOwner.Collection, space), SubjectType.valueOf(type), id)
+        val draft = type == DRAFT
+        return PhotoTarget(RecordSpace(RecordOwner.Collection, space), if (draft) SubjectType.Plant else SubjectType.valueOf(type), id, draft)
     }
 
     private companion object {
         const val KEY = "photos"
+        const val DRAFT = "Draft"
     }
 }
 

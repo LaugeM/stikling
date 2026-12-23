@@ -25,6 +25,8 @@ internal data class WaitingPhoto(
     val addedAt: Long,
     /** Taken from Stikling, so there is no original in the gallery. */
     val taken: Boolean,
+    /** The new plant whose form the photo was chosen in, while that isn't saved. */
+    val draft: String? = null,
 ) {
     val id = photo.id
     val full = File(folder, "full")
@@ -59,7 +61,7 @@ internal class PhotoInbox(
     fun has(id: String) = File(waiting, id).exists()
 
     /** Copies the photo behind [uri] first, since the right to read it can end at any moment. */
-    fun add(id: String, uri: Uri) {
+    fun add(id: String, uri: Uri, draft: String? = null) {
         // Only what another app hands over. A file path or our own provider would let it point at Stikling's files.
         // Android also reads an authority with a user in front, like "0@app.stikling.photos".
         if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority?.substringAfterLast('@') == authority(context)) {
@@ -76,20 +78,20 @@ internal class PhotoInbox(
                 throw PhotoException(PhotoProblem.Gone, e)
             } ?: throw PhotoException(PhotoProblem.Gone)
             stream.use { copy(it, copy) }
-            add(id, copy, about.first, about.second, taken = false)
+            add(id, copy, about.first, about.second, taken = false, draft)
         } finally {
             copy.delete()
         }
     }
 
     /** Takes in a photo from Stikling's own camera button. The camera's file stays until the photo is safe here. */
-    fun addTaken(id: String, file: File) {
+    fun addTaken(id: String, file: File, draft: String? = null) {
         val date = file.lastModified().takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds) ?: clock.now()
-        add(id, file, name = null, date, taken = true)
+        add(id, file, name = null, date, taken = true, draft)
         file.delete()
     }
 
-    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean) {
+    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean, draft: String?) {
         val made = PhotoConverter.convert(source)
         val folder = File(tmp, id)
         try {
@@ -101,6 +103,7 @@ internal class PhotoInbox(
                 .put("width", made.width).put("height", made.height)
                 .put("cameraDate", made.cameraDate).put("fileName", name).put("fileDate", date.toString())
                 .put("addedAt", clock.now().toEpochMilliseconds()).put("taken", taken)
+                .put("draft", draft)
             write(File(folder, ABOUT), about.toString().toByteArray())
             folder(waiting)
             move(folder, File(waiting, id))
@@ -149,7 +152,7 @@ internal class PhotoInbox(
         WaitingPhoto(
             StoredPhoto(folder.name, about.getInt("width"), about.getInt("height"), text("cameraDate"), text("fileName"),
                 Instant.parse(about.getString("fileDate"))),
-            folder, about.getLong("addedAt"), about.getBoolean("taken"),
+            folder, about.getLong("addedAt"), about.getBoolean("taken"), text("draft"),
         )
     } catch (_: JSONException) {
         null

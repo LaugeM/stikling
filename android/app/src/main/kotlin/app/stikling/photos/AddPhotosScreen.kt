@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -73,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -81,6 +85,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -133,6 +138,7 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
 
 private const val DAY_MILLIS = 86_400_000L
+private const val SearchKey = "search"
 private val WideFrom = 840.dp
 private val Tile = 88.dp
 private val Gap = 8.dp
@@ -217,8 +223,11 @@ internal fun AddPhotosRoute(
 internal class PhotoChoices(
     unticked: Set<String> = emptySet(), selected: String? = null, note: String = "", day: Long? = null,
     search: String = "", confirming: Boolean = false, seen: String? = null,
+    ofForms: Set<String> = emptySet(),
 ) {
     var unticked by mutableStateOf(unticked)
+    /** Photos chosen for a plant that isn't saved yet, which are only used here when they are ticked one by one. */
+    var ofForms by mutableStateOf(ofForms)
     var selected by mutableStateOf(selected)
     var note by mutableStateOf(note)
     var day by mutableStateOf(day)
@@ -227,18 +236,31 @@ internal class PhotoChoices(
     /** The last result that was acted on, so a result is only acted on once. */
     var seen by mutableStateOf(seen)
 
+    fun isTicked(photo: WaitingPhoto) = if (photo.draft == null) photo.id !in unticked else photo.id in ofForms
+
+    fun tick(photo: WaitingPhoto, on: Boolean) {
+        if (photo.draft == null) unticked = if (on) unticked - photo.id else unticked + photo.id
+        else ofForms = if (on) ofForms + photo.id else ofForms - photo.id
+    }
+
+    fun tickAsAtFirst() {
+        unticked = emptySet()
+        ofForms = emptySet()
+    }
+
     companion object {
         val Saver = listSaver<PhotoChoices, Any?>(
-            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen) },
+            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen, ArrayList(it.ofForms)) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 PhotoChoices((it[0] as List<String>).toSet(), it[1] as String?, it[2] as String, it[3] as Long?,
-                    it[4] as String, it[5] as Boolean, it[6] as String?)
+                    it[4] as String, it[5] as Boolean, it[6] as String?, (it[7] as List<String>).toSet())
             },
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddPhotosScreen(
     state: PhotosState,
@@ -259,7 +281,7 @@ internal fun AddPhotosScreen(
     val choices = rememberSaveable(saver = PhotoChoices.Saver) { PhotoChoices() }
     val waiting = state.waiting.orEmpty()
     val busy = null in state.busy
-    val ticked = waiting.filter { it.id !in choices.unticked }
+    val ticked = waiting.filter(choices::isTicked)
     val result = state.page
     val list = rememberLazyListState()
     LaunchedEffect(result?.id) {
@@ -268,7 +290,7 @@ internal fun AddPhotosScreen(
         list.scrollToItem(0)
         choices.seen = result.id
         if (result.added > 0) {
-            choices.unticked = emptySet()
+            choices.tickAsAtFirst()
             choices.note = ""
             choices.day = null
             choices.confirming = false
@@ -298,7 +320,9 @@ internal fun AddPhotosScreen(
         }
     }
 
-    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    var searchFocused by remember { mutableStateOf(false) }
+
+    BoxWithConstraints(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= WideFrom
         val columns = columns(minOf(maxWidth, 600.dp) - 32.dp)
         when {
@@ -333,24 +357,34 @@ internal fun AddPhotosScreen(
                         Modifier.width(400.dp).fillMaxHeight(),
                         contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap),
                     ) {
-                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton)
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton, onSearchFocus = null)
                     }
                 }
             }
-            else -> Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                LazyColumn(
-                    Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(Gap),
-                ) {
-                    item { Header(onClose, Modifier.padding(bottom = 8.dp)) }
-                    photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
-                    if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
-                    where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null)
+            else -> {
+                val typing = searchFocused && WindowInsets.isImeVisible
+                // Again when the keyboard is up, since a short list can't scroll that far before
+                LaunchedEffect(searchFocused, typing) {
+                    val search = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == SearchKey }
+                    if (searchFocused && search != null) list.scrollToItem(search.index)
                 }
-                if (access.canAdd) Surface {
-                    Column {
-                        HorizontalDivider()
-                        addButton(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+                    LazyColumn(
+                        Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(Gap),
+                    ) {
+                        item { Header(onClose, Modifier.padding(bottom = 8.dp)) }
+                        photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
+                        if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null,
+                            onSearchFocus = { searchFocused = it })
+                    }
+                    // The results need the room while someone searches
+                    if (access.canAdd && !typing) Surface {
+                        Column {
+                            HorizontalDivider()
+                            addButton(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                        }
                     }
                 }
             }
@@ -494,19 +528,30 @@ private fun LazyListScope.photos(
     onTake: () -> Unit, onChoose: () -> Unit, onDiscard: (List<String>) -> Unit,
 ) {
     if (lines != null) item { Column(Modifier.padding(bottom = 12.dp)) { lines() } }
-    item { PartLabel(pluralStringResource(R.plurals.photos_waiting, waiting.size, waiting.size)) }
+    val (forms, own) = waiting.partition { it.draft != null }
     val ids = ticked.mapTo(HashSet()) { it.id }
-    items(waiting.withIndex().chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
+    fun tiles(photos: List<IndexedValue<WaitingPhoto>>) = items(photos.chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
             for ((index, photo) in row) {
                 PhotoTile(photo, index + 1, photo.id in ids, busy, now, zone, Modifier.weight(1f)) { tick ->
-                    choices.unticked = if (tick) choices.unticked - photo.id else choices.unticked + photo.id
+                    choices.tick(photo, tick)
                     choices.confirming = false
                 }
             }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
+    val numbered = (own + forms).withIndex().toList()
+    if (own.isNotEmpty()) item { PartLabel(pluralStringResource(R.plurals.photos_waiting, own.size, own.size)) }
+    tiles(numbered.take(own.size))
+    if (forms.isNotEmpty()) item {
+        Column(Modifier.padding(top = if (own.isEmpty()) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            PartLabel(stringResource(R.string.photos_for_form))
+            Text(stringResource(R.string.photos_for_form_note), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    tiles(numbered.drop(own.size))
     item {
         FlowRow(
             Modifier.padding(top = 4.dp),
@@ -527,7 +572,7 @@ private fun LazyListScope.photos(
         DiscardCard(ticked, busy, onCancel = { choices.confirming = false }) {
             onDiscard(ticked.map { it.id })
             choices.confirming = false
-            choices.unticked = emptySet()
+            choices.tickAsAtFirst()
         }
     }
 }
@@ -685,6 +730,7 @@ internal fun DayDialog(today: LocalDate, onCancel: () -> Unit, onPick: (Long) ->
 private fun LazyListScope.where(
     destinations: Destinations, access: PhotoAccess, shown: List<PhotoDestination>, selected: PhotoDestination?,
     choices: PhotoChoices, media: MediaStore, names: SubjectNames, onRetry: () -> Unit, addButton: (@Composable (Modifier) -> Unit)?,
+    onSearchFocus: ((Boolean) -> Unit)?,
 ) {
     val space = access.space
     if (space == null || !access.canAdd) {
@@ -696,9 +742,13 @@ private fun LazyListScope.where(
         Destinations.Loading -> item { Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Destinations.Failed -> item { ErrorLine(stringResource(R.string.photos_destinations_failed), onRetry) }
         is Destinations.Ready -> {
-            item {
+            item(key = SearchKey) {
                 OutlinedTextField(
-                    choices.search, { choices.search = it }, Modifier.fillMaxWidth(), singleLine = true, shape = PhotoControl,
+                    choices.search, { choices.search = it },
+                    Modifier.fillMaxWidth().then(
+                        if (onSearchFocus != null) Modifier.onFocusChanged { onSearchFocus(it.isFocused) } else Modifier,
+                    ),
+                    singleLine = true, shape = PhotoControl,
                     label = { Text(stringResource(R.string.photos_search)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), colors = fieldColors(),
                 )
@@ -712,7 +762,10 @@ private fun LazyListScope.where(
                 }
             }
             items(shown, key = { it.id }) { row ->
+                val focus = LocalFocusManager.current
                 DestinationRow(row, row.id == selected?.id, space, media, names) {
+                    // Closes the keyboard, so the button that adds the photos is there
+                    focus.clearFocus()
                     choices.selected = if (row.id == selected?.id) null else row.id
                 }
             }

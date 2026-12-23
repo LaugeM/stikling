@@ -69,7 +69,7 @@ public partial class GoldenVectors
         private static readonly Guid[] SelfWatering = [Id(11)];
 
         // The words the web app's Labels.For gives in English, which is what the saved text holds
-        private static string Label(Enum value) => value switch
+        public static string Label(Enum value) => value switch
         {
             PlantStatus.Active => "In collection",
             PlantStatus.GivenAway => "Given away",

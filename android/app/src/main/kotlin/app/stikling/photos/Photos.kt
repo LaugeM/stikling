@@ -7,6 +7,8 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
 import app.stikling.core.photos.PhotoDateSource
 import app.stikling.core.photos.PhotoWrites
+import app.stikling.core.photos.StoredPhoto
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -18,7 +20,9 @@ import app.stikling.core.today.WriteContext
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,13 +37,18 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 
-/** The plant or propagation some photos are for, in the collection it was picked in. */
-internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String) {
+/**
+ * The plant or propagation some photos are for, in the collection it was picked in. A [draft] is a plant that isn't
+ * saved yet. Its photos wait until [Photos.saveWith] saves it with them.
+ */
+internal data class PhotoTarget(val space: RecordSpace, val type: SubjectType, val id: String, val draft: Boolean = false) {
     init {
         require(space.owner == RecordOwner.Collection)
+        require(!draft || type == SubjectType.Plant)
         require(type == SubjectType.Plant || type == SubjectType.Propagation)
     }
 
+    val draftId = id.takeIf { draft }
     val key = RecordKey(space, if (type == SubjectType.Plant) RecordKinds.plants.name else RecordKinds.propagations.name, id)
 }
 
@@ -99,6 +108,8 @@ internal class Photos(
 
     // One thing at a time with the inbox and its files
     private val turn = Mutex()
+    /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
+    private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
 
     /** Reads what is waiting. Also finishes or undoes what was going on when the app was last stopped. */
@@ -118,7 +129,7 @@ internal class Photos(
     /** Photos from the gallery. With a [target] they are added to it at once, otherwise they wait on the page. */
     fun add(uris: List<Uri>, target: PhotoTarget?): Job? {
         if (uris.isEmpty()) return null
-        return work(target) { takeInAndPlace(uris.map { uri -> newId().let { id -> id to { inbox.add(id, uri) } } }, target) }
+        return work(target) { takeInAndPlace(uris.map { uri -> newId().let { id -> id to { inbox.add(id, uri, target?.draftId) } } }, target) }
     }
 
     /** Photos from the share menu. [token] stays the same when Android starts the share over, so none is added twice. */
@@ -140,7 +151,7 @@ internal class Photos(
 
     fun taken(file: File, target: PhotoTarget?): Job = work(target) {
         val id = file.nameWithoutExtension
-        val problem = takeIn(file, id)
+        val problem = takeIn(file, id, target?.draftId)
         finish(target, if (problem == null) listOf(id) else emptyList(), listOfNotNull(problem),
             keptByCamera = problem == PhotoProblem.Full)
     }
@@ -165,6 +176,46 @@ internal class Photos(
             null
         } catch (_: IOException) {
             PhotoResult(notDiscarded = true)
+        }
+    }
+
+    /** Takes off photos that were chosen for the new plant [target], one by one or all of them when its form is left. */
+    fun drop(target: PhotoTarget, ids: List<String>? = null): Job {
+        require(target.draft)
+        if (ids == null) left += target.id
+        return work(target) {
+            try {
+                inbox.remove(inbox.list().filter { it.draft == target.id && (ids == null || it.id in ids) }.map { it.id })
+                null
+            } catch (_: IOException) {
+                PhotoResult(target, notDiscarded = true)
+            }
+        }
+    }
+
+    /**
+     * Saves the new plant [target] with the photos that wait for it, all at once. [plan] gets the photos and gives the
+     * records from what is stored now. When it gives none, nothing is saved and the photos keep waiting. So they do
+     * when it throws, or when the collection isn't open for [who] any more.
+     */
+    suspend fun saveWith(target: PhotoTarget, who: ActiveRecords, plan: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord>) {
+        require(target.draft && who.space == target.space)
+        turn.withLock {
+            try {
+                val store = openStore()
+                recover()
+                val photos = inbox.list().filter { it.draft == target.id && it.full.length() > 0 && it.thumbnail.length() > 0 }
+                val done = media().withSpaceLock(target.space) {
+                    store.withPullLock {
+                        val records = plan(store, photos.map { it.photo })
+                        if (records.isNotEmpty()) saveImagesAnd(records, photos, who, store)
+                        records.isNotEmpty()
+                    }
+                }
+                if (done) unlist(photos)
+            } finally {
+                refresh()
+            }
         }
     }
 
@@ -248,13 +299,24 @@ internal class Photos(
     private suspend fun finish(
         target: PhotoTarget?, ids: List<String>, problems: List<PhotoProblem>, keptByCamera: Boolean = false,
     ): PhotoResult {
+        if (target != null && isLeft(target.draftId)) {
+            inbox.remove(ids)
+            return PhotoResult(target)
+        }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
+        if (target?.draft == true) {
+            val now = clock.now()
+            return result.copy(undated = inbox.list().count { it.id in ids && it.isGuess(now, zone()) })
+        }
         return if (target == null || ids.isEmpty()) result else place(ids, target, note = null, day = null, result)
     }
 
     // The camera's file is only kept when there was no room, since then it can still become a photo.
-    private fun takeIn(file: File, id: String): PhotoProblem? = attempt { if (!inbox.has(id)) inbox.addTaken(id, file) }
-        .also { if (it != PhotoProblem.Full) file.delete() }
+    private fun takeIn(file: File, id: String, draft: String? = null): PhotoProblem? =
+        attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft) }
+        .also { if (it != PhotoProblem.Full || isLeft(draft)) file.delete() }
+
+    private fun isLeft(draft: String?) = draft != null && draft in left
 
     private fun attempt(add: () -> Unit): PhotoProblem? = try {
         add()
@@ -282,12 +344,7 @@ internal class Photos(
             val undated = media().withSpaceLock(target.space) {
                 store.withPullLock { save(photos, target, note, day, who, store) }
             } ?: return result.copy(failure = PhotoFailure.SubjectGone)
-            try {
-                inbox.remove(photos.map { it.id })
-                inbox.endPlacing()
-            } catch (_: IOException) {
-                // The records are saved, so the note stays and the photos are taken off the list the next time it is read.
-            }
+            unlist(photos)
             saved(who)
             val problems = if (lost == 0) result.problems
                            else result.problems + (PhotoProblem.Unreadable to (result.problems[PhotoProblem.Unreadable] ?: 0) + lost)
@@ -301,7 +358,28 @@ internal class Photos(
         }
     }
 
-    /** Saves the images and then all the records at once. Gives the number of guessed days, or null with no plant to add to. */
+    private fun unlist(photos: List<WaitingPhoto>) = try {
+        inbox.remove(photos.map { it.id })
+        inbox.endPlacing()
+    } catch (_: IOException) {
+        // The records are saved, so the note stays and the photos are taken off the list the next time it is read.
+    }
+
+    /** Saves the images and then all the records at once. If anything goes wrong, nothing is saved. */
+    private suspend fun saveImagesAnd(records: List<RawRecord>, photos: List<WaitingPhoto>, who: ActiveRecords, store: RecordStore) {
+        val space = who.space
+        if (photos.isNotEmpty()) inbox.startPlacing(space.id, photos.map { it.id })
+        try {
+            for (photo in photos) media().putPhoto(space, photo.id, photo.full.readBytes(), photo.thumbnail.readBytes())
+            if (active() != who) throw CollectionChanged()
+            store.saveLocal(records)
+        } catch (e: Exception) {
+            if (photos.isNotEmpty()) undo(store, space, photos.map { it.id })
+            throw e
+        }
+    }
+
+    /** Adds the photos. Gives the number of guessed days, or null with no plant to add to. */
     private suspend fun save(
         photos: List<WaitingPhoto>, target: PhotoTarget, note: String?, day: LocalDate?, who: ActiveRecords, store: RecordStore,
     ): Int? {
@@ -322,19 +400,12 @@ internal class Photos(
         }
         if (records.isEmpty()) return 0
 
-        inbox.startPlacing(target.space.id, fresh.map { it.id })
-        try {
-            for (photo in fresh) media().putPhoto(target.space, photo.id, photo.full.readBytes(), photo.thumbnail.readBytes())
-            if (active() != who) throw CollectionChanged()
-            store.saveLocal(records)
-        } catch (e: Exception) {
-            undo(store, target.space, fresh.map { it.id })
-            throw e
-        }
-        return if (day != null) 0 else fresh.count {
-            !it.taken && it.photo.taken(context.now, context.zone).second != PhotoDateSource.Camera
-        }
+        saveImagesAnd(records, fresh, who, store)
+        return if (day != null) 0 else fresh.count { it.isGuess(context.now, context.zone) }
     }
+
+    /** True when neither the camera nor Stikling's own button says which day the photo is from. */
+    private fun WaitingPhoto.isGuess(now: Instant, zone: TimeZone) = !taken && photo.taken(now, zone).second != PhotoDateSource.Camera
 
     /** Frees images that got no record. If the records can't be asked, the note stays and the next call tries again. */
     private suspend fun undo(store: RecordStore, space: RecordSpace, ids: List<String>) {
