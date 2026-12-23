@@ -36,14 +36,17 @@ MORE = [
     ("problems", "problems_pests_title", "problems_open_acase"),
     ("rooms", "rooms_title", ROOM),
     ("wishlist", "wishes_wishlist_title", WISH),
+    ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
     ("care-intervals", "ci_title", "ci_add"),
+    ("away", "away_title", "away_empty"),
     ("settings", "settings", "appearance"),
 ]
 TABS = ("today", "plants", "propagate", "more")
 
 # A page that says one of these has not opened, also when nothing crashed
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
-          "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable")
+          "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
+          "supplies_failed", "away_failed")
 OTHER_TEXTS = ("plant_form_add", "plant_form_genus", "plants_back", "back")
 
 
@@ -87,7 +90,8 @@ def example(now):
                      for n in range(5)],
         "propagations": [record(200, days=20, nickname=CUTTING, genus="Epipremnum", parentPlantId=fern["id"],
                                 type="Cutting", medium="Water", startedOn=day(20), initialCount=3, stage="Started")],
-        "wishes": [record(300, name=WISH, genus="Alocasia")],
+        # Without a botanical name, since the list shows the everyday name for one that has it
+        "wishes": [record(300, name=WISH)],
     }
 
 
@@ -234,6 +238,11 @@ class Walk:
         self.count = 0
         self.tabs = {}
 
+    def start(self):
+        self.phone.start()
+        # The menu isn't there to be tapped until the app has drawn it
+        self.tabs = {}
+
     def tab(self, name):
         # The menu stays where it is while the phone isn't turned. A tab's name can also be a heading
         # on the page, and the menu is at the bottom.
@@ -257,7 +266,7 @@ class Walk:
             raise CheckFailed(f"{page}: the app is not on the screen")
 
     def pages(self):
-        self.phone.start()
+        self.start()
         self.seen("today", FLAGGED)
         self.tab("plants")
         self.seen("plants", PLANT)
@@ -282,7 +291,7 @@ class Walk:
     def form(self):
         """A half typed plant survives a turn of the phone and a stop by Android, and then it is saved."""
         name, add = "Testgenus", self.text["plant_form_add"]
-        self.phone.start()
+        self.start()
         self.tab("plants")
         self.phone.tap(self.phone.wait_for(add)[0])
         self.phone.tap(self.phone.wait_for(self.text["plant_form_genus"])[0])
@@ -300,13 +309,13 @@ class Walk:
             self.phone.shell(f"am kill {APP}")
             if time.monotonic() > end:
                 raise CheckFailed("Android didn't stop the app, so what it keeps wasn't tried")
-        self.phone.start()
+        self.start()
         self.seen("after-a-stop", name)
         # The title says the same as the button at the bottom
         self.phone.tap(self.phone.wait_for(add)[-1])
         self.phone.wait_gone(add)
         self.phone.shell(f"am force-stop {APP}")
-        self.phone.start()
+        self.start()
         self.tab("plants")
         self.seen("saved", name)
 
