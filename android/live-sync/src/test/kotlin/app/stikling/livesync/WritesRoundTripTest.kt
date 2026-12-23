@@ -424,7 +424,7 @@ class WritesRoundTripTest : LiveTest() {
             put("id", orderId)
             put("sellerName", "Rare plants")
             put("orderedOn", day.toString())
-        }, emptyList(), emptySet(), OrderRows(), ctx, CollectionRole.Editor)
+        }, emptyList(), emptySet(), OrderRows(), OrderRows(), ctx, CollectionRole.Editor)
         first.write(ordered)
         val orderKey = RecordKey(space, "orders", orderId)
 

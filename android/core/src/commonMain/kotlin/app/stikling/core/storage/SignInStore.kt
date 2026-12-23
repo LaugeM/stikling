@@ -4,6 +4,7 @@ import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.latestSettings
+import app.stikling.core.sync.pickedSettings
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -100,14 +101,13 @@ fun RawRecord.forSignIn(target: RecordSpace, current: RawRecord?, zone: TimeZone
     return RawRecord.read(target, key.kind, json)
 }
 
-private val stampFields = setOf("id", "createdAt", "updatedAt")
-
 /**
  * Fold the settings saved while signed out into the person's own record, which must already hold
  * what the server has. A signed-out record can be sparse, so it never replaces the whole record.
- * As in a pull, one that is not newer than the person's record is discarded. Only the fields a
- * newer one holds go onto the person's copy, with a stamp past both, even when this clock is
- * behind. With no record of the person's own, the signed-out one moves as it is. Returns the rows
+ * As in a pull, one that is not newer than the person's record is discarded. Only the settings
+ * picked in a newer one go onto the person's copy, with a stamp past both, even when this clock is
+ * behind. A record from a restored web backup holds every field, and [pickedSettings] says which
+ * of them count. With no record of the person's own, the signed-out one moves as it is. Returns the rows
  * left unread.
  */
 suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: Instant): Int {
@@ -124,7 +124,7 @@ suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: 
     var base = own.data
     val edits = mutableListOf<JsonEdit>()
     for (record in newer) {
-        for (edit in patch(base, record.data, emptyList())) {
+        for (edit in patch(base, pickedSettings(record.data, base), emptyList())) {
             edits += edit
             base = own.edit(edits).data
         }
@@ -141,10 +141,9 @@ suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: 
 private fun stamp(record: RawRecord, zone: TimeZone): Instant =
     RecordStamp.read(record.data, zone)?.updatedAt ?: Instant.DISTANT_PAST
 
-private fun patch(base: JsonObject, from: JsonObject, path: List<JsonStep>): List<JsonEdit> {
+private fun patch(base: JsonObject, from: Map<String, JsonElement>, path: List<JsonStep>): List<JsonEdit> {
     val edits = mutableListOf<JsonEdit>()
     for ((name, value) in from) {
-        if (path.isEmpty() && name in stampFields) continue
         val here = path + JsonStep.Field(name)
         val existing: JsonElement? = base[name]
         when {

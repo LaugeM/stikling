@@ -1,5 +1,8 @@
 package app.stikling.storage.contract
 
+import app.stikling.core.settings.SettingsWrites
+import app.stikling.core.settings.TextSize
+import app.stikling.core.settings.ThemeMode
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -19,6 +22,8 @@ import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
 import kotlin.test.assertFalse
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineStart
@@ -218,6 +223,34 @@ abstract class RecordStoreContract {
         assertEquals(now.toString().removeSuffix("Z"), mine.field("updatedAt")!!.take(19))
         assertEquals(1, store.pending(person, setOf("settings"), 10, null).size)
         assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+    }
+
+    /** The fields that differ after [signedOut] is folded into an account with choices of its own. */
+    private suspend fun movedAtSignIn(signedOut: RawRecord): Map<String, String?> {
+        val store = newStore()
+        val own = settings(person, "2026-12-10T07:00:00Z", ""","deletedAt":null,"theme":"Dark","photoReminder":true,
+            "dailyRound":true,"language":"da","notifyOn":"Picked","roundDays":["Friday"]""")
+        store.saveFromServer(listOf(ServerCopy(own, null)))
+        store.saveLocal(listOf(signedOut))
+        assertEquals(0, store.adoptSettings(person, TimeZone.UTC, Instant.parse("2026-12-20T12:00:00Z")))
+        val mine = store.find(own.key)!!.data
+        return mine.filter { (name, value) -> name != "updatedAt" && own.data[name] != value }.mapValues { it.value.jsonPrimitive.content }
+    }
+
+    @Test
+    fun onlyTheSettingChangedWhileSignedOutMovesAtSignIn() = runTest {
+        val context = WriteContext(MainSpaces.person, Instant.parse("2026-12-15T09:00:00Z"), TimeZone.UTC, null) { error("No id is needed.") }
+        fun first(change: SettingsWrites.() -> RecordWrite) = (SettingsWrites(context, null).change() as RecordWrite.New).record
+        assertEquals(mapOf<String, String?>("textSize" to "Larger"), movedAtSignIn(first { setTextSize(TextSize.Larger) }))
+        assertEquals(mapOf<String, String?>("theme" to "System"), movedAtSignIn(first { setTheme(ThemeMode.System) }))
+        assertEquals(mapOf<String, String?>("photoReminder" to "false"), movedAtSignIn(first { setPhotoReminder(false) }))
+    }
+
+    @Test
+    fun aWebBackupRestoredWhileSignedOutMovesWhatDiffersFromTheDefaults() = runTest {
+        val restored = settings(MainSpaces.person, "2026-12-15T09:00:00Z",
+            ""","deletedAt":null,"theme":"System","photoReminder":false,"dailyRound":false,"language":null,"cleanWeeks":6""")
+        assertEquals(mapOf<String, String?>("cleanWeeks" to "6"), movedAtSignIn(restored))
     }
 
     @Test
