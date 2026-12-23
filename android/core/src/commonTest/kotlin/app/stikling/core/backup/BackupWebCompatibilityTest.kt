@@ -3,6 +3,7 @@ package app.stikling.core.backup
 import app.stikling.core.sync.wireJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -64,6 +65,23 @@ class BackupWebCompatibilityTest {
     fun aRecordWithBothSpellingsOfANameKeepsBothValues() {
         val record = """{"id":"$id","nickname":"Fern","Nickname":"Moss","Attention":{"reason":"A","Reason":"B"},"attention":null}"""
         assertEquals(wireJson.parseToJsonElement(record).jsonObject.toString(), read("plants", record).toString())
+    }
+
+    @Test
+    fun thePlanReadsAPhotosSidesAsTextAndItsSubjectInAnyCasing() {
+        fun parts(photo: String) = BackupParts.plan(BackupFile(
+            exportedAt = Instant.parse("2026-11-22T12:00:00Z"),
+            lists = mapOf(
+                "plants" to listOf(wireJson.parseToJsonElement("""{"id":"$id"}""").jsonObject),
+                "propagations" to listOf(wireJson.parseToJsonElement("""{"id":"c0000000-0000-0000-0000-000000000001"}""").jsonObject),
+                "photos" to listOf(wireJson.parseToJsonElement(photo).jsonObject),
+            ),
+        ), maxBytes = 50_000).parts
+
+        val ordinary = parts("""{"id":"$fileId","subjectType":"Plant","subjectId":"$id","width":300,"height":300}""")
+        assertEquals(listOf(setOf(fileId), emptySet()), ordinary.map { it.photoIds })
+        assertEquals(ordinary, parts("""{"id":"$fileId","subjectType":"Plant","subjectId":"$id","width":"300","height":"300"}"""))
+        assertEquals(ordinary, parts("""{"id":"$fileId","SubjectType":"Plant","SUBJECTID":"$id","Width":300,"Height":"300"}"""))
     }
 
     @Test

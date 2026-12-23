@@ -2,9 +2,9 @@ package app.stikling.core.backup
 
 import app.stikling.core.measurements.webField
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -179,21 +179,21 @@ private class PartItem {
 }
 
 /** A photo or file with deletedAt set stays in the file, but its bytes aren't saved again. */
-private val JsonObject.isDeleted: Boolean get() = hasValue("deletedAt")
+private val JsonObject.isDeleted: Boolean get() = webField("deletedAt").let { it != null && it != JsonNull }
 
 /** The record's own id, or the id of what it belongs to, in the form a key holds it. */
 private fun recordId(record: JsonObject, field: String?): String? =
-    guid(record[field ?: "id"].string)
+    guid(record.webField(field ?: "id").string)
 
 /**
  * What a photo or file belongs to. A record without one is a plant, which is what an empty enum
  * of that kind reads as.
  */
-private fun subjectOf(record: JsonObject, missing: String): String = record["subjectType"].string ?: missing
+private fun subjectOf(record: JsonObject, missing: String): String = record.webField("subjectType").string ?: missing
 
+// The web reads a number written as text too. A photo's sides are 32-bit and a file's size is 64-bit.
 private fun number(record: JsonObject, name: String): Int =
-    (record[name] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull() ?: 0
+    (record.webField(name) as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
 
-/** The web reads attachment sizes as signed 64-bit integers, including integers written as text. */
 private fun fileBytes(record: JsonObject): Long =
     (record.webField("size") as? JsonPrimitive)?.content?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
