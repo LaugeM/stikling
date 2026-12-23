@@ -127,7 +127,7 @@ object PlantNames {
 private const val ignored = "×'‘’\"“”-"
 
 internal fun nameKey(text: String?): String = if (text == null) "" else
-    DotNetText.lower(text).split(' ', *ignored.toCharArray()).filter { it.isNotEmpty() }.joinToString(" ")
+    text.split('İ').joinToString("İ", transform = DotNetText::lower).split(' ', *ignored.toCharArray()).filter { it.isNotEmpty() }.joinToString(" ")
         .let { if (it.all(DotNetText::isWhiteSpace)) "" else it }
 
 private fun match(key: String, typed: String): Int? = if (key.startsWith(typed)) 0 else if (" $typed" in key) 1 else null
