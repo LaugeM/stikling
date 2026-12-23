@@ -81,6 +81,14 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
     }
 }
 
+/**
+ * Sets [field] under its own name and in every other spelling this record has. The pages read the last spelling and
+ * sync reads the exact name, so they have to say the same.
+ */
+internal fun JsonObject.setEdits(field: String, value: JsonElement): List<JsonEdit> =
+    (keys.filter { it.equals(field, ignoreCase = true) } + field).distinct()
+        .map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
+
 /** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */
 sealed interface JsonStep {
     data class Field(val name: String) : JsonStep

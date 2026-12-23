@@ -20,8 +20,12 @@ import app.stikling.core.model.PestScope
 import app.stikling.core.model.Plant
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
+import app.stikling.core.orders.OrderLineDraft
+import app.stikling.core.orders.OrderPageLoader
+import app.stikling.core.orders.OrderPageRules
 import app.stikling.core.orders.OrderRows
 import app.stikling.core.orders.OrderWrites
+import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.plantform.PlantFormOutcome
 import app.stikling.core.plantform.PlantFormRecords
 import app.stikling.core.pots.PotWrites
@@ -575,6 +579,43 @@ class WritesRoundTripTest : LiveTest() {
         second.sync()
         first.sync()
         assertAgree(first, second, listOf(wishKey, orderKey, itemKey) + keys(marked), space)
+    }
+
+    @Test
+    fun `an order from the form is unpacked on a second device and cannot be unpacked again on the first`() = runBlocking<Unit> {
+        val person = person()
+        val space = collectionSpace(person.ownCollection())
+        val first = device(person)
+        val ctx = context(space, person.personId())
+        val day = ctx.day()
+        val personId = person.personId()
+        fun loader(device: Device) = OrderPageLoader(device.store, context(space, personId))
+        suspend fun unpack(device: Device, orderId: String, choices: List<ParcelChoice>) = OrderPageRules.unpack(orderId, choices, day, "Kitchen",
+            loader(device).records(), device.store.list(space, "photos"), context(space, person.personId()), CollectionRole.Editor)!!
+
+        val opened = OrderPageRules.form(loader(first).load(CollectionRole.Editor, "en"), day, null, ::newId)!!
+        val form = opened.copy(draft = opened.draft.copy(seller = "Rare plants", shipping = "39,5",
+            lines = listOf(OrderLineDraft(newId(), "Fern", price = "12.5"), OrderLineDraft(newId(), genus = "Hoya"))))
+        val ordered = OrderPageRules.save(form, loader(first).records().rows, ctx, CollectionRole.Editor)!!
+        first.write(ordered)
+        val orderId = form.draft.id
+        first.sync()
+        val second = device(person)
+        second.sync()
+        assertAgree(first, second, keys(ordered), space)
+
+        val choices = OrderPageRules.startingChoices(loader(second).load(CollectionRole.Editor, "en").parcel(orderId)!!)
+        val unpacked = unpack(second, orderId, listOf(choices[0], choices[1].copy(cutting = true)))
+        second.write(unpacked.result.writes)
+        second.sync()
+        first.sync()
+        assertAgree(first, second, keys(ordered) + keys(unpacked.result.writes), space)
+
+        val again = unpack(first, orderId, choices)
+        assertEquals(2, again.skipped)
+        assertEquals(emptyList(), again.result.writes)
+        assertEquals(1, first.store.list(space, "plants").size)
+        assertEquals(1, first.store.list(space, "propagations").size)
     }
 
     @Test

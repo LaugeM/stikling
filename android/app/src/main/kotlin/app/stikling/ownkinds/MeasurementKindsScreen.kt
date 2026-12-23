@@ -207,7 +207,7 @@ internal fun MeasurementKindsScreen(
         }
         // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
         val saved = result is OwnKindsResult.Saved
-        GuardForm("own-measure-kind", collection.space.id, makes = null, unsaved = !saved && (changed || model.busy), photos = false, leave = ::closeSheet)
+        GuardForm("own-measure-kind", collection.space.id, makes = null, unsaved = !saved && (changed || model.busy), photos = false, leave = ::closeSheet, saving = model.busy)
         PlaceSheet(title, onDismiss = ::closeSheet, changed = changed, saving = model.busy) {
             if (confirmingRemove && editingId != null) {
                 MeasureResultMessage(result)

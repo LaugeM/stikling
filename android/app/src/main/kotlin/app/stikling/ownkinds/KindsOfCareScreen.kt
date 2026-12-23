@@ -279,7 +279,7 @@ internal fun KindsOfCareScreen(
         }
         // The sheet asks about a tap beside it. This is for what comes from outside the app, like the widget.
         val saved = result is OwnKindsResult.Saved || result is OwnKindsResult.CareSaved
-        GuardForm("own-care-kind", collection.space.id, makes = null, unsaved = !saved && (changed || model.busy), photos = false, leave = ::closeSheet)
+        GuardForm("own-care-kind", collection.space.id, makes = null, unsaved = !saved && (changed || model.busy), photos = false, leave = ::closeSheet, saving = model.busy)
         PlaceSheet(title, onDismiss = ::closeSheet, changed = changed, saving = model.busy) {
             if (confirmingRemove && editingId != null) {
                 CareResultMessage(result)

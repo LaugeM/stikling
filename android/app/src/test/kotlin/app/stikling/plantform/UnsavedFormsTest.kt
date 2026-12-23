@@ -170,6 +170,83 @@ class UnsavedFormsTest {
         type("Genus", "Monstera")
     }
 
+    /** Opening the search only covers a form, which comes back as it was, also when the phone is turned in between. */
+    private fun lookInTheSearch(kept: () -> Unit) {
+        for (turned in listOf(false, true)) {
+            tapIcon("Search")
+            await("Search everything")
+            noQuestion()
+            if (turned) {
+                ui.activityRule.scenario.recreate()
+                await("Search everything")
+            }
+            tapIcon("Close search")
+            noQuestion()
+            kept()
+        }
+    }
+
+    @Test
+    fun aPlantsFormIsKeptUnderTheSearch() {
+        seed()
+        tapTab("Plants")
+        await("Fern")
+        ui.onNodeWithText("Fern").performClick()
+        await(hasContentDescription("Edit plant"))
+        tapIcon("Edit plant")
+        await(hasSetTextAction() and hasText("Nickname"))
+        type("Nickname", "Fred")
+
+        lookInTheSearch {
+            await(hasSetTextAction() and hasText("Nickname"))
+            box("Nickname").assertTextContains("Fred")
+        }
+    }
+
+    @Test
+    fun aWishAndItsPhotoAreKeptUnderTheSearch() {
+        typeAWish()
+        choosePhoto()
+
+        lookInTheSearch {
+            await(hasSetTextAction() and hasText("Genus"))
+            box("Genus").assertTextContains("Monstera")
+            assertEquals(1, waiting())
+        }
+    }
+
+    @Test
+    fun aSupplyIsKeptUnderTheSearch() {
+        tapTab("More")
+        await("Supplies")
+        ui.onNodeWithText("Supplies").performScrollTo().performClick()
+        await("Stock")
+        ui.onNodeWithText("Stock").performClick()
+        await("Add a supply")
+        ui.onNodeWithText("Add a supply").performClick()
+        val name = hasSetTextAction() and hasText("Name", substring = true)
+        await(name)
+        ui.onNode(name).performScrollTo().performTextInput("Orchid bark")
+
+        lookInTheSearch {
+            await(name)
+            ui.onNode(name).assertTextContains("Orchid bark")
+        }
+    }
+
+    @Test
+    fun theSearchCanTellThatAFormOnScreenIsSaving() {
+        val guard = UnsavedForms({})
+        val form = UnsavedForm(id(9), FormPlace.More, MainSpaces.collection.id, makes = null, photos = false)
+
+        guard.draw(form, true, saving = true) {}
+        assertEquals(true, guard.isSaving)
+        guard.cover(id(9))
+        assertEquals(false, guard.isSaving)
+        guard.draw(form, true) {}
+        assertEquals(false, guard.isSaving)
+    }
+
     @Test
     fun aWishThatThePhotosPageCoveredAsks() {
         val here = "What you changed here isn't saved yet."
@@ -368,6 +445,83 @@ class UnsavedFormsTest {
         ui.onNode(hasText("Add interval") and hasClickAction()).performScrollTo().performClick()
         await(hasText("Every 5 weeks", substring = true))
         tapTab("Plants")
+        noQuestion()
+    }
+
+    private fun openOrders() {
+        tapTab("More")
+        await("Orders")
+        ui.onNodeWithText("Orders").performScrollTo().performClick()
+    }
+
+    @Test
+    fun anOrderThatIsTypedAsksUntilItIsSaved() {
+        val seller = hasSetTextAction() and hasText("Seller")
+        fun startOne() {
+            openOrders()
+            await(hasText("New order") and hasClickAction())
+            tap("New order")
+            await(seller)
+            type("Seller", "Leaf shop")
+        }
+
+        startOne()
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Seller").assertTextContains("Leaf shop")
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(seller).fetchSemanticsNodes().isEmpty() }
+        noQuestion()
+
+        startOne()
+        tap("Save")
+        await("Order from Leaf shop")
+        tapTab("Plants")
+        ui.waitForIdle()
+        noQuestion()
+    }
+
+    @Test
+    fun aBoxWithSomethingPickedAsksUntilItIsUnpacked() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("orders", """{"id":"${id(1)}","sellerName":"Leaf shop","orderedOn":"2024-01-01","createdAt":"2024-01-01T00:00:00Z"}"""),
+                record("orderItems", """{"id":"${id(2)}","orderId":"${id(1)}","name":"Fern","createdAt":"2024-01-01T00:00:00Z"}""")))
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+        val button = hasText("Unpack 1 item") and hasClickAction()
+        fun open() {
+            openOrders()
+            await(hasText("Leaf shop") and hasClickAction())
+            tap("Leaf shop")
+            await(hasText("Unpack") and hasClickAction())
+            tap("Unpack")
+            await(button)
+        }
+        fun closed() = ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(button).fetchSemanticsNodes().isEmpty()
+        }
+
+        open()
+        ui.onNode(hasText("Cutting") and hasClickAction()).performScrollTo().performClick()
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(hasText("Cutting") and isSelected()).assertExists()
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        closed()
+
+        open()
+        ui.onNode(button).performClick()
+        closed()
+        tapWidget()
+        ui.waitForIdle()
         noQuestion()
     }
 

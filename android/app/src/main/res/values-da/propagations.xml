@@ -30,7 +30,7 @@
     <string name="prop_list_search_label">Søg i stiklinger</string>
     <string name="prop_list_no_match">Ingen stiklinger passer.</string>
     <string name="prop_list_clear_search">Ryd søgning</string>
-    <string name="prop_list_nothing_in_progress">Ingen er i gang. Dem der er pottet op eller mislykkedes, ligger under "Færdige".</string>
+    <string name="prop_list_nothing_in_progress">Ingen er i gang. Dem der er pottet op eller mislykkedes, ligger under \"Færdige\".</string>
     <string name="prop_list_none_finished">Ingen er færdige endnu. En stikling er færdig når det hele er pottet op eller mislykkedes.</string>
     <string name="prop_list_progress_active">I gang</string>
     <string name="prop_list_progress_finished">Færdige</string>
@@ -128,14 +128,14 @@
     <string name="prop_probably">Sandsynligvis fra %1$s</string>
     <string name="prop_place">Placering</string>
     <string name="prop_container">Beholder</string>
-    <string name="prop_experiment">Forsøg</string>
+    <string name="prop_experiment">Eksperiment</string>
     <string name="prop_source">Oprindelse</string>
     <string name="prop_first_root">Første rod</string>
     <string name="prop_first_leaf">Første blad</string>
     <string name="prop_finished">Afsluttet</string>
     <string name="prop_dormant">I hvile siden</string>
     <string name="prop_measured">Målt</string>
-    <string name="prop_moved">Flyttet</string>
+    <string name="prop_moved">Flytning</string>
     <string name="prop_number">#%1$s</string>
     <string name="prop_pair">%1$s · %2$s</string>
 </resources>

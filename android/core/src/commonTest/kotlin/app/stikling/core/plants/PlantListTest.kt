@@ -25,6 +25,20 @@ class PlantListTest {
     }
 
     @Test
+    fun aProblemIsReadInAnyLetterCase() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val store = TodayStore(Json.parseToJsonElement("""
+            {"plants":[{"id":"${id(1)}"},{"id":"${id(2)}"},{"id":"${id(3)}"}],
+             "problems":[{"id":"${id(4)}","subjectId":"${id(1)}","ClosedOn":"2026-12-10"},
+               {"id":"${id(5)}","subjectId":"${id(2)}","DeletedAt":"2026-12-10T10:00:00Z"},
+               {"id":"${id(6)}","SubjectId":"${id(3)}"}]}
+        """).jsonObject)
+
+        val rows = PlantReader(store, store.space, TimeZone.UTC).load("en").rows
+        assertEquals(listOf(id(3)), rows.filter { it.problem }.map { it.plant.id })
+    }
+
+    @Test
     fun photosBelongToThisPlantOnly() = runTest {
         fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
         val store = TodayStore(Json.parseToJsonElement("""

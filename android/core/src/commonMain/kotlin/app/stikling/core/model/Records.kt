@@ -1,11 +1,14 @@
 /** Read-only projections. Edit raw records with JsonEdit so unknown fields survive. */
 package app.stikling.core.model
 
+import app.stikling.core.care.CareLog
+import app.stikling.core.care.TimelineEntry
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.isWireTimestamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.today.careLogFields
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -45,10 +48,59 @@ internal fun careIntervalFields(stored: JsonObject): JsonObject = JsonObject(
     },
 )
 
+private val timelineNames = setOf(
+    "createdBy", "subjectType", "subjectId", "occurredAt", "kind", "text", "lines", "event", "failReason", "count",
+    "price", "photoIds", "relatedType", "relatedId", "pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn",
+    "mentions", "edits", "createdAt", "updatedAt", "deletedAt",
+)
+
+private val placeNames = setOf(
+    "name", "roomId", "mergedIntoId", "outdoors", "frostFree", "notes", "windows", "sunHours", "fromWindow", "inTheWay",
+    "leftOn", "roundOrder", "map", "createdAt", "updatedAt", "deletedAt",
+)
+
+/**
+ * [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. A record
+ * with nothing to rename is returned as it is.
+ */
+internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
+    if (keys.none { key -> key !in names && names.any { it.equals(key, ignoreCase = true) } }) return this
+    return JsonObject(buildMap {
+        for ((key, value) in this@inAnyCase) put(names.firstOrNull { it.equals(key, ignoreCase = true) } ?: key, value)
+    })
+}
+
+/** The record with the names [T] reads, for the kinds whose fields the app takes in any letter case. */
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
+    CareInterval::class -> careIntervalFields(stored)
+    Place::class -> placeFields(stored)
+    CareLog::class -> careLogFields(stored)
+    TimelineEntry::class -> timelineFields(stored)
+    Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
+        fieldsInAnyCase(stored, serializer<T>().descriptor)
+    else -> stored
+}
+
+/** A history line with its names as the app reads them. */
+@PublishedApi
+internal fun timelineFields(stored: JsonObject): JsonObject = stored.inAnyCase(timelineNames)
+
+/** A room or spot with its names as the app reads them. */
+@PublishedApi
+internal fun placeFields(stored: JsonObject): JsonObject = stored.inAnyCase(placeNames)
+
+// The id stays as it is, since the record is kept under it
+@OptIn(ExperimentalSerializationApi::class)
+@PublishedApi
+internal fun fieldsInAnyCase(stored: JsonObject, type: SerialDescriptor): JsonObject =
+    stored.inAnyCase((0 until type.elementsCount).map(type::getElementName).toSet() - "id")
+
 /** Decode only live records, except for the links left by a merge. */
 class RecordReader(private val zone: TimeZone) {
     inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
-        val fields = if (T::class == CareInterval::class) careIntervalFields(stored) else stored
+        val fields = asRead<T>(stored)
         if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
         return records.decodeFromJsonElement<T>(normalize(fields))
     }

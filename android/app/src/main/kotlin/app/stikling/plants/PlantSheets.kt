@@ -45,11 +45,13 @@ internal fun Sheet(
     title: String, save: String, ready: Boolean, busy: Boolean, problem: SaveProblem?, close: () -> Unit, submit: () -> Unit,
     /** Something was changed that is lost when the sheet closes, so it asks first. */
     changed: Boolean = false,
+    /** What was picked is gone once it closes, so it stays open while it is saved. */
+    holds: Boolean = false,
     fields: @Composable ColumnScope.() -> Unit,
 ) {
     val low = lowScreen()
-    // One that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
-    FormSheet(close, changed && !busy,
+    // Another one that is being saved can be closed. It is saved anyway, or is still there to go on with when that fails.
+    FormSheet(close, changed && !busy, saving = holds && busy,
         dragHandle = { if (low && WindowInsets.isImeVisible) Spacer(Modifier.height(8.dp)) else BottomSheetDefaults.DragHandle() }) {
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
@@ -153,7 +155,7 @@ internal fun CorrectCareSheet(
     change: (CareForm) -> Unit, close: () -> Unit, submit: () -> Unit,
 ) {
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save), form.ready, busy, problem, close, submit,
-        form != CareForm.of(entry)) {
+        form != CareForm.of(entry, form.danish)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(listOfNotNull(words.title(entry, page.form), entry.feed).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
             if (entry.doses.isNotEmpty()) Meta(entry.doses.joinToString("\n", transform = words::dose))
@@ -296,9 +298,7 @@ private fun NumberField(
         most == null -> stringResource(R.string.plant_page_not_a_number)
         else -> stringResource(R.string.plant_page_number_range, most.toString())
     }
-    // An amount from a product or an entry is kept with a point and shown the way the reader writes it
-    val shown = if (stringResource(R.string.today_language) == "da") text.replace('.', ',') else text
-    OutlinedTextField(shown, change, modifier, label = { Text(label) }, placeholder = { Text(stringResource(R.string.plant_page_optional)) },
+    OutlinedTextField(text, change, modifier, label = { Text(label) }, placeholder = { Text(stringResource(R.string.plant_page_optional)) },
         isError = wrong, supportingText = below?.let { { Text(it) } }, singleLine = true, shape = ControlShape,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }

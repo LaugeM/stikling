@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,11 +21,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.LeaveDialog
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.plantform.FormPlace
+import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.plantform.KeepPage
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
 import app.stikling.core.problems.CaseRead
 import app.stikling.core.problems.ProblemBook
@@ -41,15 +46,46 @@ internal object Pages {
     fun plant(id: String) = "plant:$id"
 }
 
+/** What the screen knows of the form on its page. Null on a page with no form, and while the form isn't drawn. */
+internal class OpenForm {
+    var changed: Boolean? = null
+}
+
+/** The id the guard knows the form on [page] by. */
+private fun formId(page: String) = "problem|$page"
+
+/**
+ * Every form of pests and problems calls this with [values], what it would save. It is unsaved when they are no longer
+ * what they were as the form opened, and while a save runs. Back and Cancel are [ProblemNav.back], which then asks.
+ */
+@Composable
+internal fun WatchForm(nav: ProblemNav, vararg values: Any?) {
+    val now = values.joinToString("\u0000")
+    val opened = rememberSaveable { now }
+    // A good save is done with what was typed, though the form is still drawn for a moment
+    val changed = now != opened && !nav.saved
+    SideEffect { nav.form.changed = changed }
+    DisposableEffect(nav.form) { onDispose { nav.form.changed = null } }
+    GuardForm(
+        formId(nav.page), nav.space, makes = null, unsaved = changed || !nav.enabled, photos = false, leave = nav.drop,
+        saving = !nav.enabled,
+    )
+}
+
 /** What a page or a form can do: move, and ask for a write. */
 internal class ProblemNav(
     val page: String,
     val ui: ProblemsUi,
     val words: ProblemWords,
     val open: (String) -> Unit,
+    /** Leaves the page. A form with a change asks first, and while it saves nothing happens. */
     val back: () -> Unit,
     /** Null where the plant's page can't be shown. */
     val openPlant: ((String) -> Unit)?,
+    val form: OpenForm,
+    val space: String,
+    /** Leaves the page without asking, once the person has said so. */
+    val drop: () -> Unit,
     private val write: (After, suspend ProblemsSession.() -> Any?) -> Unit,
 ) {
     /** A write from this page. The screen moves on only when it is saved. */
@@ -57,6 +93,7 @@ internal class ProblemNav(
 
     val enabled get() = !ui.busy
     val canEdit get() = ui.canEdit
+    val saved get() = ui.after?.first == page
 }
 
 /** The pests and problems of the collection. [target] is the page it was opened on, empty for the list. */
@@ -68,7 +105,7 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
     LaunchedEffect(model, collection) { model.load() }
     GuardFormPlace(FormPlace.Problems)
     val app = LocalContext.current.applicationContext as StiklingApplication
-    ProblemsScreen(target, model, onClose) { plantId, close ->
+    ProblemsScreen(target, model, onClose, space = active.space.id) { plantId, close ->
         // The plant's page and the pages it leads to, as the Plants tab shows them
         var pages by rememberSaveable { mutableStateOf(listOf("plant:$plantId")) }
         OpenPages(app, collection, pages, R.string.back) { if (it.isEmpty()) close() else pages = it }
@@ -78,6 +115,8 @@ internal fun ProblemsRoute(target: String, active: ActiveRecords, collection: Co
 @Composable
 internal fun ProblemsScreen(
     target: String, model: ProblemsViewModel, onClose: () -> Unit, modifier: Modifier = Modifier,
+    /** The collection's space, for the guard of the forms. */
+    space: String = "",
     /** The plant's page, for the links to it. It has a scroll and a way back of its own. */
     plantPage: (@Composable (plantId: String, close: () -> Unit) -> Unit)? = null,
 ) {
@@ -88,10 +127,20 @@ internal fun ProblemsScreen(
     var path by rememberSaveable(target) { mutableStateOf(target.ifEmpty { Pages.LIST }) }
     val page = path.substringAfterLast('\n')
     val holder = rememberSaveableStateHolder()
+    val guard = LocalUnsavedForms.current
+    val form = remember(page) { OpenForm() }
+    var asking by rememberSaveable(page) { mutableStateOf(false) }
+
+    /** Forgets what was typed on pages that are closed for good. */
+    fun forget(closed: List<String>) = closed.forEach {
+        holder.removeState(it)
+        guard?.forget(formId(it))
+    }
 
     fun back() {
         model.clearFailure()
-        holder.removeState(page)
+        asking = false
+        forget(listOf(page))
         if ('\n' in path) path = path.substringBeforeLast('\n') else onClose()
     }
     fun open(next: String) {
@@ -107,19 +156,27 @@ internal fun ProblemsScreen(
                 After.Back -> back()
                 // The form gives way to the page of what it made
                 is After.Open -> {
-                    holder.removeState(page)
                     // A form for a new problem that led here is done with too, so Back doesn't return to it
-                    path = (path.split('\n').dropLast(1).filterNot { it.startsWith("report:") } + after.page).joinToString("\n")
+                    val (reports, under) = path.split('\n').dropLast(1).partition { it.startsWith("report:") }
+                    forget(reports + page)
+                    path = (under + after.page).joinToString("\n")
                 }
             }
             model.done()
         }
     }
-    // Leaving while a write runs could drop what is typed if it fails
-    BackHandler { if (!ui.busy) back() }
+    // Back, Cancel and the arrow. Leaving while a write runs could drop what is typed if it fails.
+    val leave: () -> Unit = {
+        if (!ui.busy) {
+            // Before the form is drawn again, the guard still knows what was typed in it
+            if (form.changed ?: (guard?.knows(formId(page)) == true)) asking = true else back()
+        }
+    }
+    BackHandler { leave() }
+    if (asking) LeaveDialog(stay = { asking = false }) { back() }
 
     val openPlant: ((String) -> Unit)? = plantPage?.let { { id -> open(Pages.plant(id)) } }
-    val nav = ProblemNav(page, ui, words, ::open, { if (!ui.busy) back() }, openPlant) { after, block ->
+    val nav = ProblemNav(page, ui, words, ::open, leave, openPlant, form, space, drop = { back() }) { after, block ->
         model.write(page, after, block)
     }
     holder.KeepPage(page) {

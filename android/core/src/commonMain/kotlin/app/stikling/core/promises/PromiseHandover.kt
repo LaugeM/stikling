@@ -1,5 +1,7 @@
 package app.stikling.core.promises
 
+import app.stikling.core.measurements.webField
+import app.stikling.core.storage.setEdits
 import app.stikling.core.model.*
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantLine
@@ -17,6 +19,18 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 
 internal object PromiseHandover {
+    private val batchFields = listOf("id", "nickname", "genus", "species", "cultivar", "stage", "type", "medium",
+        "startedOn", "finishedOn", "rootedOn", "firstRootOn", "firstLeafOn", "firstGerminatedOn", "seedsGerminated",
+        "waterChangeDays", "initialCount", "pottedUpCount", "failedCount", "givenAwayCount", "splitOffCount",
+        "spareCount", "cormSizeMm", "dormantSince", "attention", "attentionLater", "createdAt", "updatedAt", "deletedAt")
+
+    /**
+     * A batch's fields under the names they are read by, whatever letter case they were stored in. Only for
+     * reading: a write goes to every spelling the stored record has.
+     */
+    fun batchFieldNames(raw: JsonObject) =
+        JsonObject(raw.entries.associate { (key, value) -> (batchFields.firstOrNull { it.equals(key, true) } ?: key) to value })
+
     /** CapacityAsync must be able to read the subject before the promise is written. */
     fun requireReadableBatch(data: JsonObject) {
         // These fields affect the later save but are not part of the list projection.
@@ -26,7 +40,7 @@ internal object PromiseHandover {
             }
         }
         for (field in listOf("seedsGerminated", "spareCount")) {
-            data[field]?.takeUnless { it == JsonNull }?.let {
+            data.webField(field)?.takeUnless { it == JsonNull }?.let {
                 require(it is JsonPrimitive && it.content.toIntOrNull() != null) { "Unreadable field: $field" }
             }
         }
@@ -38,7 +52,8 @@ internal object PromiseHandover {
     fun cuttings(raw: RawRecord, promise: Promise, price: JsonPrimitive?, ctx: WriteContext): List<RecordWrite> {
         val today = ctx.now.toLocalDateTime(ctx.zone).date
         val data = raw.data
-        val batch = requireNotNull(RecordReader(ctx.zone).decode<Propagation>(data))
+        val named = batchFieldNames(data)
+        val batch = requireNotNull(RecordReader(ctx.zone).decode<Propagation>(named))
         val count = promise.count ?: 1
         require(batch.isActive && count in 1..batch.remainingCount && today >= batch.startedOn)
         require(listOf(batch.pottedUpCount, batch.failedCount, batch.givenAwayCount, batch.splitOffCount).all { it >= 0 })
@@ -49,21 +64,21 @@ internal object PromiseHandover {
             require(!plain.startsWith('-') && plain != "0" &&
                 (plain == "200" || plain.substringBefore('.').toIntOrNull() in 0..199))
         }
-        validateBatch(JsonObject(data - "cormSizeMm"), batch, done, today)
+        validateBatch(JsonObject(named - "cormSizeMm"), batch, done, today)
         val total = batch.givenAwayCount + count
-        val edits = mutableListOf(set("givenAwayCount", JsonPrimitive(total)))
-        data["spareCount"]?.takeUnless { it == JsonNull }?.jsonPrimitive?.int?.takeIf { it > 0 }?.let {
-            edits += set("spareCount", JsonPrimitive(maxOf(0, it - count)))
+        val edits = data.setEdits("givenAwayCount", JsonPrimitive(total)).toMutableList()
+        data.webField("spareCount")?.takeUnless { it == JsonNull }?.jsonPrimitive?.int?.takeIf { it > 0 }?.let {
+            edits += data.setEdits("spareCount", JsonPrimitive(maxOf(0, it - count)))
         }
         if (done) {
-            edits += set("stage", JsonPrimitive("Done"))
-            if (batch.finishedOn == null) edits += set("finishedOn", JsonPrimitive(today.toString()))
+            edits += data.setEdits("stage", JsonPrimitive("Done"))
+            if (batch.finishedOn == null) edits += data.setEdits("finishedOn", JsonPrimitive(today.toString()))
             for (field in listOf("dormantSince", "attention", "attentionLater"))
-                if (data[field]?.let { it != JsonNull } == true) edits += set(field, JsonNull)
+                if (data.webField(field)?.let { it != JsonNull } == true) edits += data.setEdits(field, JsonNull)
         }
-        if (data.stamp("createdAt", ctx) in listOf(null, MIN_INSTANT)) edits += set("createdAt", JsonPrimitive(formStamp(ctx.now)))
+        if (data.stamp("createdAt", ctx) in listOf(null, MIN_INSTANT)) edits += data.setEdits("createdAt", JsonPrimitive(formStamp(ctx.now)))
         data.stamp("updatedAt", ctx)
-        edits += set("updatedAt", JsonPrimitive(formUpdated(data.text("updatedAt"), ctx)))
+        edits += data.setEdits("updatedAt", JsonPrimitive(formUpdated(data.text("updatedAt"), ctx)))
         val who = formText(promise.to)
         // The promise repository requires a recipient before the batch can be changed.
         requireNotNull(who)

@@ -49,10 +49,14 @@ import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.model.PromiseOf
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantDeparture
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
+import app.stikling.promises.PromisesCard
+import app.stikling.promises.PromisesSheets
+import app.stikling.promises.rememberPromises
 import app.stikling.core.today.WateringForms
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
@@ -199,10 +203,18 @@ private fun Ready(
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
+    // Outside the lists, so a turn of the phone and a hidden card don't take the sheets with them
+    val promises = rememberPromises(PromiseOf.Plant, page.row.plant.id, asksCount = false,
+        showWhenEmpty = doing.standing?.spare != null && page.row.active)
+    PromisesSheets(promises)
+
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
                 profile(page, today, text, names, photos, links, bar, large, wide = true, doing, addPhoto) { viewer = it }
+                item(key = "promises") {
+                    PromisesCard(promises, Modifier.padding(top = 16.dp))
+                }
             }
             LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
@@ -217,6 +229,9 @@ private fun Ready(
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 profile(page, today, text, names, photos, links, bar, large, wide = false, doing, addPhoto) { viewer = it }
+                item(key = "promises") {
+                    PromisesCard(promises, Modifier.padding(top = 16.dp))
+                }
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -242,7 +257,7 @@ private fun Ready(
             send { actions.addNote(drafts.note.text, drafts.note.date ?: today) }
         }
         which == "care" && canLog && page.row.active -> {
-            val form = drafts.care ?: CareForm.new(page)
+            val form = drafts.care ?: CareForm.new(page, language == "da")
             CareSheet(form, page, today, text, busy, state.problem, { drafts.care = it }, close) {
                 send {
                     val level = form.level
@@ -265,11 +280,13 @@ private fun Ready(
             }
         }
         which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
-            val stored = CareForm.of(entry)
+            // The numbers are read in the language the sheet opened with, also when the language changes
+            val openedInDanish = rememberSaveable(id) { language == "da" }
+            val stored = CareForm.of(entry, openedInDanish)
             val changes = drafts.changes(id)
             val form = changes.over(stored, CareForm.serializer())
             CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correct(id, stored, it, CareForm.serializer()) }, close) {
-                send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now), CareForm.serializer()).entry(today) } }
+                send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now, openedInDanish), CareForm.serializer()).entry(today) } }
             }
         }
         which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
