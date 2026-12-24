@@ -189,7 +189,7 @@ internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId:
         if (!opened) model.clearError()
         opened = true
     }
-    PotsScreen(app, model, collection, active, language, text, generatedName, onBack, shownId)
+    PotsScreen(app, model, collection, active, language, text, generatedName, shownId, onBack)
 }
 
 @Composable
@@ -201,9 +201,9 @@ internal fun PotsScreen(
     language: String,
     text: PotsText,
     generatedName: (LibraryPot) -> String,
-    onBack: () -> Unit,
     /** The pot a search hit leads to. Its tab is shown, and the list scrolls to it once. */
     shownId: String? = null,
+    onBack: () -> Unit,
 ) {
     val resources = LocalResources.current
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
