@@ -338,15 +338,14 @@ class SellersScreenTest {
     fun aDeleteAsksAndRemoves() {
         show(seller(1, "Plant shop"))
         openSeller("Plant shop")
-        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("TIDY UP", substring = true))
-        app.onNodeWithText("Delete").performClick()
+        tap("Delete")
         waitFor("Delete Plant shop?")
         // Cancel keeps the seller
         app.onNodeWithText("Cancel").performClick()
         app.waitForIdle()
         assertEquals(1, rows("sellers").size)
         // Delete asks once more and then removes
-        app.onNodeWithText("Delete").performClick()
+        tap("Delete")
         waitFor("Delete Plant shop?")
         // In delete mode the confirm Delete replaces the link; scroll to it and tap
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Delete"))
@@ -647,8 +646,7 @@ class SellersScreenTest {
     fun aDeleteResultOpensTheListAndClears() {
         show(seller(1, "Plant shop"), seller(2, "Garden centre"))
         openSeller("Plant shop")
-        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("TIDY UP", substring = true))
-        app.onNodeWithText("Delete").performClick()
+        tap("Delete")
         waitFor("Delete Plant shop?")
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Delete"))
         app.onNodeWithText("Delete").performClick()
@@ -844,9 +842,10 @@ class SellersScreenTest {
         tap("New order")
         sellerBox("Plant shop")
         field("Shipping").performTextReplacement("5")
+        app.waitForIdle()
         pressBack()
         waitFor("Leave without saving?")
-        app.onNodeWithText("Stay").performClick()
+        app.onNodeWithText("Keep editing").performClick()
         app.onNodeWithText("Save").performClick()
         await { rows("orders").size == 1 }
         assertEquals(id(1), rows("orders").single().text("sellerId"))
