@@ -1,0 +1,878 @@
+package app.stikling.pots
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.FirstRunCard
+import app.stikling.LeaveDialog
+import app.stikling.Loading
+import app.stikling.OutlineButton
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.core.pots.LibraryColour
+import app.stikling.core.pots.LibraryKind
+import app.stikling.core.pots.LibraryMaterial
+import app.stikling.core.pots.LibraryPot
+import app.stikling.core.pots.LibraryRow
+import app.stikling.core.pots.LibraryWatering
+import app.stikling.core.pots.PotsLibraryForm
+import app.stikling.core.pots.PotFormDraft
+import app.stikling.core.pots.PotFormIssue
+import app.stikling.core.pots.deletePrompt
+import app.stikling.core.plants.PlantPicture
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.plants.LocalPhoto
+import app.stikling.plants.Meta
+import app.stikling.plants.Retry
+import app.stikling.plantform.ChipLabel
+import app.stikling.plantform.Chips
+import app.stikling.plantform.FoldCard
+import app.stikling.plantform.FoldRow
+import app.stikling.plantform.GuardForm
+import app.stikling.plantform.TextBox
+import app.stikling.plantform.Tick
+import app.stikling.rooms.Hint
+import app.stikling.rooms.LinkButton
+import app.stikling.rooms.Message
+import app.stikling.rooms.PickChip
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+private fun potJson(p: LibraryPot) = buildJsonObject {
+    put("kind", p.kind.name)
+    put("name", p.name?.let(::JsonPrimitive) ?: JsonNull)
+    put("material", p.material.name)
+    put("colour", p.colour?.name?.let(::JsonPrimitive) ?: JsonNull)
+    put("topCm", p.topCm?.let(::JsonPrimitive) ?: JsonNull)
+    put("bottomCm", p.bottomCm?.let(::JsonPrimitive) ?: JsonNull)
+    put("heightCm", p.heightCm?.let(::JsonPrimitive) ?: JsonNull)
+    put("rimMm", p.rimMm?.let(::JsonPrimitive) ?: JsonNull)
+    put("owned", p.owned)
+    put("watering", p.watering?.name?.let(::JsonPrimitive) ?: JsonNull)
+    put("notes", p.notes?.let(::JsonPrimitive) ?: JsonNull)
+    put("unknown", JsonObject(p.unknownOptions))
+}
+
+private fun readPotJson(obj: JsonObject): LibraryPot {
+    fun text(key: String) = obj[key]?.jsonPrimitive?.contentOrNull
+    return LibraryPot(
+        kind = LibraryKind.valueOf(obj.getValue("kind").jsonPrimitive.content),
+        name = text("name"),
+        material = LibraryMaterial.valueOf(obj.getValue("material").jsonPrimitive.content),
+        colour = text("colour")?.let(LibraryColour::valueOf),
+        topCm = text("topCm"),
+        bottomCm = text("bottomCm"),
+        heightCm = text("heightCm"),
+        rimMm = text("rimMm"),
+        owned = obj.getValue("owned").jsonPrimitive.int,
+        watering = text("watering")?.let(LibraryWatering::valueOf),
+        notes = text("notes"),
+        unknownOptions = (obj["unknown"] as? JsonObject)?.mapValues { it.value as JsonPrimitive } ?: emptyMap(),
+    )
+}
+
+/** Saves the form, its stable id and every number box as text, so a stop by the system loses nothing. */
+private val potSaver = Saver<PotFormDraft?, String>(
+    save = { draft ->
+        draft?.let { d ->
+            buildJsonObject {
+                put("id", d.id)
+                put("isNew", d.isNew)
+                put("opened", potJson(d.opened))
+                put("values", potJson(d.values))
+                put("typed", JsonObject(d.typed.mapValues { JsonPrimitive(it.value) }))
+            }.toString()
+        }
+    },
+    restore = { json ->
+        runCatching {
+            val obj = Json.parseToJsonElement(json) as JsonObject
+            PotFormDraft(
+                id = obj.getValue("id").jsonPrimitive.content,
+                isNew = obj.getValue("isNew").jsonPrimitive.content.toBoolean(),
+                opened = readPotJson(obj.getValue("opened") as JsonObject),
+                values = readPotJson(obj.getValue("values") as JsonObject),
+                typed = (obj["typed"] as? JsonObject)?.mapValues {
+                    it.value.jsonPrimitive.contentOrNull.orEmpty()
+                }.orEmpty(),
+            )
+        }.getOrNull()
+    },
+)
+
+private val potErrorSaver = Saver<List<PotFormIssue>, ArrayList<String>>(
+    save = { errors -> ArrayList(errors.map { "${it.field}:${it.key}" }) },
+    restore = { saved -> saved.map { PotFormIssue(it.substringBefore(':'), it.substringAfter(':')) } },
+)
+
+/** The pot library of the collection, under More. */
+@Composable
+internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit) {
+    val app = LocalContext.current.applicationContext as StiklingApplication
+    val resources = LocalResources.current
+    val language = stringResource(R.string.today_language)
+    val model: PotsViewModel = viewModel(factory = PotsViewModel.Factory)
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val active = sync.active?.takeIf { it.space == collection.space }
+    val danish = language.startsWith("da")
+    val data = model.data(collection.space)
+    val text = remember(resources, danish, data?.inches == true) {
+        PotsText(resources, danish, data?.inches == true)
+    }
+    val generatedName: (LibraryPot) -> String = remember(text) { { pot -> text.generatedName(pot) } }
+    LaunchedEffect(collection, active, language) {
+        model.load(collection, language, generatedName)
+    }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!opened) model.clearError()
+        opened = true
+    }
+    PotsScreen(app, model, collection, active, language, text, generatedName, onBack)
+}
+
+@Composable
+internal fun PotsScreen(
+    app: StiklingApplication,
+    model: PotsViewModel,
+    collection: CollectionView,
+    active: ActiveRecords?,
+    language: String,
+    text: PotsText,
+    generatedName: (LibraryPot) -> String,
+    onBack: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
+    val mayEdit = role == CollectionRole.Editor
+    val data = model.data(collection.space)
+    val saveFailed = model.saveError(collection.space)
+    var tabName by rememberSaveable { mutableStateOf<String?>(null) }
+    val shownTab = remember(data, tabName) {
+        tabName?.let { runCatching { LibraryKind.valueOf(it) }.getOrNull() } ?: data?.tab ?: LibraryKind.Inner
+    }
+    // The form, when one is open. What is typed stays through a turn of the phone and a stop.
+    var draft by rememberSaveable(stateSaver = potSaver) { mutableStateOf<PotFormDraft?>(null) }
+    var originalJson by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailsOpen by rememberSaveable { mutableStateOf(false) }
+    var materialPicked by rememberSaveable { mutableStateOf(false) }
+    var formErrors by rememberSaveable(stateSaver = potErrorSaver) { mutableStateOf<List<PotFormIssue>>(emptyList()) }
+    var removedPhotos by rememberSaveable { mutableStateOf<Set<String>>(emptySet()) }
+    // The row whose sheet is open, and whether delete is being confirmed
+    var sheetId by rememberSaveable(collection.space.id) { mutableStateOf<String?>(null) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var askingLeave by rememberSaveable { mutableStateOf(false) }
+
+    val families = remember(data, shownTab) { data?.families?.get(shownTab).orEmpty() }
+    val formNames = remember(data, draft?.kind) {
+        draft?.kind?.let { kind -> data?.names?.get(kind).orEmpty() }.orEmpty()
+    }
+    val sheetFamily = remember(data, sheetId) {
+        data?.families?.values?.flatten()?.firstOrNull { family -> family.rows.any { it.potId == sheetId } }
+    }
+    val sheetRow = remember(sheetFamily, sheetId) {
+        sheetFamily?.rows?.firstOrNull { it.potId == sheetId }
+    }
+
+    val original: RawRecord? = remember(originalJson) {
+        originalJson?.let { json ->
+            runCatching { RawRecord.read(collection.space, "pots", json) }.getOrNull()
+        }
+    }
+
+    fun showErrors(errs: List<PotFormIssue>) {
+        formErrors = errs
+        if (errs.any { it.field in setOf("bottomCm", "heightCm", "rimMm") }) detailsOpen = true
+    }
+
+    fun startNew() {
+        model.clearError()
+        originalJson = null
+        formErrors = emptyList()
+        detailsOpen = false
+        materialPicked = false
+        removedPhotos = emptySet()
+        draft = PotFormDraft.new(java.util.UUID.randomUUID().toString(), PotsLibraryForm.newPot(shownTab))
+    }
+
+    fun startEdit(row: LibraryRow) {
+        // The original record is read when the form opens, so a change from another device is built on
+        model.readPot(collection, row.potId)
+    }
+
+    fun closeForm() {
+        model.clearError()
+        draft = null
+        originalJson = null
+        formErrors = emptyList()
+        removedPhotos = emptySet()
+    }
+
+    fun formChanged(): Boolean {
+        val d = draft ?: return false
+        return d.values != d.opened || d.typed.isNotEmpty()
+    }
+
+    fun tryBack() {
+        if (model.busy) return
+        when {
+            draft == null -> onBack()
+            formChanged() -> askingLeave = true
+            else -> closeForm()
+        }
+    }
+
+    draft?.let { d ->
+        // A form whose save has ended is not unsaved, though it closes only a moment later
+        val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
+        GuardForm(d.id, collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
+            saving = model.busy)
+    }
+    BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
+    LaunchedEffect(active) {
+        if (active != null && !active.canEdit) {
+            closeForm()
+            sheetId = null
+            confirmingDelete = false
+            askingLeave = false
+            onBack()
+        }
+    }
+    // The result of a save is kept in the view model, so a turn of the phone during the save
+    // can't leave the new screen with a form that saves again under the id of a stored pot.
+    LaunchedEffect(model.savedForm) {
+        val saved = model.savedForm ?: return@LaunchedEffect
+        model.clearSavedForm()
+        val d = draft
+        if (d != null && d.id == saved.first) {
+            tabName = d.kind.name
+            model.saveTab(d.kind.name)
+            if (saved.second) {
+                originalJson = null
+                formErrors = emptyList()
+                removedPhotos = emptySet()
+                // The material carries over, so picking another kind leaves it, as on the web
+                materialPicked = true
+                draft = d.anotherSize(java.util.UUID.randomUUID().toString())
+            } else {
+                closeForm()
+            }
+        }
+    }
+    LaunchedEffect(model.removedId) {
+        val id = model.removedId ?: return@LaunchedEffect
+        model.clearRemovedId()
+        if (sheetId == id) {
+            sheetId = null
+            confirmingDelete = false
+        }
+    }
+    LaunchedEffect(model.potRead) {
+        val read = model.potRead ?: return@LaunchedEffect
+        model.clearPotRead()
+        // The collection can have been changed while the record was read
+        if (draft == null && read.space == collection.space) {
+            val id = read.id
+            val raw = read.record
+            if (raw == null) {
+                model.reportGone(collection.space)
+                model.load(collection, language, generatedName)
+            } else {
+                try {
+                    val opened = LibraryPot.from(raw.data)
+                    originalJson = raw.json
+                    formErrors = emptyList()
+                    detailsOpen = opened.hasDetails
+                    materialPicked = true
+                    removedPhotos = emptySet()
+                    draft = PotFormDraft.edit(id, opened)
+                } catch (error: Exception) {
+                    model.reportReadError(collection.space)
+                }
+            }
+        }
+    }
+    // The form goes on from the other device's values, so the box that is wrong shows what is in it
+    LaunchedEffect(model.changedElsewhere) {
+        val (id, latest) = model.changedElsewhere ?: return@LaunchedEffect
+        model.clearChangedElsewhere()
+        val d = draft?.takeIf { it.id == id && latest.key.space == collection.space } ?: return@LaunchedEffect
+        val next = d.onto(LibraryPot.from(latest.data))
+        originalJson = latest.json
+        draft = next
+        showErrors(next.errors(text.inches))
+    }
+    // A sheet whose row is gone is closed, and the page says why. While a delete from here runs,
+    // the row can be gone before the delete has ended, so that waits for it.
+    LaunchedEffect(data, sheetId, model.busy) {
+        if (sheetId != null && data != null && sheetRow == null && !model.busy) {
+            sheetId = null
+            confirmingDelete = false
+            model.reportGone(collection.space)
+        }
+    }
+
+    val readFailed = model.readError(collection.space)
+    val gone = model.goneError(collection.space)
+    val list = rememberLazyListState()
+    LaunchedEffect(saveFailed, readFailed, gone, sheetRow == null) {
+        // To the tabs, which the message stands under. Further down the list it isn't composed.
+        if ((saveFailed || readFailed || gone) && sheetRow == null && draft == null) list.animateScrollToItem(3)
+    }
+    // What the form says when its save didn't get through
+    val formFailure = model.mergeProblem(collection.space)?.let { keys ->
+        resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
+    } ?: if (saveFailed) stringResource(R.string.act_save_failed) else null
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        if (draft != null) {
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LinkButton(stringResource(R.string.back), onClick = ::tryBack)
+            }
+            PotForm(
+                draft = draft!!,
+                editing = !draft!!.isNew,
+                detailsOpen = detailsOpen,
+                materialPicked = materialPicked,
+                errors = formErrors,
+                names = formNames,
+                text = text,
+                busy = model.busy,
+                failure = formFailure,
+                onDraft = { draft = it },
+                onDetailsOpen = { detailsOpen = it },
+                onMaterialPicked = { materialPicked = it },
+                onSave = { again ->
+                    val d = draft!!
+                    val errs = d.errors(text.inches)
+                    if (errs.isNotEmpty()) {
+                        showErrors(errs)
+                    } else {
+                        model.save(collection, language, d.id, d.values, original, removedPhotos, generatedName, again)
+                    }
+                },
+                onCancel = ::tryBack,
+            )
+        } else {
+            LazyColumn(
+                state = list,
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize(),
+            ) {
+                item {
+                    FlowRow(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LinkButton(stringResource(R.string.back), onClick = ::tryBack)
+                        if (mayEdit) {
+                            val addText = when (shownTab) {
+                                LibraryKind.Inner -> stringResource(R.string.pots_add_nursery)
+                                LibraryKind.Outer -> stringResource(R.string.pots_add_outer)
+                                LibraryKind.Propagation -> stringResource(R.string.pots_add_propagation)
+                                LibraryKind.Standalone -> stringResource(R.string.pots_add_standalone)
+                            }
+                            LinkButton(addText, onClick = ::startNew)
+                        }
+                    }
+                }
+                item {
+                    Text(stringResource(R.string.pots_title), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineLarge)
+                }
+                item {
+                    Text(stringResource(R.string.pots_intro),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                item {
+                    val tabLabel = stringResource(R.string.pots_which_to_show)
+                    FlowRow(Modifier.fillMaxWidth().selectableGroup()
+                        .semantics { contentDescription = tabLabel },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (kind in LibraryKind.entries) {
+                            PickChip(text.tab(kind), shownTab == kind, onClick = {
+                                tabName = kind.name
+                                model.saveTab(kind.name)
+                            })
+                        }
+                    }
+                }
+                if ((saveFailed || readFailed || gone) && sheetRow == null) {
+                    item {
+                        Message(
+                            stringResource(when {
+                                readFailed -> R.string.pots_open_failed
+                                gone -> R.string.pots_gone
+                                else -> R.string.act_save_failed
+                            }),
+                            error = true,
+                        )
+                    }
+                }
+                when {
+                    model.failed -> item {
+                        Retry(R.string.pots_load_failed) { model.load(collection, language, generatedName) }
+                    }
+                    data == null -> item { Loading(Modifier.padding(32.dp)) }
+                    families.isEmpty() -> item {
+                        val emptyTitle = when (shownTab) {
+                            LibraryKind.Inner -> stringResource(R.string.pots_empty_nursery)
+                            LibraryKind.Outer -> stringResource(R.string.pots_empty_outer)
+                            LibraryKind.Propagation -> stringResource(R.string.pots_empty_propagation)
+                            LibraryKind.Standalone -> stringResource(R.string.pots_empty_standalone)
+                        }
+                        val emptyHint = when (shownTab) {
+                            LibraryKind.Inner -> stringResource(R.string.pots_hint_nursery)
+                            LibraryKind.Outer -> stringResource(R.string.pots_hint_outer)
+                            LibraryKind.Propagation -> stringResource(R.string.pots_hint_propagation)
+                            LibraryKind.Standalone -> stringResource(R.string.pots_hint_standalone)
+                        }
+                        FirstRunCard(emptyTitle, emptyHint)
+                    }
+                    else -> {
+                        for (family in families) {
+                            item(key = "family:${family.name}") {
+                                Text(family.name, Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.titleLarge)
+                            }
+                            items(family.rows, key = { it.potId }) { row ->
+                                PotRow(app, collection, row, text) {
+                                    model.clearError()
+                                    sheetId = row.potId
+                                    confirmingDelete = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The sheet for one row
+    if (sheetRow != null && sheetId != null) {
+        PotActionSheet(
+            row = sheetRow,
+            text = text,
+            mayEdit = mayEdit,
+            busy = model.busy,
+            failed = saveFailed,
+            confirming = confirmingDelete,
+            onConfirmDelete = { confirmingDelete = true },
+            onCancelDelete = { confirmingDelete = false },
+            onAddToShopping = {
+                model.addToShopping(collection, language, sheetRow.potId,
+                    { raw -> text.generatedName(LibraryPot.from(raw.data)) }, generatedName)
+            },
+            onEdit = {
+                model.clearError()
+                sheetId = null
+                startEdit(sheetRow)
+            },
+            onDelete = {
+                model.remove(collection, language, sheetRow.potId, generatedName)
+            },
+            onClose = { model.clearError(); sheetId = null; confirmingDelete = false },
+        )
+    }
+
+    // Ask before leaving a form with something changed
+    if (askingLeave) LeaveDialog(stay = { askingLeave = false }) {
+        askingLeave = false
+        closeForm()
+    }
+}
+
+/** One row in the list: the cover photo, the size, what the pot is like, and how many are free. */
+@Composable
+private fun PotRow(
+    app: StiklingApplication,
+    collection: CollectionView,
+    row: LibraryRow,
+    text: PotsText,
+    onClick: () -> Unit,
+) {
+    val coverId = row.coverId
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (coverId != null) {
+                LocalPhoto(app.media, collection.space, PlantPicture(coverId, null, null),
+                    row.family, Modifier.size(64.dp), inRow = true)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text.sizeText(row.pot), style = MaterialTheme.typography.titleMedium)
+                Meta(text.about(row.pot))
+                Meta(text.useText(row))
+            }
+        }
+    }
+}
+
+/** The sheet of actions for one pot: shopping list, edit, delete. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PotActionSheet(
+    row: LibraryRow,
+    text: PotsText,
+    mayEdit: Boolean,
+    busy: Boolean,
+    failed: Boolean,
+    confirming: Boolean,
+    onConfirmDelete: () -> Unit,
+    onCancelDelete: () -> Unit,
+    onAddToShopping: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onClose: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text.sizeText(row.pot), Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge)
+            if (failed) {
+                Message(stringResource(R.string.act_save_failed), error = true,
+                    modifier = Modifier.padding(vertical = 8.dp))
+            }
+            if (confirming) {
+                val prompt = row.deletePrompt()
+                Text(text.deletePrompt(prompt, text.displayName(row)), Modifier.padding(vertical = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onDelete, enabled = !busy,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text(stringResource(R.string.plant_actions_delete_yes))
+                    }
+                    TextButton(onClick = onCancelDelete, enabled = !busy) {
+                        Text(stringResource(R.string.plant_actions_cancel))
+                    }
+                }
+            } else {
+                if (row.onShoppingList) {
+                    Text(stringResource(R.string.pots_pot_on_list),
+                        Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                } else if (mayEdit) {
+                    TextButton(onClick = onAddToShopping, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.pots_pot_add_to_list))
+                    }
+                }
+                if (mayEdit) {
+                    TextButton(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.rooms_edit))
+                    }
+                    TextButton(onClick = onConfirmDelete,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text(stringResource(R.string.ci_delete))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The form for a new pot and for editing one. */
+@Composable
+private fun PotForm(
+    draft: PotFormDraft,
+    editing: Boolean,
+    detailsOpen: Boolean,
+    materialPicked: Boolean,
+    errors: List<PotFormIssue>,
+    names: List<String>,
+    text: PotsText,
+    busy: Boolean,
+    failure: String?,
+    onDraft: (PotFormDraft) -> Unit,
+    onDetailsOpen: (Boolean) -> Unit,
+    onMaterialPicked: (Boolean) -> Unit,
+    onSave: (again: Boolean) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val isContainer = draft.isContainer
+    val offeredKinds = PotsLibraryForm.kinds(if (editing) draft.kind else null)
+    val watering = draft.watering
+    val kindGroupLabel = stringResource(R.string.pots_what_kind_of_pot)
+    val materialGroupLabel = stringResource(R.string.pots_made_of_label)
+    val colourGroupLabel = stringResource(R.string.pots_colour_label)
+
+    fun errorFor(field: String, vararg keys: String): String? {
+        if (draft.isWrong(field, text.inches)) return text.error("NotANumber")
+        return errors.firstOrNull { it.field == field && it.key in keys }?.let { text.error(it.key) }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            if (editing) stringResource(if (isContainer) R.string.pots_edit_container else R.string.pots_edit_pot)
+            else stringResource(if (isContainer) R.string.pots_add_container else R.string.pots_add_pot),
+            Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+        )
+
+        // The errors stand at the top as well as at their boxes
+        for (issue in errors) {
+            Message(text.error(issue.key), error = true)
+        }
+
+        ChipLabel(stringResource(R.string.pots_what_kind))
+        Box(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = kindGroupLabel }) {
+            Chips {
+                for (kind in offeredKinds) {
+                    PickChip(text.kindLabel(kind), draft.kind == kind, onClick = {
+                        onDraft(draft.pickKind(kind, editing, materialPicked))
+                    }, enabled = !busy)
+                }
+            }
+        }
+
+        val nameLabel = stringResource(if (isContainer) R.string.pots_name else R.string.pots_name_optional)
+        if (names.isNotEmpty()) {
+            ChipLabel(stringResource(R.string.pots_names_in_use))
+            Chips {
+                for (name in names) {
+                    PickChip(name, PotsLibraryForm.sameName(name, draft.name), onClick = {
+                        onDraft(draft.update { it.copy(name = name) })
+                    }, enabled = !busy)
+                }
+            }
+        }
+        TextBox(
+            draft.name.orEmpty(),
+            { typed -> onDraft(draft.update { it.copy(name = typed.ifEmpty { null }) }) },
+            nameLabel,
+            example = stringResource(when (draft.kind) {
+                LibraryKind.Propagation -> R.string.pots_container_placeholder
+                LibraryKind.Outer -> R.string.pots_outer_placeholder
+                LibraryKind.Standalone -> R.string.pots_standalone_placeholder
+                LibraryKind.Inner -> R.string.pots_pot_placeholder
+            }),
+            help = stringResource(if (isContainer) R.string.pots_container_name_hint else R.string.pots_pot_name_hint),
+            error = errorFor("name", "PotNeedsNameContainer"),
+            enabled = !busy,
+        )
+
+        ChipLabel(stringResource(R.string.pots_made_of))
+        Box(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = materialGroupLabel }) {
+            Chips {
+                for (material in LibraryMaterial.entries) {
+                    PickChip(text.materialLabel(material), draft.material == material, onClick = {
+                        onMaterialPicked(true)
+                        onDraft(draft.pickMaterial(material))
+                    }, enabled = !busy)
+                }
+            }
+        }
+
+        ChipLabel(stringResource(R.string.pots_colour))
+        Box(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = colourGroupLabel }) {
+            Chips {
+                for (colour in LibraryColour.entries) {
+                    PickChip(text.colourLabel(colour), draft.colour == colour, onClick = {
+                        onDraft(draft.toggleColour(colour))
+                    }, enabled = !busy)
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                TextBox(
+                    text.box(draft, "topCm"),
+                    { typed -> onDraft(draft.number("topCm", typed, text.inches)) },
+                    stringResource(R.string.pots_across_top, text.lengthUnit),
+                    keyboard = KeyboardType.Decimal,
+                    error = errorFor("topCm", "PotMeasurement", "PotBottomWider", "PotRimTooWide"),
+                    enabled = !busy,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                TextBox(
+                    text.box(draft, "owned"),
+                    { typed -> onDraft(draft.number("owned", typed, text.inches)) },
+                    stringResource(R.string.pots_how_many),
+                    keyboard = KeyboardType.Number,
+                    error = errorFor("owned", "PotNeedsOne"),
+                    enabled = !busy,
+                )
+            }
+        }
+
+        FoldCard {
+            FoldRow(
+                stringResource(R.string.pots_more_measurements),
+                summary = "",
+                open = detailsOpen,
+                toggle = { onDetailsOpen(!detailsOpen) },
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        TextBox(
+                            text.box(draft, "bottomCm"),
+                            { typed -> onDraft(draft.number("bottomCm", typed, text.inches)) },
+                            stringResource(R.string.pots_across_bottom, text.lengthUnit),
+                            keyboard = KeyboardType.Decimal,
+                            error = errorFor("bottomCm", "PotMeasurement", "PotBottomWider"),
+                            enabled = !busy,
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        TextBox(
+                            text.box(draft, "heightCm"),
+                            { typed -> onDraft(draft.number("heightCm", typed, text.inches)) },
+                            stringResource(R.string.pots_height, text.lengthUnit),
+                            keyboard = KeyboardType.Decimal,
+                            error = errorFor("heightCm", "PotMeasurement"),
+                            enabled = !busy,
+                        )
+                    }
+                }
+                Hint(stringResource(R.string.pots_measurements_hint))
+
+                if (!isContainer) {
+                    TextBox(
+                        text.box(draft, "rimMm"),
+                        { typed -> onDraft(draft.number("rimMm", typed, text.inches)) },
+                        stringResource(R.string.pots_rim, text.smallUnit),
+                        keyboard = KeyboardType.Decimal,
+                        error = errorFor("rimMm", "PotMeasurement", "PotRimTooWide"),
+                        help = stringResource(R.string.pots_rim_hint),
+                        enabled = !busy,
+                    )
+                    val inside = draft.insideWidthCm()
+                    if (inside != null) {
+                        Hint(stringResource(R.string.pots_inside_result, text.cm(inside)))
+                    }
+
+                    Tick(stringResource(R.string.pots_waters_itself), watering != null, enabled = !busy) { on ->
+                        onDraft(draft.selfWatering(on))
+                    }
+                    if (watering != null) {
+                        ChipLabel(stringResource(R.string.pots_how_waters_itself))
+                        Chips {
+                            for (option in LibraryWatering.entries) {
+                                PickChip(text.wateringLabel(option), watering == option, onClick = {
+                                    onDraft(draft.pickWatering(option))
+                                }, enabled = !busy)
+                            }
+                        }
+                        Hint(stringResource(R.string.pots_watering_hint))
+                    }
+                }
+
+                TextBox(
+                    draft.notes.orEmpty(),
+                    { typed -> onDraft(draft.update { it.copy(notes = typed.ifEmpty { null }) }) },
+                    stringResource(R.string.plant_page_notes),
+                    lines = 2,
+                    enabled = !busy,
+                )
+            }
+        }
+
+        // By the buttons, where the save was asked for, and scrolled to
+        if (failure != null) {
+            val shown = remember { BringIntoViewRequester() }
+            LaunchedEffect(failure) { shown.bringIntoView() }
+            Message(failure, error = true, modifier = Modifier.bringIntoViewRequester(shown))
+        }
+
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { onSave(false) },
+                enabled = !busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(
+                    if (editing) R.string.plant_form_save
+                    else if (isContainer) R.string.pots_submit_add_container
+                    else R.string.pots_submit_add_pot
+                ))
+            }
+            if (!editing) {
+                OutlineButton(
+                    stringResource(R.string.pots_save_and_another),
+                    onClick = { onSave(true) },
+                    enabled = !busy,
+                )
+            }
+            TextButton(onClick = onCancel, enabled = !busy) {
+                Text(stringResource(R.string.plant_actions_cancel))
+            }
+        }
+    }
+}

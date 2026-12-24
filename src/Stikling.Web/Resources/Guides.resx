@@ -280,6 +280,34 @@
     <value>Moss kept dripping wet, which many growers say rots the stem.</value>
     <comment>Guide, taking a cutting, sphagnum: what to watch for.</comment>
   </data>
+  <data name="Cutting_NoRootsTitle" xml:space="preserve">
+    <value>Why won't my cutting root?</value>
+    <comment>Guide, taking a cutting: heading over what can be wrong when no roots come. A question, since that is how people ask it.</comment>
+  </data>
+  <data name="Cutting_NoRootsLead" xml:space="preserve">
+    <value>It may just need longer. Counted from the day you took it, the RHS says roots take 3 to 4 weeks and Iowa State University 3 to 6, and some growers have waited months. Many growers leave a cutting alone while the stem is firm and the leaves look healthy, also when a new leaf comes before the roots. If nothing happens, look at these:</value>
+    <comment>Guide, taking a cutting: line before the list of what can be wrong when no roots come.</comment>
+  </data>
+  <data name="Cutting_NoRootsNode" xml:space="preserve">
+    <value>No node where it should root. At least one node has to be under the water or in the mix, and a piece of stem won't root upside down.</value>
+    <comment>Guide, taking a cutting: a reason a cutting doesn't root.</comment>
+  </data>
+  <data name="Cutting_NoRootsPlace" xml:space="preserve">
+    <value>Too cold or too dark. Cuttings root faster in the warm, best at 18 to 24°C. In too little light they may rot or dry out before the roots come.</value>
+    <comment>Guide, taking a cutting: a reason a cutting doesn't root.</comment>
+  </data>
+  <data name="Cutting_NoRootsDry" xml:space="preserve">
+    <value>It loses more water than it can take up, since it has no roots yet. Cover it loosely with a clear bag, and take off some of the leaves if they are large. Many growers leave succulents uncovered.</value>
+    <comment>Guide, taking a cutting: a reason a cutting doesn't root.</comment>
+  </data>
+  <data name="Cutting_NoRootsRot" xml:space="preserve">
+    <value>A soft, brown stem end is rot. Many growers cut back to firm stem and start again in clean water or fresh mix.</value>
+    <comment>Guide, taking a cutting: a reason a cutting doesn't root.</comment>
+  </data>
+  <data name="Cutting_NoRootsWater" xml:space="preserve">
+    <value>Not every plant roots in water. Some growers move a cutting that is still firm after weeks without roots to a mix or moss.</value>
+    <comment>Guide, taking a cutting: a reason a cutting doesn't root.</comment>
+  </data>
   <data name="Cutting_PotTitle" xml:space="preserve">
     <value>Potting it up</value>
     <comment>Guide, taking a cutting: heading.</comment>
@@ -299,6 +327,38 @@
   <data name="Cutting_PotHow" xml:space="preserve">
     <value>Pot each one into a small pot, 8 to 10 cm, of peat-free multipurpose compost. Some growers keep the compost a little moister than usual for the first week or two while the roots get used to it. Others add a spoonful of compost to the water over a few days before the move.</value>
     <comment>Guide, taking a cutting: how to pot up.</comment>
+  </data>
+  <data name="Cutting_LeafTitle" xml:space="preserve">
+    <value>Can a leaf without a node become a plant?</value>
+    <comment>Guide, taking a cutting: heading. A question, since that is how people ask it.</comment>
+  </data>
+  <data name="Cutting_LeafLead" xml:space="preserve">
+    <value>It depends on the plant. The leaf has to grow both roots and a new shoot, and only some plants can do that. Roots alone don't mean a new plant is on its way.</value>
+    <comment>Guide, taking a cutting: the answer to whether a leaf without a node can become a plant.</comment>
+  </data>
+  <data name="Cutting_LeafCan" xml:space="preserve">
+    <value>These can: African violets, peperomias, snake plants, ZZ plants, rex begonias and many succulents, like echeveria and the jade plant. Small new plants form at the base of the leaf or where it was cut. A variegated snake plant or peperomia can come up plain green.</value>
+    <comment>Guide, taking a cutting: plants that grow from a leaf alone.</comment>
+  </data>
+  <data name="Cutting_LeafHoya" xml:space="preserve">
+    <value>Hoyas can't. A leaf without a node often roots, but it stays a single leaf and never grows into a vine.</value>
+    <comment>Guide, taking a cutting: plants that don't grow from a leaf alone.</comment>
+  </data>
+  <data name="Cutting_LeafBud" xml:space="preserve">
+    <value>Philodendrons and pothos are grown from a leaf that still has the bud where it meets the stem, at the node. Many growers say monstera needs the node too.</value>
+    <comment>Guide, taking a cutting: plants that need the node.</comment>
+  </data>
+  <data name="Cutting_LeafDisagree" xml:space="preserve">
+    <value>Growers don't all agree about fiddle leaf figs and monsteras. Some have had a whole plant from a leaf they thought had no node, and others put that down to a bit of stem that came off with the leaf.</value>
+    <comment>Guide, taking a cutting: where growers disagree about a leaf without a node.</comment>
+  </data>
+  <data name="Cutting_LeafSucculents" xml:space="preserve">
+    <value>For leaves from succulents, see</value>
+    <comment>Guide, taking a cutting: before a link to the guide Cacti and succulents.</comment>
+  </data>
+  <data name="Cutting_LeafBegonias" xml:space="preserve">
+    <value>For leaves from begonias, see</value>
+    <comment>Guide, taking a cutting: before a link to the guide Begonias.</comment>
   </data>
   <data name="Cutting_InApp" xml:space="preserve">
     <value>Mark the propagation Rooting when the first root shows and Rooted when it is ready, and Pot up when it goes into a pot. The days it took are then counted for you.</value>

@@ -213,6 +213,27 @@
   <data name="Cutting_SphagnumWatch" xml:space="preserve">
     <value>Mos der holdes drivende vådt, hvilket mange gartnere siger får stænglen til at rådne.</value>
   </data>
+  <data name="Cutting_NoRootsTitle" xml:space="preserve">
+    <value>Hvorfor slår min stikling ikke rødder?</value>
+  </data>
+  <data name="Cutting_NoRootsLead" xml:space="preserve">
+    <value>Måske skal den bare have mere tid. Regnet fra den dag du tog stiklingen, siger RHS at rødderne er 3 til 4 uger om at komme, og Iowa State University siger 3 til 6 uger. Nogle gartnere har ventet i flere måneder. Mange gartnere lader stiklingen være i fred så længe stænglen er fast og bladene ser sunde ud, også når der kommer et nyt blad før rødderne. Sker der stadig ikke noget, så se på det her:</value>
+  </data>
+  <data name="Cutting_NoRootsNode" xml:space="preserve">
+    <value>Der er ingen knude dér hvor den skal slå rødder. Mindst én knude skal være under vandet eller nede i jorden, og et stykke stængel slår ikke rødder hvis det vender på hovedet.</value>
+  </data>
+  <data name="Cutting_NoRootsPlace" xml:space="preserve">
+    <value>Den står for koldt eller for mørkt. Stiklinger slår hurtigere rødder når de står varmt, bedst ved 18 til 24°C. Får de for lidt lys, kan de rådne eller tørre ud før rødderne kommer.</value>
+  </data>
+  <data name="Cutting_NoRootsDry" xml:space="preserve">
+    <value>Den mister mere vand end den kan suge op, for den har ingen rødder endnu. Sæt en klar pose løst over den, og tag nogle af bladene af hvis de er store. Mange gartnere dækker ikke sukkulenter til.</value>
+  </data>
+  <data name="Cutting_NoRootsRot" xml:space="preserve">
+    <value>En blød, brun stængelende er råd. Mange gartnere klipper alt det bløde væk og starter forfra i rent vand eller frisk jord.</value>
+  </data>
+  <data name="Cutting_NoRootsWater" xml:space="preserve">
+    <value>Ikke alle planter slår rødder i vand. Er stiklingen stadig fast efter flere uger uden rødder, flytter nogle gartnere den over i jord eller sphagnum.</value>
+  </data>
   <data name="Cutting_PotTitle" xml:space="preserve">
     <value>Potte op</value>
   </data>
@@ -227,6 +248,30 @@
   </data>
   <data name="Cutting_PotHow" xml:space="preserve">
     <value>Sæt hver stikling i en lille potte, 8 til 10 cm, med jord uden tørv. Nogle gartnere holder jorden lidt fugtigere end ellers den første uge eller to, mens rødderne vænner sig til den. Andre kommer en skefuld jord i vandet over nogle dage før flytningen.</value>
+  </data>
+  <data name="Cutting_LeafTitle" xml:space="preserve">
+    <value>Kan et blad uden knude blive til en plante?</value>
+  </data>
+  <data name="Cutting_LeafLead" xml:space="preserve">
+    <value>Det kommer an på planten. Bladet skal danne både rødder og et nyt skud, og det kan kun nogle planter. Rødder alene betyder ikke at der er en ny plante på vej.</value>
+  </data>
+  <data name="Cutting_LeafCan" xml:space="preserve">
+    <value>De her kan godt: usambaravioler, peperomia, svigermors tunge, ZZ-planter, rex-begonier og mange sukkulenter, for eksempel echeveria og jadetræ. Der kommer små nye planter ved bladets fod eller ved snittet. Er din svigermors tunge eller peperomia broget, kan de nye planter blive helt grønne.</value>
+  </data>
+  <data name="Cutting_LeafHoya" xml:space="preserve">
+    <value>Det kan hoyaer ikke. Et blad uden knude slår ofte rødder, men det bliver ved det ene blad, og der kommer aldrig en ranke.</value>
+  </data>
+  <data name="Cutting_LeafBud" xml:space="preserve">
+    <value>Et enkelt blad fra en philodendron eller pothos kan blive til en ny plante hvis knoppen er med. Den sidder ved knuden, også kaldet nodien, hvor bladet møder stænglen. Mange gartnere siger at monstera også skal have knuden med.</value>
+  </data>
+  <data name="Cutting_LeafDisagree" xml:space="preserve">
+    <value>Gartnere er ikke enige om violinfigen og monstera. Nogle har fået en hel plante ud af et blad som de mente var uden knude, og andre forklarer det med at der fulgte lidt stængel med bladet.</value>
+  </data>
+  <data name="Cutting_LeafSucculents" xml:space="preserve">
+    <value>Læs om blade fra sukkulenter i guiden:</value>
+  </data>
+  <data name="Cutting_LeafBegonias" xml:space="preserve">
+    <value>Læs om blade fra begonier i guiden:</value>
   </data>
   <data name="Cutting_InApp" xml:space="preserve">
     <value>Sæt stiklingen til Slår rødder, når den første rod viser sig, til Har slået rødder, når den er klar, og til Potte op, når den kommer i en potte. Så tæller appen dagene for dig.</value>

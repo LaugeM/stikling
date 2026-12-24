@@ -1,0 +1,122 @@
+package app.stikling.pots
+
+import android.os.Looper
+import app.stikling.CollectionView
+import app.stikling.StiklingApplication
+import app.stikling.core.pots.LibraryKind
+import app.stikling.core.pots.LibraryPot
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.PhotoSize
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class PotsViewModelTest {
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+    private val space = MainSpaces.collection
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+
+    private fun waitFor(what: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (!what() && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    @Test
+    fun deletingAPotRemovesItsPhotoFilesWithoutAScreen() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                RawRecord.read(space, "pots", """{"id":"${id(1)}","name":"Box","group":"Inner","topCm":"13"}"""),
+                RawRecord.read(space, "photos", """{"id":"${id(9)}","subjectType":"Pot","subjectId":"${id(1)}","takenAt":"2024-01-01T00:00:00Z"}"""),
+            ))
+            app.media.putPhoto(space, id(9), byteArrayOf(1), byteArrayOf(2))
+        }
+        val active = runBlocking { app.sync.active() }
+        assertEquals(space, active.space)
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.load(view, "en") { "Box" }
+        waitFor { model.data(space) != null || model.failed }
+        assertNotNull("The pot library did not load", model.data(space))
+
+        model.remove(view, "en", id(1), { "Box" })
+
+        waitFor { model.removedId != null || model.saveError(space) || !model.busy }
+        assertTrue("The delete did not finish", model.removedId == id(1))
+        assertFalse(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Full) })
+        assertFalse(runBlocking { app.media.hasPhoto(space, id(9), PhotoSize.Thumbnail) })
+    }
+
+    @Test
+    fun aSaveSetsTheSavedFormStateForTheScreenToActOn() {
+        runBlocking {
+            app.records.open().saveLocal(emptyList())
+        }
+        val active = runBlocking { app.sync.active() }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.load(view, "en") { "Box" }
+        waitFor { model.data(space) != null || model.failed }
+
+        val pot = LibraryPot(
+            kind = LibraryKind.Inner,
+            name = "Box",
+            topCm = "13",
+        )
+        model.save(view, "en", id(1), pot, null, emptySet(), { "Box" }, anotherSize = true)
+
+        waitFor { model.savedForm != null || model.saveError(space) || !model.busy }
+        assertEquals(id(1) to true, model.savedForm)
+        assertFalse("The save should not have failed", model.saveError(space))
+
+        model.clearSavedForm()
+        assertEquals(null, model.savedForm)
+    }
+
+    @Test
+    fun aReadPotSetsThePotReadStateForTheScreenToActOn() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                RawRecord.read(space, "pots", """{"id":"${id(1)}","name":"Box","group":"Inner","topCm":"13"}"""),
+            ))
+        }
+        val active = runBlocking { app.sync.active() }
+        val view = CollectionView(space, revision = System.nanoTime())
+        app.collectionView.value = view
+        val model = PotsViewModel(app)
+        model.load(view, "en") { "Box" }
+        waitFor { model.data(space) != null || model.failed }
+
+        model.readPot(view, id(1))
+
+        waitFor { model.potRead != null || model.readError(space) }
+        val read = model.potRead
+        assertNotNull("The read did not finish", read)
+        assertEquals(id(1), read!!.id)
+        assertNotNull(read.record)
+        assertFalse("The read should not have failed", model.readError(space))
+
+        model.clearPotRead()
+        assertEquals(null, model.potRead)
+    }
+}
