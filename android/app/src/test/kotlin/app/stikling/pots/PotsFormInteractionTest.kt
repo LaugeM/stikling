@@ -539,8 +539,12 @@ class PotsFormInteractionTest {
             plant(11, """"innerPotId":"${id(1)}","status":"Active""""),
             plant(12, """"innerPotId":"${id(1)}","status":"Active""""),
         )
-        app.waitUntil(10_000) { app.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
-        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("13 cm", substring = true))
+        // The list is there before the pots are read, and has nothing to scroll to until then
+        app.waitUntil(10_000) {
+            runCatching {
+                app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("13 cm", substring = true))
+            }.isSuccess
+        }
         app.onNodeWithText("13 cm", substring = true).performClick()
         waitFor("Delete")
         app.onNodeWithText("Delete").performScrollTo().performClick()

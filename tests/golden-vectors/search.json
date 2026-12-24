@@ -1,5 +1,5 @@
 {
-  "description": "SearchService and SearchIndex across places, plants, propagations, wishes and notes in English and Danish.",
+  "description": "SearchService and SearchIndex across places, plants, propagations, wishes, pots and notes in English and Danish.",
   "cases": [
     {
       "name": "english search across places, plants, propagations and notes",
@@ -466,7 +466,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "",
@@ -474,7 +475,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "   ",
@@ -482,7 +484,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "m",
@@ -601,7 +604,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "monstera",
@@ -664,7 +668,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "monstera thai",
@@ -682,7 +687,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "windowsill",
@@ -700,7 +706,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "monstera windowsill",
@@ -718,7 +725,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "#12",
@@ -746,7 +754,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "12a",
@@ -764,7 +773,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "market",
@@ -782,7 +792,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "m market",
@@ -790,7 +801,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "fern",
@@ -827,7 +839,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "pothos",
@@ -854,7 +867,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "leca",
@@ -872,7 +886,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "swap meet",
@@ -890,7 +905,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "aroid",
@@ -917,7 +933,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "moved spot",
@@ -935,7 +952,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "orphan",
@@ -953,7 +971,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "rod",
@@ -971,7 +990,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "RØD",
@@ -989,7 +1009,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "blabaer",
@@ -1007,7 +1028,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "blåbær",
@@ -1025,7 +1047,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "aebletrae",
@@ -1043,7 +1066,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "cafe",
@@ -1085,7 +1109,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "CAFÉ",
@@ -1127,7 +1152,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "\uD83C\uDF31",
@@ -1145,7 +1171,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "mirage",
@@ -1163,7 +1190,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "velvet",
@@ -1181,7 +1209,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "shop.dk",
@@ -1199,7 +1228,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "4521",
@@ -1207,7 +1237,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "secret",
@@ -1215,7 +1246,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "mealybugs",
@@ -1270,7 +1302,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "meal mealybugs",
@@ -1325,7 +1358,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "mealybugs new",
@@ -1361,7 +1395,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "blaest",
@@ -1393,7 +1428,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "creme",
@@ -1439,7 +1475,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "pumice",
@@ -1447,7 +1484,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "crowded",
@@ -1502,7 +1540,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "brown edges",
@@ -1538,7 +1577,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "root rot",
@@ -1628,7 +1668,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "fine spray",
@@ -1718,7 +1759,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "reservoir check",
@@ -1754,7 +1796,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         }
       ]
     },
@@ -1945,7 +1988,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "sjaelden",
@@ -1963,7 +2007,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "7",
@@ -1991,7 +2036,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "lyst",
@@ -2009,7 +2055,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "anthurium",
@@ -2027,7 +2074,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "orkenrose",
@@ -2045,7 +2093,8 @@
           ],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "sphagnummos",
@@ -2063,7 +2112,8 @@
             }
           ],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "stue",
@@ -2105,7 +2155,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "vindueskarm",
@@ -2123,7 +2174,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "los",
@@ -2141,7 +2193,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "gik i hvile",
@@ -2177,7 +2230,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "stod",
@@ -2209,7 +2263,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "gennemvandet",
@@ -2241,7 +2296,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "vandstand",
@@ -2273,7 +2329,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "frisk vand",
@@ -2309,7 +2366,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         }
       ]
     },
@@ -2504,9 +2562,53 @@
               "occurredOn": "2026-10-28",
               "what": "Soap spray, deleted case"
             }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "name": "  Market pot ",
+              "topCm": 12.5,
+              "notes": "Chip on the rim, from the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "group": "Outer",
+              "material": "Ceramic",
+              "colour": "Green",
+              "topCm": 19
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "forPropagation": true,
+              "group": "Standalone",
+              "name": "Holey box"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "name": "Deleted market pot",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000910",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000900",
+              "kind": "Note",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "text": "crispy label on the pot"
+            }
           ]
         },
         "queries": [
+          "pot",
+          "potte",
+          "chip",
+          "12.5",
+          "12,5",
+          "19 cm",
+          "green",
+          "groen",
           "monstera",
           "obliqua",
           "holey",
@@ -2535,6 +2637,137 @@
       },
       "expected": [
         {
+          "query": "pot",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "title": "Green ceramic outer pot, 19 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12.5 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "potte",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": []
+        },
+        {
+          "query": "chip",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12.5 cm",
+              "subtitle": null,
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "12.5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12.5 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "12,5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": []
+        },
+        {
+          "query": "19 cm",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "title": "Green ceramic outer pot, 19 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "green",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "title": "Green ceramic outer pot, 19 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "groen",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": []
+        },
+        {
           "query": "monstera",
           "places": [],
           "plants": [],
@@ -2550,7 +2783,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "obliqua",
@@ -2568,7 +2802,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "holey",
@@ -2581,6 +2816,17 @@
               "kind": "Wish",
               "id": "abcdef00-1234-4567-89ab-000000000601",
               "title": "Holey one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "title": "Holey box",
               "subtitle": null,
               "meta": null,
               "gone": false,
@@ -2631,6 +2877,17 @@
               "gone": false,
               "note": null
             }
+          ],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12.5 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
           ]
         },
         {
@@ -2649,7 +2906,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "peru",
@@ -2667,7 +2925,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "hoya",
@@ -2695,7 +2954,8 @@
               "gone": true,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "cf",
@@ -2713,7 +2973,8 @@
               "gone": true,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "epc 123",
@@ -2731,7 +2992,8 @@
               "gone": true,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "unnamed",
@@ -2749,7 +3011,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "unknown",
@@ -2767,7 +3030,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "uden navn",
@@ -2775,7 +3039,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "ukendt",
@@ -2783,7 +3048,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "crispy",
@@ -2861,7 +3127,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "crispy edges",
@@ -2897,7 +3164,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "streaks",
@@ -2998,7 +3266,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "streaks thrips",
@@ -3030,7 +3299,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "streaks trips",
@@ -3038,7 +3308,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "fluff mealybugs",
@@ -3070,7 +3341,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "fluff uldlus",
@@ -3078,7 +3350,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "soil gnats",
@@ -3110,7 +3383,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "mites",
@@ -3142,7 +3416,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "sprinkled",
@@ -3174,7 +3449,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "soap",
@@ -3206,7 +3482,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         }
       ]
     },
@@ -3401,9 +3678,53 @@
               "occurredOn": "2026-10-28",
               "what": "Soap spray, deleted case"
             }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "name": "  Market pot ",
+              "topCm": 12.5,
+              "notes": "Chip on the rim, from the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "group": "Outer",
+              "material": "Ceramic",
+              "colour": "Green",
+              "topCm": 19
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "forPropagation": true,
+              "group": "Standalone",
+              "name": "Holey box"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "name": "Deleted market pot",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000910",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000900",
+              "kind": "Note",
+              "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+              "text": "crispy label on the pot"
+            }
           ]
         },
         "queries": [
+          "pot",
+          "potte",
+          "chip",
+          "12.5",
+          "12,5",
+          "19 cm",
+          "green",
+          "groen",
           "monstera",
           "obliqua",
           "holey",
@@ -3432,6 +3753,137 @@
       },
       "expected": [
         {
+          "query": "pot",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "title": "Grøn yderpotte i keramik, 19 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12,5 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "potte",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "title": "Grøn yderpotte i keramik, 19 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "chip",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12,5 cm",
+              "subtitle": null,
+              "meta": "i noterne",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "12.5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": []
+        },
+        {
+          "query": "12,5",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12,5 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "19 cm",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "title": "Grøn yderpotte i keramik, 19 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "green",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": []
+        },
+        {
+          "query": "groen",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": []
+        },
+        {
           "query": "monstera",
           "places": [],
           "plants": [],
@@ -3447,7 +3899,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "obliqua",
@@ -3465,7 +3918,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "holey",
@@ -3478,6 +3932,17 @@
               "kind": "Wish",
               "id": "abcdef00-1234-4567-89ab-000000000601",
               "title": "Holey one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "title": "Holey box",
               "subtitle": null,
               "meta": null,
               "gone": false,
@@ -3528,6 +3993,17 @@
               "gone": false,
               "note": null
             }
+          ],
+          "pots": [
+            {
+              "kind": "Pot",
+              "id": "abcdef00-1234-4567-89ab-000000000900",
+              "title": "Market pot, 12,5 cm",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
           ]
         },
         {
@@ -3546,7 +4022,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "peru",
@@ -3564,7 +4041,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "hoya",
@@ -3592,7 +4070,8 @@
               "gone": true,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "cf",
@@ -3610,7 +4089,8 @@
               "gone": true,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "epc 123",
@@ -3628,7 +4108,8 @@
               "gone": true,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "unnamed",
@@ -3636,7 +4117,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "unknown",
@@ -3644,7 +4126,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "uden navn",
@@ -3662,7 +4145,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "ukendt",
@@ -3680,7 +4164,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "pots": []
         },
         {
           "query": "crispy",
@@ -3758,7 +4243,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "crispy edges",
@@ -3794,7 +4280,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "streaks",
@@ -3895,7 +4382,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "streaks thrips",
@@ -3903,7 +4391,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "streaks trips",
@@ -3935,7 +4424,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "fluff mealybugs",
@@ -3943,7 +4433,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "fluff uldlus",
@@ -3975,7 +4466,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "soil gnats",
@@ -3983,7 +4475,8 @@
           "plants": [],
           "propagations": [],
           "notes": [],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "mites",
@@ -4015,7 +4508,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "sprinkled",
@@ -4047,7 +4541,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         },
         {
           "query": "soap",
@@ -4079,7 +4574,8 @@
               }
             }
           ],
-          "wishes": []
+          "wishes": [],
+          "pots": []
         }
       ]
     }

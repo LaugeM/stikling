@@ -48,6 +48,7 @@ import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.storage.RecordSpace
 import app.stikling.measures.rememberMeasureBoxes
 import app.stikling.plantform.GuardForm
+import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
@@ -128,7 +129,12 @@ internal fun PlantPageScreen(
         state.phase == PlantPagePhase.Failed || page == null && state.phase == PlantPagePhase.Ready -> Message(R.string.plant_page_failed, links, actions::retry)
         // It was just deleted here, or is about to be known to be, and then the page is left
         page == null && (state.busy || deleted) -> Column(Modifier.fillMaxWidth()) { BackRow(null, links) }
-        page == null -> Message(R.string.plants_missing, links, null)
+        page == null -> {
+            // Deleted elsewhere, so what was typed for it can't be shown again and there is nothing to ask about
+            val forms = LocalOpenForms.current
+            LaunchedEffect(forms) { forms?.run { close(top) } }
+            Message(R.string.plants_missing, links, null)
+        }
         else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, addPhoto)
     }
 }

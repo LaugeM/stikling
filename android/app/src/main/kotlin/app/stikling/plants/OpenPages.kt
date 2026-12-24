@@ -4,15 +4,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
+import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -20,10 +24,12 @@ import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
-import app.stikling.plantform.GuardOpenForms
 import app.stikling.plantform.KeepPage
+import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
+import app.stikling.plantform.rememberOpenForms
+import app.stikling.pots.PotsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.rooms.RoomsScreen
 import app.stikling.wishes.WishFormRoute
@@ -52,6 +58,10 @@ internal fun OpenPages(
     val holder = rememberSaveableStateHolder()
     val current = remember { mutableStateOf(pages) }
     current.value = pages
+    val forms = rememberOpenForms(
+        current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() },
+        top = "${current.value.size}|${current.value.lastOrNull()}",
+    )
     fun showNow(next: List<String>) {
         current.value = next
         show(next)
@@ -60,20 +70,26 @@ internal fun OpenPages(
         val now = current.value
         val last = now.lastOrNull() ?: return
         holder.removeState("${now.size}|$last")
+        forms.close("${now.size}|$last")
         val rest = now.dropLast(1)
         showNow(if (replacement == null) rest else rest + replacement)
     }
-    GuardOpenForms(current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() })
     val page = current.value.lastOrNull() ?: return
     val top = "${current.value.size}|$page"
-    val back = { close() }
+    // The page whose form is asked about before it is drawn. When it is drawn it asks by itself.
+    var asking by rememberSaveable { mutableStateOf<String?>(null) }
+    val back = { if (forms.hasUndrawn()) asking = top else close() }
     BackHandler(onBack = back)
+    if (asking == top) LeaveDialog(forms.hasPhotos(), stay = { asking = null }) {
+        asking = null
+        close()
+    }
     val label = if (current.value.size == 1) backLabel else R.string.back
     val open = { next: String -> showNow(current.value + next) }
     // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
     val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
-    holder.KeepPage(top) {
+    CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -139,6 +155,7 @@ internal fun OpenPages(
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)
+            "pot" -> PotsScreen(view, back, shownId = id)
             // "wish-edit" with the wish, or "wish-new" for a new one with the id its photos wait for
             "wish-edit", "wish-new" -> {
                 val (about, formId) = id.split('|', limit = 2)
@@ -153,5 +170,5 @@ internal fun OpenPages(
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }
-    }
+    } }
 }

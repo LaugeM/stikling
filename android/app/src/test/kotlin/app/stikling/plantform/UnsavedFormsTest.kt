@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -43,6 +44,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -759,5 +762,102 @@ class UnsavedFormsTest {
             guard.ask({ _, _ -> true }) { gone++ }
             assertEquals(2, gone)
         }
+    }
+
+    @Test
+    fun theFormsOnAStackOfPagesAreForgottenWithIt() {
+        val guard = UnsavedForms({})
+        var shown by mutableStateOf(true)
+        var page by mutableStateOf("a")
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
+                    if (shown) {
+                        val holder = rememberSaveableStateHolder()
+                        CompositionLocalProvider(LocalOpenForms provides rememberOpenForms(emptyList(), page)) {
+                            holder.KeepPage(page) {
+                                GuardForm(page, "space", makes = null, unsaved = true, photos = false, leave = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ui.runOnIdle { page = "b" }
+        // The first page is covered and comes back as it was
+        ui.runOnIdle { assertEquals(listOf(true, true), listOf("a", "b").map(guard::knows)) }
+        // As when another collection is shown in its place
+        ui.runOnIdle { shown = false }
+        ui.runOnIdle { assertEquals(listOf(false, false), listOf("a", "b").map(guard::knows)) }
+    }
+
+    @Test
+    fun aClosedPageTakesItsFormsWithIt() {
+        val guard = UnsavedForms({})
+        var page by mutableStateOf("a")
+        lateinit var forms: OpenForms
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
+                    val holder = rememberSaveableStateHolder()
+                    forms = rememberOpenForms(emptyList(), page)
+                    CompositionLocalProvider(LocalOpenForms provides forms) {
+                        holder.KeepPage(page) {
+                            GuardForm("form-$page", "space", makes = null, unsaved = true, photos = false, leave = {})
+                        }
+                    }
+                }
+            }
+        }
+        ui.runOnIdle { page = "b" }
+        ui.runOnIdle {
+            forms.close("b")
+            page = "a"
+        }
+        // Only the one on the page that was closed. The page under it still has its own.
+        ui.runOnIdle { assertEquals(listOf(true, false), listOf("form-a", "form-b").map(guard::knows)) }
+    }
+
+    /** As after Android stopped the app, while the page is still being read. */
+    @Test
+    fun aFormThatIsNotDrawnYetIsKnownToItsPageAndTakesItsPhotosWithIt() {
+        val dropped = mutableListOf<String>()
+        val form = UnsavedForm(NewPlant, FormPlace.Plants, "space", SubjectType.Plant, photos = true)
+        val guard = UnsavedForms({ dropped += it.id }, listOf(form))
+        val forms = OpenForms(mutableMapOf(NewPlant to "1|new:|form"))
+        forms.guard = guard
+        forms.top = "1|new:|form"
+        assertTrue(forms.hasUndrawn())
+        assertTrue(forms.hasPhotos())
+        // Once it is drawn it asks by itself
+        guard.draw(form, unsaved = true) {}
+        assertFalse(forms.hasUndrawn())
+        guard.cover(NewPlant)
+        // It is not on the page that is on top of it
+        forms.top = "2|plant:a"
+        assertFalse(forms.hasUndrawn())
+        assertFalse(forms.hasPhotos())
+        forms.close("2|plant:a")
+        assertTrue(guard.knows(NewPlant))
+        forms.close("1|new:|form")
+        assertFalse(guard.knows(NewPlant))
+        assertEquals(listOf(NewPlant), dropped)
+    }
+
+    @Test
+    fun aSavedFormKeepsItsPhotosWhenItsPageCloses() {
+        val dropped = mutableListOf<String>()
+        val form = UnsavedForm(NewPlant, FormPlace.Plants, "space", SubjectType.Plant, photos = true)
+        val guard = UnsavedForms({ dropped += it.id }, listOf(form))
+        val forms = OpenForms(mutableMapOf(NewPlant to "1|new:|form"))
+        forms.guard = guard
+        guard.forget(NewPlant)
+        forms.close("1|new:|form")
+        assertEquals(emptyList<String>(), dropped)
+    }
+
+    private companion object {
+        /** The photos of a new plant wait under its id, so it has to be a real one. */
+        const val NewPlant = "abcdef00-1234-4567-89ab-000000000001"
     }
 }

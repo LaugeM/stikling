@@ -170,10 +170,12 @@ internal class PotsText(private val resources: Resources, val danish: Boolean, v
     }
 
     /** The family name with the size, as the web's DisplayName. */
-    fun displayName(row: LibraryRow): String {
-        val top = row.pot.topCm
-        return if (top != null) "${row.family}, ${cm(top)}" else row.family
-    }
+    fun displayName(row: LibraryRow): String = named(row.family, row.pot.topCm)
+
+    /** [displayName] for a pot that isn't a row of the page, as in the search. */
+    fun title(pot: LibraryPot): String = named(pot.name?.trim()?.ifEmpty { null } ?: generatedName(pot), pot.topCm)
+
+    private fun named(family: String, top: String?): String = if (top != null) "$family, ${cm(top)}" else family
 
     /** The question before deleting a pot, with what it does to the plants in it and its photos. */
     fun deletePrompt(prompt: PotDeletePrompt, family: String): String {

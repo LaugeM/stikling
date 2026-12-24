@@ -1,6 +1,11 @@
 package app.stikling.pots
 
 import androidx.activity.compose.BackHandler
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +52,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -84,6 +90,7 @@ import app.stikling.plantform.FoldRow
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
+import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
@@ -167,7 +174,7 @@ private val potErrorSaver = Saver<List<PotFormIssue>, ArrayList<String>>(
 
 /** The pot library of the collection, under More. */
 @Composable
-internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit) {
+internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId: String? = null) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -188,7 +195,7 @@ internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit) {
         if (!opened) model.clearError()
         opened = true
     }
-    PotsScreen(app, model, collection, active, language, text, generatedName, onBack)
+    PotsScreen(app, model, collection, active, language, text, generatedName, shownId, onBack)
 }
 
 @Composable
@@ -200,6 +207,8 @@ internal fun PotsScreen(
     language: String,
     text: PotsText,
     generatedName: (LibraryPot) -> String,
+    /** The pot a search hit leads to. Its tab is shown, and the list scrolls to it once. */
+    shownId: String? = null,
     onBack: () -> Unit,
 ) {
     val resources = LocalResources.current
@@ -282,10 +291,12 @@ internal fun PotsScreen(
         }
     }
 
+    // The same pot can be open under More and from a search, each with its own form
+    val opening = rememberSaveable { java.util.UUID.randomUUID().toString() }
     draft?.let { d ->
         // A form whose save has ended is not unsaved, though it closes only a moment later
         val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
-        GuardForm(d.id, collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
+        GuardForm("pot|${d.id}|$opening", collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
             saving = model.busy)
     }
     BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
@@ -374,7 +385,7 @@ internal fun PotsScreen(
 
     val readFailed = model.readError(collection.space)
     val gone = model.goneError(collection.space)
-    val list = rememberLazyListState()
+    val list = rememberKeptListState(collection.space.id, ready = data != null && !model.failed)
     LaunchedEffect(saveFailed, readFailed, gone, sheetRow == null) {
         // To the tabs, which the message stands under. Further down the list it isn't composed.
         if ((saveFailed || readFailed || gone) && sheetRow == null && draft == null) list.animateScrollToItem(3)
@@ -383,6 +394,41 @@ internal fun PotsScreen(
     val formFailure = model.mergeProblem(collection.space)?.let { keys ->
         resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
     } ?: if (saveFailed) stringResource(R.string.act_save_failed) else null
+
+    // Saved, so a turn of the phone doesn't move the reader back to the pot
+    var found by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(data, shownId) {
+        if (found || shownId == null || data == null) return@LaunchedEffect
+        val kind = data.families.entries
+            .firstOrNull { (_, list) -> list.any { family -> family.rows.any { it.potId == shownId } } }
+            ?.key ?: return@LaunchedEffect
+        tabName = kind.name
+    }
+    LaunchedEffect(families, shownId) {
+        if (found || shownId == null) return@LaunchedEffect
+        // The buttons, the title, the intro and the tabs, then each family's heading and rows
+        var index = 4
+        for (family in families) {
+            val row = family.rows.indexOfFirst { it.potId == shownId }
+            if (row >= 0) {
+                // The heading is the pot's name, so it comes along when the pot fits on the screen under it
+                list.scrollToItem(index)
+                val layout = list.layoutInfo
+                val fits = layout.visibleItemsInfo.any {
+                    it.key == shownId && it.offset + it.size <= layout.viewportEndOffset
+                }
+                if (!fits) list.scrollToItem(index + 1 + row)
+                found = true
+                break
+            }
+            index += 1 + family.rows.size
+        }
+    }
+    // The pot is filled for a moment, as on the web. It stays filled for someone who has turned animations off.
+    val glow = remember { Animatable(if (found && ValueAnimator.areAnimatorsEnabled()) 0f else 1f) }
+    LaunchedEffect(found) {
+        if (found && ValueAnimator.areAnimatorsEnabled()) glow.animateTo(0f, tween(2_000, easing = LinearOutSlowInEasing))
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         if (draft != null) {
@@ -499,7 +545,7 @@ internal fun PotsScreen(
                                     style = MaterialTheme.typography.titleLarge)
                             }
                             items(family.rows, key = { it.potId }) { row ->
-                                PotRow(app, collection, row, text) {
+                                PotRow(app, collection, row, text, glow.takeIf { row.potId == shownId }) {
                                     model.clearError()
                                     sheetId = row.potId
                                     confirmingDelete = false
@@ -553,14 +599,18 @@ private fun PotRow(
     collection: CollectionView,
     row: LibraryRow,
     text: PotsText,
+    /** How strongly it is filled, for the pot a search hit led here for. */
+    glow: Animatable<Float, AnimationVector1D>?,
     onClick: () -> Unit,
 ) {
     val coverId = row.coverId
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.run { if (glow == null) surface else lerp(surface, primaryContainer, glow.value) },
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { if (glow != null) selected = true },
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

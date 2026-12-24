@@ -152,7 +152,9 @@ internal fun WishFormRoute(
     val mine = photos.waiting.orEmpty().filter { it.draft == target.id }
     val activity = LocalActivity.current as? MainActivity
     val photosBusy = target in photos.busy
-    val hasPhotos = mine.isNotEmpty() || photosBusy || target in photos.later
+    // One that came back has them before they are read
+    val photosUnread = photos.waiting == null && guard?.hasPhotos(formId) == true
+    val hasPhotos = mine.isNotEmpty() || photosBusy || target in photos.later || photosUnread
     val unsaved = draft.let { it != null && (it.changed || hasPhotos) }
     val leaveForm = {
         guard?.forget(formId)

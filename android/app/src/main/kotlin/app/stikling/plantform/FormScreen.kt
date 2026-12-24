@@ -70,7 +70,7 @@ internal class FormWords(
 /** A form as it is on screen: what is typed, how far it is, and what can be done with it. */
 internal class FormView<D : FormDraft<D>>(
     val state: FormState<D>, val draft: D?, val canEdit: Boolean, val photos: List<WaitingPhoto>, val photosBusy: Boolean,
-    /** One hung and is tried again at the next start, unless the form is left. */
+    /** One hung and is tried again at the next start, unless the form is left. Or the form came back and its photos aren't read yet. */
     val photoLater: Boolean,
     val update: ((D) -> D) -> Unit, val retry: () -> Unit, val save: () -> Unit, val leave: () -> Unit, val removePhoto: (String) -> Unit,
     /** Null when it takes no photos. */
@@ -121,8 +121,9 @@ internal fun <D : FormDraft<D>> FormRoute(
         draft = draft?.followPhotos(oldest, state.today)
     }
     val activity = LocalActivity.current as? MainActivity
+    val photosUnread = target != null && photos.waiting == null && guard?.hasPhotos(formId) == true
     val form = FormView(
-        state, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later,
+        state, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
         retry = model::refresh, save = {
