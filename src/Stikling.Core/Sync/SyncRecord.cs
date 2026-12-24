@@ -87,14 +87,16 @@ public static class SyncRules
     public static bool Replaces(RecordStamp incoming, string incomingJson, RecordStamp current, string currentJson) =>
         incoming.UpdatedAt != current.UpdatedAt
             ? incoming.UpdatedAt > current.UpdatedAt
-            : string.CompareOrdinal(Normalised(incomingJson), Normalised(currentJson)) > 0;
+            : string.CompareOrdinal(Canonical(incomingJson), Canonical(currentJson)) > 0;
 
-    // The browser and the server can write the same record with different spacing, escaping or key
-    // order. The keys are sorted, at every level, so logically identical objects always compare the same.
-    // A key written twice counts once, with its last value, as it does when the record is read.
-    // Half a surrogate pair counts as the replacement character, which is what a device gets for it from
-    // the server, so the two copies are the same version
-    private static string Normalised(string json)
+    /// <summary>
+    /// The JSON as versions are compared. The browser and the server can write the same record with different
+    /// spacing, escaping or key order. The keys are sorted, at every level, so logically identical objects
+    /// always compare the same. A key written twice counts once, with its last value, as it does when the
+    /// record is read. Half a surrogate pair counts as the replacement character, which is what a device gets
+    /// for it from the server, so the two copies are the same version.
+    /// </summary>
+    public static string Canonical(string json)
     {
         using var document = JsonDocument.Parse(JsonText.Repaired(json));
         using var stream = new MemoryStream();
@@ -161,7 +163,7 @@ public static class SyncRules
 
     /// <summary>
     /// The record as the server keeps it: stripped to <see cref="KeptWhenDeleted"/> when it's
-    /// deleted, and to those and its name for <see cref="NamedWhenDeletedKinds"/>. A place or seller
+    /// deleted, without a createdAt that isn't a date, and to those and its name for <see cref="NamedWhenDeletedKinds"/>. A place or seller
     /// merged into another is deleted too, but kept whole. Devices follow
     /// it to where things went, and when two devices merge the same places in opposite directions,
     /// one of the merged places is the one that stays. Any other kind is stripped even when it has a
@@ -185,7 +187,10 @@ public static class SyncRules
             writer.WriteStartObject();
             foreach (var name in KeptWhenDeleted)
             {
-                if (readable.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null)
+                // TryRead has read the id and the other dates. Without a creation date a record is still read
+                // by every app, but with one that isn't a date the web app can't read any of its kind
+                if (readable.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null
+                    && (name != "createdAt" || value.ValueKind == JsonValueKind.String && value.TryGetDateTimeOffset(out _)))
                 {
                     writer.WritePropertyName(name);
                     value.WriteTo(writer);

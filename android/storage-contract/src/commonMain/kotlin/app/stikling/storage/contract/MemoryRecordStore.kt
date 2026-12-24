@@ -200,6 +200,8 @@ class MemoryRecordStore : SignInStore {
             .toList()
     }
 
+    override suspend fun isPending(key: RecordKey) = mutex.withLock { key in marks }
+
     override suspend fun markSent(sent: List<PendingChange>) = mutex.withLock {
         requireOneSpace(sent.map { it.key.space })
         var newMarks = marks

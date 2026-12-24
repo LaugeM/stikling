@@ -36,7 +36,7 @@ public static class RecordEndpoints
                 page.RemoveAt(page.Count - 1);
 
             return new PullResponse(
-                page.Select(r => new SyncRecord(r.Kind, Parse(r.Data), r.CreatedBy)).ToList(),
+                page.Select(r => Sent(r.Kind, r.Data, r.CreatedBy)).OfType<SyncRecord>().ToList(),
                 page.Count > 0 ? page[^1].Version : from,
                 more);
         })
@@ -140,7 +140,8 @@ public static class RecordEndpoints
                             Deleted(kind, stamp);
                             break;
                         case RecordWrite.Older:
-                            newer.Add(new SyncRecord(current!.Kind, Parse(current.Data), current.CreatedBy));
+                            if (Sent(current!.Kind, current.Data, current.CreatedBy) is { } here)
+                                newer.Add(here);
                             break;
                         default:
                             // Neither wins when it's the same version again, e.g. sent twice because an answer got lost.
@@ -205,7 +206,7 @@ public static class RecordEndpoints
         return app;
     }
 
-    // A record stored before SyncRules.StoredProblem was checked can hold what can't be written again. Devices
-    // get it repaired, so one record doesn't stop the page it is on. The stored one stays as it is until it's edited
-    private static JsonElement Parse(string data) => JsonSerializer.Deserialize<JsonElement>(JsonText.Repaired(data));
+    // Null for a record no device could read, which is left out so it doesn't stop the page it is on
+    private static SyncRecord? Sent(string kind, string data, Guid? createdBy) =>
+        SentRecord.Of(kind, data) is { } sent ? new SyncRecord(kind, sent, createdBy) : null;
 }

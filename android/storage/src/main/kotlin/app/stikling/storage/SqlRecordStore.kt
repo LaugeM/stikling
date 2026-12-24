@@ -219,6 +219,8 @@ class SqlRecordStore(
         pending(space, kinds, max, after)
     }
 
+    override suspend fun isPending(key: RecordKey) = transactions.read { mark(key) != null }
+
     override suspend fun markSent(sent: List<PendingChange>) = transactions.write {
         requireOneSpace(sent.map { it.key.space })
         sent.forEach { deleteMarkIfMark(it.key, it.mark) }

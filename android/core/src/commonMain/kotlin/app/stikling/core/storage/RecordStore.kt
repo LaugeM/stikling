@@ -74,6 +74,9 @@ interface RecordStore {
     /** Up to max change-list entries after `after`, in key order, each with the record as it is now. */
     suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange>
 
+    /** Whether the record is on the change list: the server hasn't taken it as it is now, or refused it. */
+    suspend fun isPending(key: RecordKey): Boolean
+
     /** Take sent entries off the list, unless their mark changed because the record changed again. */
     suspend fun markSent(sent: List<PendingChange>)
 

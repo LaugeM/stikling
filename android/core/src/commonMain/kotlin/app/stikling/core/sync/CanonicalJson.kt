@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * This is the comparison key in Stikling.Core.Sync.SyncRules, not a storage format.
  * JsonObject already keeps the last value for an exact duplicate name. Sort decoded keys
  * by UTF-16 code unit, keep arrays in order, and do not round-trip numbers through Double.
- * Half a surrogate pair counts as U+FFFD, which is what the server sends in its place.
+ * Half a surrogate pair is replaced before the text is parsed, see [repairedJson].
  */
 internal fun canonical(element: JsonElement): String = buildString { writeValue(element, sortKeys = true) }
 
@@ -19,15 +19,12 @@ private fun StringBuilder.writeValue(value: JsonElement, sortKeys: Boolean) {
     when (value) {
         is JsonObject -> {
             append('{')
-            // Two names can be the same once repaired, and then the last one counts.
-            // An exact name that comes again further on counts from where it first stood
-            val fields = value.entries.associate { it.key.repaired() to it.value }
-            val keys = if (sortKeys) fields.keys.sorted() else fields.keys
+            val keys = if (sortKeys) value.keys.sorted() else value.keys
             for ((index, key) in keys.withIndex()) {
                 if (index > 0) append(',')
                 writeQuoted(key)
                 append(':')
-                writeValue(fields.getValue(key), sortKeys)
+                writeValue(value.getValue(key), sortKeys)
             }
             append('}')
         }
@@ -39,20 +36,8 @@ private fun StringBuilder.writeValue(value: JsonElement, sortKeys: Boolean) {
             }
             append(']')
         }
-        is JsonPrimitive -> if (value.isString) writeQuoted(value.content.repaired()) else append(value.content)
+        is JsonPrimitive -> if (value.isString) writeQuoted(value.content) else append(value.content)
     }
-}
-
-private const val REPLACEMENT = '\uFFFD'
-
-private fun String.repaired(): String {
-    fun isHalf(at: Int) = when {
-        this[at].isHighSurrogate() -> getOrNull(at + 1)?.isLowSurrogate() != true
-        this[at].isLowSurrogate() -> getOrNull(at - 1)?.isHighSurrogate() != true
-        else -> false
-    }
-    if (indices.none(::isHalf)) return this
-    return buildString(length) { for (at in this@repaired.indices) append(if (isHalf(at)) REPLACEMENT else this@repaired[at]) }
 }
 
 private const val hex = "0123456789ABCDEF"

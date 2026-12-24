@@ -47,6 +47,7 @@ private class ReminderStore : RecordStore {
     override suspend fun saveFromServer(copies: List<ServerCopy>): Nothing = error("Unexpected save")
     override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): Nothing =
         error("Unexpected pending")
+    override suspend fun isPending(key: RecordKey): Nothing = error("Unexpected isPending")
     override suspend fun markSent(sent: List<PendingChange>): Nothing = error("Unexpected markSent")
     override suspend fun queueAll(space: RecordSpace): Nothing = error("Unexpected queueAll")
     override suspend fun syncState(space: RecordSpace): Nothing = error("Unexpected syncState")

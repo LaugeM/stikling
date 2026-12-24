@@ -67,6 +67,15 @@ public class UnreadableTextTests(ApiFactory api)
             await db.SaveChangesAsync();
         });
 
+    /// <summary>
+    /// Reads each record as the web app does, a whole kind at a time. One that can't be read throws, and then
+    /// nothing of its kind can be shown on the device.
+    /// </summary>
+    private static List<Entity> ReadOnADevice(IEnumerable<SyncRecord> records) =>
+        records.Select(r => (Entity)r.Data.Deserialize(
+            RecordKinds.All.Single(k => k.Name == r.Kind).Type,
+            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true, MaxDepth = 32 })!).ToList();
+
     private async Task<string> Stored(SignedIn me, Guid id)
     {
         var data = "";
@@ -143,6 +152,116 @@ public class UnreadableTextTests(ApiFactory api)
         var pulled = Assert.Single((await Pull(me)).Records).Data;
         Assert.Equal(Later, pulled.GetProperty("deletedAt").GetString());
         Assert.False(pulled.TryGetProperty("notes", out _));
+        Assert.False(pulled.TryGetProperty("createdAt", out _));
+        Assert.True(Assert.Single(ReadOnADevice((await Pull(me)).Records)).IsDeleted);
+    }
+
+    [Theory]
+    [InlineData("plants", """  "createdAt":"\ud800","nickname":"Fern"  """, "createdAt")]
+    [InlineData("plants", """  "createdAt":"\ud800","deletedAt":"2026-09-28T12:00:00+00:00"  """, "createdAt")]
+    [InlineData("plants", """  "statusSince":"\ud800","nickname":"Fern \ud800"  """, "statusSince")]
+    [InlineData("plants", """  "PlaceId":"\ud800","nickname":"Fern"  """, "PlaceId")]
+    [InlineData("places", """  "mergedIntoId":"\ud800","deletedAt":"2026-09-28T12:00:00+00:00"  """, "mergedIntoId")]
+    [InlineData("careLogs", """  "createdBy":"\ud800","notes":"Dry"  """, "createdBy")]
+    public async Task What_a_device_cant_read_in_a_record_stored_before_is_left_out(string kind, string fields, string leftOut)
+    {
+        var me = await SignIn();
+        Guid bad = Guid.NewGuid(), good = Guid.NewGuid();
+        var data = Record(bad, fields);
+        await Store(me, kind, bad, data);
+        await Push(me, (kind, Record(good, "\"notes\":\"Fine\"")));
+
+        var page = await Pull(me);
+
+        Assert.Equal([bad, good], ReadOnADevice(page.Records).Select(r => r.Id));
+        Assert.False(page.Records[0].Data.TryGetProperty(leftOut, out _));
+        Assert.Equal(data, await Stored(me, bad));
+
+        // What the device got is still the same version, so it can't take the original's place
+        var back = await Push(me, (kind, page.Records[0].Data.GetRawText()));
+        Assert.Empty(back.Refused);
+        Assert.Empty(back.Newer);
+        Assert.Equal(data, await Stored(me, bad));
+    }
+
+    [Fact]
+    public async Task A_record_no_device_could_read_stays_on_the_server_and_holds_nothing_up()
+    {
+        var me = await SignIn();
+        Guid bad = Guid.NewGuid(), good = Guid.NewGuid();
+        var data = Record(bad, """ "kind":"\ud800","plantId":"\ud800","notes":"Dry" """);
+        await Store(me, "careLogs", bad, data);
+
+        var alone = await Pull(me);
+        Assert.Empty(alone.Records);
+        Assert.False(alone.More);
+
+        await Push(me, ("careLogs", Record(good, "\"notes\":\"Fine\"")));
+        var next = await Pull(me, alone.Next);
+        Assert.Equal(good, Assert.Single(ReadOnADevice(next.Records)).Id);
+
+        // Nor is it sent back to a device with an older version
+        var older = await Push(me, ("careLogs", Record(bad, "\"notes\":\"Old\"", "2026-09-27T12:00:00+00:00")));
+        Assert.Empty(older.Newer);
+        Assert.Empty(older.Refused);
+        Assert.Equal(data, await Stored(me, bad));
+    }
+
+    [Fact]
+    public async Task A_deletion_no_device_could_read_whole_is_sent_as_a_plain_deletion()
+    {
+        var me = await SignIn();
+        var id = Guid.NewGuid();
+        await Store(me, "places", id, Record(id,
+            $"\"deletedAt\":\"{Time}\",\"mergedIntoId\":\"{Guid.NewGuid()}\",\"outdoors\":\"\\ud800\""));
+
+        Assert.True(Assert.Single(ReadOnADevice((await Pull(me)).Records)).IsDeleted);
+    }
+
+    [Fact]
+    public async Task The_copy_another_editor_got_doesnt_replace_the_original_once_its_author_is_gone()
+    {
+        var owner = await SignIn();
+        var id = Guid.NewGuid();
+        var author = Guid.NewGuid();
+        var data = Record(id, $"\"createdBy\":\"{author}\",\"harvestAmount\":10.50,\"notes\":\"\\ud800\"");
+        await Store(owner, "careLogs", id, data);
+
+        // Deleting an account clears who added the record, but only in the server's own column
+        await api.WithDbAsync(async db => await db.Records.Where(r => r.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.CreatedBy, (Guid?)null)));
+        var received = Assert.Single((await Pull(owner)).Records);
+        Assert.Null(received.CreatedBy);
+
+        // The device puts the server's createdBy in its copy, and a browser writes a number its own way
+        foreach (var copy in new[]
+                 {
+                     received.Data.GetRawText().Replace($"\"{author}\"", "null"),
+                     received.Data.GetRawText().Replace($"\"{author}\"", "null").Replace("10.50", "10.5"),
+                 })
+        {
+            var response = await Push(owner, ("careLogs", copy));
+            Assert.Empty(response.Refused);
+            Assert.Equal(data, await Stored(owner, id));
+        }
+
+        // Someone's own edit still counts
+        var edited = Record(id, "\"createdBy\":null,\"notes\":\"New\"", Later);
+        await Push(owner, ("careLogs", edited));
+        Assert.Equal(edited, await Stored(owner, id));
+    }
+
+    [Fact]
+    public async Task Another_version_from_the_same_moment_still_wins_over_one_stored_before()
+    {
+        var me = await SignIn();
+        var id = Guid.NewGuid();
+        await Store(me, "careLogs", id, Record(id, """ "notes":"\ud800","amount":1 """));
+
+        var other = Record(id, """ "notes":"\ufffd","amount":2 """);
+        await Push(me, ("careLogs", other));
+
+        Assert.Equal(other, await Stored(me, id));
     }
 
     [Fact]
@@ -260,6 +379,51 @@ public class UnreadableTextTests(ApiFactory api)
         var newer = await me.Client.PutAsync("/me/settings", new StringContent(
             Record(id, "\"future\":2", Later), Encoding.UTF8, "application/json"));
         Assert.Equal(2, (await newer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("future").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("theme")]
+    [InlineData("easyDay")]
+    [InlineData("createdAt")]
+    public async Task Settings_stored_before_can_be_read_on_a_device(string field)
+    {
+        var me = await SignIn();
+        var id = UserSettings.SettingsId;
+        var data = Record(id, $"\"language\":\"da\",\"{field}\":\"\\ud800\"");
+        await api.WithDbAsync(async db =>
+        {
+            db.PersonSettings.Add(new PersonSettings { PersonId = me.PersonId, UpdatedAt = DateTimeOffset.Parse(Time), Data = data });
+            await db.SaveChangesAsync();
+        });
+
+        var read = await me.Client.GetFromJsonAsync<JsonElement>("/me/settings");
+        var older = await me.Client.PutAsync("/me/settings", new StringContent(
+            Record(id, "\"future\":1", "2026-09-27T12:00:00+00:00"), Encoding.UTF8, "application/json"));
+        var same = await me.Client.PutAsync("/me/settings", new StringContent(read.GetRawText(), Encoding.UTF8, "application/json"));
+
+        foreach (var settings in new[] { read, await older.Content.ReadFromJsonAsync<JsonElement>(), await same.Content.ReadFromJsonAsync<JsonElement>() })
+            Assert.Equal("da", Assert.IsType<UserSettings>(Assert.Single(ReadOnADevice([new SyncRecord(SyncKinds.Settings, settings)]))).Language);
+        await api.WithDbAsync(async db =>
+            Assert.Equal(data, await db.PersonSettings.Where(s => s.PersonId == me.PersonId).Select(s => s.Data).SingleAsync()));
+    }
+
+    [Theory]
+    [InlineData("POST", "/me/export", """{"account":{"name":"?"}}""")]
+    [InlineData("POST", "/me/export", """{"account":{"?":1}}""")]
+    [InlineData("PUT", "/me/settings", """{"id":"5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51","updatedAt":"2026-09-28T12:00:00+00:00","language":"?"}""")]
+    [InlineData("PUT", "/me/settings", """{"?":1,"id":"5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51","updatedAt":"2026-09-28T12:00:00+00:00"}""")]
+    [InlineData("PUT", "/me/name", """{"name":"?"}""")]
+    public async Task A_body_that_isnt_text_is_a_bad_request(string method, string path, string body)
+    {
+        var me = await SignIn();
+        var bytes = Encoding.UTF8.GetBytes(body);
+        bytes[Array.IndexOf(bytes, (byte)'?')] = 0xFF;
+        var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+        var response = await me.Client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = content });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

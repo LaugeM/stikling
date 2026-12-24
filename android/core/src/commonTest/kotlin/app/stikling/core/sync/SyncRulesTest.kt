@@ -79,6 +79,22 @@ class SyncRulesTest {
     }
 
     @Test
+    fun halvesOfSurrogatePairsAreRepairedInTheTextAndNothingElseIs() {
+        for ((json, expected) in listOf(
+            """{"\ud800":1,"\udC00":"\ud800\ud83c\udf31"}""" to """{"\ufffd":1,"\ufffd":"\ufffd\ud83c\udf31"}""",
+            """["\\ud800","\\\ud800","\ud800\\udc00"]""" to """["\\ud800","\\\ufffd","\ufffd\\udc00"]""",
+            """["\ud800\n\udc00"]""" to """["\ufffd\n\ufffd"]""",
+            "[\"\uD800\",\"\uDF31x\"]" to """["\ufffd","\ufffdx"]""",
+        )) {
+            assertEquals(expected, repairedJson(json))
+            assertEquals(expected, repairedJson(expected))
+        }
+        for (whole in listOf("""["🌱","\ud83c\udf31","\\ud800","\"\\\u0000\uffff"]""", "[\"\\ud83c\uDF31\"]")) {
+            assertTrue(repairedJson(whole) === whole)
+        }
+    }
+
+    @Test
     fun canonicalEncoderMatchesUtf8JsonWriter() {
         val raw = """{"æ":-0,"<":"\"&'+>/\u0060\\\b\t\n\f\r\u001b\u007f🚲","a":[2E-006,1.00,1e+0004]}"""
         val expected = """{"\u003C":"\u0022\u0026\u0027\u002B\u003E/\u0060\\\b\t\n\f\r\u001B\u007F\uD83D\uDEB2","a":[2E-006,1.00,1e+0004],"\u00E6":-0}"""

@@ -68,6 +68,12 @@ public partial class GoldenVectors
                 Record(@"""data"":{""\ud800"":2}"), Record(@"""data"":{""\ufffd"":1}")),
             Compare("names that are the same once repaired count once, with the last value",
                 Record(@"""\ud800"":1,""\ud801"":2"), Record(@"""\ufffd"":1")),
+            Compare("the last of three such names counts, also when the first one comes again",
+                Record(@"""\ud800"":1,""\ud801"":2,""\ud800"":3"), Record(@"""\ufffd"":2")),
+            Compare("the same in a nested object in a list",
+                Record(@"""data"":[{""\ud800"":1,""\ufffd"":2,""\ud800"":3}]"), Record(@"""data"":[{""\ufffd"":2}]")),
+            Compare("a half before an escaped backslash and before a whole pair",
+                Record(@"""name"":""\ud800\\udc00\ud800\ud83c\udf31"""), Record(@"""name"":""\ufffd\\udc00\ufffd\ud83c\udf31""")),
             Compare("a whole surrogate pair is kept", Record(@"""name"":""\ud83c\udf31"""), Record(@"""name"":""\ufffd""")),
             Compare("escaped non-ASCII sorts before lowercase", Record("\"name\":\"ø\""), Record("\"name\":\"z\""))
         ]);
@@ -130,6 +136,8 @@ public partial class GoldenVectors
             Store("deleted record", "plants", full),
             Store("creation absent", "photos", new { id, updatedAt, deletedAt, notes = "Old" }),
             Store("creation null", "plants", new { id, createdAt = (string?)null, updatedAt, deletedAt, notes = "Old" }),
+            Store("creation isn't a date", "plants", new { id, createdAt = "yesterday", updatedAt, deletedAt }),
+            Store("creation is a number", "plants", new { id, createdAt = 42, updatedAt, deletedAt }),
             Store("deleted place", "places", full),
             Store("null merge target", "sellers", new { id, updatedAt, deletedAt, mergedIntoId = (Guid?)null, name = "Old" }),
             Store("merged place", "places", merged),

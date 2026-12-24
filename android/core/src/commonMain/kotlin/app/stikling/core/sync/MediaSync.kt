@@ -205,6 +205,8 @@ class MediaSync(
                 if (outcome == UploadOutcome.Refused) {
                     refuse(space, SyncKinds.FILES, entry)
                     refused++
+                } else if (isTurnedAwayWhilePending(outcome, RecordKey(space, SyncKinds.FILES, id))) {
+                    continue
                 } else if (outcome != UploadOutcome.NotYet) {
                     if (outcome == UploadOutcome.Forbidden) {
                         records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.FILES, id)))
@@ -254,6 +256,14 @@ class MediaSync(
             }
         }
     }
+
+    /**
+     * Gone and forbidden are final, unless the record here is newer than the one the server answered
+     * from. What was put back here and then refused for its details still needs its bytes once they're
+     * put right, so it stays on the upload list.
+     */
+    private suspend fun isTurnedAwayWhilePending(outcome: UploadOutcome, key: RecordKey) =
+        (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) && records.isPending(key)
 
     private suspend fun refuse(space: RecordSpace, kind: String, entry: MediaUpload) {
         refusals.add(space, entry)
@@ -341,7 +351,8 @@ class MediaSync(
                         return PhotoSyncResult(uploaded, 0, true, refused = refused)
                     }
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) {
-                        if (outcome == UploadOutcome.Forbidden && id !in whole) {
+                        keep = isTurnedAwayWhilePending(outcome, RecordKey(space, SyncKinds.PHOTOS, id))
+                        if (!keep && outcome == UploadOutcome.Forbidden && id !in whole) {
                             records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.PHOTOS, id)))
                         }
                         turnedAway = false

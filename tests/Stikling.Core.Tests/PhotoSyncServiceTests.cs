@@ -177,6 +177,27 @@ public class PhotoSyncServiceTests
     }
 
     [Fact]
+    public async Task A_photo_put_back_here_waits_while_its_record_is_refused()
+    {
+        var id = Take();
+        server.Deleted.Add(id);
+        phone.Pending.Add(id);
+
+        await Sync();
+
+        Assert.Empty(server.Sent);
+        Assert.Equal([id], phone.Uploads);
+
+        // The details are put right, so the record reaches the server and the photo follows it
+        phone.Pending.Clear();
+        server.Deleted.Clear();
+        await Sync();
+
+        Assert.Contains(id, server.Sent.Select(s => s.Id));
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
     public async Task A_photo_deleted_elsewhere_comes_off_the_list()
     {
         var id = Take();

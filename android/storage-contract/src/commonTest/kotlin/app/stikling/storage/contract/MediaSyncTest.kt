@@ -75,6 +75,10 @@ class MediaSyncTest {
         media.putFile(home, id(n), full)
     }
 
+    /** The server took the records, as sync does before the images. */
+    private suspend fun recordsSent() =
+        records.markSent(records.pending(home, setOf("photos", "files"), 1000, null))
+
     private suspend fun delete(kind: String, n: Int) {
         val path = listOf(JsonStep.Field("deletedAt"))
         records.edit(record(kind, n).key, listOf(JsonEdit.Set(path, JsonPrimitive("2026-12-01T10:00:00Z"))))
@@ -150,12 +154,36 @@ class MediaSyncTest {
     fun goneAndForbiddenStopThePhotoAndTakeItOff() = runTest {
         for (outcome in listOf(UploadOutcome.Gone, UploadOutcome.Forbidden)) {
             takenPhoto(1)
+            recordsSent()
             server.calls.clear()
             server.photoAnswer = { _, _ -> outcome }
             assertEquals(0, upload().uploaded)
             assertEquals(listOf("put thumb ${id(1)}"), puts())
             assertTrue(listedPhotos().isEmpty())
         }
+    }
+
+    @Test
+    fun whatIsPutBackHereWaitsWhileItsRecordIsRefused() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        for (outcome in listOf(UploadOutcome.Gone, UploadOutcome.Forbidden)) {
+            server.photoAnswer = { _, _ -> outcome }
+            server.fileAnswer = { outcome }
+            assertEquals(PhotoSyncResult(0, 0, false), upload())
+            assertEquals(FileSyncResult(0, false), uploadFiles())
+            assertEquals(listOf(id(1)), listedPhotos())
+            assertEquals(listOf(id(2)), listedFiles())
+        }
+
+        // The details are put right, so the records reach the server and the images and files follow.
+        recordsSent()
+        server.photoAnswer = { _, _ -> UploadOutcome.Uploaded }
+        server.fileAnswer = { UploadOutcome.Uploaded }
+        assertEquals(1, upload().uploaded)
+        assertEquals(1, uploadFiles().uploaded)
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
     }
 
     @Test
@@ -352,6 +380,7 @@ class MediaSyncTest {
         addedFile(6)
         server.photoAnswer = { photo, _ -> if (photo == id(4)) UploadOutcome.Forbidden else UploadOutcome.Gone }
         server.fileAnswer = { UploadOutcome.Forbidden }
+        recordsSent()
         upload()
         uploadFiles()
         assertEquals(
@@ -386,6 +415,7 @@ class MediaSyncTest {
     @Test
     fun aForbiddenThumbnailIsNoLossWhenTheServerHasTheWholeImage() = runTest {
         takenPhoto(1)
+        recordsSent()
         server.photos[id(1) to PhotoSize.Full] = full
         server.photoAnswer = { _, _ -> UploadOutcome.Forbidden }
         upload()
@@ -504,6 +534,7 @@ class MediaSyncTest {
     fun onlyAFileThatIsNotYetOrRefusedStaysListed() = runTest {
         for (outcome in UploadOutcome.entries - UploadOutcome.Full - UploadOutcome.NotHere) {
             addedFile(1)
+            recordsSent()
             server.files.clear()
             server.fileAnswer = { outcome }
             assertEquals(if (outcome == UploadOutcome.Uploaded) 1 else 0, uploadFiles().uploaded, outcome.name)

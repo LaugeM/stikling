@@ -68,6 +68,27 @@ public class FileSyncServiceTests
     }
 
     [Fact]
+    public async Task A_file_put_back_here_waits_while_its_record_is_refused()
+    {
+        var id = Add();
+        server.Deleted.Add(id);
+        phone.Pending.Add(id);
+
+        await Sync();
+
+        Assert.Empty(server.Sent);
+        Assert.Equal([id], phone.Uploads);
+
+        // The details are put right, so the record reaches the server and the file follows it
+        phone.Pending.Clear();
+        server.Deleted.Clear();
+        await Sync();
+
+        Assert.Contains(id, server.Sent);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
     public async Task A_file_deleted_elsewhere_comes_off_the_list()
     {
         var id = Add();

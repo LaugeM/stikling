@@ -656,6 +656,26 @@ abstract class RecordStoreContract {
     }
 
     @Test
+    fun isPendingUntilTheChangeIsTakenOffTheList() = runTest {
+        val store = newStore()
+        val plant = record(collection, kind = "plants", id = firstId)
+        store.saveAll(listOf(plant))
+
+        assertTrue(store.isPending(plant.key))
+        assertFalse(store.isPending(record(collection, kind = "plants", id = secondId).key))
+        assertFalse(store.isPending(record(collection, kind = "photos", id = firstId).key))
+        assertFalse(store.isPending(record(otherCollection, kind = "plants", id = firstId).key))
+
+        // A refused change stays on the list, and is still waiting.
+        val change = store.pending(collection, setOf("plants"), 10, null).single()
+        store.noteRefused(listOf(WaitingItem(change.key, change.mark)))
+        assertTrue(store.isPending(plant.key))
+
+        store.markSent(listOf(change))
+        assertFalse(store.isPending(plant.key))
+    }
+
+    @Test
     fun pendingReturnsOnlyTheAskedSpaceAndKindsInKeyOrderWithMaxAndAfter() = runTest {
         val store = newStore()
         val plantA = record(collection, kind = "plants", id = firstId)
