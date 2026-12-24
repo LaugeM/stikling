@@ -115,7 +115,11 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
      * replaces. Photos and measurements move to a new day with the entry. Empty when nothing changed. An entry of
      * measurements only changes its day. [stored] is a fresh read of the collection's photos and measurements.
      */
-    fun correctEntry(plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>): List<RecordWrite> {
+    fun correctEntry(
+        plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>,
+        /** The entry has measurements after this, so a note without text or photos becomes an entry of them. */
+        keepsMeasurements: Boolean = false,
+    ): List<RecordWrite> {
         val data = entry.dataAsRead()
         checkEntry(plantId, entry)
         val kind = data["kind"].string
@@ -127,7 +131,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val photos = photosOf(data, stored)
         val old = data["text"].string
         val clean = if (measured) old else clean(text)
-        require(measured || clean != null || photos.isNotEmpty())
+        val becomesMeasured = !measured && role == CollectionRole.Editor && clean == null && photos.isEmpty() && keepsMeasurements
+        require(measured || clean != null || photos.isNotEmpty() || becomesMeasured)
 
         val happened = requireNotNull(timestamp(data["occurredAt"].string, context.zone))
         // The same day keeps the time it was recorded at
@@ -142,8 +147,14 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         if (!sameDay) edits += change("occurredAt", at)
         if (!measured) {
             edits += change("text", JsonPrimitive(clean))
-            // A helper may only save notes, also when only the photos are left
-            edits += change("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
+            if (becomesMeasured) {
+                edits += change("kind", JsonPrimitive("Change")) + change("event", JsonPrimitive("Measured"))
+                // Nothing is left to bring back
+                edits += change("comesBackOn", JsonNull) + change("cameBackDoneOn", JsonNull)
+            } else {
+                // A helper may only save notes, also when only the photos are left
+                edits += change("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
+            }
             if (kept != before) edits += change("mentions", if (kept.isEmpty()) JsonNull else JsonArray(kept))
             edits += change("edits", JsonArray((data["edits"] as? JsonArray).orEmpty() + buildJsonObject {
                 put("text", JsonPrimitive(old))

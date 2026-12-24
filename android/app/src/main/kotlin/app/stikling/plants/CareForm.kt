@@ -98,6 +98,10 @@ internal data class CareForm(
         return form
     }
 
+    /** The form without what only says how an empty field is shown, to tell whether anything was typed or picked. */
+    fun withoutChoicesOfView() = copy(readings = false, other = other && doses.isNotEmpty(),
+        millilitres = millilitres && water.isNotBlank(), harvestUnit = harvestUnit.takeIf { harvest.isNotBlank() })
+
     /** Puts the products of a feed in at its doses. Picking it again takes them out. */
     fun toggleFeed(feed: CareChoice) =
         if (feedId == feed.id) copy(feedId = null, feedName = null, doses = emptyList(), amounts = emptyList(), other = false)

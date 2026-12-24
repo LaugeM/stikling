@@ -5,6 +5,9 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -13,6 +16,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.PropagationCareKind
@@ -25,11 +29,14 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 internal enum class SheetKind { Stage, Note, Care }
 
@@ -57,7 +64,17 @@ internal class NoteInput {
     var text by mutableStateOf("")
     var earlier by mutableStateOf(false)
     var day by mutableStateOf<LocalDate?>(null)
+    var measure by mutableStateOf(MeasureDraft())
+    /** The id the entry gets, kept with the text so a note sent twice is saved once. */
+    var id = Uuid.random().toString()
 }
+
+/** A note that isn't saved, for when Android stops the app. */
+@Serializable
+private data class SavedNote(
+    val batchId: String, val space: String, val person: String?, val text: String = "", val earlier: Boolean = false,
+    val day: LocalDate? = null, val measure: MeasureDraft = MeasureDraft(), val id: String = "",
+)
 
 internal class StageInput {
     var help by mutableStateOf(false)
@@ -176,7 +193,7 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
     var endFailed by mutableStateOf(false)
 
     /** True when something was typed or picked that closing the sheet would lose. */
-    val isChanged get() = note.text.isNotBlank() || note.day != null || care.feedId != null || care.day != null ||
+    val isChanged get() = note.text.isNotBlank() || note.day != null || note.measure.hasInput || care.feedId != null || care.day != null ||
         stage.isChanged || end?.isChanged == true || potUp?.isChanged == true
 }
 
@@ -184,7 +201,9 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
  * Holds the open sheet through a turn of the phone. The writing is in [PropagationSession]; this connects it
  * to the screen. One save runs at a time, so a second tap does nothing.
  */
-internal class PropagationActionsViewModel(application: Application) : AndroidViewModel(application) {
+internal class PropagationActionsViewModel(
+    application: Application, private val savedState: SavedStateHandle = SavedStateHandle(),
+) : AndroidViewModel(application) {
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
@@ -200,11 +219,35 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     var createdBatch by mutableStateOf<CreatedBatch?>(null)
         private set
 
+    // Kept until the same person has the same collection open again
+    private var restoring by mutableStateOf(savedState.get<String>(NOTE)?.let { Json.decodeFromString<SavedNote>(it) })
+
+    private fun unsavedNote(): SavedNote? = restoring ?: sheet?.takeIf { it.kind == SheetKind.Note && it.isChanged }?.let {
+        SavedNote(it.batchId, it.owner.space.id, it.owner.personId, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id)
+    }
+
     fun createdBatchOpened() {
         createdBatch = null
     }
 
     init {
+        viewModelScope.launch {
+            snapshotFlow { unsavedNote() }.collect { note -> savedState[NOTE] = note?.let { Json.encodeToString(it) } }
+        }
+        viewModelScope.launch {
+            combine(app.sync.state, app.collectionView) { status, view -> status.active to view.space }.collect { (active, space) ->
+                val saved = restoring ?: return@collect
+                if (active == null || active.space != space || space.id != saved.space || active.personId != saved.person) return@collect
+                open(SheetKind.Note, saved.batchId, space)
+                sheet?.note?.let {
+                    it.text = saved.text
+                    it.earlier = saved.earlier
+                    it.day = saved.day
+                    it.measure = saved.measure
+                    if (saved.id.isNotEmpty()) it.id = saved.id
+                }
+            }
+        }
         // Watched here, since the screen isn't drawn while another collection is being opened
         viewModelScope.launch {
             app.collectionView.collect { view ->
@@ -227,6 +270,7 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     fun open(kind: SheetKind, batchId: String, space: RecordSpace) {
         if (busy) return
         val owner = app.sync.state.value.active?.takeIf { it.space == space } ?: return
+        restoring = null
         notice = null
         createdBatch = null
         val opened = SheetState(kind, batchId, owner)
@@ -335,9 +379,11 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     fun addNote() {
         val input = sheet?.note ?: return
         val text = input.text
-        if (text.isBlank()) return
+        val measure = if (sheet?.owner?.canEdit == true) input.measure else MeasureDraft()
+        if (text.isBlank() && !measure.hasInput) return
         val day = input.day.takeIf { input.earlier }
-        act({ addNote(it, text, day) }) { _, _ -> sheet = null }
+        val id = input.id
+        act({ addNote(it, text, day, measure, id) }) { _, _ -> sheet = null }
     }
 
     fun logCare(kind: PropagationCareKind, moisture: Int? = null) {
@@ -464,8 +510,10 @@ internal class PropagationActionsViewModel(application: Application) : AndroidVi
     }
 
     companion object {
+        private const val NOTE = "note"
+
         val Factory = viewModelFactory {
-            initializer { PropagationActionsViewModel(checkNotNull(this[APPLICATION_KEY])) }
+            initializer { PropagationActionsViewModel(checkNotNull(this[APPLICATION_KEY]), createSavedStateHandle()) }
         }
     }
 }

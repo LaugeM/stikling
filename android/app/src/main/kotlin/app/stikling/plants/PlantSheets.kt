@@ -27,6 +27,10 @@ import app.stikling.R
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.plants.*
+import app.stikling.core.storage.RecordSpace
+import app.stikling.measures.MeasureBoxes
+import app.stikling.measures.MeasureFields
+import app.stikling.measures.measureLine
 import app.stikling.core.today.HarvestUnit
 import app.stikling.lowScreen
 import kotlin.time.Instant
@@ -94,24 +98,39 @@ internal fun ProblemLine(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun NoteSheet(
     text: String, day: LocalDate?, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (String, LocalDate?) -> Unit, close: () -> Unit, submit: () -> Unit,
+    change: (String, LocalDate?) -> Unit, close: () -> Unit,
+    /** The measurement boxes, or null for someone who can't measure. */
+    measures: MeasureBoxes? = null, space: RecordSpace? = null, submit: () -> Unit,
 ) {
-    Sheet(stringResource(R.string.plant_page_note_title), stringResource(R.string.plant_page_note_save), text.isNotBlank(), busy, problem, close, submit) {
-        WordsField(text, { change(it, day) }, R.string.plant_page_note_text, R.string.plant_page_note_hint, focused = true)
+    val measured = measures?.draft?.hasInput == true
+    val alone = measured && text.isBlank()
+    Sheet(stringResource(R.string.plant_page_note_title),
+        stringResource(if (alone) R.string.measure_add_entry else R.string.plant_page_note_save), text.isNotBlank() || measured,
+        busy, problem, close, { if (measures?.check() != false) submit() }) {
+        // The keyboard only comes up by itself for a note that is being started
+        WordsField(text, { change(it, day) }, R.string.plant_page_note_text, R.string.plant_page_note_hint,
+            focused = measures == null || measures.tries == 0)
         DayField(R.string.plant_page_when, day ?: today, today, words) { change(text, it.takeIf { it != today }) }
+        measures?.let { MeasureFields(it, space, !busy) }
     }
 }
 
 @Composable
 internal fun CorrectNoteSheet(
     entry: DiaryNote, text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
-    change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit, submit: () -> Unit,
+    change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit,
+    measures: MeasureBoxes? = null, space: RecordSpace? = null, submit: () -> Unit,
 ) {
+    // An entry of measurements keeps at least one
+    val ready = if (entry.isMeasured) measures?.any ?: true
+        else text.isNotBlank() || entry.photos.isNotEmpty() || measures?.any == true
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
-        entry.isMeasured || text.isNotBlank() || entry.photos.isNotEmpty(), busy, problem, close, submit, changed) {
-        // Measurements are put together by the app, so only their day can be corrected here
-        if (entry.isMeasured) words.body(entry)?.let { Text(it) }
-        else WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null, focused = true)
+        ready, busy, problem, close, { if (measures?.check() != false) submit() }, changed) {
+        // The line of an entry of measurements is written from them
+        if (!entry.isMeasured) WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null,
+            focused = measures == null || measures.tries == 0)
+        else if (measures == null) (measureLine(entry.measures) ?: words.body(entry))?.let { Text(it) }
+        measures?.let { MeasureFields(it, space, !busy) }
         DayField(R.string.plant_page_happened_on, day, today, words) { change(text, it) }
     }
 }

@@ -14,6 +14,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
+import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.care.CareKind
 import app.stikling.core.plantform.MoveStep
 import app.stikling.core.plantform.PlantAction
@@ -80,11 +81,12 @@ class PlantActionsScreenTest {
         override fun messageSeen() = session.messageSeen()
         override fun water(kind: CareKind) = run { water(kind) }
         override fun undoWatering(logId: String) = run { undoWatering(logId) }
-        override fun addNote(text: String, day: LocalDate) = run { addNote(text, day) }
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) = run { addNote(text, day, measures, id) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
         override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }
-        override fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = run { correctNote(entryId, correct) }
+        override fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) =
+            run { correctNote(entryId, measures, correct) }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
         override fun act(action: PlantAction) = run { act(action) }

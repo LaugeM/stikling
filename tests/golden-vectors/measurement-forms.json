@@ -1,0 +1,569 @@
+{
+  "description": "The numbers in the measurement boxes, and a note that becomes an entry of measurements.",
+  "cases": [
+    {
+      "name": "0 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 0
+      },
+      "expected": "0"
+    },
+    {
+      "name": "0.1 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 0.1
+      },
+      "expected": "0.1"
+    },
+    {
+      "name": "1 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 1
+      },
+      "expected": "1"
+    },
+    {
+      "name": "1.2 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 1.2
+      },
+      "expected": "1.2"
+    },
+    {
+      "name": "2.5 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 2.5
+      },
+      "expected": "2.5"
+    },
+    {
+      "name": "2.54 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 2.54
+      },
+      "expected": "2.5"
+    },
+    {
+      "name": "12.5 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 12.5
+      },
+      "expected": "12.5"
+    },
+    {
+      "name": "30 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 30
+      },
+      "expected": "30"
+    },
+    {
+      "name": "34.5 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 34.5
+      },
+      "expected": "34.5"
+    },
+    {
+      "name": "34.55 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 34.55
+      },
+      "expected": "34.6"
+    },
+    {
+      "name": "100 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 100
+      },
+      "expected": "100"
+    },
+    {
+      "name": "999.9 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 999.9
+      },
+      "expected": "999.9"
+    },
+    {
+      "name": "123456.7 cm in a box in cm",
+      "input": {
+        "action": "shown",
+        "inches": false,
+        "value": 123456.7
+      },
+      "expected": "123456.7"
+    },
+    {
+      "name": "0 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "0"
+      },
+      "expected": 0
+    },
+    {
+      "name": "0.05 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "0.05"
+      },
+      "expected": 0.1
+    },
+    {
+      "name": "0.25 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "0.25"
+      },
+      "expected": 0.3
+    },
+    {
+      "name": "1 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "1"
+      },
+      "expected": 1
+    },
+    {
+      "name": "4.85 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "4.85"
+      },
+      "expected": 4.9
+    },
+    {
+      "name": "5 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "5"
+      },
+      "expected": 5
+    },
+    {
+      "name": "12.5 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "12.5"
+      },
+      "expected": 12.5
+    },
+    {
+      "name": "13.6 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "13.6"
+      },
+      "expected": 13.6
+    },
+    {
+      "name": "39.37 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "39.37"
+      },
+      "expected": 39.4
+    },
+    {
+      "name": "1000 typed in cm",
+      "input": {
+        "action": "typed",
+        "inches": false,
+        "text": "1000"
+      },
+      "expected": 1000
+    },
+    {
+      "name": "0 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 0
+      },
+      "expected": "0"
+    },
+    {
+      "name": "0.1 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 0.1
+      },
+      "expected": "0"
+    },
+    {
+      "name": "1 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 1
+      },
+      "expected": "0.4"
+    },
+    {
+      "name": "1.2 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 1.2
+      },
+      "expected": "0.5"
+    },
+    {
+      "name": "2.5 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 2.5
+      },
+      "expected": "1"
+    },
+    {
+      "name": "2.54 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 2.54
+      },
+      "expected": "1"
+    },
+    {
+      "name": "12.5 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 12.5
+      },
+      "expected": "4.9"
+    },
+    {
+      "name": "30 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 30
+      },
+      "expected": "11.8"
+    },
+    {
+      "name": "34.5 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 34.5
+      },
+      "expected": "13.6"
+    },
+    {
+      "name": "34.55 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 34.55
+      },
+      "expected": "13.6"
+    },
+    {
+      "name": "100 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 100
+      },
+      "expected": "39.4"
+    },
+    {
+      "name": "999.9 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 999.9
+      },
+      "expected": "393.7"
+    },
+    {
+      "name": "123456.7 cm in a box in inches",
+      "input": {
+        "action": "shown",
+        "inches": true,
+        "value": 123456.7
+      },
+      "expected": "48605"
+    },
+    {
+      "name": "0 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "0"
+      },
+      "expected": 0.0
+    },
+    {
+      "name": "0.05 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "0.05"
+      },
+      "expected": 0.1
+    },
+    {
+      "name": "0.25 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "0.25"
+      },
+      "expected": 0.6
+    },
+    {
+      "name": "1 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "1"
+      },
+      "expected": 2.5
+    },
+    {
+      "name": "4.85 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "4.85"
+      },
+      "expected": 12.3
+    },
+    {
+      "name": "5 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "5"
+      },
+      "expected": 12.7
+    },
+    {
+      "name": "12.5 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "12.5"
+      },
+      "expected": 31.8
+    },
+    {
+      "name": "13.6 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "13.6"
+      },
+      "expected": 34.5
+    },
+    {
+      "name": "39.37 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "39.37"
+      },
+      "expected": 100.0
+    },
+    {
+      "name": "1000 typed in inches",
+      "input": {
+        "action": "typed",
+        "inches": true,
+        "text": "1000"
+      },
+      "expected": 2540.0
+    },
+    {
+      "name": "A note emptied of its text stays as an entry of its measurements.",
+      "input": {
+        "action": "emptied",
+        "day": "2026-12-15",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "entry": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredAt": "2026-12-15T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "text": "Measured it.",
+          "lines": null,
+          "event": null,
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": "2026-12-22",
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "abcdef00-1234-4567-89ab-000000000040",
+          "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "kept": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredAt": "2026-12-15T08:15:42.1234567+01:00",
+          "kind": "Change",
+          "text": null,
+          "lines": null,
+          "event": "Measured",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [
+            {
+              "text": "Measured it.",
+              "occurredAt": "2026-12-15T08:15:42.1234567+01:00",
+              "replacedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000040",
+          "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "kept": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "The same when it moves to another day.",
+      "input": {
+        "action": "emptied",
+        "day": "2026-12-13",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "entry": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredAt": "2026-12-15T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "text": "Measured it.",
+          "lines": null,
+          "event": null,
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": "2026-12-22",
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [],
+          "id": "abcdef00-1234-4567-89ab-000000000040",
+          "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "kept": true
+          }
+        }
+      },
+      "expected": [
+        {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredAt": "2026-12-13T12:00:00+01:00",
+          "kind": "Change",
+          "text": null,
+          "lines": null,
+          "event": "Measured",
+          "failReason": null,
+          "count": null,
+          "price": null,
+          "photoIds": [],
+          "relatedType": null,
+          "relatedId": null,
+          "pestCaseId": null,
+          "pestTreatmentId": null,
+          "comesBackOn": null,
+          "cameBackDoneOn": null,
+          "mentions": null,
+          "edits": [
+            {
+              "text": "Measured it.",
+              "occurredAt": "2026-12-15T08:15:42.1234567+01:00",
+              "replacedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000040",
+          "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureField": {
+            "kept": true
+          }
+        }
+      ]
+    }
+  ]
+}

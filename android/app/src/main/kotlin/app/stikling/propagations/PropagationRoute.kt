@@ -174,7 +174,7 @@ internal fun PropagationRoute(
                                     if (batch == null) {
                                         BatchMissing(doing)
                                     } else {
-                                        Load(loader, { loader.history(batch) }) { history ->
+                                        Load(loader to language, { loader.history(batch, language == "da") }) { history ->
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,

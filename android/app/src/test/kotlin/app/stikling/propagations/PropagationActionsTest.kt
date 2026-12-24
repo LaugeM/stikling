@@ -124,6 +124,30 @@ class PropagationActionsTest {
     }
 
     @Test
+    fun aMeasurementAloneSurvivesTurningThePhoneAndADoubleTapSavesItOnce() {
+        openProfile()
+        ui.onNodeWithText("Note").performClick()
+        waitFor("Add a note")
+        press("Measure")
+        ui.onNode(hasSetTextAction() and hasText("Height (cm)")).performScrollTo().performTextInput("12.5")
+        ui.activityRule.scenario.recreate()
+        waitFor("Height (cm)")
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText("Add measurements") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText("Add measurements").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) {
+            it()
+            it()
+        }
+        ui.waitUntil(10_000) { list("measurements").isNotEmpty() }
+        ui.waitForIdle()
+        Thread.sleep(300)
+        assertEquals(listOf("Measured"), list("timeline").map { text(it["event"]) })
+        assertEquals(listOf("12.5"), list("measurements").map { text(it["value"]) })
+        waitFor("12.5 cm tall")
+    }
+
+    @Test
     fun careIsLoggedFromTheSheetAndCanBeRemovedThere() {
         openProfile()
         ui.onNodeWithText("Care").performClick()

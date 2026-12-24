@@ -1,17 +1,20 @@
 package app.stikling.plants
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
+import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
@@ -22,6 +25,11 @@ import app.stikling.core.plants.page
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForms
+import app.stikling.plantform.UnsavedFormsDialog
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -35,6 +43,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +59,7 @@ class PlantPageScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val app get() = ui.activity.application as StiklingApplication
     private val asked = mutableListOf<String>()
+    private val forms = UnsavedForms({})
     private var state by mutableStateOf(PlantPageState(today = TodayRecords.today))
 
     private val actions = object : PlantPageActions {
@@ -57,16 +67,18 @@ class PlantPageScreenTest {
         override fun messageSeen() { state = state.copy(saved = null, problem = null) }
         override fun water(kind: CareKind) { asked += "water $kind" }
         override fun undoWatering(logId: String) { asked += "undo $logId" }
-        override fun addNote(text: String, day: LocalDate) { asked += "note $text $day" }
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) {
+            asked += "note $text $day" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
+        }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) { asked += "level $level" }
         override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) {
             asked += "correct $logId ${correct(stored(logId).second as DiaryCare).notes}"
         }
-        override fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) {
+        override fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) {
             val (day, entry) = stored(entryId)
             val (text, on) = correct(entry as DiaryNote, day)
-            asked += "correct $entryId $text $on"
+            asked += "correct $entryId $text $on" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
         }
         private fun stored(id: String) = state.page!!.diary.firstNotNullOf { day -> day.entries.find { it.id == id }?.let { day.day to it } }
         override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
@@ -78,12 +90,14 @@ class PlantPageScreenTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain"): PlantPage {
+    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
+        noteDeleted: Boolean = false, ownMeasure: String? = null): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
-            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
+            if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
     }
@@ -93,7 +107,11 @@ class PlantPageScreenTest {
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
-                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {})) }
+                StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants) {
+                    PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
+                        canMeasure = role == CollectionRole.Editor)
+                    UnsavedFormsDialog(forms)
+                } }
             }
         }
     }
@@ -358,6 +376,120 @@ class PlantPageScreenTest {
         ui.onNode(hasSetTextAction()).assertTextContains("New leaf")
     }
 
+    private fun closeSheet() {
+        ui.pressBackInSheet()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** The guard knows of something typed on the plant's page. */
+    private fun keepsText() = "plant-note|${id(1)}" in forms.save()
+
+    private fun tapBack() = ui.onNodeWithContentDescription(app.getString(R.string.plants_back)).performClick()
+
+    @Test
+    fun leavingThePageAsksAboutANoteWhoseSheetWasClosed() {
+        show()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Half written")
+        closeSheet()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+        ui.onNodeWithText("Keep editing").performClick()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Half written")
+        closeSheet()
+
+        // The phone's own Back asks too
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+        ui.onNodeWithText("Leave").performClick()
+        ui.runOnIdle { assertEquals(listOf("back"), asked) }
+        ui.runOnIdle { assertFalse(keepsText()) }
+    }
+
+    @Test
+    fun leavingThePageAsksAboutCareWhoseSheetWasClosed() {
+        show()
+        button("Note").performClick()
+        closeSheet()
+        tapBack()
+        // Nothing was typed
+        ui.runOnIdle { assertEquals(listOf("back"), asked) }
+        button("Care").performClick()
+        ui.onAllNodes(hasSetTextAction()).onLast().performScrollTo().performTextInput("Rain water")
+        closeSheet()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertEquals(listOf("back"), asked)
+    }
+
+    @Test
+    fun openingTheBoxesForReadingsIsNothingToAskAbout() {
+        show(plant = ""","medium":"Leca"""")
+        button("Care").performClick()
+        button("Add EC and pH").performScrollTo().performClick()
+        ui.onNode(hasText("Add EC and pH")).assertDoesNotExist()
+        closeSheet()
+        ui.runOnIdle { assertFalse(keepsText()) }
+        button("Care").performClick()
+        button("Rotated").performScrollTo().performClick()
+        ui.runOnIdle { assertTrue(keepsText()) }
+        closeSheet()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun backWaitsWhileANoteIsBeingSaved() {
+        show()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("It flowers")
+        button("Add note").performClick()
+        state = state.copy(busy = true)
+        closeSheet()
+        asked.clear()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        assertTrue(asked.isEmpty())
+
+        // It wasn't saved, so now there is something to ask about
+        state = state.copy(busy = false, problem = SaveProblem.Failed)
+        ui.waitForIdle()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun aCorrectionOfAnEntryDeletedElsewhereClosesAndSaysSo() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        ui.runOnIdle { assertTrue(keepsText()) }
+        state = state.copy(page = page(noteDeleted = true))
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertExists()
+
+        // Nothing of it is left to ask about
+        ui.runOnIdle { assertFalse(keepsText()) }
+        button("Note").performClick()
+        ui.pressBackInSheet()
+        ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertDoesNotExist()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun anUntouchedCorrectionOfAnEntryDeletedElsewhereJustCloses() {
+        show()
+        menu("Note", "Correct entry")
+        state = state.copy(page = page(noteDeleted = true))
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertDoesNotExist()
+    }
+
     @Test
     fun backClosesACorrectionThatChangesNothing() {
         show()
@@ -371,5 +503,80 @@ class PlantPageScreenTest {
         state = state.copy(page = page(note = "Three leaves"))
         menu("Note", "Correct entry")
         ui.onNode(hasSetTextAction()).assertTextContains("Three leaves")
+    }
+
+    private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
+
+    @Test
+    fun anOddLastBoxHasTheWholeRow() {
+        show()
+        state = state.copy(page = page(ownMeasure = "Longest aerial root"))
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Longest aerial root (cm)").performScrollTo().assertWidthIsAtLeast(340.dp)
+    }
+
+    @Test
+    fun measurementsAreSentWithoutANote() {
+        show()
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Height (cm)").performScrollTo().performTextInput("12.5")
+        button("Add measurements").performClick()
+
+        assertEquals(listOf("note  ${day(0)} Height=12.5"), asked)
+    }
+
+    @Test
+    fun aWrongNumberIsSaidAtItsBoxAndNothingIsSent() {
+        show()
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Leaves").performScrollTo().performTextInput("2.5")
+        button("Add measurements").performClick()
+
+        ui.onNodeWithText("A count has to be a whole number.", useUnmergedTree = true).assertExists()
+        box("Leaves").assertIsFocused()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun aCorrectionCanMeasureToo() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNodeWithText("Measure").performScrollTo().performClick()
+        box("Width (cm)").performScrollTo().performTextInput("4")
+        button("Save").performClick()
+
+        assertEquals(listOf("correct ${id(50)} New leaf ${day(-1)} Width=4"), asked)
+    }
+
+    @Test
+    fun aHelperWritesANoteAndIsNotOfferedToMeasure() {
+        show(CollectionRole.Helper)
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).assertExists()
+        ui.onNodeWithText("Measure").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMeasurementSurvivesTurningThePhoneAndIsSavedOnce() {
+        runBlocking { app.records.open().saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern"}"""))) }
+        ui.onNodeWithText("Plants").performClick()
+        await(hasText("Fern"))
+        ui.onNodeWithText("Fern").performClick()
+        await(hasText("Note") and hasClickAction())
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Height (cm)").performScrollTo().performTextInput("12.5")
+
+        ui.activityRule.scenario.recreate()
+
+        await(hasText("Height (cm)"))
+        box("Height (cm)").assertTextContains("12.5")
+        button("Add measurements").performClick()
+        await(hasText("The measurements are in the diary."))
+        val saved = runBlocking { app.records.open().list(MainSpaces.collection, "measurements") }
+        assertEquals(1, saved.size)
     }
 }

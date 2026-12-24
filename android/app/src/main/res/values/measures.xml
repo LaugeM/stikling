@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="measure_toggle">Measure</string>
+    <string name="measure_group">Measurements</string>
+    <string name="measure_hint">Leave out what you did not measure.</string>
+    <string name="measure_add_entry">Add measurements</string>
+    <string name="measure_saved">The measurements are in the diary.</string>
+    <string name="measure_height">Height</string>
+    <string name="measure_width">Width</string>
+    <string name="measure_leaves">Leaves</string>
+    <string name="measure_root_length">Root length</string>
+    <string name="measure_with_unit">%1$s (%2$s)</string>
+    <string name="measure_not_a_number">%1$s: enter a number.</string>
+    <string name="measure_negative">A measurement can not be below 0.</string>
+    <string name="measure_not_whole">A count has to be a whole number.</string>
+    <string name="measure_kind_gone">That kind of measurement is gone.</string>
+</resources>
