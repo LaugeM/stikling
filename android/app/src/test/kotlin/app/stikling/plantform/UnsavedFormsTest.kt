@@ -822,9 +822,9 @@ class UnsavedFormsTest {
     @Test
     fun aFormThatIsNotDrawnYetIsKnownToItsPageAndTakesItsPhotosWithIt() {
         val dropped = mutableListOf<String>()
-        val form = UnsavedForm("form", FormPlace.Plants, "space", SubjectType.Plant, photos = true)
+        val form = UnsavedForm(NewPlant, FormPlace.Plants, "space", SubjectType.Plant, photos = true)
         val guard = UnsavedForms({ dropped += it.id }, listOf(form))
-        val forms = OpenForms(mutableMapOf("form" to "1|new:|form"))
+        val forms = OpenForms(mutableMapOf(NewPlant to "1|new:|form"))
         forms.guard = guard
         forms.top = "1|new:|form"
         assertTrue(forms.hasUndrawn())
@@ -832,27 +832,32 @@ class UnsavedFormsTest {
         // Once it is drawn it asks by itself
         guard.draw(form, unsaved = true) {}
         assertFalse(forms.hasUndrawn())
-        guard.cover("form")
+        guard.cover(NewPlant)
         // It is not on the page that is on top of it
         forms.top = "2|plant:a"
         assertFalse(forms.hasUndrawn())
         assertFalse(forms.hasPhotos())
         forms.close("2|plant:a")
-        assertTrue(guard.knows("form"))
+        assertTrue(guard.knows(NewPlant))
         forms.close("1|new:|form")
-        assertFalse(guard.knows("form"))
-        assertEquals(listOf("form"), dropped)
+        assertFalse(guard.knows(NewPlant))
+        assertEquals(listOf(NewPlant), dropped)
     }
 
     @Test
     fun aSavedFormKeepsItsPhotosWhenItsPageCloses() {
         val dropped = mutableListOf<String>()
-        val form = UnsavedForm("form", FormPlace.Plants, "space", SubjectType.Plant, photos = true)
+        val form = UnsavedForm(NewPlant, FormPlace.Plants, "space", SubjectType.Plant, photos = true)
         val guard = UnsavedForms({ dropped += it.id }, listOf(form))
-        val forms = OpenForms(mutableMapOf("form" to "1|new:|form"))
+        val forms = OpenForms(mutableMapOf(NewPlant to "1|new:|form"))
         forms.guard = guard
-        guard.forget("form")
+        guard.forget(NewPlant)
         forms.close("1|new:|form")
         assertEquals(emptyList<String>(), dropped)
+    }
+
+    private companion object {
+        /** The photos of a new plant wait under its id, so it has to be a real one. */
+        const val NewPlant = "abcdef00-1234-4567-89ab-000000000001"
     }
 }
