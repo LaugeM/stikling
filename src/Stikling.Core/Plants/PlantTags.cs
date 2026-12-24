@@ -55,6 +55,15 @@ public static class PlantTags
         return [.. counts.Values.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
+    /// <summary>
+    /// The plants that carry all of these tags and live with someone else, by name. The plant list leaves
+    /// them out, but the search counts them. Nothing when no tag is given.
+    /// </summary>
+    public static IReadOnlyList<Plant> LivingElsewhere(IEnumerable<Plant> plants, IReadOnlyCollection<string> tags) =>
+        tags.Count == 0 ? [] :
+        [.. plants.Where(p => !p.IsDeleted && p.LivesElsewhere && tags.All(t => Has(p, t)))
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+
     /// <summary>The tags in use, then the common ones not yet used, for the picker on the plant form.</summary>
     public static IReadOnlyList<string> Suggestions(IEnumerable<Plant> plants) =>
         [.. InUse(plants).Select(t => t.Name).Concat(Common).Distinct(StringComparer.OrdinalIgnoreCase)];
