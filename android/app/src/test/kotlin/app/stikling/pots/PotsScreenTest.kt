@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
@@ -37,6 +39,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -272,6 +275,12 @@ class PotsScreenTest {
 
     private fun row(size: String) = app.onNodeWithText(size, substring = true)
 
+    /** Displayed also covers a heading with only its lower edge in view. */
+    private fun assertWhole(heading: String) {
+        val name = app.onNodeWithText(heading).assertIsDisplayed()
+        assertTrue(name.getUnclippedBoundsInRoot().top >= 0.dp)
+    }
+
     private fun manyPots() = Array(30) { n ->
         pot(n + 1, """"name":"Pot ${(n + 1).toString().padStart(2, '0')}","group":"Inner","topCm":"${n + 11}"""")
     }
@@ -281,7 +290,7 @@ class PotsScreenTest {
         showFound(id(20), *manyPots())
 
         waitFor("30 cm")
-        app.onNodeWithText("Pot 20").assertIsDisplayed()
+        assertWhole("Pot 20")
         row("30 cm").assertIsDisplayed()
     }
 
@@ -301,7 +310,7 @@ class PotsScreenTest {
         restart()
 
         waitFor("30 cm")
-        app.onNodeWithText("Pot 20").assertIsDisplayed()
+        assertWhole("Pot 20")
         row("30 cm").assertIsDisplayed()
     }
 }
