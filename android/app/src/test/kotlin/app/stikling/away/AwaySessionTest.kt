@@ -111,6 +111,16 @@ class AwaySessionTest {
     }
 
     @Test
+    fun theDisplayedAwayListUsesTheSameDatesAndDeletesAsComingBack() {
+        val first = stretch(1, """"from":"2025-06-10","until":"2025-06-12","Until":"2025-06-25","kind":"Away"""")
+        val gone = stretch(2, """"from":"2025-06-11","until":"2025-06-19","kind":"Away","deletedAt":null,"DeletedAt":"2025-06-14T12:00:00Z"""")
+        runBlocking { memory.saveLocal(listOf(first, gone)) }
+
+        val rows = runBlocking { session(clock = fixedClock).load() }.stretches
+        assertEquals(listOf(id(1) to LocalDate(2025, 6, 25)), rows.map { it.id to it.until })
+    }
+
+    @Test
     fun anEditOnTopOfAnotherDevicesChangeKeepsWhatThePersonDidNotTouch() {
         runBlocking {
             memory.saveLocal(listOf(
