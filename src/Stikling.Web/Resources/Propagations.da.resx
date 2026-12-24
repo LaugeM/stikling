@@ -483,6 +483,9 @@
   <data name="TlComesBack" xml:space="preserve">
     <value>Vises igen den {0}</value>
   </data>
+  <data name="TlCameBack" xml:space="preserve">
+    <value>Blev vist igen den {0}</value>
+  </data>
   <data name="TlEarlierVersions" xml:space="preserve">
     <value>Tidligere versioner</value>
   </data>

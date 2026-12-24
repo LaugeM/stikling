@@ -587,6 +587,10 @@
     <value>Comes back on {0}</value>
     <comment>Under a note that will come back on the Today page. {0} is a date.</comment>
   </data>
+  <data name="TlCameBack" xml:space="preserve">
+    <value>Came back on {0}</value>
+    <comment>Under a note that came back on the Today page and was ticked Done. {0} is a date.</comment>
+  </data>
   <data name="TlEarlierVersions" xml:space="preserve">
     <value>Earlier versions</value>
   </data>

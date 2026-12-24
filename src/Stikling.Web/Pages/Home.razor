@@ -1134,6 +1134,7 @@ else
             <ul class="coming-back-list">
                 @foreach (var note in comingBack)
                 {
+                    var label = ComingBackLabel(note);
                     <li @key="note.Entry.Id">
                         <a class="coming-back-name" href="@(note.Entry.SubjectType == SubjectType.Plant ? "plants" : "propagations")/@note.Entry.SubjectId">@note.Name</a>
                         <p class="coming-back-text">@note.Entry.Text</p>
@@ -1141,8 +1142,10 @@ else
                         @if (Access.CanChangeEntry(note.Entry))
                         {
                             <div class="coming-back-actions">
-                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => NoteDoneAsync(note.Entry)">@Strings.Common.Done</button>
-                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => NoteAgainAsync(note.Entry)">@Strings.Care.TodayAgainNextYear</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => NoteDoneAsync(note.Entry)"
+                                        aria-label="@(Strings.Common.Done + ", " + label)">@Strings.Common.Done</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => NoteAgainAsync(note.Entry)"
+                                        aria-label="@(Strings.Care.TodayAgainNextYear + ", " + label)">@Strings.Care.TodayAgainNextYear</button>
                             </div>
                         }
                     </li>
@@ -1560,6 +1563,27 @@ else
     {
         await TimelineService.MarkCameBackDoneAsync(entry);
         await LoadAsync();
+    }
+
+    // The parts of the buttons' names that say which note they are for: the name of what the note is
+    // about, the beginning of its text and the line with the day it was written. Runs of spaces and
+    // line breaks in the text become one space, and a text over 60 characters is cut at 60, never
+    // through the two halves of an emoji.
+    private string ComingBackLabel(NoteComingBack note)
+    {
+        var parts = new List<string> { note.Name };
+        if (!string.IsNullOrWhiteSpace(note.Entry.Text))
+        {
+            var beginning = string.Join(' ', note.Entry.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (beginning.Length > 60)
+            {
+                var cut = char.IsLowSurrogate(beginning[60]) ? 59 : 60;
+                beginning = beginning[..cut] + "…";
+            }
+            parts.Add(beginning);
+        }
+        parts.Add(F(Strings.Care.TodayWritten, Labels.Date(Time.LocalDay(note.Entry.OccurredAt))));
+        return string.Join(", ", parts);
     }
 
     private async Task NoteAgainAsync(TimelineEntry entry)
