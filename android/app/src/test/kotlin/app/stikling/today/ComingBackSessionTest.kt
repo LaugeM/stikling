@@ -84,7 +84,7 @@ class ComingBackSessionTest {
         assertThrows(IllegalStateException::class.java) { runBlocking { session(viewer).answer(id(1), today, false) } }
         assertNull(stored(helper.space).text("cameBackDoneOn"))
 
-        store.saveLocal(listOf(record("timeline", note(by = id(99)), helper.space)))
+        store.saveLocal(listOf(record("timeline", note(by = id(98)), helper.space)))
         assertFalse(session(helper).answer(id(1), today, again = false))
         assertEquals(today.toString(), stored(helper.space).text("cameBackDoneOn"))
     }
