@@ -2,6 +2,7 @@
 @attribute [NeedsAccess(AccessLevel.Edit)]
 @implements IAsyncDisposable
 @inject ScreenAwake Awake
+@inject UnreadableRecords Unreadable
 @* The page has the model's name, so the model is called by another *@
 @using SheetChoices = Stikling.Core.Models.SitterSheet
 @inject SitterSheetService SheetService
@@ -22,7 +23,7 @@
 
 @* No ReloadOnSync: like an edit page, nothing should change under someone choosing what goes on it *@
 
-<div class="sitter-page">
+<div class="sitter-page @(incomplete is null ? null : "d-print-none")">
     <div class="sitter-screen">
         <a class="back-link" href="away">@Strings.Care.AwayTitle</a>
         <div class="page-heading">
@@ -237,6 +238,7 @@
     private AwaySpan? span;
     private string status = "";
     private bool disposed;
+    private UnreadableRecordException? incomplete; // something the sheet is made from couldn't be read
 
     private DateOnly Today => Time.Today();
 
@@ -247,6 +249,23 @@
     protected override async Task OnInitializedAsync()
     {
         await Covers.EnsureLoadedAsync();
+        try
+        {
+            // The sheet leaves the device, so it is made from every record
+            using var every = EveryRecord.Required();
+            await LoadAsync();
+        }
+        catch (UnreadableRecordException e)
+        {
+            // Still shown with what can be read, but neither printed nor shared
+            incomplete = e;
+            await LoadAsync();
+        }
+        Rebuild();
+    }
+
+    private async Task LoadAsync()
+    {
         sheet = await SheetService.GetAsync();
         stretches = await AwayService.GetAllAsync();
         plants = await Plants.GetAllAsync();
@@ -256,7 +275,6 @@
         lights = await LightService.GetAllAsync();
         pots = (await PotRepository.GetAllAsync()).ToDictionary(p => p.Id);
         places = await RoomService.GetPlacesAsync();
-        Rebuild();
     }
 
     private void Rebuild()
@@ -300,13 +318,21 @@
     private async Task PrintAsync()
     {
         status = "";
-        await SheetActions.PrintAsync();
+        if (incomplete is not null)
+            Unreadable.Refuse(incomplete);
+        else
+            await SheetActions.PrintAsync();
     }
 
     private async Task ShareAsync()
     {
         if (view is null)
             return;
+        if (incomplete is not null)
+        {
+            Unreadable.Refuse(incomplete);
+            return;
+        }
 
         status = await SheetActions.ShareTextAsync(SitterSheetText.Write(view)) switch
         {

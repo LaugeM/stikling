@@ -243,9 +243,15 @@ else
     private async Task ConvertAsync(SpareMark mark)
     {
         busy = true;
-        await PlantService.SetSpareAsync(tagged, mark);
-        await LoadAsync();
-        busy = false;
+        try
+        {
+            await PlantService.SetSpareAsync(tagged, mark);
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     // Plants tagged For swap before marks existed. The tag is left on

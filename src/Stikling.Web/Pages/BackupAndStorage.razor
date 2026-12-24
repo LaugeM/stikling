@@ -252,12 +252,15 @@
 
     private async Task ExportPlantsCsvAsync()
     {
+        // The file leaves the device, so it holds every record or isn't made
+        using var every = EveryRecord.Required();
         var csv = CsvExport.Plants(await Plants.GetAllAsync(), await RoomService.GetPlacesAsync(), await OwnFieldBook.GetAllAsync(), Time);
         await Files.DownloadAsync($"stikling-plants-{TodayDate:yyyy-MM-dd}.csv", CsvExport.Encode(csv));
     }
 
     private async Task ExportPropagationsCsvAsync()
     {
+        using var every = EveryRecord.Required();
         var csv = CsvExport.Propagations(
             await PropagationRepository.GetAllAsync(), await Plants.GetAllAsync(), await RoomService.GetPlacesAsync());
         await Files.DownloadAsync($"stikling-propagations-{TodayDate:yyyy-MM-dd}.csv", CsvExport.Encode(csv));
@@ -296,7 +299,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving the backup failed");
-            message = Strings.Account.BackupSaveFailed;
+            message = ex is UnreadableRecordException ? ex.Message : Strings.Account.BackupSaveFailed;
         }
 
         storage = await Db.EstimateAsync();
@@ -330,7 +333,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Downloading the photos failed");
-            photoMessage = Strings.Account.BackupPhotosFailed;
+            photoMessage = ex is UnreadableRecordException ? ex.Message : Strings.Account.BackupPhotosFailed;
         }
 
         busy = false;
@@ -405,7 +408,7 @@
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Saving a backup before restoring failed");
-                message = Strings.Account.BackupSaveFirstFailed;
+                message = ex is UnreadableRecordException ? ex.Message : Strings.Account.BackupSaveFirstFailed;
                 saveFailed = true;
                 focusFallback = true;
                 busy = false;
@@ -443,7 +446,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Restoring the backup failed");
-            message = Strings.Account.BackupRestoreFailed;
+            message = ex is UnreadableRecordException ? ex.Message : Strings.Account.BackupRestoreFailed;
         }
 
         await file.Zip.DisposeAsync();

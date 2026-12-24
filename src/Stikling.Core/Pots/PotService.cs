@@ -21,9 +21,14 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
         PotUse.List(await pots.GetAllAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync());
 
     /// <summary>How many plants and propagations point at a pot, for the line before deleting it.</summary>
-    public async Task<PotLinks> InUseAsync(Guid potId) =>
-        new((await plants.GetAllAsync()).Count(p => !p.IsDeleted && !p.LivesElsewhere && (p.InnerPotId == potId || p.OuterPotId == potId)),
+    public async Task<PotLinks> InUseAsync(Guid potId)
+    {
+        // A count that left one out would say a pot in use is free
+        using var every = EveryRecord.Required();
+        return new(
+            (await plants.GetAllAsync()).Count(p => !p.IsDeleted && !p.LivesElsewhere && (p.InnerPotId == potId || p.OuterPotId == potId)),
             (await propagations.GetAllAsync()).Count(p => p.ContainerPotId == potId));
+    }
 
     /// <summary>
     /// The container for the text in a propagation's Container field, made if there is none with
@@ -57,6 +62,16 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
         };
         await pots.SaveAsync(made);
         return new ContainerChoice(made.Id, made.Name);
+    }
+
+    /// <summary>
+    /// Throws now what <see cref="ChooseContainerAsync"/> would throw for this text, for a form that makes
+    /// other records first.
+    /// </summary>
+    public async Task CheckContainerAsync(string? text)
+    {
+        if (ContainerName.Clean(text) is { } name && (await pots.GetContainersAsync()).Named(name) is null)
+            await EveryRecord.Of(pots.GetContainersAsync);
     }
 
     /// <summary>

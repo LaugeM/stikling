@@ -52,6 +52,8 @@ public sealed class PropagationImportService(
         IReadOnlyList<PropagationImportRow> rows, Func<Enum, string> label, IProgress<int>? progress = null)
     {
         var result = Last = new PropagationImportResult();
+        // Propagations are saved as it goes, so what making a place would throw is thrown first
+        await rooms.CheckCanPlaceAsync(rows.Select(r => r.Place));
         var today = time.Today();
 
         for (var i = 0; i < rows.Count; i++)
@@ -124,9 +126,9 @@ public sealed class PropagationImportService(
             {
                 await rooms.RemoveAsync(id);
             }
-            catch (Exception e) when (e is InvalidOperationException or ArgumentException)
+            catch (Exception e) when (e is InvalidOperationException or ArgumentException or UnreadableRecordException)
             {
-                // Something else stands there now, or it's gone already
+                // Something else stands there now or may, or it's gone already
             }
         }
     }

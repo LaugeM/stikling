@@ -1688,22 +1688,28 @@ else
             return;
 
         busy = true;
-        var plants = SelectedPlants;
-        var placeId = await RoomService.PlaceIdAsync(bulkPlace);
-        var names = await RoomService.GetPlacesAsync();
+        try
+        {
+            var plants = SelectedPlants;
+            var placeId = await RoomService.PlaceIdAsync(bulkPlace);
+            var names = await RoomService.GetPlacesAsync();
 
-        // Worked out before the move changes where they are. Only a move asks, never a date.
-        cameInIds = [.. plants
-            .Where(p => !p.IsDeleted && !p.InQuarantine && p.PlaceId != placeId && PlantService.CameInside(p.PlaceId, placeId, names))
-            .Select(p => p.Id)];
-        var moved = await PlantService.MoveAsync(plants, placeId, Labels.For, id => names.NameOf(id), await LightService.MoveLinesAsync());
-        bulkMessage = moved == plants.Count
-            ? F(Strings.Plants.ListMoved, Labels.Plants(moved), bulkPlace)
-            : F(Strings.Plants.ListMovedSome, Labels.Plants(moved), bulkPlace, Labels.Plants(plants.Count - moved));
-        bulkMoveOpen = false;
-        selected.Clear();
-        await LoadAsync();
-        busy = false;
+            // Worked out before the move changes where they are. Only a move asks, never a date.
+            cameInIds = [.. plants
+                .Where(p => !p.IsDeleted && !p.InQuarantine && p.PlaceId != placeId && PlantService.CameInside(p.PlaceId, placeId, names))
+                .Select(p => p.Id)];
+            var moved = await PlantService.MoveAsync(plants, placeId, Labels.For, id => names.NameOf(id), await LightService.MoveLinesAsync());
+            bulkMessage = moved == plants.Count
+                ? F(Strings.Plants.ListMoved, Labels.Plants(moved), bulkPlace)
+                : F(Strings.Plants.ListMovedSome, Labels.Plants(moved), bulkPlace, Labels.Plants(plants.Count - moved));
+            bulkMoveOpen = false;
+            selected.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private List<Guid> cameInIds = []; // moved in from outdoors, until the person picks what to do
@@ -1711,25 +1717,37 @@ else
     private async Task QuarantineCameInAsync()
     {
         busy = true;
-        var days = (await SettingsService.GetAsync()).QuarantineDays;
-        var plants = (all ?? []).Where(p => cameInIds.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
-        foreach (var plant in plants)
-            await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
-        bulkMessage = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
-        cameInIds = [];
-        await LoadAsync();
-        busy = false;
+        try
+        {
+            var days = (await SettingsService.GetAsync()).QuarantineDays;
+            var plants = (all ?? []).Where(p => cameInIds.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
+            foreach (var plant in plants)
+                await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
+            bulkMessage = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
+            cameInIds = [];
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private async Task CheckCameInAsync()
     {
         busy = true;
-        var plants = (all ?? []).Where(p => cameInIds.Contains(p.Id) && !p.IsDeleted).ToList();
-        foreach (var plant in plants)
-            await PestTreatmentRepository.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
-        bulkMessage = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
-        cameInIds = [];
-        busy = false;
+        try
+        {
+            var plants = (all ?? []).Where(p => cameInIds.Contains(p.Id) && !p.IsDeleted).ToList();
+            foreach (var plant in plants)
+                await PestTreatmentRepository.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
+            bulkMessage = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
+            cameInIds = [];
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     // Set a field on the selected plants: How it was raised or one of your own fields
@@ -1801,20 +1819,26 @@ else
     private async Task SetBulkSpareAsync(SpareMark? mark)
     {
         busy = true;
-        var plants = SelectedPlants;
-        var eligible = plants.Count(p => p.InCollection);
-        var changed = await PlantService.SetSpareAsync(plants, mark);
-        var already = Math.Max(0, eligible - changed);
-        var what = mark is { } m ? SwapLists.MarkText(m).ToLower(System.Globalization.CultureInfo.CurrentCulture) : Strings.Plants.ListMarkNotOffered;
-        bulkMessage = already == 0
-            ? F(Strings.Plants.ListMarked, Labels.Plants(changed), what)
-            : changed == 0
-                ? F(already, Strings.Plants.ListAlreadyMarked_One, Strings.Plants.ListAlreadyMarked_Other, Labels.Plants(already), what)
-                : F(already, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(already));
-        bulkSwapOpen = false;
-        selected.Clear();
-        await LoadAsync();
-        busy = false;
+        try
+        {
+            var plants = SelectedPlants;
+            var eligible = plants.Count(p => p.InCollection);
+            var changed = await PlantService.SetSpareAsync(plants, mark);
+            var already = Math.Max(0, eligible - changed);
+            var what = mark is { } m ? SwapLists.MarkText(m).ToLower(System.Globalization.CultureInfo.CurrentCulture) : Strings.Plants.ListMarkNotOffered;
+            bulkMessage = already == 0
+                ? F(Strings.Plants.ListMarked, Labels.Plants(changed), what)
+                : changed == 0
+                    ? F(already, Strings.Plants.ListAlreadyMarked_One, Strings.Plants.ListAlreadyMarked_Other, Labels.Plants(already), what)
+                    : F(already, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(already));
+            bulkSwapOpen = false;
+            selected.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     // Share as text: the plants selected in Select mode, otherwise what the filters show
@@ -1947,27 +1971,39 @@ else
     private async Task ApplyStatusAsync(PlantStatus newStatus, PotsTaken potsTaken)
     {
         busy = true;
-        leaving = null;
-        var plants = SelectedPlants;
-        await PlantService.SetStatusAsync(plants, newStatus, Labels.For, potsTaken);
-        bulkMessage = F(Strings.Plants.ListStatusUpdated, Labels.For(newStatus), Labels.Plants(plants.Count));
-        selected.Clear();
-        await LoadAsync();
-        busy = false;
+        try
+        {
+            leaving = null;
+            var plants = SelectedPlants;
+            await PlantService.SetStatusAsync(plants, newStatus, Labels.For, potsTaken);
+            bulkMessage = F(Strings.Plants.ListStatusUpdated, Labels.For(newStatus), Labels.Plants(plants.Count));
+            selected.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private async Task AddBulkTagsAsync()
     {
         busy = true;
-        var plants = SelectedPlants;
-        var changed = await PlantService.AddTagsAsync(plants, bulkTags);
-        bulkMessage = changed == plants.Count
-            ? F(Strings.Plants.ListTagged, Labels.Plants(changed))
-            : F(bulkTags.Count, Strings.Plants.ListTaggedSome_One, Strings.Plants.ListTaggedSome_Other, Labels.Plants(changed), Labels.Plants(plants.Count - changed));
-        bulkTagOpen = false;
-        selected.Clear();
-        await LoadAsync();
-        busy = false;
+        try
+        {
+            var plants = SelectedPlants;
+            var changed = await PlantService.AddTagsAsync(plants, bulkTags);
+            bulkMessage = changed == plants.Count
+                ? F(Strings.Plants.ListTagged, Labels.Plants(changed))
+                : F(bulkTags.Count, Strings.Plants.ListTaggedSome_One, Strings.Plants.ListTaggedSome_Other, Labels.Plants(changed), Labels.Plants(plants.Count - changed));
+            bulkTagOpen = false;
+            selected.Clear();
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private async Task AddBulkNoteAsync()
@@ -1976,12 +2012,18 @@ else
             return;
 
         busy = true;
-        var plants = SelectedPlants;
-        await PlantService.AddNoteAsync(plants, bulkNote);
-        bulkMessage = F(Strings.Plants.ListNoteAdded, Labels.Plants(plants.Count));
-        bulkNote = null;
-        bulkNoteOpen = false;
-        selected.Clear();
-        busy = false;
+        try
+        {
+            var plants = SelectedPlants;
+            await PlantService.AddNoteAsync(plants, bulkNote);
+            bulkMessage = F(Strings.Plants.ListNoteAdded, Labels.Plants(plants.Count));
+            bulkNote = null;
+            bulkNoteOpen = false;
+            selected.Clear();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 }

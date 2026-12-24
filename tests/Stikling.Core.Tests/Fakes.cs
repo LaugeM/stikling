@@ -36,16 +36,30 @@ using Stikling.Core.Today;
 namespace Stikling.Core.Tests;
 
 /// <summary>
-/// A record that can't be read, the way a device's store has one. A fake with HasUnreadable set
-/// leaves it out of a list and fails a read inside <see cref="EveryRecord"/>.
+/// Reads that go wrong the way the device's store goes wrong with a record it can't read. A list leaves
+/// the record out, a list inside <see cref="EveryRecord"/> throws, and so does asking for it by its id.
+/// A fake takes the ids of such records in CantRead, and HasUnreadable stands for one more besides.
 /// </summary>
-internal sealed class UnreadableRecordException() : Exception("A record can't be read");
-
 internal static class Unreadable
 {
+    public static Task<IReadOnlyList<T>> List<T>(bool hasOne, IReadOnlySet<Guid> cantRead, IEnumerable<T> records)
+        where T : Entity
+    {
+        var all = records.ToList();
+        var readable = all.Where(r => !cantRead.Contains(r.Id)).ToList();
+        return (hasOne || readable.Count < all.Count) && EveryRecord.IsRequired
+            ? Task.FromException<IReadOnlyList<T>>(new UnreadableRecordException("fake"))
+            : Task.FromResult<IReadOnlyList<T>>(readable);
+    }
+
     public static Task<T> Read<T>(bool hasOne, Func<T> read) => hasOne && EveryRecord.IsRequired
-        ? Task.FromException<T>(new UnreadableRecordException())
+        ? Task.FromException<T>(new UnreadableRecordException("fake"))
         : Task.FromResult(read());
+
+    public static Task<T?> One<T>(IReadOnlySet<Guid> cantRead, Guid id, Func<T?> read) where T : Entity =>
+        cantRead.Contains(id)
+            ? Task.FromException<T?>(new UnreadableRecordException("fake"))
+            : Task.FromResult(read());
 }
 
 /// <summary>
@@ -72,11 +86,13 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
 
     public bool HasUnreadable { get; set; }
 
+    public HashSet<Guid> CantRead { get; } = [];
+
     public Task<IReadOnlyList<T>> GetAllAsync() =>
-        Unreadable.Read<IReadOnlyList<T>>(HasUnreadable, () => Records.Values.Where(r => !r.IsDeleted).ToList());
+        Unreadable.List(HasUnreadable, CantRead, Records.Values.Where(r => !r.IsDeleted));
 
     public Task<T?> GetAsync(Guid id) =>
-        Task.FromResult(Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
+        Unreadable.One(CantRead, id, () => Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
 
     public virtual Task SaveAsync(T item)
     {
@@ -142,11 +158,13 @@ internal sealed class FakeCareLogRepository : ICareLogRepository
 
     public bool HasUnreadable { get; set; }
 
+    public HashSet<Guid> CantRead { get; } = [];
+
     public Task<IReadOnlyList<CareLog>> GetAllAsync() =>
-        Unreadable.Read<IReadOnlyList<CareLog>>(HasUnreadable, () => Logs.Where(l => !l.IsDeleted).ToList());
+        Unreadable.List(HasUnreadable, CantRead, Logs.Where(l => !l.IsDeleted));
 
     public Task<CareLog?> GetAsync(Guid id) =>
-        Task.FromResult(Logs.FirstOrDefault(l => l.Id == id && !l.IsDeleted));
+        Unreadable.One(CantRead, id, () => Logs.FirstOrDefault(l => l.Id == id && !l.IsDeleted));
 
     public Task SaveAsync(CareLog entry)
     {
@@ -260,32 +278,38 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
 {
     public List<TimelineEntry> Entries { get; } = [];
 
+    public bool HasUnreadable { get; set; }
+
+    public HashSet<Guid> CantRead { get; } = [];
+
+    // Every list is read from the whole store, so every one goes the same way
+    private Task<T> Read<T>(Func<IEnumerable<TimelineEntry>, T> read) => Unreadable.Read(
+        HasUnreadable || Entries.Any(e => CantRead.Contains(e.Id)), () => read(Entries.Where(e => !CantRead.Contains(e.Id))));
+
     public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
-        Task.FromResult(TimelineOrder.NewestFirst(Entries.Where(e => e.SubjectId == subjectId)));
+        Read(entries => TimelineOrder.NewestFirst(entries.Where(e => e.SubjectId == subjectId)));
 
     public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() =>
-        Task.FromResult<IReadOnlyDictionary<Guid, TimelineEntry>>(
-            TimelineOrder.NewestFirst(Entries).GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.First()));
+        Read<IReadOnlyDictionary<Guid, TimelineEntry>>(entries =>
+            TimelineOrder.NewestFirst(entries).GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.First()));
 
     public Task<IReadOnlyList<TimelineEntry>> GetRecentAsync(
         int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) =>
-        Task.FromResult(TodayBoard.RecentActivity(Entries, subjectIds, since, count, referencePhotoIds));
-
-    public bool HasUnreadable { get; set; }
+        Read(entries => TodayBoard.RecentActivity(entries, subjectIds, since, count, referencePhotoIds));
 
     public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() =>
-        Unreadable.Read<IReadOnlyList<TimelineEntry>>(HasUnreadable, () => Entries
+        Read<IReadOnlyList<TimelineEntry>>(entries => entries
             .Where(e => !e.IsDeleted && e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant
                 && TimelineEvents.Of(e) is not (TimelineEvent.LookedOver or TimelineEvent.Measured)).ToList());
 
     public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(NotesComingBack.IsWaiting).ToList());
+        Read<IReadOnlyList<TimelineEntry>>(entries => entries.Where(NotesComingBack.IsWaiting).ToList());
 
     public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before) =>
-        Task.FromResult(TimelineActivity.LastBefore(Entries, before));
+        Read(entries => TimelineActivity.LastBefore(entries, before));
 
     public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since) =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
+        Read<IReadOnlyList<TimelineEntry>>(entries => entries.Where(e => !e.IsDeleted && e.OccurredAt >= since).ToList());
 
     public Task AddAsync(TimelineEntry entry)
     {
@@ -317,26 +341,30 @@ internal sealed class FakePhotoRepository : IPhotoRepository
 
     public bool HasUnreadable { get; set; }
 
+    public HashSet<Guid> CantRead { get; } = [];
+
+    // Every list is read from the whole store, so every one goes the same way
+    private Task<T> Read<T>(Func<IEnumerable<Photo>, T> read) => Unreadable.Read(
+        HasUnreadable || Photos.Keys.Any(CantRead.Contains), () => read(Photos.Values.Where(p => !CantRead.Contains(p.Id))));
+
     public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) =>
-        Unreadable.Read<IReadOnlyList<Photo>>(HasUnreadable, () =>
-            Photos.Values.Where(p => p.SubjectId == subjectId && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
+        Read<IReadOnlyList<Photo>>(photos =>
+            photos.Where(p => p.SubjectId == subjectId && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
 
     public Task<Photo?> GetAsync(Guid id) =>
-        Task.FromResult(Photos.GetValueOrDefault(id) is { IsDeleted: false } photo ? photo : null);
+        Unreadable.One(CantRead, id, () => Photos.GetValueOrDefault(id) is { IsDeleted: false } photo ? photo : null);
 
     public Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType) =>
-        Task.FromResult<IReadOnlyList<Photo>>(
-            Photos.Values.Where(p => p.SubjectType == subjectType && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
+        Read<IReadOnlyList<Photo>>(photos =>
+            photos.Where(p => p.SubjectType == subjectType && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
 
     public Task<IReadOnlyList<Photo>> GetAllAsync() =>
-        Task.FromResult<IReadOnlyList<Photo>>(
-            Photos.Values.Where(p => !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
+        Read<IReadOnlyList<Photo>>(photos => photos.Where(p => !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
 
     public Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() =>
-        Task.FromResult<IReadOnlyDictionary<Guid, Photo>>(
-            Photos.Values.Where(p => !p.IsDeleted && !p.IsReference)
-                .GroupBy(p => p.SubjectId)
-                .ToDictionary(g => g.Key, g => g.MaxBy(p => p.TakenAt)!));
+        Read<IReadOnlyDictionary<Guid, Photo>>(photos => photos.Where(p => !p.IsDeleted && !p.IsReference)
+            .GroupBy(p => p.SubjectId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(p => p.TakenAt)!));
 
     public Task<IReadOnlySet<Guid>> GetDeletedIdsAsync() =>
         Task.FromResult<IReadOnlySet<Guid>>(Photos.Values.Where(p => p.IsDeleted).Select(p => p.Id).ToHashSet());

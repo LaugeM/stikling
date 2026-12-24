@@ -712,6 +712,7 @@ else if (sheet is not null)
         adding = true;
         addDone = 0;
         addTotal = chosen.Count;
+        string? unreadable = null;
         FilterMemory.Forget(); // what is added is in the list that opens afterwards
         try
         {
@@ -727,6 +728,7 @@ else if (sheet is not null)
             // What was added before it failed can still be undone
             result = Importer.Last;
             addError = Strings.Account.ImportAddFailedSome;
+            unreadable = (ex as UnreadableRecordException)?.Message;
         }
         adding = false;
         if (result is { Added: > 0 } || (result is not null && addError is null))
@@ -740,7 +742,7 @@ else if (sheet is not null)
             // Nothing was added, so it stays here with the columns and ticks as they were, ready to try again
             result = null;
             addError = null;
-            error = Strings.Account.ImportAddFailedNone;
+            error = unreadable ?? Strings.Account.ImportAddFailedNone;
         }
     }
 

@@ -206,15 +206,27 @@ else if (Current is { } flag)
     private async Task SaveAsync()
     {
         busy = true;
-        await OnSave.InvokeAsync((reason, Start()));
-        busy = false;
+        try
+        {
+            await OnSave.InvokeAsync((reason, Start()));
+        }
+        finally
+        {
+            busy = false;
+        }
         await CloseAsync();
     }
 
     private async Task ClearAsync()
     {
         busy = true;
-        await OnSave.InvokeAsync((null, null));
-        busy = false;
+        try
+        {
+            await OnSave.InvokeAsync((null, null));
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 }

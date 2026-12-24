@@ -282,7 +282,7 @@ else
                             <button type="button" class="btn btn-link btn-sm link-action"
                                     @onclick="() => StartEdit(use.Feed)">@Strings.Common.Edit</button>
                             <button type="button" class="btn btn-link btn-sm link-action"
-                                    @onclick="() => { confirming = use.Feed.Id; mixing = null; }">@Strings.Common.Delete</button>
+                                    @onclick="() => AskDeleteAsync(use.Feed.Id)">@Strings.Common.Delete</button>
                             </IfCan>
                         </div>
                     }
@@ -392,6 +392,14 @@ else
     {
         var text = string.Join(", ", fed.Dates.Select(Labels.Date));
         return fed.More > 0 ? F(Strings.Supplies.FeedsDatesMore, text, fed.More) : text;
+    }
+
+    private async Task AskDeleteAsync(Guid id)
+    {
+        // The question says how many plants were given it, so every record is read
+        uses = await EveryRecord.Of(FeedService.GetAllAsync);
+        confirming = id;
+        mixing = null;
     }
 
     private static string DeleteWarning(FeedUse use) => use.Plants == 0

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Stikling.Core;
 using Stikling.Core.Care;
 using Stikling.Core.Lights;
 using Stikling.Core.Models;
@@ -310,9 +311,9 @@ public partial class RoomMap
         {
             await RoomService.RemoveAsync(id);
         }
-        catch (Exception e) when (e is InvalidOperationException or ArgumentException)
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException or UnreadableRecordException)
         {
-            // Something stands there now, or it is gone already: it stays as it is
+            // Something stands there now or may, or it is gone already: it stays as it is
         }
     }
 

@@ -63,17 +63,40 @@ public class UnreadableRecordTests
     }
 
     [Fact]
-    public async Task A_read_of_every_record_fails()
+    public async Task Leaving_one_out_is_told()
     {
+        var told = 0;
+        db.RecordLeftOut += () => told++;
+        Assert.False(db.HasLeftOut);
+
+        await db.GetAllAsync(RecordKinds.Plants);
+
+        Assert.True(db.HasLeftOut);
+        Assert.Equal(1, told);
+    }
+
+    [Fact]
+    public async Task A_read_that_fails_for_another_reason_keeps_its_own_error()
+    {
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Good}}"}""");
+        browser.GetAllFails = true;
         using var every = EveryRecord.Required();
 
         await Assert.ThrowsAsync<JSException>(() => db.GetAllAsync(RecordKinds.Plants));
     }
 
     [Fact]
+    public async Task A_read_of_every_record_fails()
+    {
+        using var every = EveryRecord.Required();
+
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => db.GetAllAsync(RecordKinds.Plants));
+    }
+
+    [Fact]
     public async Task Reading_it_by_id_fails()
     {
-        await Assert.ThrowsAsync<JSException>(() => db.GetAsync(RecordKinds.Plants, new Guid(Bad)));
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => db.GetAsync(RecordKinds.Plants, new Guid(Bad)));
     }
 
     [Fact]
@@ -82,8 +105,8 @@ public class UnreadableRecordTests
         await db.GetAllAsync(RecordKinds.Plants);
         var made = new Plant { Id = new Guid(Bad), Nickname = "Another" };
 
-        await Assert.ThrowsAsync<JSException>(() => db.PutAsync(RecordKinds.Plants.Name, made));
-        await Assert.ThrowsAsync<JSException>(() =>
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => db.PutAsync(RecordKinds.Plants.Name, made));
+        await Assert.ThrowsAsync<UnreadableRecordException>(() =>
             db.PutManyAsync<Plant>(RecordKinds.Plants.Name, [new Plant(), made]));
 
         Assert.Empty(browser.Written);
@@ -118,7 +141,7 @@ public class UnreadableRecordTests
     {
         var backup = Backup();
 
-        await Assert.ThrowsAsync<JSException>(() => backup.ExportAsync());
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => backup.ExportAsync());
 
         Assert.DoesNotContain(browser.Calls, c => c is "download" or "write" or "share");
         Assert.Empty(browser.Written);
@@ -133,7 +156,7 @@ public class UnreadableRecordTests
             writer.Write($$"""{"app":"Stikling","version":1,"plants":[{"id":"{{Bad}}","nickname":"From the backup"}]}""");
         zip.Position = 0;
 
-        await Assert.ThrowsAsync<JSException>(() => Backup().ImportAsync(zip));
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => Backup().ImportAsync(zip));
 
         Assert.Empty(browser.Written);
     }
@@ -169,6 +192,9 @@ public class UnreadableRecordTests
         public List<string> Written { get; } = [];
         public int Reads { get; private set; }
 
+        /// <summary>The read of a whole store fails, though every record in it can be read.</summary>
+        public bool GetAllFails { get; set; }
+
         public void Store(string store, params string[] records) => stores[store] = [.. records];
 
         private List<string> Stored(object? store) => stores.GetValueOrDefault((string)store!) ?? [];
@@ -182,6 +208,8 @@ public class UnreadableRecordTests
                     return ValueTask.FromResult((TValue)(object)this);
                 case "getAll":
                     Reads++;
+                    if (GetAllFails)
+                        return ValueTask.FromException<TValue>(new JSException("The database is closing"));
                     return Read<TValue>($"[{string.Join(",", Stored(args![0]))}]");
                 // db.js takes a store and an id, unlike the other modules' gets
                 case "get" when args!.Length == 2:

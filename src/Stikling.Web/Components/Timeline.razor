@@ -598,6 +598,7 @@ else
     private async Task DeleteEntryAsync(TimelineEntry entry)
     {
         confirmDeleteId = null;
+        await TimelineService.CheckRemovableAsync(entry, measurementsToo: Access.CanEdit);
         foreach (var photoId in entry.PhotoIds)
             await RemovePhotoAsync(photoId);
         IReadOnlyList<Milestone> cleared = [];
@@ -716,6 +717,9 @@ else
 
     private async Task SetReferenceAsync(Photo photo)
     {
+        // Coming back, the history is read for it, so a history that can't be is found before the photo is saved
+        if (photo.IsReference)
+            await TimelineService.CheckHistoryReadableAsync(photo.SubjectId);
         await Photos.SetReferenceAsync(photo, !photo.IsReference);
         // A photo added as a reference has no entry, so back in the history it needs one to show
         await TimelineService.EnsureOnHistoryAsync(photo);

@@ -1,0 +1,30 @@
+@implements IDisposable
+@inject IndexedDb Db
+@inject UnreadableRecords Unreadable
+
+@* The live region is there from the start, so the notice is read out when it comes *@
+<div role="status" class="d-print-none">
+    @if (Db.HasLeftOut && !Unreadable.NoticeClosed)
+    {
+        <div class="alert alert-secondary alert-dismissible left-out-notice">
+            @Strings.Shared.LeftOutNotice
+            <button type="button" class="btn-close" aria-label="@Strings.Common.Close" title="@Strings.Common.Close" @onclick="Unreadable.CloseNotice"></button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Db.RecordLeftOut += Refresh;
+        Unreadable.Changed += Refresh;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Db.RecordLeftOut -= Refresh;
+        Unreadable.Changed -= Refresh;
+    }
+}

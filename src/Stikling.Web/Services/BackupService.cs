@@ -215,10 +215,15 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// </summary>
     public async Task<PhotoFolderSummary> DownloadPhotoFoldersAsync(PhotoFolderOptions options, IProgress<(int Done, int Total)>? progress = null)
     {
-        var plan = PhotoFolders.Plan(
-            await db.GetAllAsync(RecordKinds.Plants), await db.GetAllAsync(RecordKinds.Propagations),
-            await db.GetAllAsync(RecordKinds.Pots), await db.GetAllAsync(RecordKinds.Photos), options, time.LocalTimeZone,
-            new Stikling.Core.Rooms.Places(await db.GetAllAsync(RecordKinds.Places)));
+        IReadOnlyList<(Guid PhotoId, string Path)> plan;
+        // The folders leave the device, so they are worked out from every record
+        using (EveryRecord.Required())
+        {
+            plan = PhotoFolders.Plan(
+                await db.GetAllAsync(RecordKinds.Plants), await db.GetAllAsync(RecordKinds.Propagations),
+                await db.GetAllAsync(RecordKinds.Pots), await db.GetAllAsync(RecordKinds.Photos), options, time.LocalTimeZone,
+                new Stikling.Core.Rooms.Places(await db.GetAllAsync(RecordKinds.Places)));
+        }
 
         if (plan.Count == 0)
             return new PhotoFolderSummary(0, 0);
@@ -338,6 +343,10 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             await sync.PauseAsync();
             // A record left out here would be taken as one the device doesn't have, and written over
             using var every = EveryRecord.Required();
+            // It writes kind by kind, so every kind is read before the first write and nothing is half restored
+            var here = new BackupData();
+            foreach (var list in BackupData.Lists)
+                await list.ExportAsync(here, db);
             return await ImportCoreAsync(zip, data);
         }
         finally

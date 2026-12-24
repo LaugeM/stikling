@@ -568,4 +568,7 @@
     <value>maybe</value>
     <comment>Added after a wish in the shared wishlist when the priority switch is on, in brackets.</comment>
   </data>
+  <data name="UnreadableRecord" xml:space="preserve">
+    <value>Nothing was changed, because something saved here can't be read by this version of Stikling. It is still saved, and an update of the app may read it.</value>
+  </data>
 </root>

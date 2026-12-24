@@ -2083,4 +2083,10 @@ Maybe</value>
     <value>Tags · Stikling</value>
     <comment>Title of the browser tab on the page where tags are made and renamed.</comment>
   </data>
+  <data name="UnreadableTitle" xml:space="preserve">
+    <value>Couldn't do that</value>
+  </data>
+  <data name="LeftOutNotice" xml:space="preserve">
+    <value>Stikling can't read some records in this version, so they are left out of lists and reminders on this device. They are still saved.</value>
+  </data>
 </root>

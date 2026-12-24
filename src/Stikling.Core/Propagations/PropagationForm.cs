@@ -292,6 +292,14 @@ public sealed class PropagationForm
         if (errors.Count > 0)
             return new PropagationFormResult(errors);
 
+        var choosesContainer = ContainerText != containerTextStart
+            || (Propagation.ContainerPotId is null && ContainerList.For(null, Propagation.Container) is not null);
+
+        // The seller and the container are made first, so what comes after them would throw is thrown before them
+        if (choosesContainer)
+            await deps.PotService.CheckContainerAsync(ContainerText);
+        await deps.RoomService.CheckCanPlaceAsync([Location]);
+
         if (Propagation.ParentPlantId is not null)
         {
             Propagation.Source = null;
@@ -305,7 +313,7 @@ public sealed class PropagationForm
             sellerTextStart = SellerText;
         }
 
-        if (ContainerText != containerTextStart || (Propagation.ContainerPotId is null && ContainerList.For(null, Propagation.Container) is not null))
+        if (choosesContainer)
         {
             var choice = await deps.PotService.ChooseContainerAsync(ContainerText, Propagation.ContainerPotId);
             Propagation.ContainerPotId = choice.PotId;

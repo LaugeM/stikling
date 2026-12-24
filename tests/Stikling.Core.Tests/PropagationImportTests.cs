@@ -22,6 +22,18 @@ public class PropagationImportTests
     }
 
     [Fact]
+    public async Task Nothing_is_imported_when_a_new_room_cant_be_made()
+    {
+        var setup = Build();
+        var rows = Preview("Name,Room\nPothos cutting,\nMint cutting,Kitchen", []);
+        setup.Places.HasUnreadable = true;
+
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => setup.Importer.ImportAsync(rows, e => e.ToString()));
+
+        Assert.Empty(await setup.Propagations.GetAllAsync());
+    }
+
+    [Fact]
     public void The_parent_is_found_by_nickname_ignoring_case_and_spaces()
     {
         var monstera = Plant("Big Monstera", "Monstera", "deliciosa");

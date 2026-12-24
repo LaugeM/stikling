@@ -64,6 +64,22 @@ public sealed class RoomService(
     }
 
     /// <summary>
+    /// Throws now what making one of these places would throw, for a caller that saves other records first.
+    /// </summary>
+    public async Task CheckCanPlaceAsync(IEnumerable<string?> texts)
+    {
+        var all = await places.GetPlacesAsync();
+        var anyNew = texts.Any(text =>
+        {
+            var (roomName, spotName) = RoomName.Split(text);
+            return roomName is not null
+                && (all.RoomNamed(roomName) is not { } room || spotName is not null && all.SpotNamed(room.Id, spotName) is null);
+        });
+        if (anyNew)
+            await EveryRecord.Of(places.GetPlacesAsync);
+    }
+
+    /// <summary>
     /// Adds a room, or a spot in the room with this id. When the name is already taken there, the
     /// one that was there is returned instead, with <c>Existed</c> set.
     /// </summary>

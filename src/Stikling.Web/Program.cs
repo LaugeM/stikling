@@ -58,6 +58,7 @@ builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<LookService>();
 builder.Services.AddScoped<ScreenAwake>();
 builder.Services.AddScoped<Announcer>();
+builder.Services.AddScoped<UnreadableRecords>();
 builder.Services.AddScoped<LanguageService>();
 builder.Services.AddScoped<DisplayPreferences>();
 builder.Services.AddScoped<IAppLanguage>(services => services.GetRequiredService<LanguageService>());

@@ -226,7 +226,7 @@ else
                             <button type="button" class="btn btn-link btn-sm link-action"
                                     @onclick="() => StartEdit(use.Recipe)">@Strings.Common.Edit</button>
                             <button type="button" class="btn btn-link btn-sm link-action"
-                                    @onclick="() => { confirming = use.Recipe.Id; mixing = null; }">@Strings.Common.Delete</button>
+                                    @onclick="() => AskDeleteAsync(use.Recipe.Id)">@Strings.Common.Delete</button>
                             </IfCan>
                         </div>
                     }
@@ -289,6 +289,14 @@ else
     private static string Used(RecipeUse use) => use.LastUsed is { } last
         ? F(Strings.Pests.RecipesUsed, Plural.Of(use.Times, Strings.Pests.RecipesTime_One, Strings.Pests.RecipesTime_Other), Labels.Date(last))
         : Strings.Pests.RecipesNotUsed;
+
+    private async Task AskDeleteAsync(Guid id)
+    {
+        // The question says how often it was used, so every record is read
+        uses = RecipeUse.List(all, await EveryRecord.Of(Treatments.GetAllAsync));
+        confirming = id;
+        mixing = null;
+    }
 
     private static string DeleteWarning(RecipeUse use) => use.Times == 0
         ? F(Strings.Pests.RecipesDelete, use.Recipe.Name)

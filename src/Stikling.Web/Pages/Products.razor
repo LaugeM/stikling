@@ -202,7 +202,7 @@ else
                             <button type="button" class="btn btn-link btn-sm link-action"
                                     @onclick="() => StartEdit(use.Product)">@Strings.Common.Edit</button>
                             <button type="button" class="btn btn-link btn-sm link-action"
-                                    @onclick="() => confirming = use.Product.Id">@Strings.Common.Delete</button>
+                                    @onclick="() => AskDeleteAsync(use.Product.Id)">@Strings.Common.Delete</button>
                         </div>
                     }
                 </li>
@@ -345,6 +345,13 @@ else
     private static string Used(ProductUse use) => use.LastUsed is { } last
         ? F(Strings.Supplies.ProductUsed, Labels.Plants(use.Plants), Labels.Date(last))
         : Strings.Supplies.ProductNotLogged;
+
+    private async Task AskDeleteAsync(Guid id)
+    {
+        // The question says how many plants had it, so every record is read
+        uses = await EveryRecord.Of(ProductService.GetAllAsync);
+        confirming = id;
+    }
 
     private static string DeleteWarning(ProductUse use) => use.Plants == 0
         ? F(Strings.Supplies.ProductDeleteConfirm, use.Product.Name)

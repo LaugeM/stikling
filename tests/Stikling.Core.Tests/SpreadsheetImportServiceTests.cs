@@ -44,6 +44,17 @@ public class SpreadsheetImportServiceTests
     private string? PlaceOf(Guid plantId) => places.Current.NameOf(plants.Plants[plantId].PlaceId);
 
     [Fact]
+    public async Task Nothing_is_added_when_a_new_room_cant_be_made()
+    {
+        var rows = Rows("Name,Room\nBasil,\nMint,Kitchen", ImportField.Name, ImportField.Place);
+        places.HasUnreadable = true;
+
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => service.ImportAsync(rows, Label));
+
+        Assert.Empty(plants.Plants);
+    }
+
+    [Fact]
     public async Task Adds_the_plants_with_their_history()
     {
         var rows = Rows("Name,Notes\nBasil,Kitchen herb\nMint,", ImportField.Name, ImportField.AboutIt);

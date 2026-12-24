@@ -17,7 +17,7 @@
 
 @if (lot is null)
 {
-    <p class="text-body-secondary">@(notFound ? Strings.Crosses.LotNotFound : Strings.Shared.Loading)</p>
+    <p class="text-body-secondary">@(unreadable ?? (notFound ? Strings.Crosses.LotNotFound : Strings.Shared.Loading))</p>
 }
 else
 {
@@ -141,6 +141,7 @@ else
     private IReadOnlyList<string> sellerNames = [];
     private string? sourceText;
     private bool notFound;
+    private string? unreadable;
     private bool saving;
     private bool confirmDelete;
     private List<string> errors = [];
@@ -183,6 +184,7 @@ else
         errors = [];
         confirmDelete = false;
         lot = null;
+        unreadable = null;
 
         var book = await Crosses.GetBookAsync();
         crossOptions = [.. book.Crosses.OrderByDescending(c => c.PollinatedOn).Select(book.ViewOf)];
@@ -193,7 +195,17 @@ else
         {
             if (CrossId is { } crossId && book.Find(crossId) is { } cross)
             {
-                var made = await Crosses.LotFromCrossAsync(cross);
+                SeedLot made;
+                try
+                {
+                    made = await Crosses.LotFromCrossAsync(cross);
+                }
+                catch (UnreadableRecordException e)
+                {
+                    // Opening the page isn't a tap, so it is said here
+                    unreadable = e.Message;
+                    return;
+                }
                 if (!Another && book.FindLot(made.Id) is not null)
                 {
                     // The cross has made its lot already: go to that one instead of making a second

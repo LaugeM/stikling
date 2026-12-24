@@ -216,8 +216,14 @@
     private async Task RunAsync(Func<Task> action)
     {
         busy = true;
-        await action();
-        busy = false;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            busy = false;
+        }
         choosing = false;
         answering = false;
     }

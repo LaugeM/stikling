@@ -105,6 +105,9 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
         return changed;
     }
 
+    /// <summary>Throws now what rewriting the entries would throw, for a caller that changes the kind first.</summary>
+    public async Task CheckEntriesReadableAsync() => await EveryRecord.Of(logs.GetAllAsync);
+
     /// <summary>How many live entries were logged with this kind.</summary>
     public async Task<int> EntryCountAsync(Guid id) =>
         (await logs.GetAllAsync()).Count(l => l.OwnKindId == id);

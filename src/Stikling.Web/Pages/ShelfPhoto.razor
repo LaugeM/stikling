@@ -434,9 +434,16 @@ else
             return;
 
         busy = true;
-        // The marks go first, so none is left pointing at a photo that is gone
-        await Shelf.RemoveMarksOfPhotoAsync(view.Photo.Id);
-        await Photos.DeleteAsync(view.Photo.Id);
-        Navigation.NavigateTo("shelf");
+        try
+        {
+            // The marks go first, so none is left pointing at a photo that is gone
+            await Shelf.RemoveMarksOfPhotoAsync(view.Photo.Id);
+            await Photos.DeleteAsync(view.Photo.Id);
+            Navigation.NavigateTo("shelf");
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 }

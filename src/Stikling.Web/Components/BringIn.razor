@@ -128,25 +128,37 @@
     private async Task QuarantineAsync()
     {
         busy = true;
-        var days = (await SettingsService.GetAsync()).QuarantineDays;
-        var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
-        foreach (var plant in plants)
-            await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
-        message = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
-        cameIn = [];
-        busy = false;
+        try
+        {
+            var days = (await SettingsService.GetAsync()).QuarantineDays;
+            var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
+            foreach (var plant in plants)
+                await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
+            message = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
+            cameIn = [];
+        }
+        finally
+        {
+            busy = false;
+        }
         await OnChanged.InvokeAsync();
     }
 
     private async Task CheckedAsync()
     {
         busy = true;
-        var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted).ToList();
-        foreach (var plant in plants)
-            await PestTreatments.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
-        message = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
-        cameIn = [];
-        busy = false;
+        try
+        {
+            var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted).ToList();
+            foreach (var plant in plants)
+                await PestTreatments.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
+            message = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
+            cameIn = [];
+        }
+        finally
+        {
+            busy = false;
+        }
         await OnChanged.InvokeAsync();
     }
 }

@@ -558,8 +558,9 @@ else
 
     private async Task ConfirmAsync(MixUse use)
     {
-        confirmingPlants = await MixService.PlantsInAsync(use.Mix.Id);
-        confirmingCuttings = await MixService.CuttingsInAsync(use.Mix.Id);
+        // The question says how many are in it, so every record is read
+        confirmingPlants = await EveryRecord.Of(() => MixService.PlantsInAsync(use.Mix.Id));
+        confirmingCuttings = await EveryRecord.Of(() => MixService.CuttingsInAsync(use.Mix.Id));
         confirming = use.Mix.Id;
     }
 

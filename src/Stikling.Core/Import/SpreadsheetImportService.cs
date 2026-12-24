@@ -77,6 +77,8 @@ public sealed class SpreadsheetImportService(
     {
         var result = Last = new ImportResult();
         var today = time.Today();
+        // Fields and plants are saved as it goes, so what making a place would throw is thrown first
+        await rooms.CheckCanPlaceAsync(rows.Select(r => r.Place));
         var fieldIds = await PrepareFieldsAsync(rows, targets, result);
 
         for (var i = 0; i < rows.Count; i++)
@@ -234,9 +236,9 @@ public sealed class SpreadsheetImportService(
             {
                 await rooms.RemoveAsync(id);
             }
-            catch (Exception e) when (e is InvalidOperationException or ArgumentException)
+            catch (Exception e) when (e is InvalidOperationException or ArgumentException or UnreadableRecordException)
             {
-                // Something else stands there now, or it's gone already
+                // Something else stands there now or may, or it's gone already
             }
         }
     }

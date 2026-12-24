@@ -429,4 +429,7 @@
   <data name="WishlistTextMaybe" xml:space="preserve">
     <value>måske</value>
   </data>
+  <data name="UnreadableRecord" xml:space="preserve">
+    <value>Der er ikke ændret noget, fordi noget af det, der er gemt her, ikke kan læses af denne version af Stikling. Det er stadig gemt, og en opdatering af appen kan måske læse det.</value>
+  </data>
 </root>

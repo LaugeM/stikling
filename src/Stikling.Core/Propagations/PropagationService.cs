@@ -340,6 +340,10 @@ public sealed class PropagationService(
             }
         }
 
+        // Potting into a plant needs every plant, and would stop after the new ones were saved
+        if (into is not null)
+            await EveryRecord.Of(plants.GetAllAsync);
+
         // Check everything before saving anything
         if (newPlants.SelectMany(p => p.Validate(Today)).FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);

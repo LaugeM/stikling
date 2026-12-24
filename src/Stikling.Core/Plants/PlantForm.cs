@@ -370,6 +370,9 @@ public sealed class PlantForm
                 Plant.OwnFields[fieldId] = value;
         }
 
+        // The seller is made first, so what the place would throw is thrown before it
+        await deps.RoomService.CheckCanPlaceAsync([Location]);
+
         // Saving also links a plant that only has its seller written in Source
         if (SellerText != sellerTextStart || (Plant.SellerId is null && SellerList.For(null, Plant.Source) is not null))
         {

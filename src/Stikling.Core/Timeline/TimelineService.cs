@@ -48,7 +48,8 @@ public sealed class TimelineService(
         if (photo.IsReference || photo.IsDeleted || photo.SubjectType is not (SubjectType.Plant or SubjectType.Propagation))
             return false;
 
-        var listed = (await timeline.GetForAsync(photo.SubjectId)).Any(e => !e.IsDeleted && e.PhotoIds.Contains(photo.Id));
+        // An entry that can't be read may list it already, and a second one mustn't be made
+        var listed = (await EveryRecord.Of(() => timeline.GetForAsync(photo.SubjectId))).Any(e => !e.IsDeleted && e.PhotoIds.Contains(photo.Id));
         if (listed)
             return false;
 
@@ -95,6 +96,21 @@ public sealed class TimelineService(
         await EveryRecord.Of(measurements.GetAllAsync);
         await timeline.DeleteAsync(entryId);
         await RemoveMeasurementsAsync(entryId);
+    }
+
+    /// <summary>Throws now what <see cref="EnsureOnHistoryAsync"/> would, for a caller that saves the photo first.</summary>
+    public async Task CheckHistoryReadableAsync(Guid subjectId) => await EveryRecord.Of(() => timeline.GetForAsync(subjectId));
+
+    /// <summary>
+    /// Throws when an entry couldn't be taken off with all that goes with it, for a caller that deletes it
+    /// another way and needs to know before the first write.
+    /// </summary>
+    public async Task CheckRemovableAsync(TimelineEntry entry, bool measurementsToo)
+    {
+        foreach (var id in entry.PhotoIds)
+            await photos.GetAsync(id);
+        if (measurementsToo)
+            await EveryRecord.Of(measurements.GetAllAsync);
     }
 
     /// <summary>Takes the measurements written with an entry off (soft delete), for when the entry has been deleted another way.</summary>

@@ -180,6 +180,8 @@ else
             else
             {
                 var countsChanged = countsAs != editing.CountsAs;
+                if (countsChanged && alsoChange)
+                    await KindService.CheckEntriesReadableAsync();
                 await KindService.RenameAsync(editing.Id, name);
                 await KindService.SetOnHistoryAsync(editing.Id, onHistory);
                 var changed = await KindService.SetCountsAsAsync(editing.Id, countsAs, countsChanged && alsoChange);

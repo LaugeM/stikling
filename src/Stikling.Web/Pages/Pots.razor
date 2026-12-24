@@ -859,7 +859,7 @@ else
     private async Task ConfirmAsync(Pot pot)
     {
         inUse = await PotService.InUseAsync(pot.Id);
-        photoCount = (await PotService.GetPhotosAsync(pot.Id)).Count;
+        photoCount = (await EveryRecord.Of(() => PotService.GetPhotosAsync(pot.Id))).Count;
         confirming = pot.Id;
     }
 

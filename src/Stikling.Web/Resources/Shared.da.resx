@@ -1568,4 +1568,10 @@ Måske</value>
   <data name="TagsPageTitle" xml:space="preserve">
     <value>Tags · Stikling</value>
   </data>
+  <data name="UnreadableTitle" xml:space="preserve">
+    <value>Det kunne ikke lade sig gøre</value>
+  </data>
+  <data name="LeftOutNotice" xml:space="preserve">
+    <value>Noget af det gemte kan ikke læses af denne version af Stikling, så det mangler i lister og påmindelser på denne enhed. Det er stadig gemt.</value>
+  </data>
 </root>

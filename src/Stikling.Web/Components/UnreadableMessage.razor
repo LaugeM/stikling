@@ -1,0 +1,16 @@
+@implements IDisposable
+@inject UnreadableRecords Unreadable
+
+@* The message for a tap that was turned down (see AppComponent). A sheet, so it shows above an open one *@
+<Sheet Title="@Strings.Shared.UnreadableTitle" Open="Unreadable.Message is not null" OpenChanged="Unreadable.CloseMessage">
+    <p role="alert">@Unreadable.Message</p>
+    <button type="button" class="btn btn-primary w-100" @onclick="Unreadable.CloseMessage">@Strings.Common.Close</button>
+</Sheet>
+
+@code {
+    protected override void OnInitialized() => Unreadable.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Unreadable.Changed -= Refresh;
+}

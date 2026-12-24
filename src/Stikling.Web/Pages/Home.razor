@@ -1655,7 +1655,7 @@ else
             await Example.RemoveAsync();
             await Tour.SkipAsync(); // the tour is about the example
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not UnreadableRecordException)
         {
             Logger.LogError(ex, "Removing the example failed");
             removeFailed = true;

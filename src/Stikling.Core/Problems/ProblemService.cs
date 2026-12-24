@@ -112,6 +112,8 @@ public sealed class ProblemService(
     /// </summary>
     public async Task RemoveUpdateAsync(ProblemUpdate update)
     {
+        // Its line is among these, and one that can't be read would stop the delete halfway
+        await EveryRecord.Of(timeline.GetPlantChangesAsync);
         await updates.DeleteAsync(update.Id);
         var subject = (await problems.GetAsync(update.ProblemId))?.SubjectId;
         await TakeOffLine(update.TimelineEntryId, subject);
@@ -157,6 +159,7 @@ public sealed class ProblemService(
     /// </summary>
     public async Task RemoveAsync(Problem problem)
     {
+        await EveryRecord.Of(timeline.GetPlantChangesAsync);
         foreach (var update in await EveryRecord.Of(() => UpdatesForAsync(problem.Id)))
             await RemoveUpdateAsync(update);
 

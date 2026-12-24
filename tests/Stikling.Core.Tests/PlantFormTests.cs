@@ -66,6 +66,21 @@ public class PlantFormTests
         settingsRepository.Settings[UserSettings.SettingsId] = new UserSettings { QuarantineNewPlants = on };
 
     [Fact]
+    public async Task No_seller_is_made_when_the_new_room_after_it_cant_be()
+    {
+        var form = await Forms().NewAsync(null, null, null, Label);
+        form.Plant.Nickname = "Monstera";
+        form.SellerText = "Plant fair";
+        form.Location = "Kitchen";
+        places.HasUnreadable = true;
+
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => form.SaveAsync([]));
+
+        Assert.Empty(sellers.Sellers);
+        Assert.Empty(plants.Plants);
+    }
+
+    [Fact]
     public async Task Taking_the_outer_pot_away_clears_the_water_kept_in_it()
     {
         var source = await Stored(p =>

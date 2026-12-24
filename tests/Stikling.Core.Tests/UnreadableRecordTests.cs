@@ -91,6 +91,72 @@ public class UnreadableRecordTests
         new(orders, orderItems, sellers, plants, propagations, Plants(), Propagations(), wishes, Wishes());
 
     [Fact]
+    public async Task A_problem_and_its_updates_stay_when_the_history_cant_be_read()
+    {
+        var problems = new FakeProblemRepository();
+        var updates = new FakeProblemUpdateRepository();
+        var problem = new Problem { SubjectId = Guid.NewGuid(), StartedOn = Today, Signs = [nameof(ProblemSign.YellowLeaves)] };
+        await problems.SaveAsync(problem);
+        var update = new ProblemUpdate { ProblemId = problem.Id, OccurredOn = Today, Note = "Worse" };
+        await updates.SaveAsync(update);
+        var service = new ProblemService(problems, updates, timeline, time);
+        timeline.HasUnreadable = true;
+
+        await Fails(() => service.RemoveAsync(problem));
+        await Fails(() => service.RemoveUpdateAsync(update));
+
+        Assert.False(problem.IsDeleted);
+        Assert.False(update.IsDeleted);
+    }
+
+    [Fact]
+    public async Task An_entry_is_not_taken_apart_when_one_of_its_photos_cant_be_read()
+    {
+        var photoId = Guid.NewGuid();
+        var entry = new TimelineEntry { Kind = TimelineKind.Photo, PhotoIds = [photoId] };
+        photos.CantRead.Add(photoId);
+
+        await Fails(() => Timeline().CheckRemovableAsync(entry, measurementsToo: false));
+    }
+
+    [Fact]
+    public async Task A_photo_gets_no_second_entry_because_the_one_listing_it_cant_be_read()
+    {
+        var photo = new Photo { SubjectType = SubjectType.Plant, SubjectId = Guid.NewGuid() };
+        var entry = new TimelineEntry
+        {
+            SubjectType = SubjectType.Plant, SubjectId = photo.SubjectId, Kind = TimelineKind.Photo, PhotoIds = [photo.Id]
+        };
+        await timeline.AddAsync(entry);
+        timeline.CantRead.Add(entry.Id);
+
+        await Fails(() => Timeline().EnsureOnHistoryAsync(photo));
+
+        Assert.Single(timeline.Entries);
+    }
+
+    [Fact]
+    public async Task No_plant_is_potted_up_into_one_when_the_plants_cant_all_be_read()
+    {
+        var into = await StoredPlant();
+        var propagation = await StoredPropagation();
+        plants.HasUnreadable = true;
+
+        await Fails(() => Propagations().PotUpAsync(propagation, new PotUpRequest(1, Today, IntoPlantId: into.Id)));
+
+        plants.HasUnreadable = false;
+        Assert.Single(await plants.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task A_pot_is_not_counted_free_from_part_of_the_plants()
+    {
+        plants.HasUnreadable = true;
+
+        await Fails(() => Pots().InUseAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task A_list_read_goes_on_without_it()
     {
         await StoredPlant();
@@ -542,7 +608,7 @@ public class UnreadableRecordTests
 
         public Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity =>
             kind.Name == RecordKinds.Timeline.Name && EveryRecord.IsRequired
-                ? Task.FromException<List<T>>(new UnreadableRecordException())
+                ? Task.FromException<List<T>>(new UnreadableRecordException(kind.Name))
                 : stored.GetAllAsync(kind);
 
         public Task<T?> GetAsync<T>(RecordKind<T> kind, Guid id) where T : Entity => stored.GetAsync(kind, id);
