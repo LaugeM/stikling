@@ -802,7 +802,7 @@ class SellersScreenTest {
     }
 
     @Test
-    fun anOrderRowLeavesRoomForTheCountAtLargeText() {
+    fun anOrderRowPutsTheCountUnderTheDateAtLargeText() {
         RuntimeEnvironment.setFontScale(2f)
         show(seller(1, "Plant shop"), RawRecord.read(space, "orders",
             """{"id":"${id(31)}","sellerId":"${id(1)}","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}"""))
@@ -811,7 +811,9 @@ class SellersScreenTest {
         val state = app.onNode(hasText("· arrived", substring = true) or hasText("· on the way", substring = true),
             useUnmergedTree = true).fetchSemanticsNode()
         val count = app.onNodeWithText("0 plants", useUnmergedTree = true).fetchSemanticsNode()
-        assertTrue(count.size.width > state.size.width)
+        // Side by side they took width from each other, and the date was split over three lines
+        assertEquals(state.boundsInRoot.left, count.boundsInRoot.left, 0.5f)
+        assertTrue(count.boundsInRoot.top >= state.boundsInRoot.bottom)
     }
 
     // Orders
