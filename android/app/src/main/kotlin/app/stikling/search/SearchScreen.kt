@@ -79,6 +79,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.plants.DiaryText
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.pots.PotsText
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.propagations.PropagationText
 import app.stikling.settings.LocalUnits
@@ -147,7 +148,7 @@ internal fun SearchScreen(
                 SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines, event ->
                     if (type == SubjectType.Propagation) propagations.lines(saved, lines, event = event)
                     else plants.lines(saved, lines, event = event)
-                }).load(language)
+                }, potTitle = PotsText(resources, language.startsWith("da"), inches)::title).load(language)
             }
         }
 
@@ -166,6 +167,7 @@ internal fun SearchScreen(
                     session.search(next)
                 },
                 state = state,
+                canEdit = canEdit,
                 expandedKinds = expandedKinds,
                 onToggleExpand = { kindName ->
                     expandedKinds = if (kindName in expandedKinds) expandedKinds - kindName else expandedKinds + kindName
@@ -192,6 +194,7 @@ private fun SearchBody(
     onFocused: () -> Unit,
     onQueryChange: (String) -> Unit,
     state: SearchUiState,
+    canEdit: Boolean,
     expandedKinds: List<String>,
     onToggleExpand: (String) -> Unit,
     onRetry: () -> Unit,
@@ -294,7 +297,8 @@ private fun SearchBody(
                                 space = space,
                                 zone = zone,
                                 dateFormatter = dateFormatter,
-                                onClick = { onOpen(item) },
+                                // As on the web, only someone who can edit opens the pots
+                                onClick = { onOpen(item) }.takeIf { item.kind != SearchKind.Pot || canEdit },
                             )
                         }
                         if (allItems.size > PreviewLimit) {
@@ -343,6 +347,7 @@ private fun targetFor(item: SearchItem, canEdit: Boolean): String? = when (item.
     SearchKind.Place -> "room:${item.id}"
     // As on the wishlist, only someone who can edit opens a wish's form
     SearchKind.Wish -> if (canEdit) "wish-edit:${item.id}|${Uuid.random()}" else "wishlist:"
+    SearchKind.Pot -> "pot:${item.id}"
     SearchKind.Note -> {
         val note = item.note
         when (note?.ownerType) {
@@ -362,6 +367,7 @@ private fun GroupHeading(kind: SearchKind, count: Int) {
             SearchKind.Propagation -> R.string.search_group_propagations
             SearchKind.Note -> R.string.search_group_notes
             SearchKind.Wish -> R.string.search_group_wishes
+            SearchKind.Pot -> R.string.search_group_pots
         },
     )
     val locale = LocalConfiguration.current.locales[0]
@@ -385,7 +391,7 @@ private fun ResultRow(
     space: RecordSpace,
     zone: TimeZone,
     dateFormatter: DateTimeFormatter,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -393,7 +399,7 @@ private fun ResultRow(
             .clip(RowRadius)
             .background(colors.surface)
             .border(1.dp, colors.outlineVariant, RowRadius)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .semantics(mergeDescendants = true) {}
             .heightIn(min = 48.dp)
             .padding(12.dp),
@@ -444,6 +450,14 @@ private fun ResultRow(
                 PlantOrPropThumb(null, media, space, item.title, isPlant = true)
                 SubjectText(item, badgeRes = R.string.search_badge_got, badgeTinted = false, Modifier.weight(1f))
             }
+            SearchKind.Pot -> Text(
+                item.title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             SearchKind.Note -> {
                 val note = item.note!!
                 val day = note.date.toLocalDateTime(zone).date.toJavaLocalDate().format(dateFormatter)

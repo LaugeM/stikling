@@ -3,6 +3,7 @@ package app.stikling.core.search
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.SearchText
 import app.stikling.core.plants.PlantReader
+import app.stikling.core.pots.LibraryPot
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
 import kotlin.time.Instant
@@ -22,7 +23,8 @@ class SearchGoldenVectorsTest {
             val now = Instant.parse(input.getValue("now").jsonPrimitive.content)
             val language = input.getValue("language").jsonPrimitive.content
             val store = TodayStore(input.getValue("collection").jsonObject)
-            val catalog = SearchLoader(store, store.space, TimeZone.UTC, now = { now }).load(language)
+            val catalog = SearchLoader(store, store.space, TimeZone.UTC, now = { now },
+                potTitle = { potTitle(it, language) }).load(language)
             val expectedQueries = case.getValue("expected").jsonArray
 
             for (entryElement in expectedQueries) {
@@ -35,8 +37,36 @@ class SearchGoldenVectorsTest {
                 assertGroup(label, "propagations", entry.getValue("propagations").jsonArray, actual.propagations)
                 assertGroup(label, "notes", entry.getValue("notes").jsonArray, actual.notes)
                 assertGroup(label, "wishes", entry.getValue("wishes").jsonArray, actual.wishes)
+                assertGroup(label, "pots", entry.getValue("pots").jsonArray, actual.pots)
             }
         }
+    }
+
+    /** As the app writes it from its resources, for the pots in the vectors. */
+    private fun potTitle(pot: LibraryPot, language: String): String {
+        val danish = language == "da"
+        val family = pot.name?.trim()?.ifEmpty { null }
+            ?: if (danish) "Grøn yderpotte i keramik" else "Green ceramic outer pot"
+        val top = pot.topCm ?: return family
+        return "$family, ${if (danish) top.replace('.', ',') else top} cm"
+    }
+
+    @Test
+    fun aPotThatCantBeReadDoesNotStopTheSearch() = runTest {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+        val json = Json.parseToJsonElement("""
+            {
+              "pots": [
+                {"id":"${id(1)}","name":"Broken pot","owned":"many"},
+                {"id":"${id(2)}","name":"Whole pot"}
+              ]
+            }
+        """).jsonObject
+        val store = TodayStore(json)
+
+        val catalog = SearchLoader(store, store.space, TimeZone.UTC).load("en")
+
+        assertEquals(listOf(id(2)), catalog.index.find("pot").pots.map { it.id })
     }
 
     @Test

@@ -16,9 +16,11 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -116,7 +118,7 @@ class SearchScreenTest {
         await("Search everything")
         ui.onNodeWithText("Search").assert(heading)
         ui.onNode(hasSetTextAction()).assertIsFocused()
-        ui.onNodeWithText("Search your plants, propagations, notes, wishes, rooms and spots.").assertIsDisplayed()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, rooms and spots.").assertIsDisplayed()
 
         // Search plants and open one, then go back and keep the query.
         ui.onNode(hasSetTextAction()).performTextInput("monstera")
@@ -277,7 +279,7 @@ class SearchScreenTest {
 
         current = CollectionView(spaceB, 2)
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Aloe").fetchSemanticsNodes().isEmpty() }
-        ui.onNodeWithText("Search your plants, propagations, notes, wishes, rooms and spots.").assertExists()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, rooms and spots.").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("basil")
         await("Basil")
     }
@@ -398,6 +400,60 @@ class SearchScreenTest {
         ui.onNodeWithText("Holey one").performClick()
         ui.waitUntil(5_000) { pages.isNotEmpty() }
         assertEquals(listOf("wishlist:"), pages.toList())
+    }
+
+    @Test
+    fun aPotHitOpensThePotsPageWithThatPotShown() {
+        runBlocking {
+            fun pot(n: Int, json: String) =
+                RawRecord.read(MainSpaces.collection, "pots", """{"id":"${id(n)}",$json}""")
+            // Enough pots ahead of it on the outer tab that the list has to scroll
+            val others = (0..11).map { pot(70 + it, """"group":"Outer","name":"Bowl ${it + 10}","topCm":20""") }
+            app.records.open().saveLocal(others + pot(90, """"group":"Outer","name":"Zinc bucket","topCm":12.5"""))
+        }
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("zinc")
+        await("POTS · 1")
+        ui.onNodeWithText("Zinc bucket, 12.5 cm").performClick()
+
+        val shown = isSelected() and hasText("12.5 cm", substring = true)
+        ui.waitUntil(5_000) { ui.onAllNodes(shown).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(shown).assertIsDisplayed()
+
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(5_000) { ui.onAllNodes(shown).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(shown).assertIsDisplayed()
+
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("POTS · 1")
+    }
+
+    @Test
+    fun someoneWhoCantEditSeesAPotButCantOpenIt() {
+        val space = RecordSpace(RecordOwner.Collection, "pot-viewer-space")
+        val store = MemoryRecordStore()
+        runBlocking {
+            store.saveLocal(listOf(RawRecord.read(space, "pots",
+                """{"id":"${id(70)}","group":"Outer","material":"Ceramic","colour":"Green","topCm":19}""")))
+        }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    SearchScreen(
+                        collection = CollectionView(space),
+                        openStore = { store },
+                        media = app.media,
+                        onClose = {},
+                        canEdit = false,
+                    ) { _, _ -> }
+                }
+            }
+        }
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("green")
+        await("POTS · 1")
+        ui.onNodeWithText("Green ceramic outer pot, 19 cm").assert(hasNoClickAction())
     }
 
     @Test

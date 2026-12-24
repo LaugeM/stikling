@@ -6,6 +6,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -38,8 +39,8 @@ class SearchCatalog(
 /**
  * Loads one collection's searchable records once into an in-memory [SearchCatalog].
  *
- * Kinds that have no page in the Android app (pots, soil mixes, feeds, products, treatment
- * recipes and tags) are left out.
+ * Soil mixes, feeds, products, treatment recipes and tags are left out, since the Android app has no
+ * page for them.
  */
 class SearchLoader(
     private val store: RecordStore,
@@ -49,6 +50,8 @@ class SearchLoader(
     /** What the app wrote in the history of a plant or a propagation, in the reader's language. It is saved in English. */
     private val written: (SubjectType, saved: String?, lines: List<JsonObject>, TimelineEvent?) -> String? =
         { _, saved, _, _ -> saved },
+    /** A pot's name with its size, in the reader's language and unit. */
+    private val potTitle: (LibraryPot) -> String = { it.name.orEmpty() },
 ) {
     init {
         require(space.owner == RecordOwner.Collection)
@@ -115,6 +118,7 @@ class SearchLoader(
             SearchKind.Plant to plants.map { plantDoc(it, textFields, language) },
             SearchKind.Propagation to propagations.map { propagationDoc(it, language) },
             SearchKind.Wish to live(RecordKinds.wishes.name) { id, data -> wishDoc(id, data, language) },
+            SearchKind.Pot to live(RecordKinds.pots.name) { id, data -> potDoc(id, data, language) },
         )
 
         val notes = loadNotes(
@@ -308,6 +312,25 @@ class SearchLoader(
             listOf(SearchIndex.Extra(containsFolded(notes), SearchStrings.format(language, "SearchInNotes"), isNotes = true))
         }
         return SearchIndex.Doc(item, names, extras)
+    }
+
+    /** Null for a pot that can't be read, so it doesn't stop the search. */
+    private fun potDoc(id: String, data: JsonObject, language: String): SearchIndex.Doc? {
+        val pot: LibraryPot
+        val title: String
+        try {
+            pot = LibraryPot.from(data)
+            title = potTitle(pot)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        val notes = pot.notes
+        val extras = if (notes.isNullOrBlank()) {
+            emptyList()
+        } else {
+            listOf(SearchIndex.Extra(containsFolded(notes), SearchStrings.format(language, "SearchInNotes"), isNotes = true))
+        }
+        return SearchIndex.Doc(SearchItem(kind = SearchKind.Pot, id = id, title = title), foldNames(title, pot.name), extras)
     }
 
     private fun placeDocs(places: Places, language: String): List<SearchIndex.Doc> = buildList {

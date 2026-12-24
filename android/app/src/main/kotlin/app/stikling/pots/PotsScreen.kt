@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -167,7 +168,7 @@ private val potErrorSaver = Saver<List<PotFormIssue>, ArrayList<String>>(
 
 /** The pot library of the collection, under More. */
 @Composable
-internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit) {
+internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit, shownId: String? = null) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
@@ -188,7 +189,7 @@ internal fun PotsScreen(collection: CollectionView, onBack: () -> Unit) {
         if (!opened) model.clearError()
         opened = true
     }
-    PotsScreen(app, model, collection, active, language, text, generatedName, onBack)
+    PotsScreen(app, model, collection, active, language, text, generatedName, onBack, shownId)
 }
 
 @Composable
@@ -201,6 +202,8 @@ internal fun PotsScreen(
     text: PotsText,
     generatedName: (LibraryPot) -> String,
     onBack: () -> Unit,
+    /** The pot a search hit leads to. Its tab is shown, and the list scrolls to it once. */
+    shownId: String? = null,
 ) {
     val resources = LocalResources.current
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
@@ -384,6 +387,30 @@ internal fun PotsScreen(
         resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
     } ?: if (saveFailed) stringResource(R.string.act_save_failed) else null
 
+    // Saved, so a turn of the phone doesn't move the reader back to the pot
+    var found by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(data, shownId) {
+        if (found || shownId == null || data == null) return@LaunchedEffect
+        val kind = data.families.entries
+            .firstOrNull { (_, list) -> list.any { family -> family.rows.any { it.potId == shownId } } }
+            ?.key ?: return@LaunchedEffect
+        tabName = kind.name
+    }
+    LaunchedEffect(families, shownId) {
+        if (found || shownId == null) return@LaunchedEffect
+        // The buttons, the title, the intro and the tabs, then each family's heading and rows
+        var index = 4
+        for (family in families) {
+            val row = family.rows.indexOfFirst { it.potId == shownId }
+            if (row >= 0) {
+                list.scrollToItem(index + 1 + row)
+                found = true
+                break
+            }
+            index += 1 + family.rows.size
+        }
+    }
+
     Column(Modifier.fillMaxSize().imePadding()) {
         if (draft != null) {
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -499,7 +526,7 @@ internal fun PotsScreen(
                                     style = MaterialTheme.typography.titleLarge)
                             }
                             items(family.rows, key = { it.potId }) { row ->
-                                PotRow(app, collection, row, text) {
+                                PotRow(app, collection, row, text, marked = row.potId == shownId) {
                                     model.clearError()
                                     sheetId = row.potId
                                     confirmingDelete = false
@@ -553,14 +580,17 @@ private fun PotRow(
     collection: CollectionView,
     row: LibraryRow,
     text: PotsText,
+    /** The pot a search hit led here for. */
+    marked: Boolean,
     onClick: () -> Unit,
 ) {
     val coverId = row.coverId
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        border = if (marked) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { if (marked) selected = true },
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

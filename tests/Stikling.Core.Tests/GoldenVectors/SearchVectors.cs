@@ -81,7 +81,8 @@ public partial class GoldenVectors
         JsonElement[]? wishRecords = null,
         JsonElement[]? problemUpdateRecords = null,
         JsonElement[]? pestCaseRecords = null,
-        JsonElement[]? pestTreatmentRecords = null)
+        JsonElement[]? pestTreatmentRecords = null,
+        JsonElement[]? potRecords = null)
     {
         var plants = new FakePlantRepository();
         var propagations = new FakePropagationRepository();
@@ -124,6 +125,10 @@ public partial class GoldenVectors
         foreach (var item in (wishRecords ?? []).Select(Read<Wish>))
             wishes.Wishes[item.Id] = item;
 
+        var pots = new FakePotRepository();
+        foreach (var item in (potRecords ?? []).Select(Read<Pot>))
+            pots.Pots[item.Id] = item;
+
         var da = language == "da";
         var culture = CultureInfo.GetCultureInfo(da ? "da-DK" : "en-US");
         var previousCulture = CultureInfo.CurrentCulture;
@@ -135,7 +140,7 @@ public partial class GoldenVectors
             var service = new SearchService(
                 plants, propagations, timeline, careLogs, propagationCareLogs, problems,
                 problemUpdates, pestCases, pestTreatments,
-                new FakeTreatmentRecipeRepository(), wishes, new FakePotRepository(),
+                new FakeTreatmentRecipeRepository(), wishes, pots,
                 new FakeSoilMixRepository(), new FakeFeedRepository(), new FakeProductRepository(),
                 places, ownCareKinds, ownFields, Time);
 
@@ -152,6 +157,7 @@ public partial class GoldenVectors
                     propagations = found.Propagations.Select(SearchItemJson).ToList(),
                     notes = found.Notes.Select(SearchItemJson).ToList(),
                     wishes = found.Of(SearchKind.Wish).Select(SearchItemJson).ToList(),
+                    pots = found.Of(SearchKind.Pot).Select(SearchItemJson).ToList(),
                 };
             }).ToList();
         }
@@ -526,8 +532,31 @@ public partial class GoldenVectors
             Record(("id", Id(813)), ("caseId", Id(804)), ("occurredOn", new DateOnly(2026, 10, 28)), ("what", "Soap spray, deleted case")),
         ];
 
+        // A pot with no name is called after what it is, and history on a pot is not searched
+        JsonElement[] pots3 =
+        [
+            Record(("id", Id(900)), ("name", "  Market pot "), ("topCm", 12.5m), ("notes", "Chip on the rim, from the market")),
+            Record(("id", Id(901)), ("group", "Outer"), ("material", "Ceramic"), ("colour", "Green"), ("topCm", 19m)),
+            Record(("id", Id(902)), ("forPropagation", true), ("group", "Standalone"), ("name", "Holey box")),
+            Record(("id", Id(903)), ("name", "Deleted market pot"), ("deletedAt", Now)),
+        ];
+
+        JsonElement[] timeline3 =
+        [
+            Record(("id", Id(910)), ("subjectType", "Pot"), ("subjectId", Id(900)), ("kind", "Note"),
+                ("occurredAt", Now), ("text", "crispy label on the pot")),
+        ];
+
         string?[] queries3 =
         [
+            "pot",
+            "potte",
+            "chip",
+            "12.5",
+            "12,5",
+            "19 cm",
+            "green",
+            "groen",
             "monstera",
             "obliqua",
             "holey",
@@ -569,12 +598,14 @@ public partial class GoldenVectors
                     problemUpdates = problemUpdates3,
                     pestCases = pestCases3,
                     pestTreatments = pestTreatments3,
+                    pots = pots3,
+                    timeline = timeline3,
                 },
                 queries = queries3,
-            }, await RunSearchCase(language, plants3, propagations3, [], [], [], [], [], [], problems3, queries3,
-                wishes3, problemUpdates3, pestCases3, pestTreatments3)));
+            }, await RunSearchCase(language, plants3, propagations3, [], [], timeline3, [], [], [], problems3, queries3,
+                wishes3, problemUpdates3, pestCases3, pestTreatments3, pots3)));
         }
 
-        Check("search.json", "SearchService and SearchIndex across places, plants, propagations, wishes and notes in English and Danish.", cases);
+        Check("search.json", "SearchService and SearchIndex across places, plants, propagations, wishes, pots and notes in English and Danish.", cases);
     }
 }
