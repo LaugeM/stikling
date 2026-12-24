@@ -134,8 +134,24 @@ public static class SyncRules
         }
     }
 
-    /// <summary>What a deleted record keeps on the server. The rest, like names and notes, is dropped when the deletion arrives.</summary>
+    /// <summary>
+    /// What a deleted record keeps on the server. The rest, like names and notes, is dropped when the
+    /// deletion arrives, except the name of <see cref="NamedWhenDeletedKinds"/>.
+    /// </summary>
     public static readonly IReadOnlyList<string> KeptWhenDeleted = ["id", "createdAt", "updatedAt", "deletedAt"];
+
+    /// <summary>
+    /// The kinds that keep their <c>name</c> too when they're deleted: the kinds of care and of
+    /// measurement people add themselves. What was logged with one carries the name it had then and
+    /// goes by the last name it had, so every device needs that name after the kind is removed.
+    /// </summary>
+    public static readonly IReadOnlyList<string> NamedWhenDeletedKinds = ["ownCareKinds", "ownMeasureKinds"];
+
+    /// <summary>
+    /// The longest name a deleted record keeps, which is the most the name fields take. A longer one
+    /// is dropped rather than cut, since a cut name would be one the kind never had.
+    /// </summary>
+    public const int MaxKeptNameLength = 60;
 
     /// <summary>
     /// The kinds whose records can be merged into another of the same kind, and point at it with
@@ -145,7 +161,8 @@ public static class SyncRules
 
     /// <summary>
     /// The record as the server keeps it: stripped to <see cref="KeptWhenDeleted"/> when it's
-    /// deleted. A place or seller merged into another is deleted too, but kept whole. Devices follow
+    /// deleted, and to those and its name for <see cref="NamedWhenDeletedKinds"/>. A place or seller
+    /// merged into another is deleted too, but kept whole. Devices follow
     /// it to where things went, and when two devices merge the same places in opposite directions,
     /// one of the merged places is the one that stays. Any other kind is stripped even when it has a
     /// <c>mergedIntoId</c>, so a deleted plant can't keep its notes on the server that way.
@@ -174,9 +191,41 @@ public static class SyncRules
                     value.WriteTo(writer);
                 }
             }
+            if (NamedWhenDeletedKinds.Contains(kind, StringComparer.Ordinal) && KeptName(data) is { } keptName)
+                writer.WriteString("name", keptName);
             writer.WriteEndObject();
         }
         return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    // The name as the apps read it: under any casing, and the last one when there are several.
+    // Null when there is nothing to show, and the entries then go on using the name they carry
+    private static string? KeptName(JsonElement data)
+    {
+        JsonElement? last = null;
+        foreach (var property in data.EnumerateObject())
+        {
+            if (string.Equals(TextOrNull(() => property.Name), "name", StringComparison.OrdinalIgnoreCase))
+                last = property.Value;
+        }
+
+        if (last is not { ValueKind: JsonValueKind.String } value)
+            return null;
+        var name = TextOrNull(value.GetString);
+        return string.IsNullOrWhiteSpace(name) || name.Length > MaxKeptNameLength ? null : name;
+    }
+
+    // Half a surrogate pair is valid JSON when it's escaped, but it can't be read as text
+    private static string? TextOrNull(Func<string?> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Why the server won't keep a record, or null when it will.</summary>
