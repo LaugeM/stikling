@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="measure_toggle">Mål</string>
+    <string name="measure_group">Målinger</string>
+    <string name="measure_hint">Det du ikke har målt, lader du bare stå tomt.</string>
+    <string name="measure_add_entry">Tilføj målinger</string>
+    <string name="measure_saved">Målingerne er i dagbogen.</string>
+    <string name="measure_height">Højde</string>
+    <string name="measure_width">Bredde</string>
+    <string name="measure_leaves">Blade</string>
+    <string name="measure_root_length">Rodlængde</string>
+    <string name="measure_with_unit">%1$s (%2$s)</string>
+    <string name="measure_not_a_number">%1$s: skriv et tal.</string>
+    <string name="measure_negative">En måling kan ikke være under 0.</string>
+    <string name="measure_not_whole">Et antal skal være et helt tal.</string>
+    <string name="measure_kind_gone">Den type måling findes ikke mere.</string>
+</resources>

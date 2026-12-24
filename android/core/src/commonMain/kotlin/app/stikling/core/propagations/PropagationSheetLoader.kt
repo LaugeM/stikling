@@ -1,6 +1,8 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.PropagationAge
+import app.stikling.core.measurements.MeasurementForm
+import app.stikling.core.measurements.OwnKindChoice
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.rooms.Room
@@ -58,6 +60,7 @@ data class PropagationSheetData(
     val mixings: List<RawRecord>,
     val feeds: List<FeedChoice>,
     val care: List<CareRow>,
+    val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
 )
 
 /**
@@ -103,6 +106,7 @@ class PropagationSheetLoader(
                 .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
             care(batchId, role, personId),
+            MeasurementForm.ownKinds(list(RecordKinds.ownMeasureKinds.name), language == "da"),
         )
     }
 

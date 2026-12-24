@@ -2,6 +2,7 @@ package app.stikling.propagations
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
@@ -11,6 +12,7 @@ import app.stikling.core.propagations.BatchEndChange
 import app.stikling.core.propagations.OutcomeFailure
 import app.stikling.core.propagations.PotUpRequest
 import app.stikling.core.propagations.PropagationDate
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -431,5 +433,32 @@ class PropagationSessionTest {
         } catch (_: IllegalArgumentException) {
         }
         assertEquals(0, saves)
+    }
+
+    @Test
+    fun aNoteWhoseAnswerWasLostIsNotSavedTwice() = runBlocking {
+        store.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "propagations",
+            """{"id":"${id(600)}","nickname":"Basil","type":"Cutting","medium":"Water","initialCount":1,
+                "startedOn":"2026-03-01","stage":"Started"}""")))
+        val tall = MeasureDraft(typed = mapOf("Height" to "12"))
+
+        for ((number, note) in listOf("Words" to tall, "" to tall).withIndex()) {
+            session().addNote(id(600), note.first, null, note.second, id(610 + number))
+            session().addNote(id(600), note.first, null, note.second, id(610 + number))
+        }
+
+        assertEquals(2, store.list(MainSpaces.collection, "timeline").size)
+        assertEquals(2, store.list(MainSpaces.collection, "measurements").size)
+    }
+
+    @Test
+    fun aPropagationDeletedUnderAnotherSpellingGetsNoNote() = runBlocking {
+        store.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "propagations",
+            """{"id":"${id(600)}","nickname":"Basil","type":"Cutting","medium":"Water","initialCount":1,
+                "startedOn":"2026-03-01","stage":"Started","DeletedAt":"2026-03-02T00:00:00Z"}""")))
+
+        assertTrue(runCatching { session().addNote(id(600), "Words", null) }.exceptionOrNull() is BatchGoneException)
+
+        assertTrue(store.list(MainSpaces.collection, "timeline").isEmpty())
     }
 }

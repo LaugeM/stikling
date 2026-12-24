@@ -3,6 +3,7 @@ package app.stikling.ownkinds
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -224,45 +225,14 @@ internal fun MeasurementKindsScreen(
                     LinkButton(stringResource(R.string.cancel), { confirmingRemove = false }, enabled = !model.busy)
                 }
             } else {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = withinLetters(name, it) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.own_kinds_measure_name)) },
-                    placeholder = { Text(stringResource(R.string.own_kinds_measure_name_placeholder)) },
-                    singleLine = true,
-                    enabled = !model.busy,
-                )
+                KindNameField(name, !model.busy) { name = it }
 
                 if (gone && result !is OwnKindsResult.Gone) {
                     Message(stringResource(R.string.own_kinds_measure_gone), error = true)
                 }
 
                 if (editingId == null) {
-                    Text(
-                        stringResource(R.string.own_kinds_measure_measured_as),
-                        Modifier.padding(top = 12.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    val measuredAsGroup = stringResource(R.string.own_kinds_measure_measured_as)
-                    FlowRow(
-                        Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = measuredAsGroup },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        PickChip(
-                            stringResource(R.string.own_kinds_measure_length),
-                            isLength,
-                            { isLength = true },
-                            enabled = !model.busy,
-                        )
-                        PickChip(
-                            stringResource(R.string.own_kinds_measure_count),
-                            !isLength,
-                            { isLength = false },
-                            enabled = !model.busy,
-                        )
-                    }
+                    MeasuredAs(isLength, !model.busy) { isLength = it }
                 } else {
                     val fixedWord = stringResource(
                         if (isLength) R.string.own_kinds_measure_fixed_length
@@ -312,9 +282,41 @@ internal fun MeasurementKindsScreen(
     }
 }
 
+@Composable
+internal fun KindNameField(name: String, enabled: Boolean, change: (String) -> Unit) {
+    OutlinedTextField(
+        value = name,
+        onValueChange = { change(withinLetters(name, it)) },
+        Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.own_kinds_measure_name)) },
+        placeholder = { Text(stringResource(R.string.own_kinds_measure_name_placeholder)) },
+        singleLine = true,
+        enabled = enabled,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun MeasuredAs(isLength: Boolean, enabled: Boolean, pick: (Boolean) -> Unit) {
+    Text(
+        stringResource(R.string.own_kinds_measure_measured_as),
+        Modifier.padding(top = 12.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    val measuredAsGroup = stringResource(R.string.own_kinds_measure_measured_as)
+    FlowRow(
+        Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = measuredAsGroup },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PickChip(stringResource(R.string.own_kinds_measure_length), isLength, { pick(true) }, enabled = enabled)
+        PickChip(stringResource(R.string.own_kinds_measure_count), !isLength, { pick(false) }, enabled = enabled)
+    }
+}
+
 /** What the last save or remove left, in the sheet that asked for it. */
 @Composable
-private fun MeasureResultMessage(result: OwnKindsResult?) {
+internal fun MeasureResultMessage(result: OwnKindsResult?) {
     when (result) {
         is OwnKindsResult.AlreadyExists ->
             Message(stringResource(R.string.own_kinds_measure_already_have, result.existingName), error = true)

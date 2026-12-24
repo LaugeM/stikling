@@ -30,6 +30,19 @@ class CareFormTest {
     }
 
     @Test
+    fun howAnEmptyFieldIsShownIsNotSomethingTyped() {
+        fun same(changed: CareForm) = changed.withoutChoicesOfView() == form.withoutChoicesOfView()
+        assertTrue(same(form.copy(readings = true, millilitres = true, other = true, harvestUnit = HarvestUnit.Pieces)))
+
+        assertFalse(same(form.copy(millilitres = true, water = "200")))
+        assertFalse(same(form.copy(harvestUnit = HarvestUnit.Pieces, harvest = "3")))
+        assertFalse(same(form.toggleOther().toggleProduct(silica)))
+        assertFalse(same(form.copy(ec = "1")))
+        assertFalse(same(form.copy(day = day(-1))))
+        assertFalse(same(form.pick(CareKind.Rotated)))
+    }
+
+    @Test
     fun aFeedPutsItsProductsInAndTakesThemOutAgain() {
         val fed = form.toggleFeed(mix)
         assertEquals("mix" to "Mix", fed.feedId to fed.feedName)

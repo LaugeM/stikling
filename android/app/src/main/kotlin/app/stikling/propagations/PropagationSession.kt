@@ -1,6 +1,10 @@
 package app.stikling.propagations
 
 import app.stikling.ActiveRecords
+import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.measurements.MeasurementEntries
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.plantform.PlaceFormWrites
@@ -11,6 +15,7 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.storage.saveWrites
+import app.stikling.measures.noteOnce
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -105,8 +110,28 @@ internal class PropagationSession(
         write { PropagationWrites.saveDate(batch(batchId), date, null, role, context()) to Unit }
     }
 
-    suspend fun addNote(batchId: String, text: String, day: LocalDate?) {
-        write { listOf(PotUpWrites(context(), role).addNote(batch(batchId), text, day)) to Unit }
+    /**
+     * A note with the measurements typed beside it, or an entry of measurements when there is no text. [id] is the
+     * entry's, which stays the same when the sheet is sent again.
+     */
+    suspend fun addNote(batchId: String, text: String, day: LocalDate?, measures: MeasureDraft = MeasureDraft(), id: String = "") {
+        write {
+            val record = batch(batchId)
+            if (MeasurementForm.isDeleted(record)) throw BatchGoneException()
+            require(day == null || day <= today())
+            val context = context()
+            val kinds = if (measures.hasInput) list(RecordKinds.ownMeasureKinds.name) else emptyList()
+            val entry = id.ifEmpty { context.newId() }
+            store.noteOnce(context, entry, "$day|$text|${measures.typed}", day ?: today()) { own ->
+                fun note() = PotUpWrites(own, role).addNote(record, text, day)
+                val entries = MeasurementEntries(own, role, language == "da")
+                when {
+                    !measures.hasInput -> listOf(note())
+                    text.isNotBlank() -> entries.withNote(note(), measures, kinds)
+                    else -> entries.alone(SubjectType.Propagation, batchId, measures, kinds, day)
+                }
+            } to Unit
+        }
     }
 
     suspend fun logCare(batchId: String, kind: PropagationCareKind, day: LocalDate, moisture: Int?, feedId: String?) {
