@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,8 @@ import app.stikling.rooms.Message
 import app.stikling.round.RoundRequest
 import app.stikling.settings.SettingNotSaved
 import app.stikling.settings.SettingTrouble
+import app.stikling.takesFocus
+import kotlinx.coroutines.delay
 
 /** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
 private val RowGap = 10.dp
@@ -306,7 +309,7 @@ private fun LazyListScope.comingBack(notes: List<ComingBackUi>, actions: TodayCo
         }
     }
     items(notes, key = { "coming-back:${it.id}" }, contentType = { "coming-back" }) { note ->
-        ComingBackCard(note, actions, Modifier.padding(bottom = RowGap))
+        ComingBackCard(note, actions, first = note == notes.first(), Modifier.padding(bottom = RowGap))
     }
     item(key = "coming-back:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
 }
@@ -314,7 +317,17 @@ private fun LazyListScope.comingBack(notes: List<ComingBackUi>, actions: TodayCo
 /** One note: whose it is, which opens that page, what was written and when, and the two answers. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ComingBackCard(note: ComingBackUi, actions: TodayComingBackActions?, modifier: Modifier = Modifier) {
+private fun ComingBackCard(
+    note: ComingBackUi, actions: TodayComingBackActions?, first: Boolean, modifier: Modifier = Modifier,
+) {
+    val answered = actions?.state?.answered
+    // Saved, so scrolling away and back doesn't take the focus once more
+    var movedFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val move = first && answered != null && answered != movedFor
+    if (move) LaunchedEffect(answered) {
+        delay(1000)
+        movedFor = answered
+    }
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -341,13 +354,23 @@ private fun ComingBackCard(note: ComingBackUi, actions: TodayComingBackActions?,
                 color = colors.primary,
             )
         }
-        Text(note.note, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
-        Text(note.written, Modifier.padding(top = 4.dp, bottom = 6.dp), style = metaStyle())
+        Column(
+            Modifier.fillMaxWidth().then(if (move) Modifier.takesFocus(true) else Modifier)
+                .semantics(mergeDescendants = true) {},
+        ) {
+            Text(note.note, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            Text(note.written, Modifier.padding(top = 4.dp, bottom = 6.dp), style = metaStyle())
+        }
         if (note.canChange && actions != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val idle = actions.state.busy == null
-                OutlineButton(stringResource(R.string.today_coming_back_done), { actions.answer(note, again = false) }, enabled = idle)
-                OutlineButton(stringResource(R.string.today_coming_back_again), { actions.answer(note, again = true) }, enabled = idle)
+                val done = stringResource(R.string.today_coming_back_done)
+                val again = stringResource(R.string.today_coming_back_again)
+                // Several notes have the same two buttons, so a screen reader also hears whose note it is
+                OutlineButton(done, { actions.answer(note, again = false) },
+                    Modifier.semantics { contentDescription = "$done, ${note.name}" }, idle)
+                OutlineButton(again, { actions.answer(note, again = true) },
+                    Modifier.semantics { contentDescription = "$again, ${note.name}" }, idle)
             }
             if (actions.state.failed == note.id) {
                 Message(stringResource(R.string.plant_page_problem_failed_tap), error = true)

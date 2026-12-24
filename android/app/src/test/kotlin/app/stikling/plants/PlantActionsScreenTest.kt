@@ -1074,6 +1074,26 @@ class PlantActionsScreenTest {
     }
 
     @Test
+    fun aNoteOfOnlyPhotosKeepsItsDayWhenItIsSavedUnchanged() {
+        put("photos", """{"id":"${id(41)}","subjectType":"Plant","subjectId":"${id(1)}","takenAt":"${day(-9)}T10:00:00Z"}""")
+        put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","photoIds":["${id(41)}"],
+            "occurredAt":"${day(-9)}T10:00:00Z","comesBackOn":"${day(9)}"}""")
+        show()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Note. More about this entry"))
+        ui.onNodeWithContentDescription("Note. More about this entry").performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+
+        ui.onNodeWithText("Day it comes back").assertExists()
+        ui.onNode(hasSetTextAction()).performTextInput("Repot.")
+        ui.onNodeWithText("Day it comes back").assertExists()
+        ui.onNode(hasSetTextAction()).performTextReplacement("")
+        ui.onNodeWithText("Day it comes back").assertExists()
+        save()
+        assertEquals("${day(9)}", history().single().text("comesBackOn"))
+    }
+
+    @Test
     fun aCorrectionAsksBeforeAChosenDayIsDroppedAndKeepsADayThatHasPassed() {
         put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"Repot.",
             "occurredAt":"${day(-9)}T10:00:00Z","comesBackOn":"${day(-3)}","cameBackDoneOn":"${day(-2)}"}""")

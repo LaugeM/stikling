@@ -1,9 +1,11 @@
 package app.stikling.today
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -52,14 +54,16 @@ class TodayComingBackScreenTest {
         settings = settings,
     )
 
-    private fun show(data: TodayData, role: CollectionRole = CollectionRole.Editor, person: String? = null) {
+    private fun show(
+        data: TodayData, role: CollectionRole = CollectionRole.Editor, person: String? = null, answeredNote: String? = null,
+    ) {
         val resources = app.activity.resources
         val language = resources.getString(R.string.today_language)
         val sections = TodaySections.forDay(data, today, TimeZone.UTC, TodayRecords.now, language)
         val ui = TodayUiBuilder(resources, language)
             .build(data, sections, role = role, personId = person, zone = TimeZone.UTC) as TodayUi.Ready
         val actions = object : TodayComingBackActions {
-            override val state = TodayComingBackState()
+            override val state = TodayComingBackState(answered = answeredNote)
             override fun answer(note: ComingBackUi, again: Boolean) {
                 answered += "${note.id} $again ${note.comesBackOn}"
             }
@@ -90,6 +94,17 @@ class TodayComingBackScreenTest {
 
         assertEquals(listOf("${id(2)} false ${day(0)}", "${id(2)} true ${day(0)}"), answered)
         assertEquals(listOf("propagation:${id(1)}"), opened)
+    }
+
+    @Test
+    fun aScreenReaderHearsWhoseNoteAButtonIsForAndMovesOnAfterAnAnswer() {
+        show(data(), answeredNote = id(9))
+        scrollTo("Repot in spring.")
+        app.mainClock.advanceTimeBy(500)
+
+        app.onNode(hasText("Repot in spring.") and hasText("Written 17 Dec 2025")).assertIsFocused()
+        app.onNodeWithContentDescription("Done, Basil").assertExists()
+        app.onNodeWithContentDescription("Again next year, Basil").assertExists()
     }
 
     @Test

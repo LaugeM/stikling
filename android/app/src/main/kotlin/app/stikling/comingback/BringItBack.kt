@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.timeline.BringBack
 import app.stikling.core.timeline.BringBackChoice
+import app.stikling.core.care.TimelineKind
 import app.stikling.core.timeline.nextYear
 import app.stikling.plants.Choice
 import app.stikling.plants.DayField
@@ -23,6 +24,13 @@ import app.stikling.propagations.LinkButton
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+
+/**
+ * Whether an entry is still a note once the correction sheet is saved, so its day to come back counts. When an
+ * editor corrects it and leaves no text, only its photos are left and it becomes an entry of photos.
+ */
+internal fun staysNote(kind: TimelineKind, text: String, corrected: Boolean, isEditor: Boolean) =
+    kind == TimelineKind.Note && (text.isNotBlank() || !corrected || !isEditor)
 
 /**
  * BringItBack.razor: a note comes back on Today the same day next year, or on a day that is picked.

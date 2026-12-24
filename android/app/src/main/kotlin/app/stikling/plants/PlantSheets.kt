@@ -128,7 +128,7 @@ internal fun CorrectNoteSheet(
     text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
     change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit,
     measures: MeasureBoxes? = null, space: RecordSpace? = null,
-    /** Null for an entry that isn't a note. [stored] is the day it already comes back. */
+    /** Null for an entry that isn't a note when it is saved. [stored] is the day it already comes back. */
     bringBack: BringBackChoice? = null, stored: LocalDate? = null, changeBringBack: (BringBackChoice) -> Unit = {},
     submit: () -> Unit,
 ) {

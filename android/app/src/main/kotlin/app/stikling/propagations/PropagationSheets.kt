@@ -29,10 +29,10 @@ import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.comingback.BringItBack
+import app.stikling.comingback.staysNote
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
-import app.stikling.core.care.TimelineKind
 import app.stikling.core.propagations.*
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.measures.MeasureFields
@@ -216,7 +216,9 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
             input.day = day.takeIf { it != entry.day }
         },
         input.isChanged, model::close, measures, open.owner.space,
-        bringBack = (input.bringBack ?: BringBackChoice.of(entry.comesBackOn)).takeIf { entry.kind == TimelineKind.Note },
+        bringBack = (input.bringBack ?: BringBackChoice.of(entry.comesBackOn)).takeIf {
+            staysNote(entry.kind, shownText, input.text != null || input.day != null, open.owner.canEdit)
+        },
         stored = entry.comesBackOn,
         changeBringBack = { now -> input.bringBack = now.takeIf { it != BringBackChoice.of(entry.comesBackOn) } },
         submit = model::correctEntry)

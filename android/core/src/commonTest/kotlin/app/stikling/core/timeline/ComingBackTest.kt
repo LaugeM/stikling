@@ -161,6 +161,31 @@ class ComingBackTest {
     }
 
     @Test
+    fun aNoteOfOnlyPhotosKeepsItsDayAndTakesANewOneUntilItIsCorrected() {
+        // A helper's photos without text are saved as a note
+        val photo = RawRecord.read(space, "photos",
+            """{"id":"${id(3)}","subjectType":"Plant","subjectId":"${id(2)}","takenAt":"2025-12-17T12:00:00Z"}""")
+        val row = RawRecord.read(space, "timeline",
+            """{"id":"${id(1)}","subjectType":"Plant","subjectId":"${id(2)}","kind":"Note","photoIds":["${id(3)}"],
+                "occurredAt":"2025-12-17T12:00:00Z","createdBy":"$me","comesBackOn":"2026-12-24","cameBackDoneOn":null}""")
+        val written = LocalDate(2025, 12, 17)
+        fun correct(day: LocalDate, choice: BringBackChoice) = PlantLogWrites(context(), CollectionRole.Editor)
+            .correctEntry(id(2), row, "", day, listOf(row, photo), bringBack = choice)
+        val stored = BringBackChoice.of(LocalDate(2026, 12, 24))
+
+        assertTrue(correct(written, stored).isEmpty())
+        val moved = row.after(correct(written, BringBackChoice(BringBack.OnADay, LocalDate(2027, 3, 1))))
+        assertEquals("2027-03-01", moved.text("comesBackOn"))
+        assertEquals("Note", moved.text("kind"))
+
+        // Corrected without text it is an entry of photos, which has no day, as on the web
+        val edits = correct(LocalDate(2025, 12, 16), stored).filterIsInstance<RecordWrite.Edit>().first { it.key == row.key }
+        val corrected = row.editToSave(edits.edits)
+        assertEquals("Photo", corrected.text("kind"))
+        assertNull(corrected.text("comesBackOn"))
+    }
+
+    @Test
     fun todayHasTheWaitingNotesWhoseDayHasComeOldestDayFirst() {
         fun entry(number: Int, on: LocalDate?, subject: Int = 1, done: LocalDate? = null,
             kind: TimelineKind = TimelineKind.Note, deleted: Boolean = false,

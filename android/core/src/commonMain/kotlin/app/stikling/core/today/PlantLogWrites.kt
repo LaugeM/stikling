@@ -154,7 +154,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val corrected = clean != old || !sameDay || kept != before
         // As TimelineService.SetComesBackAsync: only a note keeps a day, and only a new day must lie ahead
         val back = data["comesBackOn"].string
-        val stillNote = !measured && (clean != null || role != CollectionRole.Editor)
+        // A correction without text makes it an entry of photos, but a note of photos that isn't corrected stays a note
+        val stillNote = if (corrected) !measured && (clean != null || role != CollectionRole.Editor) else says("kind", "Note")
         val picked = if (stillNote) bringBack?.resolve(day, today) else null
         val next = if (bringBack == null || becomesMeasured) back else picked?.toString()
         if (!corrected && next == back) return emptyList()

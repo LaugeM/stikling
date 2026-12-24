@@ -69,6 +69,8 @@ internal data class TodayComingBackState(
     val failed: String? = null,
     /** An answered note turned out to be deleted somewhere else. */
     val gone: Boolean = false,
+    /** The note that was just answered, so the screen reader moves on to the one that is first now. */
+    val answered: String? = null,
 )
 
 /** Done and "Again next year" on a note that came back, and the way to the page it is about. */

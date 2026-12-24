@@ -41,7 +41,7 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.core.care.TimelineKind
+import app.stikling.comingback.staysNote
 import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.largeText
@@ -337,7 +337,9 @@ private fun Ready(
                 { words, day -> keep(note.copy(text = words, day = day.toString())) },
                 // Opening the boxes changes nothing
                 note.copy(measure = note.measure.copy(open = null)) != stored, close, boxes, space,
-                note.bringBack.takeIf { entry.kind == TimelineKind.Note }, entry.comesBackOn,
+                note.bringBack.takeIf {
+                    staysNote(entry.kind, note.text, note.text != stored.text || note.date != stored.date, canMeasure)
+                }, entry.comesBackOn,
                 { keep(note.copy(bringBack = it)) }) {
                 send {
                     actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft(),

@@ -161,7 +161,7 @@ class TodayViewModel(
                         saved = { app.sync.localWrite(active) },
                     ).answer(note.id, note.comesBackOn, again)
                 }
-                after = TodayComingBackState(gone = gone)
+                after = TodayComingBackState(gone = gone, answered = note.id)
                 if (app.sync.state.value.active == active) refresh(active)
             } catch (cancelled: CancellationException) {
                 throw cancelled
