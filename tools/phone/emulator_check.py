@@ -224,9 +224,11 @@ class Emulator:
     def running(self):
         return self.shell(f"pidof {APP}", check=False)
 
-    def crash(self):
-        """What the log says about a crash of the app, or that it stopped answering."""
-        log = self.adb("logcat", "-d", "-b", "crash,system", "-v", "brief", check=False)
+    def crash(self, since=None):
+        """What the log says about a crash of the app, or that it stopped answering. Since is a time as
+        logcat's -T takes it, for a log that may not be cleared."""
+        after = ("-T", f"'{since}'") if since else ()
+        log = self.adb("logcat", "-d", "-b", "crash,system", "-v", "brief", *after, check=False)
         lines = log.splitlines()
         for at, line in enumerate(lines):
             if f"Process: {APP}" in line or f"ANR in {APP}" in line:
