@@ -58,7 +58,8 @@ suspend fun PropagationLoader.history(
     batch: Batch, danish: Boolean = false, person: String? = null, role: CollectionRole = CollectionRole.Viewer,
 ): BatchHistory {
     val photos = batch.photos.mapTo(mutableSetOf()) { it.id }
-    val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batch.id), zone, danish)
+    val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batch.id), zone, danish,
+        MeasurementForm.kindNames(store.list(space, RecordKinds.ownMeasureKinds.name)))
     val entries = store.mentioning(space, RecordKinds.timeline.name, batch.id).mapNotNull { raw ->
         val entry = batchEntry(raw, batch.id, person, role) ?: return@mapNotNull null
         val ids = photoIds(raw)
@@ -83,7 +84,8 @@ suspend fun PropagationLoader.entry(
 ): BatchEntry? {
     val raw = store.find(RecordKey(space, RecordKinds.timeline.name, entryId)) ?: return null
     val entry = batchEntry(raw, batchId, person, role) ?: return null
-    val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batchId), zone, danish)
+    val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batchId), zone, danish,
+        MeasurementForm.kindNames(store.list(space, RecordKinds.ownMeasureKinds.name)))
     val hasPhotos = photoIds(raw).filterNotNull().any { id ->
         store.find(RecordKey(space, RecordKinds.photos.name, id))?.let { !it.data.batchPresent("deletedAt") } == true
     }

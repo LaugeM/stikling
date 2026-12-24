@@ -30,6 +30,33 @@ public class OwnCareKindTests
 
     private CareKind StoredKind(CareLog entry) => logs.Logs.Single(l => l.Id == entry.Id).Kind;
 
+    // Names
+
+    [Fact]
+    public async Task A_removed_kind_names_its_entries_with_the_last_name_it_had()
+    {
+        var kind = await service.AddAsync("Misted", null, false);
+        var entry = Own(kind);
+        await service.RenameAsync(kind.Id, "Sprayed");
+        await service.RemoveAsync(kind.Id);
+
+        var names = CareLabels.Names(await kinds.GetStoredAsync());
+
+        Assert.Equal("Sprayed", CareLabels.For(entry, names, Label));
+        Assert.Empty(CareLabels.Lookup(names.Values));
+    }
+
+    [Fact]
+    public async Task A_removed_kind_without_a_name_leaves_the_name_on_the_entry()
+    {
+        var kind = await service.AddAsync("Misted", null, false);
+        var entry = Own(kind);
+        await service.RemoveAsync(kind.Id);
+        kinds.Kinds[kind.Id].Name = "";
+
+        Assert.Equal("Misted", CareLabels.For(entry, CareLabels.Names(await kinds.GetStoredAsync()), Label));
+    }
+
     // Adding
 
     [Fact]
