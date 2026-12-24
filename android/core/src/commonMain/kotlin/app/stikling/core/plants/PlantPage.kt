@@ -109,6 +109,7 @@ data class DiaryCare(
     /** Null for a kind from a newer version. */
     val kind: CareKind?,
     val ownKindId: String?,
+    /** The name copied onto the entry. The kind can have been renamed since, see [currentName]. */
     val ownName: String?,
     val moisture: Int?,
     val reservoirLevel: Int?,
@@ -125,6 +126,8 @@ data class DiaryCare(
     val createdAt: Instant? = null,
     /** The unit in the record itself. Only this one decides what the next harvest starts with. */
     val storedHarvestUnit: HarvestUnit? = null,
+    /** What the own kind is called now, or null when it was removed. A correction leaves [ownName] as it is. */
+    val currentName: String? = null,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
     val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
@@ -166,7 +169,9 @@ private suspend fun PlantReader.read(
     val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
-    val (diary, unreadable) = diary(all, row, person, role)
+    val ownNames = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it) }
+        .mapNotNull { kind -> kind.name.trim().ifEmpty { null }?.let { kind.id to it } }.toMap()
+    val (diary, unreadable) = diary(all, row, person, role, ownNames)
     return PlantPage(
         row = row,
         attention = (fields["attention"] as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
@@ -216,7 +221,7 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
 }
 
 private suspend fun PlantReader.diary(
-    all: RecordStore, row: PlantRow, person: String?, role: CollectionRole,
+    all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>,
 ): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
@@ -229,7 +234,7 @@ private suspend fun PlantReader.diary(
     for (record in all.mentioning(space, RecordKinds.careLogs.name, id)) {
         val data = careLogFields(record.data)
         if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
-        val care = readable { readCare(record.key.id, data, allowed(record), zone) }
+        val care = readable { readCare(record.key.id, data, allowed(record), zone, ownNames) }
         if (care == null) {
             unreadable++
             continue
@@ -258,7 +263,9 @@ private suspend fun PlantReader.diary(
 private inline fun <T> readable(read: () -> T?): T? = try { read() } catch (_: IllegalArgumentException) { null }
 
 /** [data] is the log as [careLogFields] reads it. */
-private fun readCare(id: String, data: JsonObject, canChange: Boolean, zone: TimeZone): DiaryCare? {
+private fun readCare(
+    id: String, data: JsonObject, canChange: Boolean, zone: TimeZone, ownNames: Map<String, String>,
+): DiaryCare? {
     val day = data.day("occurredOn") ?: return null
     val created = timestamp(data.webField("createdAt").string, zone)
     // Care only has a day. What was logged on the day itself is placed at that time.
@@ -272,15 +279,17 @@ private fun readCare(id: String, data: JsonObject, canChange: Boolean, zone: Tim
     }
     val stored = data.webField("harvestUnit")?.takeUnless { it == JsonNull }
     val unit = stored?.string?.let { DotNetEnum.parse(it, HarvestUnit.entries) }
+    val ownKindId = guid(data.text("ownKindId"))
     return DiaryCare(
         id = id, at = at, day = day,
         kind = kind,
-        ownKindId = guid(data.text("ownKindId")), ownName = data.text("ownKindName"),
+        ownKindId = ownKindId, ownName = data.text("ownKindName"),
         moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),
         doses = (data["products"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(CareDose::of).filter { it.name.isNotEmpty() },
         waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
         harvestUnit = if (stored != null) unit else HarvestUnit.Grams.takeIf { data.hasValue("harvestAmount") },
         notes = data.text("notes"), canChange = canChange, createdAt = created, storedHarvestUnit = unit,
+        currentName = ownKindId?.let(ownNames::get),
     )
 }
 

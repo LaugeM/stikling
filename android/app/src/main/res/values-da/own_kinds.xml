@@ -1,0 +1,70 @@
+<resources>
+    <string name="own_kinds_save">Gem</string>
+    <string name="own_kinds_remove">Fjern</string>
+    <string name="own_kinds_add">Tilføj</string>
+    <string name="own_kinds_loading">Indlæser…</string>
+
+    <string name="own_kinds_care_title">Plejetyper</string>
+    <string name="own_kinds_care_hint">De plejetyper du selv har tilføjet. De står i plejearket sammen med de indbyggede. Det en type tæller som, afgør hvad den bruges til: en vanding tæller med i vandingspåmindelsen, og en gødning kan have produkter.</string>
+    <string name="own_kinds_care_empty_title">Ingen egne plejetyper endnu.</string>
+    <string name="own_kinds_care_empty_text">Tilføj en plejetype som appen ikke har, fx sprayet, bundvandet eller fyldt luftfugteren op, og log den ligesom de andre.</string>
+    <string name="own_kinds_care_add">Tilføj en plejetype</string>
+    <string name="own_kinds_care_add_plus">+ Tilføj en plejetype</string>
+    <string name="own_kinds_care_your_kinds">Dine typer</string>
+    <string name="own_kinds_care_sheet_add">Tilføj en plejetype</string>
+    <string name="own_kinds_care_sheet_edit">Rediger plejetype</string>
+    <string name="own_kinds_care_remove_confirm">Fjern %1$s? Det der allerede er logget, beholder navnet.</string>
+    <plurals name="own_kinds_care_also_change">
+        <item quantity="one">Ændr også den post der allerede er logget</item>
+        <item quantity="other">Ændr også de %1$d poster der allerede er logget</item>
+    </plurals>
+    <string name="own_kinds_care_use_watered">Tæller som en vanding</string>
+    <string name="own_kinds_care_use_feed">Tæller som en gødning</string>
+    <string name="own_kinds_care_use_neither">Tæller som ingen af dem</string>
+    <string name="own_kinds_care_use_on_history">%1$s · Vises i historikken</string>
+    <string name="own_kinds_care_already_have">Du har allerede %1$s. Tryk på den på listen for at ændre den.</string>
+    <plurals name="own_kinds_care_changed">
+        <item quantity="one">%1$d af %2$d post er ændret. Resten er logget med produkter eller gødning, så de er som før.</item>
+        <item quantity="other">%1$d af %2$d poster er ændret. Resten er logget med produkter eller gødning, så de er som før.</item>
+    </plurals>
+    <string name="own_kinds_care_name">Navn</string>
+    <string name="own_kinds_care_name_placeholder">fx Sprayet</string>
+    <string name="own_kinds_care_counts_as">Tæller som</string>
+    <string name="own_kinds_care_neither">Ingen af dem</string>
+    <string name="own_kinds_care_watering">Vanding</string>
+    <string name="own_kinds_care_feed">Gødning</string>
+    <string name="own_kinds_care_counts_as_hint">En vanding tæller med i vandingspåmindelsen og som sidste vanding. En gødning kan have produkter og en EC- eller pH-måling.</string>
+    <string name="own_kinds_care_on_history">Vis den i plantens historik</string>
+    <string name="own_kinds_care_gone">Plejetypen findes ikke længere.</string>
+    <string name="own_kinds_care_newer_version">Denne plejetype er lavet med en nyere version af Stikling. Opdater appen for at ændre den.</string>
+    <string name="own_kinds_care_name_taken">Du har allerede en plejetype der hedder %1$s.</string>
+
+    <string name="own_kinds_measure_title">Målinger</string>
+    <string name="own_kinds_measure_hint">Højde, bredde, blade og rodlængde er altid med når du måler en plante eller stikling. Her er de typer du selv har tilføjet.</string>
+    <string name="own_kinds_measure_empty_title">Ingen egne typer endnu.</string>
+    <string name="own_kinds_measure_empty_text">Højde, bredde, blade og rodlængde er altid med. Tilføj dine egne, fx knuder eller luftrødder, her eller mens du måler.</string>
+    <string name="own_kinds_measure_add">Tilføj en type</string>
+    <string name="own_kinds_measure_your_kinds">Dine typer</string>
+    <string name="own_kinds_measure_sheet_add">Tilføj en type</string>
+    <string name="own_kinds_measure_sheet_edit">Rediger type</string>
+    <string name="own_kinds_measure_remove_confirm">Fjern %1$s? De målinger du allerede har taget, beholder navnet.</string>
+    <string name="own_kinds_measure_name">Typens navn</string>
+    <string name="own_kinds_measure_name_placeholder">Knuder</string>
+    <string name="own_kinds_measure_measured_as">Måles som</string>
+    <string name="own_kinds_measure_length">Længde</string>
+    <string name="own_kinds_measure_count">Antal</string>
+    <string name="own_kinds_measure_fixed">Den er altid %1$s, så de målinger du allerede har taget, betyder det samme som før.</string>
+    <string name="own_kinds_measure_fixed_length">en længde</string>
+    <string name="own_kinds_measure_fixed_count">et antal</string>
+    <string name="own_kinds_measure_row_length">Længde</string>
+    <string name="own_kinds_measure_row_count">Antal</string>
+    <string name="own_kinds_measure_row_unused">%1$s · ikke brugt endnu</string>
+    <plurals name="own_kinds_measure_row_used">
+        <item quantity="one">%1$s · brugt i %2$d måling</item>
+        <item quantity="other">%1$s · brugt i %2$d målinger</item>
+    </plurals>
+    <string name="own_kinds_measure_already_have">Du har allerede %1$s. Tryk på den på listen for at ændre den.</string>
+    <string name="own_kinds_measure_gone">Den type måling findes ikke mere.</string>
+    <string name="own_kinds_measure_name_taken">Der er allerede en type der hedder %1$s.</string>
+    <string name="own_kinds_measure_name_built_in">%1$s er en af de typer der altid er med.</string>
+</resources>

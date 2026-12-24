@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
@@ -29,7 +30,7 @@ class BackupSettingsTest {
     @Test
     fun settingsOpensBackupAndReturns() {
         app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Settings").performClick()
+        app.onNodeWithText("Settings").performScrollTo().performClick()
         app.onNodeWithText("Backup").performClick()
         app.onNodeWithText("Make a backup").assertIsDisplayed()
         app.onNodeWithText("Restore a backup").assertIsDisplayed()

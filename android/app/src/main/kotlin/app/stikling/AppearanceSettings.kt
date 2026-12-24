@@ -53,6 +53,8 @@ internal fun MorePage(
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
     onOpenCareIntervals: () -> Unit = {},
     onOpenWishlist: () -> Unit = {},
+    onOpenCareKinds: () -> Unit = {},
+    onOpenMeasureKinds: () -> Unit = {},
     onOpenOrders: () -> Unit = {},
     onOpenAway: () -> Unit = {},
     onOpenSupplies: () -> Unit = {},
@@ -70,6 +72,10 @@ internal fun MorePage(
         HelpRow(R.string.orders_list_title, onOpenOrders)
         HelpRow(R.string.supplies_supplies_back_to_supplies, onOpenSupplies)
         HelpRow(R.string.ci_title, onOpenCareIntervals)
+        if (sync.active?.canEdit == true) {
+            HelpRow(R.string.own_kinds_care_title, onOpenCareKinds)
+            HelpRow(R.string.own_kinds_measure_title, onOpenMeasureKinds)
+        }
         HelpRow(R.string.away_title, onOpenAway)
         photos()
         HelpRow(R.string.settings, onOpenSettings)

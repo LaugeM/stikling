@@ -88,7 +88,10 @@ internal class DiaryText(private val resources: Resources, private val language:
     })
 
     fun title(entry: DiaryCare, form: WateringForm): String =
-        if (entry.isReservoirReading) text(R.string.plant_page_level) else entry.ownName ?: care(entry.kind, form)
+        if (entry.isReservoirReading) text(R.string.plant_page_level)
+        else entry.currentName ?: entry.ownName
+            // An own kind that counts as nothing is stored as Rotated, which isn't what was done
+            ?: if (entry.ownKindId != null && entry.kind == CareKind.Rotated) text(R.string.plant_page_care) else care(entry.kind, form)
 
     /** What a care entry says besides what was done, without the person's own note. */
     fun details(entry: DiaryCare): String = listOfNotNull(

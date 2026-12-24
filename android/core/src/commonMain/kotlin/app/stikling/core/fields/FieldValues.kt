@@ -7,7 +7,7 @@ import kotlinx.datetime.LocalDate
 enum class FieldKind { Text, Number, Date, Choice }
 
 /** Culture-sensitive matching and sorting use the language of the current collection view. */
-internal class FieldNames(private val danish: Boolean) {
+class FieldNames(private val danish: Boolean) {
     private fun expansions(text: String) = text.count { it in "ßẞÆæŒœĲĳ" }
     // ICU treats the micro sign like Greek mu and Danish double-a like ring-a at secondary strength.
     // Feed the same spellings to the JVM and JS collators without changing what is stored.
@@ -17,7 +17,7 @@ internal class FieldNames(private val danish: Boolean) {
         return if (!danish) folded else folded.replace(danishDoubleA, "å")
     }
 
-    private fun compare(a: String, b: String) = compareNames(collationInput(a), collationInput(b), danish)
+    fun compare(a: String, b: String) = compareNames(collationInput(a), collationInput(b), danish)
     fun equal(a: String, b: String): Boolean {
         val x = DotNetText.trim(a)
         val y = DotNetText.trim(b)

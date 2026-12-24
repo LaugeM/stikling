@@ -1,0 +1,70 @@
+<resources>
+    <string name="own_kinds_save">Save</string>
+    <string name="own_kinds_remove">Remove</string>
+    <string name="own_kinds_add">Add</string>
+    <string name="own_kinds_loading">Loading…</string>
+
+    <string name="own_kinds_care_title">Kinds of care</string>
+    <string name="own_kinds_care_hint">The kinds of care you added yourself. They are in the care sheet next to the built-in ones. What a kind counts as decides what it reaches: a watering feeds the watering reminder, a feed can have products.</string>
+    <string name="own_kinds_care_empty_title">No kinds of your own yet.</string>
+    <string name="own_kinds_care_empty_text">Add a kind of care the app doesn\'t have, like misted, bottom watered or refilled the humidifier, and log it like the others.</string>
+    <string name="own_kinds_care_add">Add a kind of care</string>
+    <string name="own_kinds_care_add_plus">+ Add a kind of care</string>
+    <string name="own_kinds_care_your_kinds">Your kinds</string>
+    <string name="own_kinds_care_sheet_add">Add a kind of care</string>
+    <string name="own_kinds_care_sheet_edit">Edit kind of care</string>
+    <string name="own_kinds_care_remove_confirm">Remove %1$s? Entries already logged keep their name.</string>
+    <plurals name="own_kinds_care_also_change">
+        <item quantity="one">Also change the 1 entry already logged</item>
+        <item quantity="other">Also change the %1$d entries already logged</item>
+    </plurals>
+    <string name="own_kinds_care_use_watered">Counts as a watering</string>
+    <string name="own_kinds_care_use_feed">Counts as a feed</string>
+    <string name="own_kinds_care_use_neither">Counts as neither</string>
+    <string name="own_kinds_care_use_on_history">%1$s · On the history</string>
+    <string name="own_kinds_care_already_have">You already have %1$s. Tap it in the list to change it.</string>
+    <plurals name="own_kinds_care_changed">
+        <item quantity="one">Changed %1$d of the %2$d entry. The rest have products or a feed on them, so they stay as they were.</item>
+        <item quantity="other">Changed %1$d of the %2$d entries. The rest have products or a feed on them, so they stay as they were.</item>
+    </plurals>
+    <string name="own_kinds_care_name">Name</string>
+    <string name="own_kinds_care_name_placeholder">e.g. Misted</string>
+    <string name="own_kinds_care_counts_as">Counts as</string>
+    <string name="own_kinds_care_neither">Neither</string>
+    <string name="own_kinds_care_watering">Watering</string>
+    <string name="own_kinds_care_feed">Feed</string>
+    <string name="own_kinds_care_counts_as_hint">A watering counts for the watering reminder and last watered. A feed can have products and an EC or pH reading.</string>
+    <string name="own_kinds_care_on_history">Put it on the plant\'s history</string>
+    <string name="own_kinds_care_gone">That kind of care is gone.</string>
+    <string name="own_kinds_care_newer_version">This kind of care was made with a newer version of Stikling. Update the app to change it.</string>
+    <string name="own_kinds_care_name_taken">You already have a kind of care called %1$s.</string>
+
+    <string name="own_kinds_measure_title">Measurements</string>
+    <string name="own_kinds_measure_hint">Height, width, leaves and root length are always there when you measure a plant or cutting. Here are the kinds you added yourself.</string>
+    <string name="own_kinds_measure_empty_title">No kinds of your own yet.</string>
+    <string name="own_kinds_measure_empty_text">Height, width, leaves and root length are always there. Add your own, like nodes or aerial roots, here or while you measure.</string>
+    <string name="own_kinds_measure_add">Add a kind</string>
+    <string name="own_kinds_measure_your_kinds">Your kinds</string>
+    <string name="own_kinds_measure_sheet_add">Add a kind</string>
+    <string name="own_kinds_measure_sheet_edit">Change a kind</string>
+    <string name="own_kinds_measure_remove_confirm">Remove %1$s? The measurements you already took keep their name.</string>
+    <string name="own_kinds_measure_name">Name of the kind</string>
+    <string name="own_kinds_measure_name_placeholder">Nodes</string>
+    <string name="own_kinds_measure_measured_as">Measured as</string>
+    <string name="own_kinds_measure_length">Length</string>
+    <string name="own_kinds_measure_count">Count</string>
+    <string name="own_kinds_measure_fixed">It stays a %1$s so the measurements already taken keep their meaning.</string>
+    <string name="own_kinds_measure_fixed_length">length</string>
+    <string name="own_kinds_measure_fixed_count">count</string>
+    <string name="own_kinds_measure_row_length">Length</string>
+    <string name="own_kinds_measure_row_count">Count</string>
+    <string name="own_kinds_measure_row_unused">%1$s · not used yet</string>
+    <plurals name="own_kinds_measure_row_used">
+        <item quantity="one">%1$s · used in %2$d measurement</item>
+        <item quantity="other">%1$s · used in %2$d measurements</item>
+    </plurals>
+    <string name="own_kinds_measure_already_have">You already have %1$s. Tap it in the list to change it.</string>
+    <string name="own_kinds_measure_gone">That kind of measurement is gone.</string>
+    <string name="own_kinds_measure_name_taken">There is already a kind called %1$s.</string>
+    <string name="own_kinds_measure_name_built_in">%1$s is one of the kinds that are always there.</string>
+</resources>
