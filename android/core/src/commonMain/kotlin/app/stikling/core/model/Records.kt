@@ -82,6 +82,7 @@ internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T
     CareLog::class -> careLogFields(stored)
     TimelineEntry::class -> timelineFields(stored)
     AwayStretch::class -> awayFields(stored)
+    Propagation::class, PropagationCareLog::class -> stored.inAnyCase(setOf("deletedAt"))
     Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
         fieldsInAnyCase(stored, serializer<T>().descriptor)
     else -> stored

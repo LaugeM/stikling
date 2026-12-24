@@ -89,7 +89,7 @@ object PropagationWrites {
 
     private val code = Regex("[0-9]{1,6}(?:[a-z]+[0-9]*)?(?:-[a-z]+[0-9]*)*")
     private class Batch(val record: RawRecord, role: CollectionRole, val context: WriteContext) {
-        val original = record.data
+        val original = record.data.asBatchRead()
         val row = original.toMutableMap()
         val today = context.now.toLocalDateTime(context.zone).date
         val started get() = day("startedOn") ?: LocalDate.parse("0001-01-01")
@@ -173,7 +173,7 @@ object PropagationWrites {
                 savedOffset.find(previousText)?.value?.let(UtcOffset::parse) ?: UtcOffset.ZERO else UtcOffset.ZERO
             set("updatedAt", JsonPrimitive(wireStamp(next, offset)))
             return RecordWrite.Edit(record.key, row.filter { (k, v) -> v != original[k] }
-                .map { (k, v) -> JsonEdit.Set(listOf(JsonStep.Field(k)), v) })
+                .flatMap { (k, v) -> record.data.setEdits(k, v) })
         }
 
         private fun validate() {
