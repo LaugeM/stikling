@@ -1,0 +1,3049 @@
+{
+  "description": "RoomService.GetAllAsync, MovingService.Defaults and StillToPlace for the two moving pages, in Danish and English.",
+  "cases": [
+    {
+      "name": "en-US: empty",
+      "input": {
+        "culture": "en-US",
+        "rooms": [],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "current": [],
+        "groups": []
+      }
+    },
+    {
+      "name": "en-US: all",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Replaced",
+            "Name": "Shelf",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-17T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Replaced",
+            "Name": "Aal",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-13T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Replaced",
+            "Name": "Glass",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-15T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Replaced",
+            "Name": "Alias",
+            "RoomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000005",
+            "LeftOn": null,
+            "createdAt": "2026-09-18T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Replaced",
+            "Name": "Bare",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-19T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Replaced",
+            "Name": "Missing parent",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000099",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-20T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Replaced",
+            "Name": "Lounge",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-21T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Replaced",
+            "Name": "A-spot",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000009",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-22T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Replaced",
+            "Name": "Blad-bredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-23T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Replaced",
+            "Name": "Bladbredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-24T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          }
+        ]
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Aal",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 3,
+            "propagations": 2,
+            "move": "PlaceLater"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Bare",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Blad-bredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Bladbredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Missing parent",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000037",
+                "name": "Blad-bredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000036",
+                "name": "Bladbredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "name": "Aal",
+                "spot": null
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "name": "Ål",
+                "spot": "Shelf"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Lounge",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Fern",
+                "spot": "A-spot"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "name": "Unnamed propagation",
+                "spot": "A-spot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "en-US: reverse",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Replaced",
+            "Name": "Bladbredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-24T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Replaced",
+            "Name": "Blad-bredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-23T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Replaced",
+            "Name": "A-spot",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000009",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-22T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Replaced",
+            "Name": "Lounge",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-21T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Replaced",
+            "Name": "Missing parent",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000099",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-20T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Replaced",
+            "Name": "Bare",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-19T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Replaced",
+            "Name": "Alias",
+            "RoomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000005",
+            "LeftOn": null,
+            "createdAt": "2026-09-18T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Replaced",
+            "Name": "Glass",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-15T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Replaced",
+            "Name": "Aal",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-13T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Replaced",
+            "Name": "Shelf",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-17T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          }
+        ]
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Aal",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 3,
+            "propagations": 2,
+            "move": "PlaceLater"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Bare",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Blad-bredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Bladbredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Missing parent",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000037",
+                "name": "Blad-bredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000036",
+                "name": "Bladbredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "name": "Aal",
+                "spot": null
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "name": "Ål",
+                "spot": "Shelf"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Lounge",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Fern",
+                "spot": "A-spot"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "name": "Unnamed propagation",
+                "spot": "A-spot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "en-US: former only",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Replaced",
+            "Name": "Shelf",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-17T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Replaced",
+            "Name": "Alias",
+            "RoomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000005",
+            "LeftOn": null,
+            "createdAt": "2026-09-18T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Replaced",
+            "Name": "Lounge",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-21T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Replaced",
+            "Name": "A-spot",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000009",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-22T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          }
+        ]
+      },
+      "expected": {
+        "current": [],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000037",
+                "name": "Blad-bredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000036",
+                "name": "Bladbredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "name": "Aal",
+                "spot": null
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "name": "Ål",
+                "spot": "Shelf"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Lounge",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Fern",
+                "spot": "A-spot"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "name": "Unnamed propagation",
+                "spot": "A-spot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "en-US: current only",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          }
+        ]
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 2,
+            "propagations": 1,
+            "move": "PlaceLater"
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "name": "en-US: precise price number",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "pricePaid": 2.50000000000000000000000000000001
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000080",
+                "name": "Live specimen",
+                "spot": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "en-US: precise price string",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "PricePaid": "2.50000000000000000000000000000001"
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000080",
+                "name": "Live specimen",
+                "spot": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "en-US: extension status",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "ſtatus": 1
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000080",
+                "name": "Live specimen",
+                "spot": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "en-US: real status",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "Status": 1
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "name": "en-US: overflow price",
+      "input": {
+        "culture": "en-US",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "pricePaid": 79228162514264337593543950336
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "da-DK: empty",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "current": [],
+        "groups": []
+      }
+    },
+    {
+      "name": "da-DK: all",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Replaced",
+            "Name": "Shelf",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-17T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Replaced",
+            "Name": "Aal",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-13T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Replaced",
+            "Name": "Glass",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-15T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Replaced",
+            "Name": "Alias",
+            "RoomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000005",
+            "LeftOn": null,
+            "createdAt": "2026-09-18T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Replaced",
+            "Name": "Bare",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-19T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Replaced",
+            "Name": "Missing parent",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000099",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-20T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Replaced",
+            "Name": "Lounge",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-21T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Replaced",
+            "Name": "A-spot",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000009",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-22T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Replaced",
+            "Name": "Blad-bredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-23T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Replaced",
+            "Name": "Bladbredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-24T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          }
+        ]
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Bare",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Blad-bredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Bladbredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Missing parent",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Aal",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 3,
+            "propagations": 2,
+            "move": "PlaceLater"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000037",
+                "name": "Blad-bredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000036",
+                "name": "Bladbredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "name": "Aal",
+                "spot": null
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "name": "Ål",
+                "spot": "Shelf"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Lounge",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Fern",
+                "spot": "A-spot"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "name": "Stikling uden navn",
+                "spot": "A-spot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "da-DK: reverse",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Replaced",
+            "Name": "Bladbredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-24T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Replaced",
+            "Name": "Blad-bredde",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-23T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Replaced",
+            "Name": "A-spot",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000009",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-22T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Replaced",
+            "Name": "Lounge",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-21T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Replaced",
+            "Name": "Missing parent",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000099",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-20T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Replaced",
+            "Name": "Bare",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-19T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Replaced",
+            "Name": "Alias",
+            "RoomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000005",
+            "LeftOn": null,
+            "createdAt": "2026-09-18T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Replaced",
+            "Name": "Glass",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-15T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Replaced",
+            "Name": "Aal",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-13T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Replaced",
+            "Name": "Shelf",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-17T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          }
+        ]
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Bare",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Blad-bredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Bladbredde",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Missing parent",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Aal",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 3,
+            "propagations": 2,
+            "move": "PlaceLater"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000037",
+                "name": "Blad-bredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000036",
+                "name": "Bladbredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "name": "Ål",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "name": "Aal",
+                "spot": null
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Lounge",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Fern",
+                "spot": "A-spot"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "name": "Stikling uden navn",
+                "spot": "A-spot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "da-DK: former only",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Replaced",
+            "Name": "Shelf",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-17T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Replaced",
+            "Name": "Alias",
+            "RoomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000005",
+            "LeftOn": null,
+            "createdAt": "2026-09-18T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Replaced",
+            "Name": "Lounge",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-21T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Replaced",
+            "Name": "A-spot",
+            "RoomId": "ABCDEF00-1234-4567-89AB-000000000009",
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-22T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          }
+        ]
+      },
+      "expected": {
+        "current": [],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000037",
+                "name": "Blad-bredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000036",
+                "name": "Bladbredde",
+                "spot": "Shelf"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000052",
+                "name": "Aal",
+                "spot": null
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000053",
+                "name": "Ål",
+                "spot": "Shelf"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Lounge",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "name": "Fern",
+                "spot": "A-spot"
+              },
+              {
+                "kind": "Propagation",
+                "id": "abcdef00-1234-4567-89ab-000000000055",
+                "name": "Stikling uden navn",
+                "spot": "A-spot"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "da-DK: current only",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Look",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Gone",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 1,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "nickname": "Deleted",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "nickname": "Bladbredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000006",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "nickname": "Blad-bredde",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "nickname": "Elsewhere",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "status": 0,
+            "livesElsewhere": true,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000039",
+            "nickname": "Child",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000036",
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "nickname": "Future",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "status": 100,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Fern",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "nickname": "Free",
+            "placeId": null,
+            "status": 0,
+            "livesElsewhere": false,
+            "pottedWithPlantId": null,
+            "deletedAt": null,
+            "pricePaid": "2.50"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000050",
+            "nickname": "Done",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000003",
+            "stage": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Root",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000002",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000052",
+            "nickname": "Aal",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000053",
+            "nickname": "Ål",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000005",
+            "stage": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000054",
+            "nickname": "Failed",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000004",
+            "stage": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000055",
+            "nickname": "",
+            "placeId": "ABCDEF00-1234-4567-89AB-000000000010",
+            "stage": 100
+          }
+        ]
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 2,
+            "propagations": 1,
+            "move": "PlaceLater"
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "name": "da-DK: precise price number",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "pricePaid": 2.50000000000000000000000000000001
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000080",
+                "name": "Live specimen",
+                "spot": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "da-DK: precise price string",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "PricePaid": "2.50000000000000000000000000000001"
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000080",
+                "name": "Live specimen",
+                "spot": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "da-DK: extension status",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "ſtatus": 1
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Hub",
+            "rows": [
+              {
+                "kind": "Plant",
+                "id": "abcdef00-1234-4567-89ab-000000000080",
+                "name": "Live specimen",
+                "spot": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "da-DK: real status",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "Status": 1
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "current": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål",
+            "plants": 0,
+            "propagations": 0,
+            "move": "LeftBehind"
+          }
+        ],
+        "groups": []
+      }
+    },
+    {
+      "name": "da-DK: overflow price",
+      "input": {
+        "culture": "da-DK",
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Replaced",
+            "Name": "Hub",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": "2026-10-24",
+            "createdAt": "2026-09-16T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Replaced",
+            "Name": "Ål",
+            "RoomId": null,
+            "mergedIntoId": null,
+            "LeftOn": null,
+            "createdAt": "2026-09-14T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Live specimen",
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "status": 0,
+            "pricePaid": 79228162514264337593543950336
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true
+      }
+    }
+  ]
+}

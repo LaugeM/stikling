@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="soil_mixes_mix_no_amounts">No amounts</string>
+  <string name="soil_mixes_mix_parts">Parts</string>
+  <string name="soil_mixes_mix_percent">Percent</string>
+  <string name="soil_mixes_percent_total">That adds up to %1$s\u0025\u0025, not 100\u0025\u0025. You can still save it.</string>
+  <string name="soil_mixes_takeoff_amount_for">Amount of %1$s to take off</string>
+  <string name="soil_mixes_takeoff_confirm">Take off the stock</string>
+  <string name="soil_mixes_takeoff_fill_in">Fill in</string>
+  <string name="soil_mixes_takeoff_intro">This is what the mix used, from the supplies you linked. Change an amount or untick a line. Nothing comes off until you confirm.</string>
+  <string name="soil_mixes_takeoff_not_worked_out">This can\'t be worked out in this unit. Fill it in, or untick it.</string>
+  <string name="soil_mixes_takeoff_skip">Leave the stock as it is</string>
+  <string name="soil_mixes_takeoff_title">Take it off the stock?</string>
+  <string name="soil_mixes_batch_day">Mixed on</string>
+  <string name="soil_mixes_batch_delete_confirm">Delete the batch from %1$s? Plants and cuttings in it stay in the mix but stop saying which batch. What it took off the stock goes back.</string>
+  <string name="soil_mixes_batch_mark_used_up">Used up</string>
+  <string name="soil_mixes_batch_mix">Mix a batch</string>
+  <string name="soil_mixes_batch_needs_volume">Say how much soil you mixed.</string>
+  <string name="soil_mixes_batch_save">Save the batch</string>
+  <string name="soil_mixes_batch_top_up">Top up</string>
+  <string name="soil_mixes_batch_top_up_save">Save the top-up</string>
+  <string name="soil_mixes_batch_use_again">Use again</string>
+  <string name="soil_mixes_batch_used_up_tag">used up</string>
+  <string name="soil_mixes_batch_volume">Volume</string>
+  <string name="soil_mixes_batches_heading">Batches</string>
+  <string name="soil_mixes_link_action">Link to stock</string>
+  <string name="soil_mixes_link_hint">Say which supply each ingredient comes out of, so mixing a batch can take it off the stock. This doesn\'t change the recipe.</string>
+  <string name="soil_mixes_link_no_supplies">You have no supplies yet. Add them on the Stock page first.</string>
+  <string name="soil_mixes_link_none">Not linked</string>
+  <string name="soil_mixes_link_save">Save links</string>
+  <string name="soil_mixes_mix_amount_negative">An amount can\'t be less than 0.</string>
+  <string name="soil_mixes_mix_needs_ingredient">Add at least one ingredient.</string>
+  <string name="soil_mixes_mix_needs_name">Give the mix a name.</string>
+  <string name="soil_mixes_mixes_add">Add a mix</string>
+  <string name="soil_mixes_mixes_add_button">+ Add a mix</string>
+  <string name="soil_mixes_mixes_amounts">Amounts</string>
+  <string name="soil_mixes_mixes_batch_placeholder">e.g. 5</string>
+  <plurals name="soil_mixes_mixes_copy_hint">
+    <item quantity="one">Saving it as a new mix leaves that plant on the mix as it was, and the new one is there for what you pot from now on.</item>
+    <item quantity="other">Saving it as a new mix leaves those plants on the mix as it was, and the new one is there for what you pot from now on.</item>
+  </plurals>
+  <string name="soil_mixes_mixes_delete_confirm">Delete %1$s?</string>
+  <plurals name="soil_mixes_mixes_delete_in_use">
+    <item quantity="one">%1$d plant in this mix. Deleting it takes the mix off them, and changes nothing else about them.</item>
+    <item quantity="other">%1$d plants in this mix. Deleting it takes the mix off them, and changes nothing else about them.</item>
+  </plurals>
+  <plurals name="soil_mixes_mixes_delete_in_use_with_cuttings">
+    <item quantity="one">%1$d plants and cuttings are in this mix. Deleting it takes the mix off them, and changes nothing else about them.</item>
+    <item quantity="other">%1$d plants and cuttings are in this mix. Deleting it takes the mix off them, and changes nothing else about them.</item>
+  </plurals>
+  <string name="soil_mixes_mixes_edit">Edit mix</string>
+  <plurals name="soil_mixes_mixes_edit_warning">
+    <item quantity="one">%1$d plant is in this mix. Saving changes what it shows, because a plant points at the mix rather than keeping its own copy of the recipe.</item>
+    <item quantity="other">%1$d plants are in this mix. Saving changes what they all show, because a plant points at the mix rather than keeping its own copy of the recipe.</item>
+  </plurals>
+  <plurals name="soil_mixes_mixes_edit_warning_with_cuttings">
+    <item quantity="one">%1$d plants and cuttings are in this mix. Saving changes what they all show, because a plant points at the mix rather than keeping its own copy of the recipe.</item>
+    <item quantity="other">%1$d plants and cuttings are in this mix. Saving changes what they all show, because a plant points at the mix rather than keeping its own copy of the recipe.</item>
+  </plurals>
+  <string name="soil_mixes_mixes_empty_hint">Start with the one you use most. A name and a list of what\'s in it is enough, with the ingredient there\'s most of first. Amounts are optional, so a mix you make by eye is still worth saving, and they can wait until you next mix a batch. Mix a batch keeps a dated batch, and linking ingredients to your supplies takes them off the stock.</string>
+  <string name="soil_mixes_mixes_empty_title">No mixes yet.</string>
+  <string name="soil_mixes_mixes_first_is_most">The first one is what there\'s most of.</string>
+  <string name="soil_mixes_mixes_how_counted">How the amounts are counted</string>
+  <string name="soil_mixes_mixes_how_much">How much %1$s</string>
+  <string name="soil_mixes_mixes_ingredient_n">Ingredient %1$d</string>
+  <string name="soil_mixes_mixes_ingredient_placeholder">e.g. perlite</string>
+  <string name="soil_mixes_mixes_ingredients_to_add">Ingredients to add</string>
+  <string name="soil_mixes_mixes_intro">The mixes you make yourself, saved under a name.</string>
+  <string name="soil_mixes_mixes_last_mixed">Last mixed %1$s</string>
+  <string name="soil_mixes_mixes_measure_out">Measure out</string>
+  <string name="soil_mixes_mixes_mixing_again">Mixing it again</string>
+  <string name="soil_mixes_mixes_name_placeholder">e.g. Chunky soil</string>
+  <string name="soil_mixes_mixes_no_longer_mixed">No longer mixed</string>
+  <string name="soil_mixes_mixes_no_longer_mixing">No longer mixing it</string>
+  <string name="soil_mixes_mixes_no_plants_in_it">no plants in it</string>
+  <string name="soil_mixes_mixes_none_in_collection">None of them are in the collection any more.</string>
+  <string name="soil_mixes_mixes_page_title">Soil mixes · Stikling</string>
+  <string name="soil_mixes_mixes_save_as_new">Save as a new mix</string>
+  <string name="soil_mixes_mixes_something_else">+ Something else</string>
+  <string name="soil_mixes_mixes_submit_add">Add mix</string>
+  <string name="soil_mixes_mixes_this_ingredient">this ingredient</string>
+  <string name="soil_mixes_mixes_title">Soil mixes</string>
+  <string name="soil_mixes_mixes_your">Your mixes</string>
+  <string name="soil_mixes_plant_count_in_use">%1$s in it</string>
+  <string name="soil_mixes_whats_in_it">What\'s in it</string>
+</resources>

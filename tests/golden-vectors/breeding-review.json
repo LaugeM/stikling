@@ -1,0 +1,1105 @@
+{
+  "description": "Stored decimals, optional methods and ordered choices for the eight breeding pages.",
+  "cases": [
+    {
+      "name": "Seed amount 0.00000000000000000000000000015 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 0.00000000000000000000000000015
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 0.00000000000000000000000000015 as text.",
+      "input": {
+        "type": "amount",
+        "value": "0.00000000000000000000000000015"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1.00000000000000000000000000005 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1.00000000000000000000000000005
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1.00000000000000000000000000005 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1.00000000000000000000000000005"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 4e-29 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 4e-29
+      },
+      "expected": {
+        "hasSeed": false,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 4e-29 as text.",
+      "input": {
+        "type": "amount",
+        "value": "4e-29"
+      },
+      "expected": {
+        "hasSeed": false,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 5e-29 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 5e-29
+      },
+      "expected": {
+        "hasSeed": false,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 5e-29 as text.",
+      "input": {
+        "type": "amount",
+        "value": "5e-29"
+      },
+      "expected": {
+        "hasSeed": false,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 6e-29 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 6e-29
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 6e-29 as text.",
+      "input": {
+        "type": "amount",
+        "value": "6e-29"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount -6e-29 as a number.",
+      "input": {
+        "type": "amount",
+        "value": -6e-29
+      },
+      "expected": {
+        "hasSeed": false,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount -6e-29 as text.",
+      "input": {
+        "type": "amount",
+        "value": "-6e-29"
+      },
+      "expected": {
+        "hasSeed": false,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 1e6 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1e6
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1e6 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1e6"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.000000000000000000000004 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1000000.000000000000000000000004
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.000000000000000000000004 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1000000.000000000000000000000004"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.000000000000000000000005 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1000000.000000000000000000000005
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.000000000000000000000005 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1000000.000000000000000000000005"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.00000000000000000000005 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1000000.00000000000000000000005
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 1000000.00000000000000000000005 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1000000.00000000000000000000005"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 999999.99999999999999999999999 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 999999.99999999999999999999999
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 999999.99999999999999999999999 as text.",
+      "input": {
+        "type": "amount",
+        "value": "999999.99999999999999999999999"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.0000000000000000000000499 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1000000.0000000000000000000000499
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.0000000000000000000000499 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1000000.0000000000000000000000499"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": true,
+        "lotValid": true
+      }
+    },
+    {
+      "name": "Seed amount 1000000.0000000000000000000000500 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1000000.0000000000000000000000500
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 1000000.0000000000000000000000500 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1000000.0000000000000000000000500"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 1000000.0000000000000000000000501 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 1000000.0000000000000000000000501
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 1000000.0000000000000000000000501 as text.",
+      "input": {
+        "type": "amount",
+        "value": "1000000.0000000000000000000000501"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 100000000000000000000000000005e-23 as a number.",
+      "input": {
+        "type": "amount",
+        "value": 100000000000000000000000000005e-23
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Seed amount 100000000000000000000000000005e-23 as text.",
+      "input": {
+        "type": "amount",
+        "value": "100000000000000000000000000005e-23"
+      },
+      "expected": {
+        "hasSeed": true,
+        "crossValid": false,
+        "lotValid": false
+      }
+    },
+    {
+      "name": "Stored method FutureBrush.",
+      "input": {
+        "type": "method",
+        "method": "FutureBrush"
+      },
+      "expected": false
+    },
+    {
+      "name": "Stored method Brush.",
+      "input": {
+        "type": "method",
+        "method": "Brush"
+      },
+      "expected": true
+    },
+    {
+      "name": "Stored method brush.",
+      "input": {
+        "type": "method",
+        "method": "brush"
+      },
+      "expected": false
+    },
+    {
+      "name": "Stored method 0.",
+      "input": {
+        "type": "method",
+        "method": "0"
+      },
+      "expected": true
+    },
+    {
+      "name": "Stored method Other.",
+      "input": {
+        "type": "method",
+        "method": "Other"
+      },
+      "expected": true
+    },
+    {
+      "name": "A tie on the lot form is not a tie in the log.",
+      "input": {
+        "type": "crossOptions",
+        "rows": [
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": null,
+            "pollenParentPlantId": null,
+            "pollenParentName": null,
+            "pollinatedOn": "2026-12-12",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": null,
+            "pollenParentPlantId": null,
+            "pollenParentName": null,
+            "pollinatedOn": "2026-12-12",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-11-01T13:00:00.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "form": [
+          "abcdef00-1234-4567-89ab-000000000101",
+          "abcdef00-1234-4567-89ab-000000000102"
+        ],
+        "log": [
+          "abcdef00-1234-4567-89ab-000000000102",
+          "abcdef00-1234-4567-89ab-000000000101"
+        ]
+      }
+    },
+    {
+      "name": "The three pickers sort whole names in en.",
+      "input": {
+        "type": "names",
+        "lang": "en",
+        "names": [
+          "Owire",
+          "E-la",
+          "Éla",
+          "O-wire",
+          "Ela",
+          "O wire",
+          "Éla",
+          "eLA",
+          "É-a",
+          "E-b",
+          "O_wire",
+          "Aa",
+          "Å",
+          "Aal",
+          "Ål"
+        ]
+      },
+      "expected": [
+        "Å",
+        "Aa",
+        "Aal",
+        "Ål",
+        "É-a",
+        "E-b",
+        "E-la",
+        "Ela",
+        "eLA",
+        "Éla",
+        "Éla",
+        "O wire",
+        "O_wire",
+        "O-wire",
+        "Owire"
+      ]
+    },
+    {
+      "name": "The three pickers sort whole names in da.",
+      "input": {
+        "type": "names",
+        "lang": "da",
+        "names": [
+          "Owire",
+          "E-la",
+          "Éla",
+          "O-wire",
+          "Ela",
+          "O wire",
+          "Éla",
+          "eLA",
+          "É-a",
+          "E-b",
+          "O_wire",
+          "Aa",
+          "Å",
+          "Aal",
+          "Ål"
+        ]
+      },
+      "expected": [
+        "É-a",
+        "E-b",
+        "E-la",
+        "Ela",
+        "eLA",
+        "Éla",
+        "Éla",
+        "O wire",
+        "O_wire",
+        "O-wire",
+        "Owire",
+        "Aa",
+        "Å",
+        "Aal",
+        "Ål"
+      ]
+    },
+    {
+      "name": "The en punctuation picker keeps forward ties.",
+      "input": {
+        "type": "names",
+        "lang": "en",
+        "names": [
+          "Plant Co",
+          "Plant!Co",
+          "Plant\"Co",
+          "Plant#Co",
+          "Plant$Co",
+          "Plant%Co",
+          "Plant&Co",
+          "Plant'Co",
+          "Plant(Co",
+          "Plant)Co",
+          "Plant*Co",
+          "Plant+Co",
+          "Plant,Co",
+          "Plant-Co",
+          "Plant.Co",
+          "Plant/Co",
+          "Plant:Co",
+          "Plant;Co",
+          "Plant<Co",
+          "Plant=Co",
+          "Plant>Co",
+          "Plant?Co",
+          "Plant@Co",
+          "Plant[Co",
+          "Plant\\Co",
+          "Plant]Co",
+          "Plant^Co",
+          "Plant_Co",
+          "Plant`Co",
+          "Plant{Co",
+          "Plant|Co",
+          "Plant}Co",
+          "Plant~Co"
+        ]
+      },
+      "expected": [
+        "Plant Co",
+        "Plant_Co",
+        "Plant-Co",
+        "Plant,Co",
+        "Plant;Co",
+        "Plant:Co",
+        "Plant!Co",
+        "Plant?Co",
+        "Plant.Co",
+        "Plant'Co",
+        "Plant\"Co",
+        "Plant(Co",
+        "Plant)Co",
+        "Plant[Co",
+        "Plant]Co",
+        "Plant{Co",
+        "Plant}Co",
+        "Plant@Co",
+        "Plant*Co",
+        "Plant/Co",
+        "Plant\\Co",
+        "Plant&Co",
+        "Plant#Co",
+        "Plant%Co",
+        "Plant`Co",
+        "Plant^Co",
+        "Plant+Co",
+        "Plant<Co",
+        "Plant=Co",
+        "Plant>Co",
+        "Plant|Co",
+        "Plant~Co",
+        "Plant$Co"
+      ]
+    },
+    {
+      "name": "The en punctuation picker keeps reversed ties.",
+      "input": {
+        "type": "names",
+        "lang": "en",
+        "names": [
+          "Plant~Co",
+          "Plant}Co",
+          "Plant|Co",
+          "Plant{Co",
+          "Plant`Co",
+          "Plant_Co",
+          "Plant^Co",
+          "Plant]Co",
+          "Plant\\Co",
+          "Plant[Co",
+          "Plant@Co",
+          "Plant?Co",
+          "Plant>Co",
+          "Plant=Co",
+          "Plant<Co",
+          "Plant;Co",
+          "Plant:Co",
+          "Plant/Co",
+          "Plant.Co",
+          "Plant-Co",
+          "Plant,Co",
+          "Plant+Co",
+          "Plant*Co",
+          "Plant)Co",
+          "Plant(Co",
+          "Plant'Co",
+          "Plant&Co",
+          "Plant%Co",
+          "Plant$Co",
+          "Plant#Co",
+          "Plant\"Co",
+          "Plant!Co",
+          "Plant Co"
+        ]
+      },
+      "expected": [
+        "Plant Co",
+        "Plant_Co",
+        "Plant-Co",
+        "Plant,Co",
+        "Plant;Co",
+        "Plant:Co",
+        "Plant!Co",
+        "Plant?Co",
+        "Plant.Co",
+        "Plant'Co",
+        "Plant\"Co",
+        "Plant(Co",
+        "Plant)Co",
+        "Plant[Co",
+        "Plant]Co",
+        "Plant{Co",
+        "Plant}Co",
+        "Plant@Co",
+        "Plant*Co",
+        "Plant/Co",
+        "Plant\\Co",
+        "Plant&Co",
+        "Plant#Co",
+        "Plant%Co",
+        "Plant`Co",
+        "Plant^Co",
+        "Plant+Co",
+        "Plant<Co",
+        "Plant=Co",
+        "Plant>Co",
+        "Plant|Co",
+        "Plant~Co",
+        "Plant$Co"
+      ]
+    },
+    {
+      "name": "The en words picker keeps forward ties.",
+      "input": {
+        "type": "names",
+        "lang": "en",
+        "names": [
+          "Plant/Co",
+          "Plant.Co",
+          "Plánt.Co",
+          "Plánt/Co",
+          "Áb",
+          "Ab",
+          "Ac",
+          "aAl",
+          "Aal",
+          "Ål",
+          "AAL",
+          "aAA",
+          "AaA",
+          "Aaa",
+          "AAA",
+          "aam",
+          "Søren",
+          "Soren",
+          "Zoe",
+          "Zoë",
+          "Ål",
+          "P A",
+          "P-A",
+          "P.A",
+          "p-a"
+        ]
+      },
+      "expected": [
+        "aAA",
+        "AaA",
+        "Aaa",
+        "AAA",
+        "aAl",
+        "Aal",
+        "AAL",
+        "aam",
+        "Ab",
+        "Áb",
+        "Ac",
+        "Ål",
+        "Ål",
+        "P A",
+        "P-A",
+        "p-a",
+        "P.A",
+        "Plant.Co",
+        "Plánt.Co",
+        "Plant/Co",
+        "Plánt/Co",
+        "Soren",
+        "Søren",
+        "Zoe",
+        "Zoë"
+      ]
+    },
+    {
+      "name": "The en words picker keeps reversed ties.",
+      "input": {
+        "type": "names",
+        "lang": "en",
+        "names": [
+          "p-a",
+          "P.A",
+          "P-A",
+          "P A",
+          "Ål",
+          "Zoë",
+          "Zoe",
+          "Soren",
+          "Søren",
+          "aam",
+          "AAA",
+          "Aaa",
+          "AaA",
+          "aAA",
+          "AAL",
+          "Ål",
+          "Aal",
+          "aAl",
+          "Ac",
+          "Ab",
+          "Áb",
+          "Plánt/Co",
+          "Plánt.Co",
+          "Plant.Co",
+          "Plant/Co"
+        ]
+      },
+      "expected": [
+        "AAA",
+        "Aaa",
+        "AaA",
+        "aAA",
+        "AAL",
+        "Aal",
+        "aAl",
+        "aam",
+        "Ab",
+        "Áb",
+        "Ac",
+        "Ål",
+        "Ål",
+        "P A",
+        "p-a",
+        "P-A",
+        "P.A",
+        "Plant.Co",
+        "Plánt.Co",
+        "Plant/Co",
+        "Plánt/Co",
+        "Soren",
+        "Søren",
+        "Zoe",
+        "Zoë"
+      ]
+    },
+    {
+      "name": "The da punctuation picker keeps forward ties.",
+      "input": {
+        "type": "names",
+        "lang": "da",
+        "names": [
+          "Plant Co",
+          "Plant!Co",
+          "Plant\"Co",
+          "Plant#Co",
+          "Plant$Co",
+          "Plant%Co",
+          "Plant&Co",
+          "Plant'Co",
+          "Plant(Co",
+          "Plant)Co",
+          "Plant*Co",
+          "Plant+Co",
+          "Plant,Co",
+          "Plant-Co",
+          "Plant.Co",
+          "Plant/Co",
+          "Plant:Co",
+          "Plant;Co",
+          "Plant<Co",
+          "Plant=Co",
+          "Plant>Co",
+          "Plant?Co",
+          "Plant@Co",
+          "Plant[Co",
+          "Plant\\Co",
+          "Plant]Co",
+          "Plant^Co",
+          "Plant_Co",
+          "Plant`Co",
+          "Plant{Co",
+          "Plant|Co",
+          "Plant}Co",
+          "Plant~Co"
+        ]
+      },
+      "expected": [
+        "Plant Co",
+        "Plant_Co",
+        "Plant-Co",
+        "Plant,Co",
+        "Plant;Co",
+        "Plant:Co",
+        "Plant!Co",
+        "Plant?Co",
+        "Plant.Co",
+        "Plant'Co",
+        "Plant\"Co",
+        "Plant(Co",
+        "Plant)Co",
+        "Plant[Co",
+        "Plant]Co",
+        "Plant{Co",
+        "Plant}Co",
+        "Plant@Co",
+        "Plant*Co",
+        "Plant/Co",
+        "Plant\\Co",
+        "Plant&Co",
+        "Plant#Co",
+        "Plant%Co",
+        "Plant`Co",
+        "Plant^Co",
+        "Plant+Co",
+        "Plant<Co",
+        "Plant=Co",
+        "Plant>Co",
+        "Plant|Co",
+        "Plant~Co",
+        "Plant$Co"
+      ]
+    },
+    {
+      "name": "The da punctuation picker keeps reversed ties.",
+      "input": {
+        "type": "names",
+        "lang": "da",
+        "names": [
+          "Plant~Co",
+          "Plant}Co",
+          "Plant|Co",
+          "Plant{Co",
+          "Plant`Co",
+          "Plant_Co",
+          "Plant^Co",
+          "Plant]Co",
+          "Plant\\Co",
+          "Plant[Co",
+          "Plant@Co",
+          "Plant?Co",
+          "Plant>Co",
+          "Plant=Co",
+          "Plant<Co",
+          "Plant;Co",
+          "Plant:Co",
+          "Plant/Co",
+          "Plant.Co",
+          "Plant-Co",
+          "Plant,Co",
+          "Plant+Co",
+          "Plant*Co",
+          "Plant)Co",
+          "Plant(Co",
+          "Plant'Co",
+          "Plant&Co",
+          "Plant%Co",
+          "Plant$Co",
+          "Plant#Co",
+          "Plant\"Co",
+          "Plant!Co",
+          "Plant Co"
+        ]
+      },
+      "expected": [
+        "Plant Co",
+        "Plant_Co",
+        "Plant-Co",
+        "Plant,Co",
+        "Plant;Co",
+        "Plant:Co",
+        "Plant!Co",
+        "Plant?Co",
+        "Plant.Co",
+        "Plant'Co",
+        "Plant\"Co",
+        "Plant(Co",
+        "Plant)Co",
+        "Plant[Co",
+        "Plant]Co",
+        "Plant{Co",
+        "Plant}Co",
+        "Plant@Co",
+        "Plant*Co",
+        "Plant/Co",
+        "Plant\\Co",
+        "Plant&Co",
+        "Plant#Co",
+        "Plant%Co",
+        "Plant`Co",
+        "Plant^Co",
+        "Plant+Co",
+        "Plant<Co",
+        "Plant=Co",
+        "Plant>Co",
+        "Plant|Co",
+        "Plant~Co",
+        "Plant$Co"
+      ]
+    },
+    {
+      "name": "The da words picker keeps forward ties.",
+      "input": {
+        "type": "names",
+        "lang": "da",
+        "names": [
+          "Plant/Co",
+          "Plant.Co",
+          "Plánt.Co",
+          "Plánt/Co",
+          "Áb",
+          "Ab",
+          "Ac",
+          "aAl",
+          "Aal",
+          "Ål",
+          "AAL",
+          "aAA",
+          "AaA",
+          "Aaa",
+          "AAA",
+          "aam",
+          "Søren",
+          "Soren",
+          "Zoe",
+          "Zoë",
+          "Ål",
+          "P A",
+          "P-A",
+          "P.A",
+          "p-a"
+        ]
+      },
+      "expected": [
+        "aAl",
+        "Ab",
+        "Áb",
+        "Ac",
+        "aAA",
+        "P A",
+        "P-A",
+        "p-a",
+        "P.A",
+        "Plant.Co",
+        "Plánt.Co",
+        "Plant/Co",
+        "Plánt/Co",
+        "Soren",
+        "Søren",
+        "Zoe",
+        "Zoë",
+        "AaA",
+        "Aaa",
+        "AAA",
+        "Aal",
+        "Ål",
+        "AAL",
+        "Ål",
+        "aam"
+      ]
+    },
+    {
+      "name": "The da words picker keeps reversed ties.",
+      "input": {
+        "type": "names",
+        "lang": "da",
+        "names": [
+          "p-a",
+          "P.A",
+          "P-A",
+          "P A",
+          "Ål",
+          "Zoë",
+          "Zoe",
+          "Soren",
+          "Søren",
+          "aam",
+          "AAA",
+          "Aaa",
+          "AaA",
+          "aAA",
+          "AAL",
+          "Ål",
+          "Aal",
+          "aAl",
+          "Ac",
+          "Ab",
+          "Áb",
+          "Plánt/Co",
+          "Plánt.Co",
+          "Plant.Co",
+          "Plant/Co"
+        ]
+      },
+      "expected": [
+        "aAl",
+        "Ab",
+        "Áb",
+        "Ac",
+        "aAA",
+        "P A",
+        "p-a",
+        "P-A",
+        "P.A",
+        "Plant.Co",
+        "Plánt.Co",
+        "Plant/Co",
+        "Plánt/Co",
+        "Soren",
+        "Søren",
+        "Zoe",
+        "Zoë",
+        "AAA",
+        "Aaa",
+        "AaA",
+        "Ål",
+        "AAL",
+        "Ål",
+        "Aal",
+        "aam"
+      ]
+    }
+  ]
+}

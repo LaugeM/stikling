@@ -1,0 +1,21 @@
+<resources>
+    <string name="tags_cant_change_here">You can\'t change this in %1$s. %2$s can give you more rights.</string>
+    <string name="tags_cant_change_here_no_owner">You can\'t change this in %1$s. The owner can give you more rights.</string>
+    <string name="tags_cant_change_title">Not available here</string>
+    <string name="tags_part_tag_rename_hint">Pages for this tag will follow the new name. If you merge two tags, they will show the plants from both.</string>
+    <string name="tags_rooms_no_plant_matches">No plant matches that.</string>
+    <string name="tags_rooms_no_plants_to_tag">You have no plants to tag yet.</string>
+    <string name="tags_rooms_put_it_on">Put it on</string>
+    <string name="tags_rooms_tag_already">%1$s already had %2$s.</string>
+    <string name="tags_rooms_tag_error">Couldn\'t add the tag: %1$s</string>
+    <string name="tags_rooms_tag_label">Tag</string>
+    <string name="tags_rooms_tag_merged">%1$s now tagged %2$s, which you were already using.</string>
+    <string name="tags_rooms_tag_nothing_changed">Nothing changed, %1$s stays as it is.</string>
+    <string name="tags_rooms_tag_placeholder">e.g. rare</string>
+    <string name="tags_rooms_tag_renamed">Renamed to %1$s on %2$s.</string>
+    <string name="tags_rooms_tagged">Tagged %1$s.</string>
+    <string name="tags_rooms_tags_empty">No tags yet.</string>
+    <string name="tags_rooms_tags_empty_hint">Tags are your own labels, like \"rare\" or \"for swap\". Make one here, or add it when you edit a plant.</string>
+    <string name="tags_rooms_tags_hint">Make a tag here by picking the plants it goes on, or add it when you edit a plant. Renaming a tag changes it on every plant that has it, and renaming it to a tag you already use merges the two.</string>
+    <string name="tags_tags_page_title">Tags · Stikling</string>
+</resources>

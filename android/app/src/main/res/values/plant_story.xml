@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="plant_story_family_as_pollen">
+        <item quantity="one">As pollen parent (%1$d)</item>
+        <item quantity="other">As pollen parent (%1$d)</item>
+    </plurals>
+    <string name="plant_story_family_cross_line">From the cross %1$s</string>
+    <string name="plant_story_family_pollen_line">× %1$s</string>
+    <string name="plant_story_fact_generation">%1$s generation</string>
+    <plurals name="plant_story_given_taken">
+        <item quantity="one">%1$s taken, %2$d rooted</item>
+        <item quantity="other">%1$s taken, %2$d rooted</item>
+    </plurals>
+    <plurals name="plant_story_grown_in_turn">
+        <item quantity="one">%1$d plant grown from those in turn</item>
+        <item quantity="other">%1$d plants grown from those in turn</item>
+    </plurals>
+    <string name="plant_story_not_found">That plant doesn\'t exist or was deleted.</string>
+    <plurals name="plant_story_taken_air_layer">
+        <item quantity="one">%1$d air layer</item>
+        <item quantity="other">%1$d air layers</item>
+    </plurals>
+    <plurals name="plant_story_taken_corm">
+        <item quantity="one">%1$d corm</item>
+        <item quantity="other">%1$d corms</item>
+    </plurals>
+    <plurals name="plant_story_taken_division">
+        <item quantity="one">%1$d division</item>
+        <item quantity="other">%1$d divisions</item>
+    </plurals>
+    <plurals name="plant_story_taken_leaf">
+        <item quantity="one">%1$d leaf</item>
+        <item quantity="other">%1$d leaves</item>
+    </plurals>
+    <plurals name="plant_story_taken_other">
+        <item quantity="one">%1$d other</item>
+        <item quantity="other">%1$d others</item>
+    </plurals>
+    <plurals name="plant_story_taken_pup">
+        <item quantity="one">%1$d pup</item>
+        <item quantity="other">%1$d pups</item>
+    </plurals>
+    <string name="plant_story_type_a_corm">a corm</string>
+    <string name="plant_story_type_a_cutting">a cutting</string>
+    <string name="plant_story_type_a_division">a division</string>
+    <string name="plant_story_type_a_leaf">a leaf</string>
+    <string name="plant_story_type_a_seed">a seed</string>
+    <string name="plant_story_type_an_air_layer">an air layer</string>
+    <string name="plant_story_type_an_offset">an offset / pup</string>
+    <string name="plant_story_type_an_other">an other</string>
+    <string name="plant_story_choose_notes">Which notes</string>
+    <string name="plant_story_choose_photos">Which photos</string>
+    <string name="plant_story_come_from_it">What has come from it</string>
+    <string name="plant_story_generation_from">%1$s from %2$s</string>
+    <string name="plant_story_getting_ready">Getting the photos ready...</string>
+    <string name="plant_story_grown_from_plant">Grown from %1$s</string>
+    <string name="plant_story_grown_from_type">Grown from %1$s</string>
+    <string name="plant_story_grown_from_type_of">Grown from %1$s of %2$s</string>
+    <string name="plant_story_heading">Print its story</string>
+    <string name="plant_story_intro">One page with its photos, notes and where it came from, to give away with the plant or to keep. Choose what goes on it. Nothing here is saved, and the page below is what prints.</string>
+    <string name="plant_story_menu_hint">Photos and notes on one page, to give away or keep</string>
+    <string name="plant_story_menu_title">Print its story</string>
+    <string name="plant_story_nothing_yet">It has no photos or notes yet, so the page only has what you know about the plant. Add some on its history, and they can go on here.</string>
+    <string name="plant_story_options_label">What goes on the page</string>
+    <string name="plant_story_page_title">The story of %1$s</string>
+    <string name="plant_story_paper_label">The page as it prints</string>
+    <string name="plant_story_photo_from">Photo from %1$s</string>
+    <plurals name="plant_story_photos_missing">
+        <item quantity="one">%1$d photo isn\'t on this device yet, so it was left out of the print.</item>
+        <item quantity="other">%1$d photos aren\'t on this device yet, so they were left out of the print.</item>
+    </plurals>
+    <string name="plant_story_the_story_of">The story of</string>
+    <string name="plant_story_what_goes_on">On the page</string>
+    <string name="plant_story_your_words">A few words from you</string>
+    <string name="plant_story_your_words_hint">Goes at the top of the page.</string>
+    <plurals name="plant_story_family_below">
+        <item quantity="one">%1$d plant below</item>
+        <item quantity="other">%1$d plants below</item>
+    </plurals>
+    <string name="plant_story_family_earlier">Earlier generations</string>
+    <string name="plant_story_family_empty">No family yet. When you take a cutting from %1$s, or say which plant it came from, it shows here.</string>
+    <plurals name="plant_story_family_grown_from_it">
+        <item quantity="one">Grown from it (%1$d)</item>
+        <item quantity="other">Grown from it (%1$d)</item>
+    </plurals>
+    <plurals name="plant_story_family_on_the_way">
+        <item quantity="one">On the way (%1$d)</item>
+        <item quantity="other">On the way (%1$d)</item>
+    </plurals>
+    <string name="plant_story_family_open_plant">Open plant</string>
+    <string name="plant_story_family_set_origin">Set where it came from</string>
+    <plurals name="plant_story_family_siblings">
+        <item quantity="one">Siblings (%1$d)</item>
+        <item quantity="other">Siblings (%1$d)</item>
+    </plurals>
+    <string name="plant_story_family_title">Family</string>
+    <string name="plant_story_family_title_of">%1$s\'s family</string>
+    <string name="plant_story_tree_generation">%1$s gen.</string>
+    <string name="plant_story_room_page_history_detail">Every plant that has stood here, and for how long</string>
+    <string name="plant_story_spot_history_at_least">at least %1$s</string>
+    <string name="plant_story_spot_history_at_least_from_to">From at least %1$s to %2$s</string>
+    <string name="plant_story_spot_history_died_here">Died here</string>
+    <string name="plant_story_spot_history_empty">No plants have stood here yet</string>
+    <string name="plant_story_spot_history_empty_hint">When you place a plant here or move one here, it shows up in this list and stays on it after it moves on.</string>
+    <string name="plant_story_spot_history_from_at_least">From at least %1$s</string>
+    <string name="plant_story_spot_history_given_away">Given away from here</string>
+    <string name="plant_story_spot_history_hint">From the room changes in each plant\'s history. A plant counts from the day it was added when no move here was logged.</string>
+    <string name="plant_story_spot_history_moved_on">Moved on</string>
+    <string name="plant_story_spot_history_no_dates">No dates in its history</string>
+    <string name="plant_story_spot_history_page_title">What has lived here</string>
+    <string name="plant_story_spot_history_since_at_least">Since at least %1$s</string>
+    <string name="plant_story_spot_history_sold">Sold from here</string>
+    <string name="plant_story_spot_history_still_here">Still here</string>
+    <string name="plant_story_spot_history_title">What has lived in %1$s</string>
+    <string name="plant_story_spot_history_until">Until %1$s</string>
+</resources>

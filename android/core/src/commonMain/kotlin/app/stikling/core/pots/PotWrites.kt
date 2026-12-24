@@ -1,5 +1,6 @@
 package app.stikling.core.pots
 
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
@@ -161,8 +162,9 @@ object PotWrites {
     private fun JsonObject.field(key: String, value: String) = JsonEdit.Set(listOf(JsonStep.Field(storedKey(key))), JsonPrimitive(value))
 
     private fun next(data: JsonObject, context: WriteContext): String {
-        val before = data.date("updatedAt", context) ?: return wireStamp(context.now)
-        val raw = requireNotNull(data.text("updatedAt"))
+        data.date("updatedAt", context) // Refuses a time that can't be read
+        val raw = updatedToPass(data, now = context.now, zone = context.zone) ?: return wireStamp(context.now)
+        val before = requireNotNull(timestamp(raw, context.zone))
         val after = SyncRules.nextUpdatedAt(before, context.now)
         val clock = Instant.fromEpochSeconds(context.now.epochSeconds, context.now.nanosecondsOfSecond / 100 * 100)
         if (after == clock) return wireStamp(clock)

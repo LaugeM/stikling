@@ -1,5 +1,7 @@
 package app.stikling.core.plants
 
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -97,7 +99,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     internal suspend fun <T : Any> live(kind: RecordKind, read: (String, JsonObject) -> T?): List<T> =
         store.select(space, kind.name) { record ->
             val data = record.data
-            if (data.hasValue("deletedAt")) null else read(record.key.id, data)
+            if (data.isDeleted()) null else read(record.key.id, data)
         }
 
     private suspend fun places(): Places {
@@ -112,7 +114,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     }
 
     suspend fun load(language: String): PlantList = PlantList(
-        rows(language) { !it.hasValue("deletedAt") && !it.flag("livesElsewhere") }, language,
+        rows(language) { !it.isDeleted() && !it.flag("livesElsewhere") }, language,
     )
 
     /** The plants the search counts under [tag], for the tag's page, in the list's order. */
@@ -139,7 +141,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         val target = guid(id) ?: return null
         val record = store.list(space, RecordKinds.plants.name).firstOrNull { it.key.id == target } ?: return null
         val data = record.data
-        if (data.hasValue("deletedAt")) return null
+        if (data.isDeleted()) return null
         val places = places()
         val hasProblem = live(RecordKinds.problems) { _, item ->
             item.openProblemPlant()?.takeIf { it == target }
@@ -160,7 +162,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             placeId = guid(data.text("placeId")), status = status ?: PlantStatus.Active,
             pottedWithPlantId = guid(data.text("pottedWithPlantId")),
             livesElsewhere = data.flag("livesElsewhere"),
-            tags = (data["tags"] as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
+            tags = (data.webField("tags") as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
             dormantSince = data.day("dormantSince"), quarantinedSince = data.day("quarantinedSince"),
         )
         val pictures = photos.sortedByDescending { it.takenAt }
@@ -180,13 +182,16 @@ private fun JsonObject.openProblemPlant() = asRead<Problem>(this).let { fields -
     fields.plantId()?.takeUnless { fields.hasValue("deletedAt") || fields.hasValue("closedOn") }
 }
 
-internal fun JsonObject.text(name: String) = this[name].string?.trim()?.ifEmpty { null }
+internal fun JsonObject.isDeleted() = webField("deletedAt")?.let { it !== JsonNull } == true
+internal fun JsonObject.text(name: String) = webField(name).string?.trim()?.ifEmpty { null }
 internal fun JsonObject.plantId() = guid(text("subjectId"))?.takeIf {
-    !containsKey("subjectType") || text("subjectType").equals("Plant", true)
+    enumOrDefault("subjectType", SubjectType.Plant) == SubjectType.Plant
 }
 internal fun JsonObject.day(name: String) = text(name)?.let {
     try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
 }
-private fun JsonObject.flag(name: String) = (this[name] as? JsonPrimitive)?.booleanOrNull == true
-private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, default: T): T? =
-    if (!containsKey(name)) default else enumValues<T>().firstOrNull { it.name.equals(text(name), true) }
+private fun JsonObject.flag(name: String) = (webField(name) as? JsonPrimitive)?.booleanOrNull == true
+private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, default: T): T? {
+    val value = webField(name) ?: return default
+    return (value as? JsonPrimitive)?.contentOrNull?.let { DotNetEnum.parse(it, enumValues<T>().asList(), ignoreCase = true) }
+}

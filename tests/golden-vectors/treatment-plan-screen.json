@@ -1,0 +1,3279 @@
+{
+  "description": "Plan errors, days and group ticks as computed by Core.",
+  "cases": [
+    {
+      "name": "The en choices keep their stable name order.",
+      "input": {
+        "lang": "en",
+        "names": [
+          "a-b",
+          "a b",
+          "ab",
+          "Ål",
+          "Aal",
+          "aA",
+          "Å",
+          "Œuf",
+          "Oeuf",
+          "Gross",
+          "Groß",
+          "Aeble",
+          "Æble"
+        ]
+      },
+      "expected": [
+        "Å",
+        "a b",
+        "a-b",
+        "aA",
+        "Aal",
+        "ab",
+        "Aeble",
+        "Æble",
+        "Ål",
+        "Gross",
+        "Groß",
+        "Oeuf",
+        "Œuf"
+      ]
+    },
+    {
+      "name": "Plan 0 in en shows its summary and errors.",
+      "input": {
+        "lang": "en",
+        "name": "\u0085",
+        "steps": [],
+        "repeatAfterDays": 0
+      },
+      "expected": {
+        "summary": "0 steps",
+        "errors": [
+          "Give the plan a name.",
+          "A plan that starts over waits at least a day before step 1 comes again.",
+          "Add at least one step."
+        ]
+      }
+    },
+    {
+      "name": "Plan 1 in en shows its summary and errors.",
+      "input": {
+        "lang": "en",
+        "name": "Plan",
+        "steps": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "daysAfter": 2,
+            "what": " ",
+            "recipeId": null,
+            "notes": null
+          }
+        ],
+        "repeatAfterDays": null
+      },
+      "expected": {
+        "summary": "1 step over 2 days",
+        "errors": [
+          "A step after the first comes at least a day later.",
+          "Say what each step uses."
+        ]
+      }
+    },
+    {
+      "name": "Plan 2 in en shows its summary and errors.",
+      "input": {
+        "lang": "en",
+        "name": "Plan",
+        "steps": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "daysAfter": 0,
+            "what": "Check",
+            "recipeId": null,
+            "notes": null
+          }
+        ],
+        "repeatAfterDays": null
+      },
+      "expected": {
+        "summary": "1 step",
+        "errors": []
+      }
+    },
+    {
+      "name": "Plan 3 in en shows its summary and errors.",
+      "input": {
+        "lang": "en",
+        "name": "Plan",
+        "steps": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "daysAfter": 0,
+            "what": "Check",
+            "recipeId": null,
+            "notes": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "daysAfter": 4,
+            "what": null,
+            "recipeId": "abcdef00-1234-4567-89ab-000000000008",
+            "notes": null
+          }
+        ],
+        "repeatAfterDays": 5
+      },
+      "expected": {
+        "summary": "2 steps over 4 days, starts over after 5 days",
+        "errors": []
+      }
+    },
+    {
+      "name": "The da choices keep their stable name order.",
+      "input": {
+        "lang": "da",
+        "names": [
+          "a-b",
+          "a b",
+          "ab",
+          "Ål",
+          "Aal",
+          "aA",
+          "Å",
+          "Œuf",
+          "Oeuf",
+          "Gross",
+          "Groß",
+          "Aeble",
+          "Æble"
+        ]
+      },
+      "expected": [
+        "a b",
+        "a-b",
+        "aA",
+        "ab",
+        "Aeble",
+        "Gross",
+        "Groß",
+        "Oeuf",
+        "Œuf",
+        "Æble",
+        "Å",
+        "Ål",
+        "Aal"
+      ]
+    },
+    {
+      "name": "Plan 0 in da shows its summary and errors.",
+      "input": {
+        "lang": "da",
+        "name": "\u0085",
+        "steps": [],
+        "repeatAfterDays": 0
+      },
+      "expected": {
+        "summary": "0 trin",
+        "errors": [
+          "Giv planen et navn.",
+          "En plan der starter forfra venter mindst en dag, før første trin kommer igen.",
+          "Tilføj mindst ét trin."
+        ]
+      }
+    },
+    {
+      "name": "Plan 1 in da shows its summary and errors.",
+      "input": {
+        "lang": "da",
+        "name": "Plan",
+        "steps": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "daysAfter": 2,
+            "what": " ",
+            "recipeId": null,
+            "notes": null
+          }
+        ],
+        "repeatAfterDays": null
+      },
+      "expected": {
+        "summary": "1 trin over 2 dage",
+        "errors": [
+          "Der skal være mindst en dag mellem trinene.",
+          "Skriv hvad hvert trin bruger."
+        ]
+      }
+    },
+    {
+      "name": "Plan 2 in da shows its summary and errors.",
+      "input": {
+        "lang": "da",
+        "name": "Plan",
+        "steps": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "daysAfter": 0,
+            "what": "Check",
+            "recipeId": null,
+            "notes": null
+          }
+        ],
+        "repeatAfterDays": null
+      },
+      "expected": {
+        "summary": "1 trin",
+        "errors": []
+      }
+    },
+    {
+      "name": "Plan 3 in da shows its summary and errors.",
+      "input": {
+        "lang": "da",
+        "name": "Plan",
+        "steps": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "daysAfter": 0,
+            "what": "Check",
+            "recipeId": null,
+            "notes": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "daysAfter": 4,
+            "what": null,
+            "recipeId": "abcdef00-1234-4567-89ab-000000000008",
+            "notes": null
+          }
+        ],
+        "repeatAfterDays": 5
+      },
+      "expected": {
+        "summary": "2 trin over 4 dage, starter forfra efter 5 dage",
+        "errors": []
+      }
+    },
+    {
+      "name": "Ticking a group False retains unrelated ids.",
+      "input": {
+        "before": [
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000010"
+        ],
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011",
+          "abcdef00-1234-4567-89ab-000000000012"
+        ],
+        "on": false
+      },
+      "expected": {
+        "groupResult": [
+          "abcdef00-1234-4567-89ab-000000000012"
+        ],
+        "toggled": [
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000010"
+        ]
+      }
+    },
+    {
+      "name": "Ticking a group True retains unrelated ids.",
+      "input": {
+        "before": [
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000010"
+        ],
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011",
+          "abcdef00-1234-4567-89ab-000000000012"
+        ],
+        "on": true
+      },
+      "expected": {
+        "groupResult": [
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011"
+        ],
+        "toggled": [
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000011"
+        ]
+      }
+    },
+    {
+      "name": "Opening the carry round chooses the same treatment and plants.",
+      "input": {
+        "scenario": "carry",
+        "day": "2026-11-01",
+        "target": null,
+        "caseId": "abcdef00-1234-4567-89ab-000000000101",
+        "pestCase": {
+          "pest": "SpiderMites",
+          "startedOn": "0001-01-01",
+          "status": "Active",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "pestTreatments": [
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-10-31",
+            "what": "Old",
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": 6,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "treatmentRecipes": [
+          {
+            "name": " Mix ",
+            "ingredients": [],
+            "method": " Method ",
+            "keepsMonths": null,
+            "daysBeforeEating": 3,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "B",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "A",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000108",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "D",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "places": [
+          {
+            "name": "Shelf",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "persisted": false,
+        "recipeId": null,
+        "what": "Old",
+        "notes": null,
+        "planStepId": null,
+        "planRound": 0,
+        "daysBeforeEating": 6,
+        "ticks": [],
+        "groups": [
+          [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000109"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000110"
+          ]
+        ],
+        "ticked": 0,
+        "total": 3
+      }
+    },
+    {
+      "name": "Opening the step round chooses the same treatment and plants.",
+      "input": {
+        "scenario": "step",
+        "day": "2026-11-01",
+        "target": null,
+        "caseId": "abcdef00-1234-4567-89ab-000000000101",
+        "pestCase": {
+          "pest": "SpiderMites",
+          "startedOn": "0001-01-01",
+          "status": "Active",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": "Series",
+          "planSteps": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "daysAfter": 0,
+              "what": "Previous label",
+              "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+              "notes": "Only on paper"
+            }
+          ],
+          "planRepeatAfterDays": null,
+          "planStartedOn": "2026-11-01",
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "pestTreatments": [
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-10-31",
+            "what": "Old",
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": 6,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "treatmentRecipes": [
+          {
+            "name": " Mix ",
+            "ingredients": [],
+            "method": " Method ",
+            "keepsMonths": null,
+            "daysBeforeEating": 3,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "B",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "A",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000108",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "D",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "places": [
+          {
+            "name": "Shelf",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "persisted": false,
+        "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+        "what": "Mix",
+        "notes": null,
+        "planStepId": "abcdef00-1234-4567-89ab-000000000103",
+        "planRound": 1,
+        "daysBeforeEating": 3,
+        "ticks": [],
+        "groups": [
+          [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000109"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000110"
+          ]
+        ],
+        "ticked": 0,
+        "total": 3
+      }
+    },
+    {
+      "name": "Opening the existing round chooses the same treatment and plants.",
+      "input": {
+        "scenario": "existing",
+        "day": "2026-11-01",
+        "target": null,
+        "caseId": "abcdef00-1234-4567-89ab-000000000101",
+        "pestCase": {
+          "pest": "SpiderMites",
+          "startedOn": "0001-01-01",
+          "status": "Active",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "pestTreatments": [
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-10-31",
+            "what": "Old",
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": 6,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-11-01",
+            "what": "Saved",
+            "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+            "ingredients": [],
+            "method": null,
+            "notes": "Saved note",
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": [
+              "abcdef00-1234-4567-89ab-000000000105",
+              "abcdef00-1234-4567-89ab-000000000111"
+            ],
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "treatmentRecipes": [
+          {
+            "name": " Mix ",
+            "ingredients": [],
+            "method": " Method ",
+            "keepsMonths": null,
+            "daysBeforeEating": 3,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "B",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "A",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000108",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "D",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "places": [
+          {
+            "name": "Shelf",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "persisted": true,
+        "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+        "what": "Saved",
+        "notes": "Saved note",
+        "planStepId": null,
+        "planRound": 0,
+        "daysBeforeEating": null,
+        "ticks": [
+          "abcdef00-1234-4567-89ab-000000000105",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "groups": [
+          [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000109"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000110"
+          ]
+        ],
+        "ticked": 1,
+        "total": 3
+      }
+    },
+    {
+      "name": "Opening the whole round chooses the same treatment and plants.",
+      "input": {
+        "scenario": "whole",
+        "day": "2026-11-01",
+        "target": "abcdef00-1234-4567-89ab-000000000106",
+        "caseId": "abcdef00-1234-4567-89ab-000000000101",
+        "pestCase": {
+          "pest": "SpiderMites",
+          "startedOn": "0001-01-01",
+          "status": "Active",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "pestTreatments": [
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-10-31",
+            "what": "Old",
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": 6,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-11-01",
+            "what": "Saved",
+            "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+            "ingredients": [],
+            "method": null,
+            "notes": "Saved note",
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "treatmentRecipes": [
+          {
+            "name": " Mix ",
+            "ingredients": [],
+            "method": " Method ",
+            "keepsMonths": null,
+            "daysBeforeEating": 3,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "B",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "A",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000108",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "D",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "places": [
+          {
+            "name": "Shelf",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "persisted": true,
+        "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+        "what": "Saved",
+        "notes": "Saved note",
+        "planStepId": null,
+        "planRound": 0,
+        "daysBeforeEating": null,
+        "ticks": null,
+        "groups": [
+          [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000109"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000110"
+          ]
+        ],
+        "ticked": 0,
+        "total": 3
+      }
+    },
+    {
+      "name": "Opening the closed round chooses the same treatment and plants.",
+      "input": {
+        "scenario": "closed",
+        "day": "2026-11-01",
+        "target": null,
+        "caseId": "abcdef00-1234-4567-89ab-000000000101",
+        "pestCase": {
+          "pest": "SpiderMites",
+          "startedOn": "0001-01-01",
+          "status": "Resolved",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "pestTreatments": [
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-10-31",
+            "what": "Old",
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": 6,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "treatmentRecipes": [
+          {
+            "name": " Mix ",
+            "ingredients": [],
+            "method": " Method ",
+            "keepsMonths": null,
+            "daysBeforeEating": 3,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "B",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "A",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000108",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "D",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "places": [
+          {
+            "name": "Shelf",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Opening the wrong round chooses the same treatment and plants.",
+      "input": {
+        "scenario": "wrong",
+        "day": "2026-11-01",
+        "target": "abcdef00-1234-4567-89ab-000000000106",
+        "caseId": "abcdef00-1234-4567-89ab-000000000101",
+        "pestCase": {
+          "pest": "SpiderMites",
+          "startedOn": "0001-01-01",
+          "status": "Active",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [
+            "abcdef00-1234-4567-89ab-000000000105"
+          ],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "pestTreatments": [
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000101",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-10-31",
+            "what": "Old",
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": 6,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "caseId": "abcdef00-1234-4567-89ab-000000000111",
+            "planRound": 0,
+            "plantId": null,
+            "kind": "Treated",
+            "occurredOn": "2026-11-01",
+            "what": "Saved",
+            "recipeId": "abcdef00-1234-4567-89ab-000000000102",
+            "ingredients": [],
+            "method": null,
+            "notes": "Saved note",
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": [
+              "abcdef00-1234-4567-89ab-000000000105",
+              "abcdef00-1234-4567-89ab-000000000111"
+            ],
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "treatmentRecipes": [
+          {
+            "name": " Mix ",
+            "ingredients": [],
+            "method": " Method ",
+            "keepsMonths": null,
+            "daysBeforeEating": 3,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "B",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "A",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000108",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "D",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "places": [
+          {
+            "name": "Shelf",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "A step with Missing id follows the two Core wire models.",
+      "input": {
+        "planWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000128\",\"name\":\"Plan\",\"futurePlan\":42,\"steps\":[{\"what\":\"Water\",\"futureStep\":true},{\"daysAfter\":7,\"what\":\"Check\"}]}",
+        "caseWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000129\",\"status\":\"Active\",\"scope\":\"Everywhere\",\"planStartedOn\":\"2026-11-01\",\"planName\":\"Plan\",\"planSteps\":[{\"what\":\"Water\",\"futureStep\":true},{\"daysAfter\":7,\"what\":\"Check\"}]}",
+        "day": "2026-11-01"
+      },
+      "expected": {
+        "plan": {
+          "readable": true,
+          "count": 2,
+          "distinct": true,
+          "nonEmpty": true,
+          "supplied": null
+        },
+        "checklist": {
+          "readable": true,
+          "count": 2,
+          "distinct": true,
+          "nonEmpty": true,
+          "supplied": null
+        }
+      }
+    },
+    {
+      "name": "A step with Null id follows the two Core wire models.",
+      "input": {
+        "planWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000128\",\"name\":\"Plan\",\"futurePlan\":42,\"steps\":[{\"id\":null,\"what\":\"Water\"}]}",
+        "caseWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000129\",\"status\":\"Active\",\"scope\":\"Everywhere\",\"planStartedOn\":\"2026-11-01\",\"planName\":\"Plan\",\"planSteps\":[{\"id\":null,\"what\":\"Water\"}]}",
+        "day": "2026-11-01"
+      },
+      "expected": {
+        "plan": {
+          "readable": false
+        },
+        "checklist": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "A step with Invalid id follows the two Core wire models.",
+      "input": {
+        "planWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000128\",\"name\":\"Plan\",\"futurePlan\":42,\"steps\":[{\"id\":\"not-a-guid\",\"what\":\"Water\"}]}",
+        "caseWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000129\",\"status\":\"Active\",\"scope\":\"Everywhere\",\"planStartedOn\":\"2026-11-01\",\"planName\":\"Plan\",\"planSteps\":[{\"id\":\"not-a-guid\",\"what\":\"Water\"}]}",
+        "day": "2026-11-01"
+      },
+      "expected": {
+        "plan": {
+          "readable": false
+        },
+        "checklist": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "A step with Explicit id follows the two Core wire models.",
+      "input": {
+        "planWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000128\",\"name\":\"Plan\",\"futurePlan\":42,\"steps\":[{\"ID\":\"abcdef00-1234-4567-89ab-000000000130\",\"what\":\"Water\"}]}",
+        "caseWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000129\",\"status\":\"Active\",\"scope\":\"Everywhere\",\"planStartedOn\":\"2026-11-01\",\"planName\":\"Plan\",\"planSteps\":[{\"ID\":\"abcdef00-1234-4567-89ab-000000000130\",\"what\":\"Water\"}]}",
+        "day": "2026-11-01"
+      },
+      "expected": {
+        "plan": {
+          "readable": true,
+          "count": 1,
+          "distinct": true,
+          "nonEmpty": true,
+          "supplied": [
+            "abcdef00-1234-4567-89ab-000000000130"
+          ]
+        },
+        "checklist": {
+          "readable": true,
+          "count": 1,
+          "distinct": true,
+          "nonEmpty": true,
+          "supplied": [
+            "abcdef00-1234-4567-89ab-000000000130"
+          ]
+        }
+      }
+    },
+    {
+      "name": "A step with Empty id follows the two Core wire models.",
+      "input": {
+        "planWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000128\",\"name\":\"Plan\",\"futurePlan\":42,\"steps\":[{\"id\":\"00000000-0000-0000-0000-000000000000\",\"what\":\"Water\"}]}",
+        "caseWire": "{\"id\":\"abcdef00-1234-4567-89ab-000000000129\",\"status\":\"Active\",\"scope\":\"Everywhere\",\"planStartedOn\":\"2026-11-01\",\"planName\":\"Plan\",\"planSteps\":[{\"id\":\"00000000-0000-0000-0000-000000000000\",\"what\":\"Water\"}]}",
+        "day": "2026-11-01"
+      },
+      "expected": {
+        "plan": {
+          "readable": true,
+          "count": 1,
+          "distinct": true,
+          "nonEmpty": false,
+          "supplied": [
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        },
+        "checklist": {
+          "readable": true,
+          "count": 1,
+          "distinct": true,
+          "nonEmpty": false,
+          "supplied": [
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        }
+      }
+    },
+    {
+      "name": "The integer form value null updates only when C# parses it.",
+      "input": {
+        "formNumber": null
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"\\u0663\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "٣"
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"\\uFF13\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "３"
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"3\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "3"
+      },
+      "expected": {
+        "repeat": 3,
+        "step": 3
+      }
+    },
+    {
+      "name": "The integer form value \"\\u002B003\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "+003"
+      },
+      "expected": {
+        "repeat": 3,
+        "step": 3
+      }
+    },
+    {
+      "name": "The integer form value \"-3\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "-3"
+      },
+      "expected": {
+        "repeat": -3,
+        "step": -3
+      }
+    },
+    {
+      "name": "The integer form value \" 3 \" updates only when C# parses it.",
+      "input": {
+        "formNumber": " 3 "
+      },
+      "expected": {
+        "repeat": 3,
+        "step": 3
+      }
+    },
+    {
+      "name": "The integer form value \"\\t\\u002B3\\r\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "\t+3\r"
+      },
+      "expected": {
+        "repeat": 3,
+        "step": 3
+      }
+    },
+    {
+      "name": "The integer form value \"\\u00A03\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "\u00A03"
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"3\\u0000\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "3\u0000"
+      },
+      "expected": {
+        "repeat": 3,
+        "step": 3
+      }
+    },
+    {
+      "name": "The integer form value \"3 \\u0000\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "3 \u0000"
+      },
+      "expected": {
+        "repeat": 3,
+        "step": 3
+      }
+    },
+    {
+      "name": "The integer form value \"3.0\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "3.0"
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"1,000\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "1,000"
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"2147483648\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "2147483648"
+      },
+      "expected": {
+        "repeat": 4,
+        "step": 7
+      }
+    },
+    {
+      "name": "The integer form value \"-2147483648\" updates only when C# parses it.",
+      "input": {
+        "formNumber": "-2147483648"
+      },
+      "expected": {
+        "repeat": -2147483648,
+        "step": -2147483648
+      }
+    },
+    {
+      "name": "The wire integer \"٣\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"٣\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"٣\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"３\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"３\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"３\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer 3 follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":3}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":3}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": true,
+          "value": 3
+        },
+        "step": {
+          "readable": true,
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"3\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"3\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"3\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": true,
+          "value": 3
+        },
+        "step": {
+          "readable": true,
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"+003\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"+003\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"+003\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": true,
+          "value": 3
+        },
+        "step": {
+          "readable": true,
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"-3\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"-3\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"-3\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": true,
+          "value": -3
+        },
+        "step": {
+          "readable": true,
+          "value": -3
+        }
+      }
+    },
+    {
+      "name": "The wire integer \" 3 \" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\" 3 \"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\" 3 \"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"\\t3\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"\\t3\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"\\t3\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"3\\u0000\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"3\\u0000\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"3\\u0000\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer 3.0 follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":3.0}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":3.0}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer 3e0 follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":3e0}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":3e0}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer \"1,000\" follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":\"1,000\"}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":\"1,000\"}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer 2147483648 follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":2147483648}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":2147483648}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer -2147483648 follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":-2147483648}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":-2147483648}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": true,
+          "value": -2147483648
+        },
+        "step": {
+          "readable": true,
+          "value": -2147483648
+        }
+      }
+    },
+    {
+      "name": "The wire integer null follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":null}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":null}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": true,
+          "value": null
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer false follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":false}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":false}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    },
+    {
+      "name": "The wire integer [] follows the JSON reader.",
+      "input": {
+        "repeatWire": "{\"repeatAfterDays\":[]}",
+        "dayWire": "{\"steps\":[{\"id\":\"abcdef00-1234-4567-89ab-000000000131\",\"daysAfter\":[]}]}"
+      },
+      "expected": {
+        "repeat": {
+          "readable": false
+        },
+        "step": {
+          "readable": false
+        }
+      }
+    }
+  ]
+}

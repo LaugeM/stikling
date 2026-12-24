@@ -1,0 +1,2255 @@
+{
+  "description": "Read the flowering calendar and the sparse week ahead before the page chooses its columns.",
+  "cases": [
+    {
+      "name": "Empty calendar",
+      "input": {
+        "page": "calendar",
+        "day": "2024-01-03",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": []
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [],
+        "nextMonth": 2,
+        "usually": [],
+        "months": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Year only is current without a known month",
+      "input": {
+        "page": "calendar",
+        "day": "2024-02-01",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "since": "2024"
+          }
+        ],
+        "nextMonth": 3,
+        "usually": [],
+        "months": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Leap day and a year-only end",
+      "input": {
+        "page": "calendar",
+        "day": "2024-05-01",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [],
+        "nextMonth": 6,
+        "usually": [],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Earlier calendar years and Danish plant order",
+      "input": {
+        "page": "calendar",
+        "day": "2024-12-29",
+        "language": "da",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [],
+        "nextMonth": 1,
+        "usually": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "years": [
+              2024
+            ]
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "years": [
+              2024
+            ]
+          }
+        ],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Open flowers exclude next-month suggestions",
+      "input": {
+        "page": "calendar",
+        "day": "2025-01-01",
+        "language": "da",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:12:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:13:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:14:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "since": "2025-01-01"
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "since": "2025-01-01"
+          }
+        ],
+        "buds": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "since": "2025-01-01"
+          }
+        ],
+        "nextMonth": 2,
+        "usually": [],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Still current at 120 days",
+      "input": {
+        "page": "calendar",
+        "day": "2025-05-01",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:12:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:13:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:14:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "since": "2025-01-01"
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "since": "2025-01-01"
+          }
+        ],
+        "buds": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "since": "2025-01-01"
+          }
+        ],
+        "nextMonth": 6,
+        "usually": [],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024,
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024,
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024,
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2025
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Stale after 120 days only covers the last mark",
+      "input": {
+        "page": "calendar",
+        "day": "2025-05-02",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:12:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:13:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:14:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [],
+        "nextMonth": 6,
+        "usually": [],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Forgotten flowerings remain in their old months",
+      "input": {
+        "page": "calendar",
+        "day": "2026-02-01",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:12:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:13:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:14:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [],
+        "nextMonth": 3,
+        "usually": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "years": [
+              2024
+            ]
+          },
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "years": [
+              2024
+            ]
+          }
+        ],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Overlapping periods count each plant year only once",
+      "input": {
+        "page": "calendar",
+        "day": "2026-03-08",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Ål"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Æble"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Left",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-02",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2024-03-01",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Done",
+              "on": "2024-04-02",
+              "createdAt": "2026-11-01T12:03:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2024-01-30",
+              "createdAt": "2026-11-01T12:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2024-03-02",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2024-01",
+              "createdAt": "2026-11-01T12:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Done",
+              "on": "2024",
+              "createdAt": "2026-11-01T12:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Buds",
+              "on": "2024-04-01",
+              "createdAt": "2026-11-01T12:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "InFlower",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "OlderAppUnknown",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2024-05-01",
+              "createdAt": "2026-11-01T12:11:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:12:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Buds",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:13:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "InFlower",
+              "on": "2025-01-01",
+              "createdAt": "2026-11-01T12:14:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000115",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2026-01-25",
+              "createdAt": "2026-11-01T12:15:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000116",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2026-02-02",
+              "createdAt": "2026-11-01T12:16:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000117",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "InFlower",
+              "on": "2026-02-14",
+              "createdAt": "2026-11-01T12:17:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000118",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Buds",
+              "on": "2026-02-26",
+              "createdAt": "2026-11-01T12:18:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000119",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Done",
+              "on": "2026-02-25",
+              "createdAt": "2026-11-01T12:19:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        }
+      },
+      "expected": {
+        "inFlower": [],
+        "buds": [
+          {
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "since": "2026-02-26"
+          }
+        ],
+        "nextMonth": 4,
+        "usually": [],
+        "months": [
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024,
+                2025
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2025
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024,
+                2026
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "years": [
+                2024
+              ]
+            },
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024,
+                2026
+              ]
+            }
+          ],
+          [
+            {
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "years": [
+                2024
+              ]
+            }
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "Due day -3 with an away stretch",
+      "input": {
+        "page": "week",
+        "day": "2026-04-20",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-10"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-27"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-20"
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "from": "2026-04-22",
+              "until": "2026-04-24",
+              "kind": "Away"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-04-20",
+          "away": false,
+          "plants": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ]
+        },
+        {
+          "day": "2026-04-22",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-23",
+          "away": true,
+          "plants": []
+        }
+      ]
+    },
+    {
+      "name": "Due day 0 with an away stretch",
+      "input": {
+        "page": "week",
+        "day": "2026-04-20",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "from": "2026-04-22",
+              "until": "2026-04-24",
+              "kind": "Away"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-04-20",
+          "away": false,
+          "plants": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ]
+        },
+        {
+          "day": "2026-04-22",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-23",
+          "away": true,
+          "plants": []
+        }
+      ]
+    },
+    {
+      "name": "Due day 3 with an away stretch",
+      "input": {
+        "page": "week",
+        "day": "2026-04-20",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-16"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-09"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-02"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-26"
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "from": "2026-04-22",
+              "until": "2026-04-24",
+              "kind": "Away"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-04-22",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-23",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-24",
+          "away": false,
+          "plants": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Due day 6 with an away stretch",
+      "input": {
+        "page": "week",
+        "day": "2026-04-20",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-19"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-12"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-05"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-29"
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "from": "2026-04-22",
+              "until": "2026-04-24",
+              "kind": "Away"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-04-22",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-23",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-26",
+          "away": false,
+          "plants": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Due day 7 with an away stretch",
+      "input": {
+        "page": "week",
+        "day": "2026-04-20",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-20"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "from": "2026-04-22",
+              "until": "2026-04-24",
+              "kind": "Away"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-04-22",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-23",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-27",
+          "away": false,
+          "plants": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Due day 8 with an away stretch",
+      "input": {
+        "page": "week",
+        "day": "2026-04-20",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-21"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-14"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-07"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-31"
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "from": "2026-04-22",
+              "until": "2026-04-24",
+              "kind": "Away"
+            }
+          ]
+        }
+      },
+      "expected": [
+        {
+          "day": "2026-04-22",
+          "away": true,
+          "plants": []
+        },
+        {
+          "day": "2026-04-23",
+          "away": true,
+          "plants": []
+        }
+      ]
+    }
+  ]
+}

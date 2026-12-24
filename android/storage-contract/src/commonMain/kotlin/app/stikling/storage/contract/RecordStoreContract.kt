@@ -205,6 +205,19 @@ abstract class RecordStoreContract {
     private fun RawRecord.field(name: String) = data[name]?.jsonPrimitive?.content
 
     @Test
+    fun adoptedSettingsAreDatedPastEverySpellingOfTheirTime() = runTest {
+        val store = newStore()
+        val now = Instant.parse("2026-12-20T12:00:00Z")
+        val own = settings(person, "2026-12-10T07:00:00Z", ""","UpdatedAt":"2026-12-20T12:01:00Z","theme":"dark"""")
+        store.saveFromServer(listOf(ServerCopy(own, null)))
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-15T09:00:00Z", ""","sort":"name"""")))
+
+        assertEquals(0, store.adoptSettings(person, TimeZone.UTC, now))
+
+        assertTrue(Instant.parse(store.find(own.key)!!.field("updatedAt")!!) > Instant.parse("2026-12-20T12:01:00Z"))
+    }
+
+    @Test
     fun anOlderSignedOutSettingIsDiscardedAndANewerOneOnlyPatches() = runTest {
         val store = newStore()
         val zone = TimeZone.UTC

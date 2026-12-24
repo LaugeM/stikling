@@ -143,4 +143,36 @@ class SellerWritesTest {
         val personal = context.copy(space = RecordSpace(RecordOwner.Person, "owner"))
         assertFailsWith<IllegalArgumentException> { SellerWrites(emptyList(), personal, CollectionRole.Editor) }
     }
+    @Test
+    fun theLastSpellingOfAPriceDecidesWhetherThePlantCanBeRenamed() {
+        val seller = row("sellers", """{"id":"$id","name":"Oak"}""")
+        val service = SellerWrites(listOf(seller), context, CollectionRole.Editor)
+        for ((prices, valid) in listOf(
+            """"pricePaid":"-2.50","PricePaid":"2.50"""" to true,
+            """"PricePaid":"2.50","pricePaid":"-2.50"""" to false,
+            """"pricePaid":"2.50","PricePaid":"-2.50"""" to false,
+            """"PricePaid":"-2.50","pricePaid":"2.50"""" to true,
+        )) {
+            val plant = row("plants", """{"id":"$other","nickname":"P","sellerId":"$id","source":"Oak",$prices}""")
+            val writes = service.update(id, "New Oak", SellerKind.Shop, null, listOf(plant), emptyList())
+            assertEquals(if (valid) 2 else 1, writes.size, prices)
+            val write = writes.filterIsInstance<RecordWrite.Edit>().singleOrNull { it.key == plant.key }
+            val after = write?.let { plant.edit(it.edits) } ?: plant
+            assertEquals(if (valid) "New Oak" else "Oak", after.data.text("source"), prices)
+            assertEquals(plant.data["pricePaid"], after.data["pricePaid"])
+            assertEquals(plant.data["PricePaid"], after.data["PricePaid"])
+        }
+    }
+
+    @Test
+    fun renamingASellerKeepsAPlantsQuotedPriceAndUpdatesItsSource() {
+        val seller = row("sellers", """{"id":"$id","name":"Oak"}""")
+        val plant = row("plants", """{"id":"$other","nickname":"P","sellerId":"$id","source":"Oak","pricePaid":"+2.50"}""")
+        val writes = SellerWrites(listOf(seller), context, CollectionRole.Editor)
+            .update(id, "New Oak", SellerKind.Shop, null, listOf(plant), emptyList())
+        val after = plant.edit(writes.filterIsInstance<RecordWrite.Edit>().single { it.key == plant.key }.edits)
+        assertEquals("New Oak", after.data.text("source"))
+        assertEquals(JsonPrimitive("+2.50"), after.data["pricePaid"])
+    }
+
 }

@@ -2,6 +2,7 @@ package app.stikling.core.sellers
 
 import app.stikling.core.model.*
 import app.stikling.core.plantform.*
+import app.stikling.core.stock.storedDecimal
 import kotlinx.serialization.json.*
 
 private fun names(entries: List<Enum<*>>) = entries.map { it.name }
@@ -19,7 +20,9 @@ private val batchChoices = mapOf(
     "type" to names(PropagationType.entries), "stage" to names(PropagationStage.entries),
     "medium" to names(GrowingMedium.entries),
 )
-private val plantDecimals = setOf("pricePaid", "soldPrice", "reservoirFillCm", "lowestTemperature")
+private val plantDecimals = listOf("pricePaid", "soldPrice", "reservoirFillCm", "lowestTemperature")
+    .associateBy(DotNetText::ignoreCaseKey)
+private val batchDecimals = listOf("cormSizeMm").associateBy(DotNetText::ignoreCaseKey)
 
 // The strict web converter accepts case-insensitive names and Int32 values, including future values.
 // A future number gets an equivalent value for *validation only*. It is never written to the raw record.
@@ -53,14 +56,20 @@ internal fun sellerPlantOrigin(token: JsonElement): PlantOriginName =
 // Use a disposable view only for the existing validation rules. Edits always target the original row.
 internal fun sellerValidationView(raw: JsonObject, plant: Boolean): JsonObject {
     val choices = if (plant) plantChoices else batchChoices
-    return JsonObject(raw.mapValues { (key, value) ->
+    val decimals = if (plant) plantDecimals else batchDecimals
+    return JsonObject(raw.entries.associate { (name, value) ->
+        // Validate each token but retain only the last spelling in the disposable view, as on the web.
+        val decimal = decimals[DotNetText.ignoreCaseKey(name)]
+        val key = decimal ?: name
         val options = choices[key]
-        when {
+        key to when {
             value == JsonNull -> value
             options != null -> JsonPrimitive(enumView(key, value, options))
-            if (plant) key in plantDecimals else key == "cormSizeMm" -> {
-                require(value is JsonPrimitive && !value.isString) { "Unreadable decimal: $key." }
-                JsonPrimitive(validationMagnitude(value.content))
+            decimal != null -> {
+                require(value is JsonPrimitive) { "Unreadable decimal: $key." }
+                // Web deserialization accepts a quoted decimal. Validate a copy and keep the raw price on the plant.
+                val numeric = if (value.isString) requireNotNull(storedDecimal(value)) else value.content
+                JsonPrimitive(validationMagnitude(numeric))
             }
             else -> value
         }

@@ -1,5 +1,7 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.sync.updatedToPass
+import kotlinx.serialization.json.JsonObject
 import app.stikling.core.model.DotNetText
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
@@ -37,3 +39,7 @@ internal fun formUpdated(previousText: String?, ctx: WriteContext): String {
     }
     return formStamp(next, offset)
 }
+
+/** The changed time for a save over [data], past every spelling of it. */
+internal fun updatedPast(data: JsonObject, ctx: WriteContext): String =
+    formUpdated(updatedToPass(data, now = ctx.now, zone = ctx.zone), ctx)

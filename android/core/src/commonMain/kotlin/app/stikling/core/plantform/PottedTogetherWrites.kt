@@ -276,7 +276,7 @@ object PottedTogetherWrites {
             val created = (stored["createdAt"] as? JsonPrimitive)?.contentOrNull
             if ((timestamp(created, ctx.zone) ?: formEpoch) == formEpoch)
                 after["createdAt"] = JsonPrimitive(formStamp(ctx.now))
-            after["updatedAt"] = JsonPrimitive(formUpdated((stored["updatedAt"] as? JsonPrimitive)?.contentOrNull, ctx))
+            after["updatedAt"] = JsonPrimitive(updatedPast(stored, ctx))
             val edits = after.filter { (key, value) -> value != (stored[key] ?: PlantRow.defaults[key]) }
                 .map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) }
             add(RecordWrite.Edit(current.key, edits))
@@ -286,7 +286,7 @@ object PottedTogetherWrites {
         fun softDelete(id: String) {
             val current = plant(id) ?: return
             if (deleted(current)) return
-            val stamp = JsonPrimitive(formUpdated((current.data["updatedAt"] as? JsonPrimitive)?.contentOrNull, ctx))
+            val stamp = JsonPrimitive(updatedPast(current.data, ctx))
             add(RecordWrite.Edit(current.key, listOf(
                 JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), stamp),
                 JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), stamp),

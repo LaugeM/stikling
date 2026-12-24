@@ -1,0 +1,1135 @@
+{
+  "description": "Read the stocktake on a fixed day, in English and Danish.",
+  "cases": [
+    {
+      "name": "en",
+      "input": {
+        "language": "en",
+        "day": "2026-12-21",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Ål",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Aal",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "aA",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "a-b",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "a b",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "ab",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Gross",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Groß",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Œuf",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "nickname": "Oeuf",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Æble",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Aeble",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Éa",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Ea",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Ta",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "nickname": "Old room",
+            "placeId": "abcdef00-1234-4567-89ab-000000000101"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "New shelf",
+            "placeId": "abcdef00-1234-4567-89ab-000000000104"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Orphan",
+            "placeId": "abcdef00-1234-4567-89ab-000000000105"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Nowhere",
+            "placeId": "abcdef00-1234-4567-89ab-000000000981"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "nickname": "Away",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "In a pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "nickname": "Future",
+            "status": 101
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "nickname": "Obsolete",
+            "NICKNAME": "Found",
+            "status": "aCtIvE",
+            "PLACEID": "abcdef00-1234-4567-89ab-000000000103",
+            "collectionNumber": "123"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Previous",
+            "leftOn": "2026-12-21"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "name": "Kitchen"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "name": "Old shelf",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000103"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "name": "Orphan",
+            "roomId": "abcdef00-1234-4567-89ab-000000000980"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000302",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "isReference": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000303",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000304",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-11-21",
+            "answer": "LabelLost",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-11-20",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-12-22",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000204",
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "on": "2026-12-21",
+            "answer": "NotFound",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000205",
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "on": "2026-12-21",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T11:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000206",
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "on": "2026-12-21",
+            "answer": "LabelLost",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000207",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "on": "2026-12-21",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000208",
+            "plantId": "abcdef00-1234-4567-89ab-000000000005",
+            "on": "2026-12-21",
+            "answer": "NotKnown",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000209",
+            "plantId": "abcdef00-1234-4567-89ab-000000000006",
+            "on": "2026-12-21",
+            "answer": "2",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000210",
+            "plantId": "abcdef00-1234-4567-89ab-000000000007",
+            "on": "2026-12-21",
+            "answer": 1,
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000211",
+            "plantId": "abcdef00-1234-4567-89ab-000000000024",
+            "on": "2026-12-21",
+            "answer": "NotFound",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000212",
+            "plantId": "abcdef00-1234-4567-89ab-000000000022",
+            "on": "2026-12-20",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "name": "Kitchen",
+            "checkedCount": 4,
+            "isDone": false,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000005",
+                "name": "a b",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000004",
+                "name": "a-b",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "name": "aA",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000206"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "name": "Aal",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000006",
+                "name": "ab",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000209"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000012",
+                "name": "Aeble",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000011",
+                "name": "Æble",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "name": "Ål",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000201"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000014",
+                "name": "Ea",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000013",
+                "name": "Éa",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000007",
+                "name": "Gross",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "name": "Groß",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000010",
+                "name": "Oeuf",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "name": "Œuf",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000015",
+                "name": "Ta",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000029",
+                "name": "Found",
+                "spot": "Shelf",
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000022",
+                "name": "New shelf",
+                "spot": "Shelf",
+                "entry": "abcdef00-1234-4567-89ab-000000000212"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "name": "Orphan",
+            "checkedCount": 0,
+            "isDone": false,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000023",
+                "name": "Orphan",
+                "spot": "Orphan",
+                "entry": null
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Previous",
+            "checkedCount": 0,
+            "isDone": false,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000021",
+                "name": "Old room",
+                "spot": null,
+                "entry": null
+              }
+            ]
+          },
+          {
+            "id": null,
+            "name": null,
+            "checkedCount": 1,
+            "isDone": true,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000024",
+                "name": "Nowhere",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000211"
+              }
+            ]
+          }
+        ],
+        "counts": [
+          20,
+          1,
+          1,
+          3,
+          15
+        ],
+        "notFound": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "location": null,
+            "on": "2026-12-21"
+          }
+        ],
+        "labelLost": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "location": "Kitchen",
+            "on": "2026-12-21"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "location": "Kitchen",
+            "on": "2026-12-21"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "location": "Kitchen",
+            "on": "2026-11-21"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "location": null,
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "location": "Kitchen / Shelf",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "location": "Kitchen / Shelf",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "location": "Orphan",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "location": "Previous",
+            "on": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "da",
+      "input": {
+        "language": "da",
+        "day": "2026-12-21",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Ål",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Aal",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "aA",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "a-b",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "a b",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "ab",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Gross",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Groß",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Œuf",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "nickname": "Oeuf",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Æble",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Aeble",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Éa",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Ea",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Ta",
+            "placeId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "nickname": "Old room",
+            "placeId": "abcdef00-1234-4567-89ab-000000000101"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "New shelf",
+            "placeId": "abcdef00-1234-4567-89ab-000000000104"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Orphan",
+            "placeId": "abcdef00-1234-4567-89ab-000000000105"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Nowhere",
+            "placeId": "abcdef00-1234-4567-89ab-000000000981"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "nickname": "Away",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "In a pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "nickname": "Future",
+            "status": 101
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "nickname": "Obsolete",
+            "NICKNAME": "Found",
+            "status": "aCtIvE",
+            "PLACEID": "abcdef00-1234-4567-89ab-000000000103",
+            "collectionNumber": "123"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Previous",
+            "leftOn": "2026-12-21"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "name": "Kitchen"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000102"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "name": "Old shelf",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000103"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "name": "Orphan",
+            "roomId": "abcdef00-1234-4567-89ab-000000000980"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000302",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "isReference": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000303",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000304",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "on": "2026-11-21",
+            "answer": "LabelLost",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-11-20",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "plantId": "abcdef00-1234-4567-89ab-000000000002",
+            "on": "2026-12-22",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000204",
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "on": "2026-12-21",
+            "answer": "NotFound",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000205",
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "on": "2026-12-21",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T11:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000206",
+            "plantId": "abcdef00-1234-4567-89ab-000000000003",
+            "on": "2026-12-21",
+            "answer": "LabelLost",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000207",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "on": "2026-12-21",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000208",
+            "plantId": "abcdef00-1234-4567-89ab-000000000005",
+            "on": "2026-12-21",
+            "answer": "NotKnown",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000209",
+            "plantId": "abcdef00-1234-4567-89ab-000000000006",
+            "on": "2026-12-21",
+            "answer": "2",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000210",
+            "plantId": "abcdef00-1234-4567-89ab-000000000007",
+            "on": "2026-12-21",
+            "answer": 1,
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000211",
+            "plantId": "abcdef00-1234-4567-89ab-000000000024",
+            "on": "2026-12-21",
+            "answer": "NotFound",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000212",
+            "plantId": "abcdef00-1234-4567-89ab-000000000022",
+            "on": "2026-12-20",
+            "answer": "Here",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "rooms": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "name": "Kitchen",
+            "checkedCount": 4,
+            "isDone": false,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000005",
+                "name": "a b",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000004",
+                "name": "a-b",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "name": "aA",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000206"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000006",
+                "name": "ab",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000209"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000012",
+                "name": "Aeble",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000014",
+                "name": "Ea",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000013",
+                "name": "Éa",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000007",
+                "name": "Gross",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "name": "Groß",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000010",
+                "name": "Oeuf",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "name": "Œuf",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000015",
+                "name": "Ta",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000011",
+                "name": "Æble",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "name": "Ål",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000201"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "name": "Aal",
+                "spot": null,
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000029",
+                "name": "Found",
+                "spot": "Shelf",
+                "entry": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000022",
+                "name": "New shelf",
+                "spot": "Shelf",
+                "entry": "abcdef00-1234-4567-89ab-000000000212"
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "name": "Orphan",
+            "checkedCount": 0,
+            "isDone": false,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000023",
+                "name": "Orphan",
+                "spot": "Orphan",
+                "entry": null
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Previous",
+            "checkedCount": 0,
+            "isDone": false,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000021",
+                "name": "Old room",
+                "spot": null,
+                "entry": null
+              }
+            ]
+          },
+          {
+            "id": null,
+            "name": null,
+            "checkedCount": 1,
+            "isDone": true,
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000024",
+                "name": "Nowhere",
+                "spot": null,
+                "entry": "abcdef00-1234-4567-89ab-000000000211"
+              }
+            ]
+          }
+        ],
+        "counts": [
+          20,
+          1,
+          1,
+          3,
+          15
+        ],
+        "notFound": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "location": null,
+            "on": "2026-12-21"
+          }
+        ],
+        "labelLost": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "location": "Kitchen",
+            "on": "2026-12-21"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "location": "Kitchen",
+            "on": "2026-12-21"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "location": "Kitchen",
+            "on": "2026-11-21"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "location": null,
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "location": "Kitchen",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "location": "Kitchen / Shelf",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "location": "Kitchen / Shelf",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "location": "Orphan",
+            "on": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "location": "Previous",
+            "on": null
+          }
+        ]
+      }
+    }
+  ]
+}

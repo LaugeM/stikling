@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="plant_story_family_as_pollen">
+        <item quantity="one">Som pollenforælder (%1$d)</item>
+        <item quantity="other">Som pollenforælder (%1$d)</item>
+    </plurals>
+    <string name="plant_story_family_cross_line">Fra krydsningen %1$s</string>
+    <string name="plant_story_family_pollen_line">× %1$s</string>
+    <string name="plant_story_fact_generation">%1$s generation</string>
+    <plurals name="plant_story_given_taken">
+        <item quantity="one">%1$s taget, %2$d har slået rødder</item>
+        <item quantity="other">%1$s taget, %2$d har slået rødder</item>
+    </plurals>
+    <plurals name="plant_story_grown_in_turn">
+        <item quantity="one">%1$d plante dyrket videre fra dem</item>
+        <item quantity="other">%1$d planter dyrket videre fra dem</item>
+    </plurals>
+    <string name="plant_story_not_found">Den plante findes ikke eller er slettet.</string>
+    <plurals name="plant_story_taken_air_layer">
+        <item quantity="one">%1$d luftaflægger</item>
+        <item quantity="other">%1$d luftaflæggere</item>
+    </plurals>
+    <plurals name="plant_story_taken_corm">
+        <item quantity="one">%1$d knold</item>
+        <item quantity="other">%1$d knolde</item>
+    </plurals>
+    <plurals name="plant_story_taken_division">
+        <item quantity="one">%1$d deling</item>
+        <item quantity="other">%1$d delinger</item>
+    </plurals>
+    <plurals name="plant_story_taken_leaf">
+        <item quantity="one">%1$d blad</item>
+        <item quantity="other">%1$d blade</item>
+    </plurals>
+    <plurals name="plant_story_taken_other">
+        <item quantity="one">%1$d andet</item>
+        <item quantity="other">%1$d andre</item>
+    </plurals>
+    <plurals name="plant_story_taken_pup">
+        <item quantity="one">%1$d aflægger</item>
+        <item quantity="other">%1$d aflæggere</item>
+    </plurals>
+    <string name="plant_story_type_a_corm">en knold</string>
+    <string name="plant_story_type_a_cutting">en stikling</string>
+    <string name="plant_story_type_a_division">en deling</string>
+    <string name="plant_story_type_a_leaf">et blad</string>
+    <string name="plant_story_type_a_seed">et frø</string>
+    <string name="plant_story_type_an_air_layer">en luftaflægger</string>
+    <string name="plant_story_type_an_offset">en aflægger</string>
+    <string name="plant_story_type_an_other">en anden slags</string>
+    <string name="plant_story_choose_notes">Hvilke noter</string>
+    <string name="plant_story_choose_photos">Hvilke billeder</string>
+    <string name="plant_story_come_from_it">Hvad der er kommet fra den</string>
+    <string name="plant_story_generation_from">%1$s fra %2$s</string>
+    <string name="plant_story_getting_ready">Gør billederne klar...</string>
+    <string name="plant_story_grown_from_plant">Vokset fra %1$s</string>
+    <string name="plant_story_grown_from_type">Vokset fra %1$s</string>
+    <string name="plant_story_grown_from_type_of">Vokset fra %1$s af %2$s</string>
+    <string name="plant_story_heading">Skriv dens historie ud</string>
+    <string name="plant_story_intro">Én side med dens billeder, noter og hvor den kom fra, til at give med planten eller til at gemme. Vælg hvad der skal med. Der bliver ikke gemt noget her, og siden herunder er det der bliver printet.</string>
+    <string name="plant_story_menu_hint">Billeder og noter på én side, til at give væk eller gemme</string>
+    <string name="plant_story_menu_title">Skriv dens historie ud</string>
+    <string name="plant_story_nothing_yet">Den har ingen billeder eller noter endnu, så siden har kun det du ved om planten. Tilføj nogle i dens historik, så kan de komme med her.</string>
+    <string name="plant_story_options_label">Hvad der skal med på siden</string>
+    <string name="plant_story_page_title">Historien om %1$s</string>
+    <string name="plant_story_paper_label">Siden som den bliver printet</string>
+    <string name="plant_story_photo_from">Billede fra %1$s</string>
+    <plurals name="plant_story_photos_missing">
+        <item quantity="one">%1$d billede er ikke på denne enhed endnu, så det kom ikke med på printet.</item>
+        <item quantity="other">%1$d billeder er ikke på denne enhed endnu, så de kom ikke med på printet.</item>
+    </plurals>
+    <string name="plant_story_the_story_of">Historien om</string>
+    <string name="plant_story_what_goes_on">På siden</string>
+    <string name="plant_story_your_words">Et par ord fra dig</string>
+    <string name="plant_story_your_words_hint">Står øverst på siden.</string>
+    <plurals name="plant_story_family_below">
+        <item quantity="one">%1$d plante nedenunder</item>
+        <item quantity="other">%1$d planter nedenunder</item>
+    </plurals>
+    <string name="plant_story_family_earlier">Tidligere generationer</string>
+    <string name="plant_story_family_empty">Ingen familie endnu. Når du tager en stikling fra %1$s eller skriver hvilken plante den kom fra, dukker den op her.</string>
+    <plurals name="plant_story_family_grown_from_it">
+        <item quantity="one">Dyrket fra den (%1$d)</item>
+        <item quantity="other">Dyrket fra den (%1$d)</item>
+    </plurals>
+    <plurals name="plant_story_family_on_the_way">
+        <item quantity="one">På vej (%1$d)</item>
+        <item quantity="other">På vej (%1$d)</item>
+    </plurals>
+    <string name="plant_story_family_open_plant">Åbn plante</string>
+    <string name="plant_story_family_set_origin">Angiv hvor den kom fra</string>
+    <plurals name="plant_story_family_siblings">
+        <item quantity="one">Søskende (%1$d)</item>
+        <item quantity="other">Søskende (%1$d)</item>
+    </plurals>
+    <string name="plant_story_family_title">Familie</string>
+    <string name="plant_story_family_title_of">Familien til %1$s</string>
+    <string name="plant_story_tree_generation">%1$s gen.</string>
+    <string name="plant_story_room_page_history_detail">Alle planter der har stået her, og hvor længe</string>
+    <string name="plant_story_spot_history_at_least">mindst %1$s</string>
+    <string name="plant_story_spot_history_at_least_from_to">Fra mindst %1$s til %2$s</string>
+    <string name="plant_story_spot_history_died_here">Døde her</string>
+    <string name="plant_story_spot_history_empty">Der har ikke stået planter her endnu</string>
+    <string name="plant_story_spot_history_empty_hint">Når du stiller en plante her eller flytter en hertil, kommer den på listen og bliver på den, også når den flytter videre.</string>
+    <string name="plant_story_spot_history_from_at_least">Fra mindst %1$s</string>
+    <string name="plant_story_spot_history_given_away">Givet væk herfra</string>
+    <string name="plant_story_spot_history_hint">Listen kommer fra flytningerne i hver plantes historik. En plante tæller fra den dag den blev tilføjet, hvis der ikke er en flytning hertil i historikken.</string>
+    <string name="plant_story_spot_history_moved_on">Flyttet videre</string>
+    <string name="plant_story_spot_history_no_dates">Ingen datoer i historikken</string>
+    <string name="plant_story_spot_history_page_title">Det der har stået her</string>
+    <string name="plant_story_spot_history_since_at_least">Siden mindst %1$s</string>
+    <string name="plant_story_spot_history_sold">Solgt herfra</string>
+    <string name="plant_story_spot_history_still_here">Står her stadig</string>
+    <string name="plant_story_spot_history_title">Det der har stået i %1$s</string>
+    <string name="plant_story_spot_history_until">Indtil %1$s</string>
+</resources>

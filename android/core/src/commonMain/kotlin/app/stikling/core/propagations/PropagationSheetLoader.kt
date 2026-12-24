@@ -29,8 +29,9 @@ data class PotChoice(
 )
 
 fun potChoice(id: String, data: JsonObject) = PotChoice(
-    id, formText(data["name"].string), data["group"].string, data["material"].string, data["colour"].string,
-    (data["topCm"] as? JsonPrimitive)?.doubleOrNull, data.hasValue("selfWatering"),
+    id, formText(data.webField("name").string), data.webField("group").string, data.webField("material").string,
+    data.webField("colour").string, (data.webField("topCm") as? JsonPrimitive)?.doubleOrNull,
+    data.webField("selfWatering").let { it != null && it != JsonNull },
 )
 
 data class MixChoice(val id: String, val name: String, val recipe: String, val retired: Boolean)
@@ -171,10 +172,10 @@ suspend fun RecordStore.usesInches(person: RecordSpace): Boolean = list(person, 
 
 /** `SoilMix.Recipe`: what is in it, in the order of the mix. */
 internal fun soilMixRecipe(mix: JsonObject): String {
-    val unit = mix["unit"].string
-    return (mix["ingredients"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { ingredient ->
-        val name = ingredient["name"].string?.trim()?.ifEmpty { null } ?: return@mapNotNull null
-        val amount = (ingredient["amount"] as? JsonPrimitive)?.doubleOrNull
+    val unit = mix.webField("unit").string
+    return (mix.webField("ingredients") as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { ingredient ->
+        val name = ingredient.webField("name").string?.trim()?.ifEmpty { null } ?: return@mapNotNull null
+        val amount = (ingredient.webField("amount") as? JsonPrimitive)?.doubleOrNull
         when {
             unit == "Parts" && amount != null -> "${twoDecimals(amount)} × $name"
             unit == "Percent" && amount != null -> "$name ${twoDecimals(amount)}%"

@@ -1,11 +1,11 @@
 package app.stikling.core.tidy
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.EMPTY_ID
-import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
@@ -16,7 +16,6 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
@@ -370,13 +369,9 @@ object RecentlyRemoved {
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, so a put-back
     // record is always newer than its removal, and the clock when the stored text is far ahead.
     private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
-        val value = stored.data["updatedAt"]
-        val previous = if (value == null) MIN_INSTANT
-        else {
-            val text = value.string
-            require(text != null) { "An updatedAt must be a timestamp." }
-            requireNotNull(timestamp(text, zone)) { "An updatedAt must be a timestamp." }
+        stored.data["updatedAt"]?.let { value ->
+            requireNotNull(timestamp(value.string, zone)) { "An updatedAt must be a timestamp." }
         }
-        return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
+        return RecordStamp.text(nextUpdatedPast(stored.data, now, zone))
     }
 }

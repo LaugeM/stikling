@@ -1,0 +1,4048 @@
+{
+  "description": "Read the two pages in UTC using only the listed synthetic records.",
+  "cases": [
+    {
+      "name": "Mixed collection of 0",
+      "input": {
+        "props": [],
+        "plants": [],
+        "photos": [],
+        "logs": [],
+        "entries": []
+      },
+      "expected": {
+        "overall": null,
+        "byMedium": [],
+        "byType": [],
+        "aids": [],
+        "drying": [],
+        "water": [],
+        "lost": null,
+        "reasons": null,
+        "across": [],
+        "count": 0,
+        "propagations": {
+          "started": 0,
+          "succeeded": 0,
+          "decided": 0,
+          "rooted": 0,
+          "allCuttings": true,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 0,
+        "quickest": null,
+        "medium": null,
+        "most": null,
+        "grown": null,
+        "dead": [],
+        "cards": []
+      }
+    },
+    {
+      "name": "Mixed collection of 1",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 1,
+          "succeeded": 1,
+          "failed": 1,
+          "growing": 1,
+          "days": []
+        },
+        "byMedium": [
+          {
+            "code": 6,
+            "row": {
+              "batches": 1,
+              "succeeded": 1,
+              "failed": 1,
+              "growing": 1,
+              "days": []
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 1,
+              "succeeded": 1,
+              "failed": 1,
+              "growing": 1,
+              "days": []
+            }
+          }
+        ],
+        "aids": [],
+        "drying": [
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 1,
+            "growing": 1,
+            "days": []
+          }
+        ],
+        "water": [],
+        "lost": 1,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 1
+          }
+        ],
+        "across": [],
+        "count": 1,
+        "propagations": {
+          "started": 1,
+          "succeeded": 1,
+          "decided": 2,
+          "rooted": 0,
+          "allCuttings": true,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 2,
+        "quickest": null,
+        "medium": null,
+        "most": null,
+        "grown": null,
+        "dead": [],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 2",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 2,
+          "succeeded": 1,
+          "failed": 3,
+          "growing": 3,
+          "days": []
+        },
+        "byMedium": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 1,
+              "succeeded": 0,
+              "failed": 2,
+              "growing": 2,
+              "days": []
+            }
+          },
+          {
+            "code": 6,
+            "row": {
+              "batches": 1,
+              "succeeded": 1,
+              "failed": 1,
+              "growing": 1,
+              "days": []
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 2,
+              "succeeded": 1,
+              "failed": 3,
+              "growing": 3,
+              "days": []
+            }
+          }
+        ],
+        "aids": [],
+        "drying": [
+          {
+            "batches": 2,
+            "succeeded": 1,
+            "failed": 3,
+            "growing": 3,
+            "days": []
+          }
+        ],
+        "water": [],
+        "lost": 3,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 3
+          }
+        ],
+        "across": [],
+        "count": 2,
+        "propagations": {
+          "started": 2,
+          "succeeded": 1,
+          "decided": 4,
+          "rooted": 0,
+          "allCuttings": true,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 5,
+        "quickest": null,
+        "medium": null,
+        "most": "00000000-0000-0000-0000-000000000102",
+        "grown": null,
+        "dead": [],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "most-photographed"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 3",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "5",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-04",
+            "rootedOn": "2024-01-18",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nickname": "Plant 3",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000530",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000531",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000532",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000533",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-03T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "propagationId": "00000000-0000-0000-0000-000000000003",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-08"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002003",
+            "subjectId": "00000000-0000-0000-0000-000000000003",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 3,
+          "succeeded": 6,
+          "failed": 3,
+          "growing": 3,
+          "days": [
+            14
+          ]
+        },
+        "byMedium": [
+          {
+            "code": 6,
+            "row": {
+              "batches": 2,
+              "succeeded": 6,
+              "failed": 1,
+              "growing": 1,
+              "days": [
+                14
+              ]
+            }
+          },
+          {
+            "code": 0,
+            "row": {
+              "batches": 1,
+              "succeeded": 0,
+              "failed": 2,
+              "growing": 2,
+              "days": []
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 2,
+              "succeeded": 1,
+              "failed": 3,
+              "growing": 3,
+              "days": []
+            }
+          },
+          {
+            "code": 3,
+            "row": {
+              "batches": 1,
+              "succeeded": 5,
+              "failed": 0,
+              "growing": 0,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "aids": [],
+        "drying": [
+          {
+            "batches": 2,
+            "succeeded": 1,
+            "failed": 3,
+            "growing": 3,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "water": [
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 1,
+            "growing": 1,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "lost": 3,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 3
+          }
+        ],
+        "across": [],
+        "count": 3,
+        "propagations": {
+          "started": 3,
+          "succeeded": 6,
+          "decided": 9,
+          "rooted": 1,
+          "allCuttings": false,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 9,
+        "quickest": "00000000-0000-0000-0000-000000000003",
+        "medium": "Water",
+        "most": "00000000-0000-0000-0000-000000000103",
+        "grown": 120,
+        "dead": [],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "quickest-to-root",
+          "medium",
+          "most-photographed",
+          "grown"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 4",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "5",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-04",
+            "rootedOn": "2024-01-18",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000004",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "6",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 1,
+            "startedOn": "2024-01-05",
+            "rootedOn": null,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nickname": "Plant 3",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nickname": "Plant 4",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Died",
+            "statusSince": "2024-04-04",
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000530",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000531",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000532",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000533",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000540",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-05T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000541",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000542",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-25T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000543",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000544",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-13T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "propagationId": "00000000-0000-0000-0000-000000000003",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-08"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001004",
+            "propagationId": "00000000-0000-0000-0000-000000000004",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-10"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002003",
+            "subjectId": "00000000-0000-0000-0000-000000000003",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002004",
+            "subjectId": "00000000-0000-0000-0000-000000000004",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 4,
+          "succeeded": 6,
+          "failed": 4,
+          "growing": 8,
+          "days": [
+            14
+          ]
+        },
+        "byMedium": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 2,
+              "succeeded": 0,
+              "failed": 3,
+              "growing": 7,
+              "days": []
+            }
+          },
+          {
+            "code": 6,
+            "row": {
+              "batches": 2,
+              "succeeded": 6,
+              "failed": 1,
+              "growing": 1,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 3,
+              "succeeded": 1,
+              "failed": 4,
+              "growing": 8,
+              "days": []
+            }
+          },
+          {
+            "code": 3,
+            "row": {
+              "batches": 1,
+              "succeeded": 5,
+              "failed": 0,
+              "growing": 0,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "aids": [
+          {
+            "code": 2,
+            "yes": {
+              "batches": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "growing": 5,
+              "days": []
+            },
+            "no": {
+              "batches": 3,
+              "succeeded": 6,
+              "failed": 3,
+              "growing": 3,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "drying": [
+          {
+            "batches": 3,
+            "succeeded": 1,
+            "failed": 4,
+            "growing": 8,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "water": [
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 1,
+            "growing": 1,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "lost": 4,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 4
+          }
+        ],
+        "across": [],
+        "count": 4,
+        "propagations": {
+          "started": 4,
+          "succeeded": 6,
+          "decided": 10,
+          "rooted": 1,
+          "allCuttings": false,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 14,
+        "quickest": "00000000-0000-0000-0000-000000000003",
+        "medium": "Water",
+        "most": "00000000-0000-0000-0000-000000000103",
+        "grown": 120,
+        "dead": [
+          "00000000-0000-0000-0000-000000000104"
+        ],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "quickest-to-root",
+          "medium",
+          "most-photographed",
+          "grown"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 5",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "5",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-04",
+            "rootedOn": "2024-01-18",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000004",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "6",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 1,
+            "startedOn": "2024-01-05",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000005",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "7",
+            "failedCount": 2,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-06",
+            "rootedOn": null,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nickname": "Plant 3",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nickname": "Plant 4",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Died",
+            "statusSince": "2024-04-04",
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000105",
+            "nickname": "Plant 5",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000530",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000531",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000532",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000533",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000540",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-05T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000541",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000542",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-25T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000543",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000544",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000550",
+            "subjectId": "00000000-0000-0000-0000-000000000105",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-06T00:00:00+00:00",
+            "isReference": true
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "propagationId": "00000000-0000-0000-0000-000000000003",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-08"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001004",
+            "propagationId": "00000000-0000-0000-0000-000000000004",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-10"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001005",
+            "propagationId": "00000000-0000-0000-0000-000000000005",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-12"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002003",
+            "subjectId": "00000000-0000-0000-0000-000000000003",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002004",
+            "subjectId": "00000000-0000-0000-0000-000000000004",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002005",
+            "subjectId": "00000000-0000-0000-0000-000000000005",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 5,
+          "succeeded": 7,
+          "failed": 6,
+          "growing": 12,
+          "days": [
+            14
+          ]
+        },
+        "byMedium": [
+          {
+            "code": 6,
+            "row": {
+              "batches": 3,
+              "succeeded": 7,
+              "failed": 3,
+              "growing": 5,
+              "days": [
+                14
+              ]
+            }
+          },
+          {
+            "code": 0,
+            "row": {
+              "batches": 2,
+              "succeeded": 0,
+              "failed": 3,
+              "growing": 7,
+              "days": []
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 4,
+              "succeeded": 2,
+              "failed": 6,
+              "growing": 12,
+              "days": []
+            }
+          },
+          {
+            "code": 3,
+            "row": {
+              "batches": 1,
+              "succeeded": 5,
+              "failed": 0,
+              "growing": 0,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "aids": [
+          {
+            "code": 2,
+            "yes": {
+              "batches": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "growing": 5,
+              "days": []
+            },
+            "no": {
+              "batches": 4,
+              "succeeded": 7,
+              "failed": 5,
+              "growing": 7,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "drying": [
+          {
+            "batches": 4,
+            "succeeded": 2,
+            "failed": 6,
+            "growing": 12,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "water": [
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 1,
+            "growing": 1,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 2,
+            "growing": 4,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "lost": 6,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 6
+          }
+        ],
+        "across": [],
+        "count": 5,
+        "propagations": {
+          "started": 5,
+          "succeeded": 7,
+          "decided": 13,
+          "rooted": 1,
+          "allCuttings": false,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 14,
+        "quickest": "00000000-0000-0000-0000-000000000003",
+        "medium": "Water",
+        "most": "00000000-0000-0000-0000-000000000103",
+        "grown": 120,
+        "dead": [
+          "00000000-0000-0000-0000-000000000104"
+        ],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "quickest-to-root",
+          "medium",
+          "most-photographed",
+          "grown"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 6",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "5",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-04",
+            "rootedOn": "2024-01-18",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000004",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "6",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 1,
+            "startedOn": "2024-01-05",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000005",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "7",
+            "failedCount": 2,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-06",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000006",
+            "type": "sEEd",
+            "medium": "Soil",
+            "stage": "Rooted",
+            "initialCount": "8",
+            "failedCount": 0,
+            "pottedUpCount": 0,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-07",
+            "rootedOn": "2024-01-21",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nickname": "Plant 3",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nickname": "Plant 4",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Died",
+            "statusSince": "2024-04-04",
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000105",
+            "nickname": "Plant 5",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000106",
+            "nickname": "Plant 6",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000530",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000531",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000532",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000533",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000540",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-05T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000541",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000542",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-25T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000543",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000544",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000550",
+            "subjectId": "00000000-0000-0000-0000-000000000105",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-06T00:00:00+00:00",
+            "isReference": true
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000560",
+            "subjectId": "00000000-0000-0000-0000-000000000106",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-07T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000561",
+            "subjectId": "00000000-0000-0000-0000-000000000106",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-16T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "propagationId": "00000000-0000-0000-0000-000000000003",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-08"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001004",
+            "propagationId": "00000000-0000-0000-0000-000000000004",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-10"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001005",
+            "propagationId": "00000000-0000-0000-0000-000000000005",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-12"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001006",
+            "propagationId": "00000000-0000-0000-0000-000000000006",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-14"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002003",
+            "subjectId": "00000000-0000-0000-0000-000000000003",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002004",
+            "subjectId": "00000000-0000-0000-0000-000000000004",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002005",
+            "subjectId": "00000000-0000-0000-0000-000000000005",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002006",
+            "subjectId": "00000000-0000-0000-0000-000000000006",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 6,
+          "succeeded": 15,
+          "failed": 6,
+          "growing": 12,
+          "days": [
+            14,
+            14
+          ]
+        },
+        "byMedium": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 3,
+              "succeeded": 8,
+              "failed": 3,
+              "growing": 7,
+              "days": [
+                14
+              ]
+            }
+          },
+          {
+            "code": 6,
+            "row": {
+              "batches": 3,
+              "succeeded": 7,
+              "failed": 3,
+              "growing": 5,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 4,
+              "succeeded": 2,
+              "failed": 6,
+              "growing": 12,
+              "days": []
+            }
+          },
+          {
+            "code": 3,
+            "row": {
+              "batches": 2,
+              "succeeded": 13,
+              "failed": 0,
+              "growing": 0,
+              "days": [
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "aids": [
+          {
+            "code": 2,
+            "yes": {
+              "batches": 1,
+              "succeeded": 0,
+              "failed": 1,
+              "growing": 5,
+              "days": []
+            },
+            "no": {
+              "batches": 5,
+              "succeeded": 15,
+              "failed": 5,
+              "growing": 7,
+              "days": [
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "drying": [
+          {
+            "batches": 4,
+            "succeeded": 2,
+            "failed": 6,
+            "growing": 12,
+            "days": []
+          },
+          {
+            "batches": 2,
+            "succeeded": 13,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14,
+              14
+            ]
+          }
+        ],
+        "water": [
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 1,
+            "growing": 1,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 2,
+            "growing": 4,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 5,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14
+            ]
+          }
+        ],
+        "lost": 6,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 6
+          }
+        ],
+        "across": [],
+        "count": 6,
+        "propagations": {
+          "started": 6,
+          "succeeded": 15,
+          "decided": 21,
+          "rooted": 2,
+          "allCuttings": false,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 16,
+        "quickest": "00000000-0000-0000-0000-000000000003",
+        "medium": "Soil",
+        "most": "00000000-0000-0000-0000-000000000103",
+        "grown": 120,
+        "dead": [
+          "00000000-0000-0000-0000-000000000104"
+        ],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "quickest-to-root",
+          "medium",
+          "most-photographed",
+          "grown",
+          "collage"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 9",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "5",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-04",
+            "rootedOn": "2024-01-18",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000004",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "6",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 1,
+            "startedOn": "2024-01-05",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000005",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "7",
+            "failedCount": 2,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-06",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000006",
+            "type": "sEEd",
+            "medium": "Soil",
+            "stage": "Rooted",
+            "initialCount": "8",
+            "failedCount": 0,
+            "pottedUpCount": 0,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-07",
+            "rootedOn": "2024-01-21",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000007",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "9",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-08",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000008",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "10",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 2,
+            "startedOn": "2024-01-09",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000009",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "11",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-10",
+            "rootedOn": "2024-01-24",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nickname": "Plant 3",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nickname": "Plant 4",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Died",
+            "statusSince": "2024-04-04",
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000105",
+            "nickname": "Plant 5",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000106",
+            "nickname": "Plant 6",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000107",
+            "nickname": "Plant 7",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": true
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000108",
+            "nickname": "Plant 8",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000109",
+            "nickname": "Plant 9",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000530",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000531",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000532",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000533",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000540",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-05T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000541",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000542",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-25T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000543",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000544",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000550",
+            "subjectId": "00000000-0000-0000-0000-000000000105",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-06T00:00:00+00:00",
+            "isReference": true
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000560",
+            "subjectId": "00000000-0000-0000-0000-000000000106",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-07T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000561",
+            "subjectId": "00000000-0000-0000-0000-000000000106",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-16T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000570",
+            "subjectId": "00000000-0000-0000-0000-000000000107",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-08T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000571",
+            "subjectId": "00000000-0000-0000-0000-000000000107",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-17T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000572",
+            "subjectId": "00000000-0000-0000-0000-000000000107",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-28T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000580",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-09T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000581",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-18T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000582",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-29T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000583",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-08T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000590",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-10T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000591",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-19T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000592",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-30T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000593",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-09T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000594",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-18T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "propagationId": "00000000-0000-0000-0000-000000000003",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-08"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001004",
+            "propagationId": "00000000-0000-0000-0000-000000000004",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-10"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001005",
+            "propagationId": "00000000-0000-0000-0000-000000000005",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-12"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001006",
+            "propagationId": "00000000-0000-0000-0000-000000000006",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-14"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001007",
+            "propagationId": "00000000-0000-0000-0000-000000000007",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-16"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001008",
+            "propagationId": "00000000-0000-0000-0000-000000000008",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-18"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001009",
+            "propagationId": "00000000-0000-0000-0000-000000000009",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-11"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002003",
+            "subjectId": "00000000-0000-0000-0000-000000000003",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002004",
+            "subjectId": "00000000-0000-0000-0000-000000000004",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002005",
+            "subjectId": "00000000-0000-0000-0000-000000000005",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002006",
+            "subjectId": "00000000-0000-0000-0000-000000000006",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002007",
+            "subjectId": "00000000-0000-0000-0000-000000000007",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002008",
+            "subjectId": "00000000-0000-0000-0000-000000000008",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002009",
+            "subjectId": "00000000-0000-0000-0000-000000000009",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 9,
+          "succeeded": 27,
+          "failed": 9,
+          "growing": 27,
+          "days": [
+            14,
+            14,
+            14
+          ]
+        },
+        "byMedium": [
+          {
+            "code": 6,
+            "row": {
+              "batches": 5,
+              "succeeded": 19,
+              "failed": 4,
+              "growing": 12,
+              "days": [
+                14,
+                14
+              ]
+            }
+          },
+          {
+            "code": 0,
+            "row": {
+              "batches": 4,
+              "succeeded": 8,
+              "failed": 5,
+              "growing": 15,
+              "days": [
+                14
+              ]
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 6,
+              "succeeded": 3,
+              "failed": 9,
+              "growing": 27,
+              "days": []
+            }
+          },
+          {
+            "code": 3,
+            "row": {
+              "batches": 3,
+              "succeeded": 24,
+              "failed": 0,
+              "growing": 0,
+              "days": [
+                14,
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "aids": [
+          {
+            "code": 2,
+            "yes": {
+              "batches": 2,
+              "succeeded": 0,
+              "failed": 3,
+              "growing": 13,
+              "days": []
+            },
+            "no": {
+              "batches": 7,
+              "succeeded": 27,
+              "failed": 6,
+              "growing": 14,
+              "days": [
+                14,
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "drying": [
+          {
+            "batches": 6,
+            "succeeded": 3,
+            "failed": 9,
+            "growing": 27,
+            "days": []
+          },
+          {
+            "batches": 3,
+            "succeeded": 24,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14,
+              14,
+              14
+            ]
+          }
+        ],
+        "water": [
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 1,
+            "growing": 1,
+            "days": []
+          },
+          {
+            "batches": 1,
+            "succeeded": 1,
+            "failed": 2,
+            "growing": 4,
+            "days": []
+          },
+          {
+            "batches": 3,
+            "succeeded": 17,
+            "failed": 1,
+            "growing": 7,
+            "days": [
+              14,
+              14
+            ]
+          }
+        ],
+        "lost": 9,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 9
+          }
+        ],
+        "across": [],
+        "count": 8,
+        "propagations": {
+          "started": 9,
+          "succeeded": 27,
+          "decided": 36,
+          "rooted": 3,
+          "allCuttings": false,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 25,
+        "quickest": "00000000-0000-0000-0000-000000000003",
+        "medium": "Water",
+        "most": "00000000-0000-0000-0000-000000000109",
+        "grown": 160,
+        "dead": [
+          "00000000-0000-0000-0000-000000000104"
+        ],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "quickest-to-root",
+          "medium",
+          "most-photographed",
+          "grown",
+          "collage"
+        ]
+      }
+    },
+    {
+      "name": "Mixed collection of 16",
+      "input": {
+        "props": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "3",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-02",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000002",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "4",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-03",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000003",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "5",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-04",
+            "rootedOn": "2024-01-18",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000004",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "6",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 1,
+            "startedOn": "2024-01-05",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000005",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "7",
+            "failedCount": 2,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-06",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000006",
+            "type": "sEEd",
+            "medium": "Soil",
+            "stage": "Rooted",
+            "initialCount": "8",
+            "failedCount": 0,
+            "pottedUpCount": 0,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-07",
+            "rootedOn": "2024-01-21",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000007",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "9",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-08",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000008",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "10",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 2,
+            "startedOn": "2024-01-09",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000009",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "11",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-10",
+            "rootedOn": "2024-01-24",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000010",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "12",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-11",
+            "rootedOn": null,
+            "deletedAt": "2024-01-10T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000011",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "13",
+            "failedCount": 2,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-12",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000012",
+            "type": "sEEd",
+            "medium": "Soil",
+            "stage": "Rooted",
+            "initialCount": "14",
+            "failedCount": 0,
+            "pottedUpCount": 0,
+            "genus": "Aloe",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 24,
+            "startedOn": "2024-01-13",
+            "rootedOn": "2024-01-27",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000013",
+            "type": "Cutting",
+            "medium": "Water",
+            "stage": "Rooting",
+            "initialCount": "15",
+            "failedCount": 1,
+            "pottedUpCount": 1,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 1,
+            "startedOn": "2024-01-14",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000014",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "16",
+            "failedCount": 2,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [],
+            "driedForHours": 2,
+            "startedOn": "2024-01-15",
+            "rootedOn": null,
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000015",
+            "type": "sEEd",
+            "medium": "Water",
+            "stage": "Rooted",
+            "initialCount": "17",
+            "failedCount": 0,
+            "pottedUpCount": 1,
+            "genus": "Aloe",
+            "rootingAids": [],
+            "driedForHours": 24,
+            "startedOn": "2024-01-16",
+            "rootedOn": "2024-01-30",
+            "deletedAt": null
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000016",
+            "type": "Cutting",
+            "medium": "Soil",
+            "stage": "Rooting",
+            "initialCount": "18",
+            "failedCount": 1,
+            "pottedUpCount": 0,
+            "genus": "Hoya",
+            "rootingAids": [
+              "Cinnamon"
+            ],
+            "driedForHours": 1,
+            "startedOn": "2024-01-17",
+            "rootedOn": null,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "00000000-0000-0000-0000-000000000101",
+            "nickname": "Plant 1",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000102",
+            "nickname": "Plant 2",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000103",
+            "nickname": "Plant 3",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000104",
+            "nickname": "Plant 4",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Died",
+            "statusSince": "2024-04-04",
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000105",
+            "nickname": "Plant 5",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000106",
+            "nickname": "Plant 6",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000107",
+            "nickname": "Plant 7",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": true
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000108",
+            "nickname": "Plant 8",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000109",
+            "nickname": "Plant 9",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000110",
+            "nickname": "Plant 10",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000111",
+            "nickname": "Plant 11",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000112",
+            "nickname": "Plant 12",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000113",
+            "nickname": "Plant 13",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000114",
+            "nickname": "Plant 14",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000115",
+            "nickname": "Plant 15",
+            "acquiredOn": "2024",
+            "origin": "Purchased",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000116",
+            "nickname": "Plant 16",
+            "acquiredOn": "2024",
+            "origin": "Gift",
+            "status": "Active",
+            "statusSince": null,
+            "livesElsewhere": false
+          }
+        ],
+        "photos": [
+          {
+            "id": "00000000-0000-0000-0000-000000000510",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000511",
+            "subjectId": "00000000-0000-0000-0000-000000000101",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000520",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000521",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000522",
+            "subjectId": "00000000-0000-0000-0000-000000000102",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000530",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000531",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000532",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000533",
+            "subjectId": "00000000-0000-0000-0000-000000000103",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000540",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-05T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000541",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000542",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-25T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000543",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000544",
+            "subjectId": "00000000-0000-0000-0000-000000000104",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000550",
+            "subjectId": "00000000-0000-0000-0000-000000000105",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-06T00:00:00+00:00",
+            "isReference": true
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000560",
+            "subjectId": "00000000-0000-0000-0000-000000000106",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-07T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000561",
+            "subjectId": "00000000-0000-0000-0000-000000000106",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-16T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000570",
+            "subjectId": "00000000-0000-0000-0000-000000000107",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-08T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000571",
+            "subjectId": "00000000-0000-0000-0000-000000000107",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-17T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000572",
+            "subjectId": "00000000-0000-0000-0000-000000000107",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-28T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000580",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-09T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000581",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-18T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000582",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-29T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000583",
+            "subjectId": "00000000-0000-0000-0000-000000000108",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-08T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000590",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-10T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000591",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-19T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000592",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-03-30T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000593",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-09T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000594",
+            "subjectId": "00000000-0000-0000-0000-000000000109",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-18T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000600",
+            "subjectId": "00000000-0000-0000-0000-000000000110",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-11T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000610",
+            "subjectId": "00000000-0000-0000-0000-000000000111",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-12T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000611",
+            "subjectId": "00000000-0000-0000-0000-000000000111",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-21T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000620",
+            "subjectId": "00000000-0000-0000-0000-000000000112",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000621",
+            "subjectId": "00000000-0000-0000-0000-000000000112",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-22T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000622",
+            "subjectId": "00000000-0000-0000-0000-000000000112",
+            "subjectType": "Plant",
+            "takenAt": "2024-04-02T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000630",
+            "subjectId": "00000000-0000-0000-0000-000000000113",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000631",
+            "subjectId": "00000000-0000-0000-0000-000000000113",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000632",
+            "subjectId": "00000000-0000-0000-0000-000000000113",
+            "subjectType": "Plant",
+            "takenAt": "2024-04-03T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000633",
+            "subjectId": "00000000-0000-0000-0000-000000000113",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-13T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000640",
+            "subjectId": "00000000-0000-0000-0000-000000000114",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-15T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000641",
+            "subjectId": "00000000-0000-0000-0000-000000000114",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-24T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000642",
+            "subjectId": "00000000-0000-0000-0000-000000000114",
+            "subjectType": "Plant",
+            "takenAt": "2024-04-04T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000643",
+            "subjectId": "00000000-0000-0000-0000-000000000114",
+            "subjectType": "Plant",
+            "takenAt": "2024-05-14T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000644",
+            "subjectId": "00000000-0000-0000-0000-000000000114",
+            "subjectType": "Plant",
+            "takenAt": "2024-06-23T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000650",
+            "subjectId": "00000000-0000-0000-0000-000000000115",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-16T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000660",
+            "subjectId": "00000000-0000-0000-0000-000000000116",
+            "subjectType": "Plant",
+            "takenAt": "2024-01-17T00:00:00+00:00",
+            "isReference": false
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000000661",
+            "subjectId": "00000000-0000-0000-0000-000000000116",
+            "subjectType": "Plant",
+            "takenAt": "2024-02-26T00:00:00+00:00",
+            "isReference": false
+          }
+        ],
+        "logs": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "propagationId": "00000000-0000-0000-0000-000000000001",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-04"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "propagationId": "00000000-0000-0000-0000-000000000002",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-06"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "propagationId": "00000000-0000-0000-0000-000000000003",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-08"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001004",
+            "propagationId": "00000000-0000-0000-0000-000000000004",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-10"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001005",
+            "propagationId": "00000000-0000-0000-0000-000000000005",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-12"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001006",
+            "propagationId": "00000000-0000-0000-0000-000000000006",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-14"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001007",
+            "propagationId": "00000000-0000-0000-0000-000000000007",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-16"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001008",
+            "propagationId": "00000000-0000-0000-0000-000000000008",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-18"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001009",
+            "propagationId": "00000000-0000-0000-0000-000000000009",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-11"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001010",
+            "propagationId": "00000000-0000-0000-0000-000000000010",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-13"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001011",
+            "propagationId": "00000000-0000-0000-0000-000000000011",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-15"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001012",
+            "propagationId": "00000000-0000-0000-0000-000000000012",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-17"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001013",
+            "propagationId": "00000000-0000-0000-0000-000000000013",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-19"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001014",
+            "propagationId": "00000000-0000-0000-0000-000000000014",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-21"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001015",
+            "propagationId": "00000000-0000-0000-0000-000000000015",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-23"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001016",
+            "propagationId": "00000000-0000-0000-0000-000000000016",
+            "kind": "ChangedWater",
+            "occurredOn": "2024-01-25"
+          }
+        ],
+        "entries": [
+          {
+            "id": "00000000-0000-0000-0000-000000002001",
+            "subjectId": "00000000-0000-0000-0000-000000000001",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002002",
+            "subjectId": "00000000-0000-0000-0000-000000000002",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002003",
+            "subjectId": "00000000-0000-0000-0000-000000000003",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002004",
+            "subjectId": "00000000-0000-0000-0000-000000000004",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002005",
+            "subjectId": "00000000-0000-0000-0000-000000000005",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002006",
+            "subjectId": "00000000-0000-0000-0000-000000000006",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002007",
+            "subjectId": "00000000-0000-0000-0000-000000000007",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002008",
+            "subjectId": "00000000-0000-0000-0000-000000000008",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002009",
+            "subjectId": "00000000-0000-0000-0000-000000000009",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002010",
+            "subjectId": "00000000-0000-0000-0000-000000000010",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002011",
+            "subjectId": "00000000-0000-0000-0000-000000000011",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002012",
+            "subjectId": "00000000-0000-0000-0000-000000000012",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002013",
+            "subjectId": "00000000-0000-0000-0000-000000000013",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002014",
+            "subjectId": "00000000-0000-0000-0000-000000000014",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002015",
+            "subjectId": "00000000-0000-0000-0000-000000000015",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000002016",
+            "subjectId": "00000000-0000-0000-0000-000000000016",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "text": "2 failed: rotted",
+            "failReason": "Rotted",
+            "occurredAt": "2024-01-11T00:00:00Z"
+          }
+        ]
+      },
+      "expected": {
+        "overall": {
+          "batches": 15,
+          "succeeded": 60,
+          "failed": 15,
+          "growing": 81,
+          "days": [
+            14,
+            14,
+            14,
+            14,
+            14
+          ]
+        },
+        "byMedium": [
+          {
+            "code": 6,
+            "row": {
+              "batches": 8,
+              "succeeded": 38,
+              "failed": 7,
+              "growing": 35,
+              "days": [
+                14,
+                14,
+                14
+              ]
+            }
+          },
+          {
+            "code": 0,
+            "row": {
+              "batches": 7,
+              "succeeded": 22,
+              "failed": 8,
+              "growing": 46,
+              "days": [
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "byType": [
+          {
+            "code": 0,
+            "row": {
+              "batches": 10,
+              "succeeded": 5,
+              "failed": 15,
+              "growing": 81,
+              "days": []
+            }
+          },
+          {
+            "code": 3,
+            "row": {
+              "batches": 5,
+              "succeeded": 55,
+              "failed": 0,
+              "growing": 0,
+              "days": [
+                14,
+                14,
+                14,
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "aids": [
+          {
+            "code": 2,
+            "yes": {
+              "batches": 4,
+              "succeeded": 14,
+              "failed": 4,
+              "growing": 30,
+              "days": [
+                14
+              ]
+            },
+            "no": {
+              "batches": 11,
+              "succeeded": 46,
+              "failed": 11,
+              "growing": 51,
+              "days": [
+                14,
+                14,
+                14,
+                14
+              ]
+            }
+          }
+        ],
+        "drying": [
+          {
+            "batches": 10,
+            "succeeded": 5,
+            "failed": 15,
+            "growing": 81,
+            "days": []
+          },
+          {
+            "batches": 5,
+            "succeeded": 55,
+            "failed": 0,
+            "growing": 0,
+            "days": [
+              14,
+              14,
+              14,
+              14,
+              14
+            ]
+          }
+        ],
+        "water": [
+          {
+            "batches": 2,
+            "succeeded": 2,
+            "failed": 3,
+            "growing": 11,
+            "days": []
+          },
+          {
+            "batches": 2,
+            "succeeded": 2,
+            "failed": 3,
+            "growing": 17,
+            "days": []
+          },
+          {
+            "batches": 4,
+            "succeeded": 34,
+            "failed": 1,
+            "growing": 7,
+            "days": [
+              14,
+              14,
+              14
+            ]
+          }
+        ],
+        "lost": 15,
+        "reasons": [
+          {
+            "reason": "Rotted",
+            "units": 15
+          }
+        ],
+        "across": [
+          "RootingAids"
+        ],
+        "count": 15,
+        "propagations": {
+          "started": 15,
+          "succeeded": 60,
+          "decided": 75,
+          "rooted": 5,
+          "allCuttings": false,
+          "rootedAllCuttings": false
+        },
+        "photosTaken": 43,
+        "quickest": "00000000-0000-0000-0000-000000000003",
+        "medium": "Water",
+        "most": "00000000-0000-0000-0000-000000000114",
+        "grown": 160,
+        "dead": [
+          "00000000-0000-0000-0000-000000000104"
+        ],
+        "cards": [
+          "title",
+          "plants-added",
+          "propagations",
+          "quickest-to-root",
+          "medium",
+          "most-photographed",
+          "grown",
+          "collage"
+        ]
+      }
+    }
+  ]
+}

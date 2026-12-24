@@ -57,6 +57,21 @@ class SearchGoldenVectorsTest {
     }
 
     @Test
+    fun theSearchReadsTheLastSpellingOfAField() = runTest {
+        val json = Json.parseToJsonElement("""
+            {"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"Old","Nickname":"Fern",
+              "tags":["gone"],"Tags":["shady"],"deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}]}
+        """).jsonObject
+        val store = TodayStore(json)
+
+        val catalog = SearchLoader(store, store.space, TimeZone.UTC).load("en")
+
+        assertEquals(1, catalog.index.find("fern").plants.size)
+        assertEquals(1, catalog.index.find("shady").tags.size)
+        assertEquals(0, catalog.index.find("gone").tags.size)
+    }
+
+    @Test
     fun aPotThatCantBeReadDoesNotStopTheSearch() = runTest {
         fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
         val json = Json.parseToJsonElement("""

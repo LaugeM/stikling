@@ -5,6 +5,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -118,15 +119,20 @@ class FeedWritesTest {
     }
 
     @Test
-    fun stockReturnsKeepTheOriginalSpellingOfTimeFields() {
+    fun stockReturnsRetainOriginalSpellingsAndAreReadableBySync() {
         val row = record("supplyEntries",buildJsonObject {
             put("id",id); put("UsedForId",id.uppercase()); put("UPDATEDAT","2026-01-01T00:00:00Z"); put("DeletedAt",JsonNull)
             put("future",123)
         })
         val write = service.undoMixing(id.uppercase(),null,listOf(row)).single() as RecordWrite.Edit
-        val result = row.edit(write.edits).data
+        val saved = row.edit(write.edits)
+        val result = saved.data
+        val stamp = assertNotNull(RecordStamp.read(saved.json, TimeZone.UTC))
+        assertEquals(ctx.now, stamp.updatedAt)
+        assertEquals(ctx.now, stamp.deletedAt)
         assertEquals(JsonPrimitive(123),result["future"])
-        assertEquals(result["UPDATEDAT"],result["DeletedAt"]); assertFalse("updatedAt" in result); assertFalse("deletedAt" in result)
+        assertEquals(result.getValue("updatedAt"),result.getValue("UPDATEDAT"))
+        assertEquals(result.getValue("deletedAt"),result.getValue("DeletedAt"))
     }
 
     @Test

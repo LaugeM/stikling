@@ -472,7 +472,7 @@ object PlantActionWrites {
         val created = (stored["createdAt"] as? JsonPrimitive)?.contentOrNull
         if ((timestamp(created, ctx.zone) ?: formEpoch) == formEpoch)
             after["createdAt"] = JsonPrimitive(formStamp(ctx.now))
-        after["updatedAt"] = JsonPrimitive(formUpdated((stored["updatedAt"] as? JsonPrimitive)?.contentOrNull, ctx))
+        after["updatedAt"] = JsonPrimitive(updatedPast(stored, ctx))
         // A field the record lacks is only written when it gets another value than the default
         val edits = after.filter { (key, value) -> value != (stored[key] ?: PlantRow.defaults[key]) }
             .map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) }

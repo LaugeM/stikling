@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.FeedWithWatering
@@ -195,7 +196,7 @@ class PlantCareWrites(
         // The rest is checked as with any unit
         PlantCareEntry.read(JsonObject(data + fields)).let { if (keepsUnit) it.copy(harvestUnit = HarvestUnit.Grams) else it }.validate(today)
         val edits = fields.flatMap { (key, value) -> row.data.setEdits(key, value) }.toMutableList()
-        edits += row.data.setEdits("updatedAt", nextStamp(data))
+        edits += row.data.setEdits("updatedAt", nextStamp(row.data))
         if (created(data) == MIN_INSTANT) {
             edits += row.data.setEdits("createdAt", JsonPrimitive(stamp))
             if (!data.hasValue("createdBy") && person != null) edits += row.data.setEdits("createdBy", JsonPrimitive(person))
@@ -228,14 +229,14 @@ class PlantCareWrites(
 
     private fun remove(row: RawRecord): RecordWrite.Edit {
         checkOwner(row)
-        val next = nextStamp(row.dataAsRead())
+        val next = nextStamp(row.data)
         return RecordWrite.Edit(row.key, row.data.setEdits("updatedAt", next) + row.data.setEdits("deletedAt", next))
     }
 
     private fun created(data: JsonObject) = timestamp(data["createdAt"].string, context.zone) ?: MIN_INSTANT
 
     private fun nextStamp(data: JsonObject): JsonPrimitive {
-        val old = data["updatedAt"].string
+        val old = updatedToPass(data, now = context.now, zone = context.zone)
         val next = SyncRules.nextUpdatedAt(timestamp(old, context.zone) ?: MIN_INSTANT, context.now)
         val offset = if (next > context.now && old != null) {
             Regex("([+-][0-9]{2}:[0-9]{2})$").find(old)?.value?.let(UtcOffset::parse)

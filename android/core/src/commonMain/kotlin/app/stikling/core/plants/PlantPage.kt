@@ -157,8 +157,10 @@ data class DiaryCare(
 data class DiaryLine(val id: String, val at: Instant, val event: TimelineEvent?, val saved: String?, val lines: List<JsonObject>)
 
 /** Null when the plant is no longer in the collection. [person] and [role] decide which entries can be changed. */
-suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? =
-    PlantReader(ListedOnce(store), space, zone).read(store, id, language, person, role, today)
+suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? {
+    val target = guid(id) ?: return null
+    return PlantReader(ListedOnce(store), space, zone).read(store, target, language, person, role, today)
+}
 
 /** The page asks for the plants, places and photos in several places. This reads each kind once and lives for one page. */
 private class ListedOnce(private val all: RecordStore) : RecordStore by all {
@@ -174,7 +176,7 @@ private suspend fun PlantReader.read(
 ): PlantPage? {
     val rows = load(language).rows
     val row = rows.firstOrNull { it.plant.id == id } ?: loadOne(id) ?: return null
-    val stored = store.list(space, RecordKinds.plants.name).filterNot { it.data.hasValue("deletedAt") }
+    val stored = store.list(space, RecordKinds.plants.name).filterNot { it.data.isDeleted() }
     val fields = stored.first { it.key.id == id }.data
     fun link(name: String) = guid(fields.text(name))
     fun plant(name: String) = link(name)?.let { key -> rows.firstOrNull { it.plant.id == key } }
@@ -183,7 +185,7 @@ private suspend fun PlantReader.read(
     val pots = typed(RecordKinds.pots) { reader.decode<Pot>(it) }.associateBy { it.id }
     val plant = row.plant.copy(
         medium = row.medium ?: GrowingMedium.Other,
-        waterInOuterPot = (fields["waterInOuterPot"] as? JsonPrimitive)?.booleanOrNull == true,
+        waterInOuterPot = (fields.webField("waterInOuterPot") as? JsonPrimitive)?.booleanOrNull == true,
         innerPotId = link("innerPotId"), outerPotId = link("outerPotId"),
     )
     val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
@@ -195,7 +197,7 @@ private suspend fun PlantReader.read(
     val (diary, unreadable) = diary(all, row, person, role, ownNames, language == "da")
     return PlantPage(
         row = row,
-        attention = (fields["attention"] as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
+        attention = (fields.webField("attention") as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
         form = WateringForms.of(plant, pots),
         diary = diary,
         unreadable = unreadable,
@@ -224,7 +226,7 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
         feeds = typed(RecordKinds.feeds) { reader.decode<Feed>(it) }.mapNotNull { feed ->
             CareChoice(feed.id, feed.name?.trim()?.ifEmpty { null } ?: return@mapNotNull null, FeedWithWatering.doses(feed, products))
         }.sortedBy { it.name.sortName(language) },
-        products = products.filterNot { it.data.hasValue("deletedAt") }.mapNotNull { row ->
+        products = products.filterNot { it.data.isDeleted() }.mapNotNull { row ->
             val name = row.data.text("name") ?: return@mapNotNull null
             CareChoice(row.key.id, name, listOf(careDose(JsonObject(mapOf(
                 "productId" to JsonPrimitive(row.key.id), "name" to JsonPrimitive(name),

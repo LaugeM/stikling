@@ -97,6 +97,23 @@ class PotsSessionTest {
     }
 
     @Test
+    fun retryingAnIdenticalPotDoesNotQueueTheSameCreationAgain() = runBlocking {
+        val newPot = LibraryPot(name = "Box", owned = 2)
+        session().save(id(1), newPot, null, emptySet())
+        val first = memory.list(space, "pots").single()
+        val pending = memory.pending(space, setOf("pots"), 10, null)
+        assertEquals(1, pending.size)
+        session().save(id(1), newPot, null, emptySet())
+        assertEquals(first, memory.list(space, "pots").single())
+        assertEquals(pending, memory.pending(space, setOf("pots"), 10, null))
+        memory.markSent(pending)
+        session().save(id(1), newPot, null, emptySet())
+        assertTrue(memory.pending(space, setOf("pots"), 10, null).isEmpty())
+        assertEquals(1, store.saves.get())
+        assertEquals(1, sent)
+    }
+
+    @Test
     fun aRetryOfAStoredNewPotEditsIt() {
         val newPot = LibraryPot(name = "Box", topCm = "13")
         store.failsAfterSave = true

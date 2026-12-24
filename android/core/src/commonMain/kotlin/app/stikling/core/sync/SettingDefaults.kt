@@ -31,7 +31,10 @@ internal val settingDefaults: Map<String, JsonElement> =
  * settings it creates, so the answer is right for an older web version with fewer fields and for a
  * phone where many settings were picked.
  */
-internal fun holdsEverySetting(local: JsonObject): Boolean = "deletedAt" in local
+internal fun holdsEverySetting(local: JsonObject): Boolean = local.keys.any { it.equals("deletedAt", ignoreCase = true) }
+
+private val settingNames = settingDefaults.keys.associateBy { it.lowercase() }
+private val recordFields = SyncRules.keptWhenDeleted.map { it.lowercase() }.toSet()
 
 /**
  * The settings in [local] that were picked by the person and go on top of [theirs]. In a sparse
@@ -42,9 +45,22 @@ internal fun holdsEverySetting(local: JsonObject): Boolean = "deletedAt" in loca
  */
 internal fun pickedSettings(local: JsonObject, theirs: JsonObject): Map<String, JsonElement> {
     val whole = holdsEverySetting(local)
-    return local.filter { (name, value) ->
-        name !in SyncRules.keptWhenDeleted &&
-            (!whole || settingDefaults[name]?.let { it != value } ?: (name !in theirs))
+    // The settings page reads the last spelling of known fields. Replay that logical
+    // value onto the spelling it reads on the other device, not a shadowed earlier key.
+    val effective = buildMap {
+        for ((name, value) in local) {
+            val lower = name.lowercase()
+            if (lower !in recordFields) put(settingNames[lower] ?: name, value)
+        }
+    }
+    val remoteNames = theirs.keys.associateBy { it.lowercase() }
+    return buildMap {
+        for ((name, value) in effective) {
+            val default = settingDefaults[name]
+            if (whole && (default?.let { it == value } ?: (name in theirs))) continue
+            val target = if (default != null) remoteNames[name.lowercase()] ?: name else name
+            put(target, value)
+        }
     }
 }
 

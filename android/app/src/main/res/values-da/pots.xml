@@ -128,4 +128,6 @@
     <string name="pots_container_deleted">Beholderen er slettet på en anden enhed, så den kan ikke gemmes.</string>
     <string name="pots_gone">Potten findes ikke længere.</string>
     <string name="pots_changed_elsewhere">Potten er ændret på en anden enhed, så den kan ikke gemmes sådan her. %1$s</string>
+    <string name="pots_pot_saved_then_changed">Potten var allerede gemt og er siden ændret på en anden enhed. Det, du har udfyldt, står her stadig. Gemmer du igen, erstatter det den anden enheds ændringer i de samme felter.</string>
+    <string name="pots_container_saved_then_changed">Beholderen var allerede gemt og er siden ændret på en anden enhed. Det, du har udfyldt, står her stadig. Gemmer du igen, erstatter det den anden enheds ændringer i de samme felter.</string>
 </resources>

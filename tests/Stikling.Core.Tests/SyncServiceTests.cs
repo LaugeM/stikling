@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Stikling.Core.Backup;
+using Stikling.Core.Care;
+using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Pots;
@@ -27,8 +29,8 @@ public class SyncServiceTests
     private static Plant Plant(string nickname, DateTimeOffset updatedAt, Guid? id = null) =>
         new() { Id = id ?? Guid.NewGuid(), Nickname = nickname, CreatedAt = Monday, UpdatedAt = updatedAt };
 
-    private static JsonElement Json(Entity entity) =>
-        JsonSerializer.SerializeToElement(entity, entity.GetType(), FakeSyncStore.Json);
+    private static JsonElement Json(object record) =>
+        JsonSerializer.SerializeToElement(record, record.GetType(), FakeSyncStore.Json);
 
     [Fact]
     public async Task Records_inferred_during_an_interrupted_upload_give_way_when_it_finishes()
@@ -327,6 +329,160 @@ public class SyncServiceTests
 
         Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt"], stored.EnumerateObject().Select(p => p.Name));
         Assert.Equal(plant.Id, stored.GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task A_removed_own_care_kind_goes_by_its_last_name_on_the_other_devices()
+    {
+        var kind = new OwnCareKind { Name = "Misted", CountsAs = CareKind.Watered, OnHistory = true, CreatedAt = Monday, UpdatedAt = Monday };
+        var entry = new CareLog
+        {
+            PlantId = Guid.NewGuid(), Kind = CareKind.Watered, OwnKindId = kind.Id, OwnKindName = "Misted",
+            CreatedAt = Monday, UpdatedAt = Monday
+        };
+        phone.Save("ownCareKinds", kind);
+        phone.Save("careLogs", entry);
+        await Sync(phone);
+        await Sync(computer);
+
+        kind.Name = "Fogged";
+        kind.UpdatedAt = Monday.AddHours(1);
+        phone.Save("ownCareKinds", kind);
+        await Sync(phone);
+        kind.DeletedAt = kind.UpdatedAt = Monday.AddHours(2);
+        phone.Save("ownCareKinds", kind);
+        await Sync(phone);
+        await Sync(computer);
+
+        // A phone that signs in only after the kind was removed
+        var newPhone = new FakeSyncStore();
+        await Sync(newPhone);
+
+        foreach (var device in new[] { phone, computer, newPhone })
+        {
+            var stored = device.Get<OwnCareKind>("ownCareKinds", kind.Id)!;
+            Assert.True(stored.IsDeleted);
+            Assert.Empty(CareLabels.Lookup([stored]));
+            Assert.Equal("Fogged", CareLabels.For(device.Get<CareLog>("careLogs", entry.Id)!, CareLabels.Names([stored]), k => k.ToString()));
+        }
+        Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt", "name"],
+            computer.Records[("ownCareKinds", kind.Id)].EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task A_removed_own_measurement_kind_goes_by_its_last_name_on_the_other_devices()
+    {
+        var kind = new OwnMeasureKind { Name = "Nodes", IsLength = true, CreatedAt = Monday, UpdatedAt = Monday };
+        var note = new TimelineEntry { SubjectType = SubjectType.Plant, SubjectId = Guid.NewGuid(), OccurredAt = Monday };
+        var measurement = new Measurement
+        {
+            SubjectType = SubjectType.Plant, SubjectId = note.SubjectId, EntryId = note.Id, MeasuredAt = Monday,
+            OwnKindId = kind.Id, OwnKindName = "Nodes", OwnKindIsLength = true, Value = 4, CreatedAt = Monday, UpdatedAt = Monday
+        };
+        phone.Save("ownMeasureKinds", kind);
+        phone.Save("measurements", measurement);
+        await Sync(phone);
+        await Sync(computer);
+
+        kind.Name = "Aerial root";
+        kind.DeletedAt = kind.UpdatedAt = Monday.AddHours(1);
+        phone.Save("ownMeasureKinds", kind);
+        await Sync(phone);
+        await Sync(computer);
+
+        var measurements = new FakeMeasurementRepository();
+        measurements.Measurements[measurement.Id] = computer.Get<Measurement>("measurements", measurement.Id)!;
+        var kinds = new FakeOwnMeasureKindRepository();
+        kinds.Kinds[kind.Id] = computer.Get<OwnMeasureKind>("ownMeasureKinds", kind.Id)!;
+        var service = new MeasurementService(measurements, kinds, new FakeTimelineRepository(), new FixedTime(server.Now));
+
+        var shown = Assert.Single((await service.ForEntriesAsync([note.Id]))[note.Id]);
+        Assert.Equal("Aerial root", shown.OwnKindName);
+        Assert.True(shown.IsLength);
+        Assert.Empty(await service.GetOwnKindsAsync());
+        Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt", "name"],
+            computer.Records[("ownMeasureKinds", kind.Id)].EnumerateObject().Select(p => p.Name));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_kind_the_server_already_stripped_of_its_name_settles_without_being_sent_again(bool namelessFirst)
+    {
+        var kind = new OwnCareKind { Name = "Fogged", CreatedAt = Monday, UpdatedAt = Monday, DeletedAt = Monday };
+        var nameless = Json(new { kind.Id, kind.CreatedAt, kind.UpdatedAt, kind.DeletedAt });
+        phone.Save("ownCareKinds", kind);
+        computer.Records[("ownCareKinds", kind.Id)] = nameless;
+        computer.Pending[("ownCareKinds", kind.Id)] = kind.UpdatedAt.ToString("O");
+
+        await Sync(namelessFirst ? computer : phone);
+        await Sync(namelessFirst ? phone : computer);
+        FakeSyncStore[] devices = [phone, computer];
+        foreach (var device in devices)
+            await Sync(device);
+
+        // The same one wins whichever came first, and each device keeps the copy it had
+        Assert.False(server.Find(collectionId, "ownCareKinds", kind.Id)!.Value.TryGetProperty("name", out _));
+        Assert.Equal("Fogged", phone.Get<OwnCareKind>("ownCareKinds", kind.Id)?.Name);
+        foreach (var device in devices)
+        {
+            var result = await Sync(device);
+            Assert.Equal((0, 0), (result.Sent, result.Received));
+            Assert.Empty(device.Pending);
+        }
+    }
+
+    [Theory]
+    [InlineData("\"name\":\"Fogged\"", "Fogged")]
+    [InlineData("\"NAME\":\"Fogged\"", "Fogged")]
+    [InlineData("\"name\":\"Misted\",\"Name\":\"Fogged\"", "Fogged")]
+    [InlineData("\"name\":\"Misted\",\"name\":\"Fogged\"", "Fogged")]
+    [InlineData("\"name\":\"Misted\",\"Name\":null", null)]
+    [InlineData("\"name\":null", null)]
+    [InlineData("\"name\":\"  \"", null)]
+    [InlineData("\"name\":42", null)]
+    [InlineData("\"name\":[\"Fogged\"]", null)]
+    [InlineData("\"name\":\"\\ud800\"", null)]
+    [InlineData("\"\\ud800\":1,\"name\":\"Fogged\"", "Fogged")]
+    [InlineData("\"notes\":\"Fogged\"", null)]
+    public void A_removed_own_kind_keeps_only_a_name_that_can_be_shown(string fields, string? expected)
+    {
+        var data = JsonElement.Parse($$"""{ {{fields}},"color":1,"id":"{{Guid.NewGuid()}}","createdAt":"{{Monday:O}}","updatedAt":"{{Monday:O}}","deletedAt":"{{Monday:O}}"}""");
+
+        foreach (var kind in new[] { "ownCareKinds", "ownMeasureKinds" })
+        {
+            var stored = SyncRules.AsStored(kind, data);
+
+            var read = JsonElement.Parse(stored);
+            Assert.Equal(expected, read.TryGetProperty("name", out var name) ? name.GetString() : null);
+            Assert.Equal(expected is null ? 4 : 5, read.EnumerateObject().Count());
+            Assert.Equal(stored, SyncRules.AsStored(kind, read));
+        }
+    }
+
+    [Fact]
+    public void A_name_longer_than_the_field_takes_is_dropped_and_not_cut()
+    {
+        static bool Keeps(int length) =>
+            JsonElement.Parse(SyncRules.AsStored("ownCareKinds", Json(new { Id = Guid.NewGuid(), UpdatedAt = Monday, DeletedAt = Monday, Name = new string('x', length) })))
+                .TryGetProperty("name", out _);
+
+        Assert.True(Keeps(SyncRules.MaxKeptNameLength));
+        Assert.False(Keeps(SyncRules.MaxKeptNameLength + 1));
+    }
+
+    [Fact]
+    public void A_removed_kind_is_stored_the_same_after_a_backup_round_trip()
+    {
+        foreach (var name in new[] { "Fogged", "" })
+        {
+            var kind = new OwnCareKind { Name = name, CreatedAt = Monday, UpdatedAt = Monday, DeletedAt = Monday };
+            var stored = SyncRules.AsStored("ownCareKinds", Json(kind));
+
+            // A backup writes the typed record, so a missing name comes back as an empty one
+            var restored = JsonElement.Parse(stored).Deserialize<OwnCareKind>(FakeSyncStore.Json)!;
+            Assert.Equal(stored, SyncRules.AsStored("ownCareKinds", Json(restored)));
+        }
     }
 
     [Fact]

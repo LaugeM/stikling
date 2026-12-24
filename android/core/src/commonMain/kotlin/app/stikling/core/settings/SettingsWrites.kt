@@ -1,5 +1,6 @@
 package app.stikling.core.settings
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.Weekday
@@ -117,11 +118,13 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
     fun hideYear(value: Int): RecordWrite = write("yearHiddenFor", JsonPrimitive(value))
     fun setEasyDay(value: LocalDate?): RecordWrite = write("easyDay", JsonPrimitive(value?.also { require(it.year in 1..9999) }?.toString()))
 
+    private fun updated(row: RawRecord?): String = updatedPast(row?.data ?: JsonObject(emptyMap()), context)
+
     private fun write(field: String, value: JsonElement): RecordWrite {
         val row = live
         if (row == null) {
             // A deleted row keeps its id, and the new stamp has to be past its deletion.
-            val stamp = formUpdated(stored?.data?.webField("updatedAt")?.jsonPrimitive?.content, context)
+            val stamp = updated(stored)
             val fresh = firstSettings(stored?.key?.id ?: SETTINGS_ID, stamp, field, value)
             return RecordWrite.New(RawRecord.read(context.space, "settings", fresh.toString()))
         }
@@ -139,8 +142,7 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
             if (prevCreated == null || timestamp(prevCreated, context.zone) == formEpoch) {
                 set("createdAt", JsonPrimitive(formStamp(context.now)))
             }
-            val prevUpdated = data.webField("updatedAt")?.jsonPrimitive?.content
-            set("updatedAt", JsonPrimitive(formUpdated(prevUpdated, context)))
+            addAll(data.setEdits("updatedAt", JsonPrimitive(updated(row))))
         }
         return RecordWrite.Edit(row.key, edits)
     }

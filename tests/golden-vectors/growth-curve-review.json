@@ -1,0 +1,473 @@
+{
+  "description": "History links and the display order of custom curves from MeasurementService.CurvesForAsync.",
+  "cases": [
+    {
+      "name": "Link every point to the last spelling of its history id.",
+      "input": {
+        "plant": "abcdef00-1234-4567-89ab-000000000101",
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000901",
+            "Id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "Id": "abcdef00-1234-4567-89ab-000000000902",
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-11-02T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-11-03T12:00:00.1234567+00:00"
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000201",
+            "kind": "Height",
+            "measuredAt": "2026-11-01T12:00:00.1234567+00:00",
+            "value": 8
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000302",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000202",
+            "kind": "Height",
+            "measuredAt": "2026-11-02T12:00:00.1234567+00:00",
+            "value": 9
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000303",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000203",
+            "kind": "Height",
+            "measuredAt": "2026-11-03T12:00:00.1234567+00:00",
+            "value": 10
+          }
+        ]
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000201",
+        "abcdef00-1234-4567-89ab-000000000202",
+        "abcdef00-1234-4567-89ab-000000000203"
+      ]
+    },
+    {
+      "name": "Order all custom curves with forward input.",
+      "input": {
+        "plant": "abcdef00-1234-4567-89ab-000000000101",
+        "entries": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "kinds": [
+          {
+            "name": "Blad-bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000410",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001001",
+              "abcdef00-1234-4567-89ab-000000001002",
+              "abcdef00-1234-4567-89ab-000000001003"
+            ]
+          },
+          {
+            "name": "Bladbredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000411",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001004",
+              "abcdef00-1234-4567-89ab-000000001005",
+              "abcdef00-1234-4567-89ab-000000001006"
+            ]
+          },
+          {
+            "name": "Blad bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000412",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001007",
+              "abcdef00-1234-4567-89ab-000000001008",
+              "abcdef00-1234-4567-89ab-000000001009"
+            ]
+          },
+          {
+            "name": "Blad.bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000413",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001010",
+              "abcdef00-1234-4567-89ab-000000001011",
+              "abcdef00-1234-4567-89ab-000000001012"
+            ]
+          },
+          {
+            "name": "Blad/bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000414",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001013",
+              "abcdef00-1234-4567-89ab-000000001014",
+              "abcdef00-1234-4567-89ab-000000001015"
+            ]
+          },
+          {
+            "name": "Æble",
+            "kindId": "abcdef00-1234-4567-89ab-000000000415",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001016",
+              "abcdef00-1234-4567-89ab-000000001017",
+              "abcdef00-1234-4567-89ab-000000001018"
+            ]
+          },
+          {
+            "name": "Aeble",
+            "kindId": "abcdef00-1234-4567-89ab-000000000416",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001019",
+              "abcdef00-1234-4567-89ab-000000001020",
+              "abcdef00-1234-4567-89ab-000000001021"
+            ]
+          },
+          {
+            "name": "Groß",
+            "kindId": "abcdef00-1234-4567-89ab-000000000417",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001022",
+              "abcdef00-1234-4567-89ab-000000001023",
+              "abcdef00-1234-4567-89ab-000000001024"
+            ]
+          },
+          {
+            "name": "Gross",
+            "kindId": "abcdef00-1234-4567-89ab-000000000418",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001025",
+              "abcdef00-1234-4567-89ab-000000001026",
+              "abcdef00-1234-4567-89ab-000000001027"
+            ]
+          },
+          {
+            "name": "Ål",
+            "kindId": "abcdef00-1234-4567-89ab-000000000419",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001028",
+              "abcdef00-1234-4567-89ab-000000001029",
+              "abcdef00-1234-4567-89ab-000000001030"
+            ]
+          },
+          {
+            "name": "Aal",
+            "kindId": "abcdef00-1234-4567-89ab-000000000420",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001031",
+              "abcdef00-1234-4567-89ab-000000001032",
+              "abcdef00-1234-4567-89ab-000000001033"
+            ]
+          },
+          {
+            "name": "aAl",
+            "kindId": "abcdef00-1234-4567-89ab-000000000421",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001034",
+              "abcdef00-1234-4567-89ab-000000001035",
+              "abcdef00-1234-4567-89ab-000000001036"
+            ]
+          },
+          {
+            "name": "ÅL",
+            "kindId": "abcdef00-1234-4567-89ab-000000000422",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001037",
+              "abcdef00-1234-4567-89ab-000000001038",
+              "abcdef00-1234-4567-89ab-000000001039"
+            ]
+          },
+          {
+            "name": "Øje",
+            "kindId": "abcdef00-1234-4567-89ab-000000000423",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001040",
+              "abcdef00-1234-4567-89ab-000000001041",
+              "abcdef00-1234-4567-89ab-000000001042"
+            ]
+          },
+          {
+            "name": "Oje",
+            "kindId": "abcdef00-1234-4567-89ab-000000000424",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001043",
+              "abcdef00-1234-4567-89ab-000000001044",
+              "abcdef00-1234-4567-89ab-000000001045"
+            ]
+          },
+          {
+            "name": "Œuf",
+            "kindId": "abcdef00-1234-4567-89ab-000000000425",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001046",
+              "abcdef00-1234-4567-89ab-000000001047",
+              "abcdef00-1234-4567-89ab-000000001048"
+            ]
+          },
+          {
+            "name": "Oeuf",
+            "kindId": "abcdef00-1234-4567-89ab-000000000426",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001049",
+              "abcdef00-1234-4567-89ab-000000001050",
+              "abcdef00-1234-4567-89ab-000000001051"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "en-GB": [
+          "Aal",
+          "aAl",
+          "Aeble",
+          "Æble",
+          "Ål",
+          "ÅL",
+          "Blad bredde",
+          "Blad-bredde",
+          "Blad.bredde",
+          "Blad/bredde",
+          "Bladbredde",
+          "Gross",
+          "Groß",
+          "Oeuf",
+          "Œuf",
+          "Oje",
+          "Øje"
+        ],
+        "da-DK": [
+          "aAl",
+          "Aeble",
+          "Blad bredde",
+          "Blad-bredde",
+          "Blad.bredde",
+          "Blad/bredde",
+          "Bladbredde",
+          "Gross",
+          "Groß",
+          "Oeuf",
+          "Œuf",
+          "Oje",
+          "Æble",
+          "Øje",
+          "Ål",
+          "Aal",
+          "ÅL"
+        ]
+      }
+    },
+    {
+      "name": "Order all custom curves with reversed input.",
+      "input": {
+        "plant": "abcdef00-1234-4567-89ab-000000000101",
+        "entries": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "kinds": [
+          {
+            "name": "Oeuf",
+            "kindId": "abcdef00-1234-4567-89ab-000000000410",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001001",
+              "abcdef00-1234-4567-89ab-000000001002",
+              "abcdef00-1234-4567-89ab-000000001003"
+            ]
+          },
+          {
+            "name": "Œuf",
+            "kindId": "abcdef00-1234-4567-89ab-000000000411",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001004",
+              "abcdef00-1234-4567-89ab-000000001005",
+              "abcdef00-1234-4567-89ab-000000001006"
+            ]
+          },
+          {
+            "name": "Oje",
+            "kindId": "abcdef00-1234-4567-89ab-000000000412",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001007",
+              "abcdef00-1234-4567-89ab-000000001008",
+              "abcdef00-1234-4567-89ab-000000001009"
+            ]
+          },
+          {
+            "name": "Øje",
+            "kindId": "abcdef00-1234-4567-89ab-000000000413",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001010",
+              "abcdef00-1234-4567-89ab-000000001011",
+              "abcdef00-1234-4567-89ab-000000001012"
+            ]
+          },
+          {
+            "name": "ÅL",
+            "kindId": "abcdef00-1234-4567-89ab-000000000414",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001013",
+              "abcdef00-1234-4567-89ab-000000001014",
+              "abcdef00-1234-4567-89ab-000000001015"
+            ]
+          },
+          {
+            "name": "aAl",
+            "kindId": "abcdef00-1234-4567-89ab-000000000415",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001016",
+              "abcdef00-1234-4567-89ab-000000001017",
+              "abcdef00-1234-4567-89ab-000000001018"
+            ]
+          },
+          {
+            "name": "Aal",
+            "kindId": "abcdef00-1234-4567-89ab-000000000416",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001019",
+              "abcdef00-1234-4567-89ab-000000001020",
+              "abcdef00-1234-4567-89ab-000000001021"
+            ]
+          },
+          {
+            "name": "Ål",
+            "kindId": "abcdef00-1234-4567-89ab-000000000417",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001022",
+              "abcdef00-1234-4567-89ab-000000001023",
+              "abcdef00-1234-4567-89ab-000000001024"
+            ]
+          },
+          {
+            "name": "Gross",
+            "kindId": "abcdef00-1234-4567-89ab-000000000418",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001025",
+              "abcdef00-1234-4567-89ab-000000001026",
+              "abcdef00-1234-4567-89ab-000000001027"
+            ]
+          },
+          {
+            "name": "Groß",
+            "kindId": "abcdef00-1234-4567-89ab-000000000419",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001028",
+              "abcdef00-1234-4567-89ab-000000001029",
+              "abcdef00-1234-4567-89ab-000000001030"
+            ]
+          },
+          {
+            "name": "Aeble",
+            "kindId": "abcdef00-1234-4567-89ab-000000000420",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001031",
+              "abcdef00-1234-4567-89ab-000000001032",
+              "abcdef00-1234-4567-89ab-000000001033"
+            ]
+          },
+          {
+            "name": "Æble",
+            "kindId": "abcdef00-1234-4567-89ab-000000000421",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001034",
+              "abcdef00-1234-4567-89ab-000000001035",
+              "abcdef00-1234-4567-89ab-000000001036"
+            ]
+          },
+          {
+            "name": "Blad/bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000422",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001037",
+              "abcdef00-1234-4567-89ab-000000001038",
+              "abcdef00-1234-4567-89ab-000000001039"
+            ]
+          },
+          {
+            "name": "Blad.bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000423",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001040",
+              "abcdef00-1234-4567-89ab-000000001041",
+              "abcdef00-1234-4567-89ab-000000001042"
+            ]
+          },
+          {
+            "name": "Blad bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000424",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001043",
+              "abcdef00-1234-4567-89ab-000000001044",
+              "abcdef00-1234-4567-89ab-000000001045"
+            ]
+          },
+          {
+            "name": "Bladbredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000425",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001046",
+              "abcdef00-1234-4567-89ab-000000001047",
+              "abcdef00-1234-4567-89ab-000000001048"
+            ]
+          },
+          {
+            "name": "Blad-bredde",
+            "kindId": "abcdef00-1234-4567-89ab-000000000426",
+            "readingIds": [
+              "abcdef00-1234-4567-89ab-000000001049",
+              "abcdef00-1234-4567-89ab-000000001050",
+              "abcdef00-1234-4567-89ab-000000001051"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "en-GB": [
+          "aAl",
+          "Aal",
+          "Aeble",
+          "Æble",
+          "ÅL",
+          "Ål",
+          "Blad bredde",
+          "Blad-bredde",
+          "Blad.bredde",
+          "Blad/bredde",
+          "Bladbredde",
+          "Gross",
+          "Groß",
+          "Oeuf",
+          "Œuf",
+          "Oje",
+          "Øje"
+        ],
+        "da-DK": [
+          "aAl",
+          "Aeble",
+          "Blad bredde",
+          "Blad-bredde",
+          "Blad.bredde",
+          "Blad/bredde",
+          "Bladbredde",
+          "Gross",
+          "Groß",
+          "Oeuf",
+          "Œuf",
+          "Oje",
+          "Æble",
+          "Øje",
+          "ÅL",
+          "Aal",
+          "Ål"
+        ]
+      }
+    }
+  ]
+}

@@ -252,6 +252,30 @@ class PhotosTest {
     }
 
     @Test
+    fun aPlantsDeletionIsReadFromItsLastSpelling() = runBlocking {
+        val photos = photos()
+        plant(""","deletedAt":null,"DeletedAt":"2026-12-01T10:00:00+00:00"""")
+        photos.add(listOf(photo("a")), target)!!.join()
+        assertEquals(PhotoFailure.SubjectGone, photos.state.value.button!!.failure)
+        assertEquals(0, all("photos").size)
+
+        plant(""","deletedAt":"2026-12-01T10:00:00+00:00","DeletedAt":null""")
+        photos.place(photos.state.value.waiting!!.map { it.id }, target, null, null)!!.join()
+        assertNull(photos.state.value.page!!.failure)
+        assertEquals(1, all("photos").size)
+    }
+
+    @Test
+    fun aLatePhotoForAWishFollowsItToAPlantThatIsBack() = runBlocking {
+        plant(""","deletedAt":"2026-12-01T10:00:00+00:00","DeletedAt":null""")
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "wishes",
+            """{"id":"${id(5)}","name":"Fern","gotOn":"2026-12-01","plantId":"${id(1)}"}""")))
+        photos().add(listOf(photo("a")), target.copy(type = SubjectType.Wish, id = id(5)))!!.join()
+
+        assertEquals(id(1), all("photos").single().text("subjectId"))
+    }
+
+    @Test
     fun aDoubleTapAddsThePhotosOnce() = runBlocking {
         plant()
         val gate = CompletableDeferred<Unit>()

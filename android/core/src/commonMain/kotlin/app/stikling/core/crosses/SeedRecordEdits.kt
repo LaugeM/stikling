@@ -1,5 +1,6 @@
 package app.stikling.core.crosses
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.storage.JsonEdit
@@ -9,7 +10,6 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.plantform.formUpdated
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
@@ -55,7 +55,7 @@ internal class SeedRecordEdits(val context: WriteContext, private val role: Coll
     }
     private fun nextTime(raw: JsonObject): String {
         time(raw, "updatedAt") // Reject a malformed existing timestamp before comparing.
-        return formUpdated(raw.seedField("updatedAt").string, context)
+        return updatedPast(raw, context)
     }
     fun edit(raw: RawRecord, fields: List<JsonEdit>): RecordWrite.Edit {
         val data = raw.data

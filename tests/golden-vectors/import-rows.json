@@ -1,0 +1,712 @@
+{
+  "description": "Read sheets, recognise both sets of columns and avoid importing the same plants again.",
+  "cases": [
+    {
+      "name": "Read sheet 0",
+      "input": {
+        "kind": "sheet",
+        "csv": "Navn;Pris;Pris;Noter\r\nRose;1.234,50;dkk;\"første\nanden\"\r\n\r\nMynte;12,50;;'@tekst",
+        "headers": true
+      },
+      "expected": {
+        "headings": [
+          "Navn",
+          "Pris",
+          "Pris",
+          "Noter"
+        ],
+        "rows": [
+          [
+            "Rose",
+            "1.234,50",
+            "dkk",
+            "første\nanden"
+          ],
+          [
+            "Mynte",
+            "12,50",
+            "",
+            "@tekst"
+          ]
+        ],
+        "rowNumbers": [
+          2,
+          4
+        ],
+        "delimiter": ";",
+        "plant": [
+          "Name",
+          "Price",
+          "AboutLine",
+          "AboutIt"
+        ],
+        "propagation": [
+          "Name",
+          "AboutLine",
+          "AboutLine",
+          "AboutIt"
+        ]
+      }
+    },
+    {
+      "name": "Read sheet 1",
+      "input": {
+        "kind": "sheet",
+        "csv": "A\tB\tC\n,;,;\tX\tY\nD\t\"med \"\"citat\"\"\"\t",
+        "headers": false
+      },
+      "expected": {
+        "headings": [
+          "Column 1",
+          "Column 2",
+          "Column 3"
+        ],
+        "rows": [
+          [
+            "A",
+            "B",
+            "C"
+          ],
+          [
+            ",;,;",
+            "X",
+            "Y"
+          ],
+          [
+            "D",
+            "med \"citat\"",
+            ""
+          ]
+        ],
+        "rowNumbers": [
+          1,
+          2,
+          3
+        ],
+        "delimiter": "\t",
+        "plant": [
+          "AboutLine",
+          "AboutLine",
+          "AboutLine"
+        ],
+        "propagation": [
+          "AboutLine",
+          "AboutLine",
+          "AboutLine"
+        ]
+      }
+    },
+    {
+      "name": "Read sheet 2",
+      "input": {
+        "kind": "sheet",
+        "csv": "#;Kaldenavn;Mor;Dato;Metode\nA01;Test;Mor;3. maj 2024;stikling",
+        "headers": true
+      },
+      "expected": {
+        "headings": [
+          "#",
+          "Kaldenavn",
+          "Mor",
+          "Dato",
+          "Metode"
+        ],
+        "rows": [
+          [
+            "A01",
+            "Test",
+            "Mor",
+            "3. maj 2024",
+            "stikling"
+          ]
+        ],
+        "rowNumbers": [
+          2
+        ],
+        "delimiter": ";",
+        "plant": [
+          "Number",
+          "Nickname",
+          "AboutLine",
+          "GotOn",
+          "AboutLine"
+        ],
+        "propagation": [
+          "AboutLine",
+          "Nickname",
+          "Parent",
+          "StartedOn",
+          "Method"
+        ]
+      }
+    },
+    {
+      "name": "Read sheet 3",
+      "input": {
+        "kind": "sheet",
+        "csv": "Navn\nÉn\nTo",
+        "headers": true
+      },
+      "expected": {
+        "headings": [
+          "Navn"
+        ],
+        "rows": [
+          [
+            "Én"
+          ],
+          [
+            "To"
+          ]
+        ],
+        "rowNumbers": [
+          2,
+          3
+        ],
+        "delimiter": null,
+        "plant": [
+          "Name"
+        ],
+        "propagation": [
+          "Name"
+        ]
+      }
+    },
+    {
+      "name": "Read sheet 4",
+      "input": {
+        "kind": "sheet",
+        "csv": "",
+        "headers": true
+      },
+      "expected": {
+        "headings": [],
+        "rows": [],
+        "rowNumbers": [],
+        "delimiter": null,
+        "plant": [],
+        "propagation": []
+      }
+    },
+    {
+      "name": "Read sheet 5",
+      "input": {
+        "kind": "sheet",
+        "csv": "; ;\nA;B;C\n\nD;E",
+        "headers": false
+      },
+      "expected": {
+        "headings": [
+          "Column 1",
+          "Column 2",
+          "Column 3"
+        ],
+        "rows": [
+          [
+            "A",
+            "B",
+            "C"
+          ],
+          [
+            "D",
+            "E",
+            ""
+          ]
+        ],
+        "rowNumbers": [
+          2,
+          4
+        ],
+        "delimiter": ";",
+        "plant": [
+          "AboutLine",
+          "AboutLine",
+          "AboutLine"
+        ],
+        "propagation": [
+          "AboutLine",
+          "AboutLine",
+          "AboutLine"
+        ]
+      }
+    },
+    {
+      "name": "Read sheet 6",
+      "input": {
+        "kind": "sheet",
+        "csv": "\"Name, once\";dato\rnavn;2024-06-02",
+        "headers": true
+      },
+      "expected": {
+        "headings": [
+          "Name, once",
+          "dato"
+        ],
+        "rows": [
+          [
+            "navn",
+            "2024-06-02"
+          ]
+        ],
+        "rowNumbers": [
+          2
+        ],
+        "delimiter": ";",
+        "plant": [
+          "AboutLine",
+          "GotOn"
+        ],
+        "propagation": [
+          "AboutLine",
+          "StartedOn"
+        ]
+      }
+    },
+    {
+      "name": "Read value 3. maj 2024",
+      "input": {
+        "kind": "value",
+        "value": "3. maj 2024"
+      },
+      "expected": {
+        "dayFirst": "2024-05-03",
+        "monthFirst": "2024-05-03",
+        "price": null
+      }
+    },
+    {
+      "name": "Read value 2024-02",
+      "input": {
+        "kind": "value",
+        "value": "2024-02"
+      },
+      "expected": {
+        "dayFirst": "2024-02",
+        "monthFirst": "2024-02",
+        "price": null
+      }
+    },
+    {
+      "name": "Read value 31/02/2024",
+      "input": {
+        "kind": "value",
+        "value": "31/02/2024"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": null
+      }
+    },
+    {
+      "name": "Read value 03/04/24",
+      "input": {
+        "kind": "value",
+        "value": "03/04/24"
+      },
+      "expected": {
+        "dayFirst": "2024-04-03",
+        "monthFirst": "2024-03-04",
+        "price": null
+      }
+    },
+    {
+      "name": "Read value 2024",
+      "input": {
+        "kind": "value",
+        "value": "2024"
+      },
+      "expected": {
+        "dayFirst": "2024",
+        "monthFirst": "2024",
+        "price": "2024"
+      }
+    },
+    {
+      "name": "Read value April 3rd 2024",
+      "input": {
+        "kind": "value",
+        "value": "April 3rd 2024"
+      },
+      "expected": {
+        "dayFirst": "2024-04-03",
+        "monthFirst": "2024-04-03",
+        "price": null
+      }
+    },
+    {
+      "name": "Read value 2024-02-29 12:00",
+      "input": {
+        "kind": "value",
+        "value": "2024-02-29 12:00"
+      },
+      "expected": {
+        "dayFirst": "2024-02-29",
+        "monthFirst": "2024-02-29",
+        "price": null
+      }
+    },
+    {
+      "name": "Read value €1.234,50",
+      "input": {
+        "kind": "value",
+        "value": "€1.234,50"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": "1234.5"
+      }
+    },
+    {
+      "name": "Read value 1,234.50",
+      "input": {
+        "kind": "value",
+        "value": "1,234.50"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": "1234.5"
+      }
+    },
+    {
+      "name": "Read value kr 0004",
+      "input": {
+        "kind": "value",
+        "value": "kr 0004"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": "4"
+      }
+    },
+    {
+      "name": "Read value −12,50",
+      "input": {
+        "kind": "value",
+        "value": "−12,50"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": null
+      }
+    },
+    {
+      "name": "Read value 1 200,50",
+      "input": {
+        "kind": "value",
+        "value": "1 200,50"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": "1200.5"
+      }
+    },
+    {
+      "name": "Read value 79228162514264337593543950335",
+      "input": {
+        "kind": "value",
+        "value": "79228162514264337593543950335"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": "79228162514264337593543950335"
+      }
+    },
+    {
+      "name": "Read value 79228162514264337593543950336",
+      "input": {
+        "kind": "value",
+        "value": "79228162514264337593543950336"
+      },
+      "expected": {
+        "dayFirst": null,
+        "monthFirst": null,
+        "price": null
+      }
+    },
+    {
+      "name": "Check a second plant import after a real save",
+      "input": {
+        "kind": "save",
+        "csv": "Kaldenavn;Acquired;Notes\nSynthetic A;2024-01;Første\nSynthetic B;;Anden"
+      },
+      "expected": {
+        "first": 2,
+        "added": 2,
+        "second": 0,
+        "afterUndo": 2
+      }
+    },
+    {
+      "name": "Check a second batch import after a real save",
+      "input": {
+        "kind": "batchSave",
+        "csv": "Kaldenavn;Started;Method;Medium;How many\nSynthetic A;2024-01-03;frø;vand;3\nSynthetic B;;stikling;bark;1"
+      },
+      "expected": {
+        "first": 2,
+        "added": 2,
+        "second": 0,
+        "afterUndo": 2
+      }
+    },
+    {
+      "name": "Plant row validation 23",
+      "input": {
+        "kind": "plantRows",
+        "csv": "Genus;Species;Cultivar;Name;Nickname;Notes\nSynthetic;alba;Blue;Another;Pot;Intro"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "Pot",
+            "notes": "Intro\nName: Another",
+            "ready": true,
+            "problemCount": 0,
+            "care": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Plant row validation 24",
+      "input": {
+        "kind": "plantRows",
+        "csv": "Nickname;Date;Price;Count;Last watered;Notes\nFirst;2024-06;1.234,50;1;3. maj 2024;Note\n;2200-01-01;−3;0;2024;"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "First",
+            "notes": "Note\nDate: 2024-06",
+            "ready": true,
+            "problemCount": 0,
+            "care": [
+              "Watered:2024-05-03"
+            ]
+          },
+          {
+            "line": 3,
+            "display": "Unnamed plant",
+            "notes": "Date: 2200-01-01\nPrice: −3\nCount: 0\nLast watered: 2024",
+            "ready": false,
+            "problemCount": 3,
+            "care": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Plant row validation 25",
+      "input": {
+        "kind": "plantRows",
+        "csv": "Nickname;Medium;Source;Raised;Status;Potted with;#\nHerb;vand;Shelf;stikling;solgt;Pot A;12-ab\nNew;bogus;;;oops;;wrong"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "Herb",
+            "notes": "Potted with Pot A",
+            "ready": true,
+            "problemCount": 0,
+            "care": []
+          },
+          {
+            "line": 3,
+            "display": "New",
+            "notes": "Medium: bogus\nStatus: oops\n#: wrong",
+            "ready": true,
+            "problemCount": 3,
+            "care": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Plant row validation 26",
+      "input": {
+        "kind": "plantRows",
+        "csv": "Genus;Species;Name sure;Locality or code\nTest;alba;sp;B01\n;;?;"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "Test sp. B01",
+            "notes": null,
+            "ready": true,
+            "problemCount": 0,
+            "care": []
+          },
+          {
+            "line": 3,
+            "display": "Name unknown",
+            "notes": null,
+            "ready": true,
+            "problemCount": 0,
+            "care": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "Propagation row validation 27",
+      "input": {
+        "kind": "batchRows",
+        "csv": "Nickname;Started;Method;Medium;How many;Parent;Notes\nGreen;2024-04-04;blad;mos;3;Absent;Intro"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "Green",
+            "notes": "Intro\nParent: Absent",
+            "ready": true,
+            "problemCount": 0,
+            "parent": "NotFound",
+            "day": "2024-04-04"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Propagation row validation 28",
+      "input": {
+        "kind": "batchRows",
+        "csv": "Kaldenavn;Dato;Metode;Antal;Moder\nA;31/02/2024;bogus;0;Lost\n;2024;frø;1;"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "A",
+            "notes": "Dato: 31/02/2024\nMetode: bogus\nAntal: 0\nModer: Lost",
+            "ready": true,
+            "problemCount": 3,
+            "parent": "NotFound",
+            "day": "2026-10-14"
+          },
+          {
+            "line": 3,
+            "display": "Unnamed propagation",
+            "notes": "Dato: 2024",
+            "ready": false,
+            "problemCount": 1,
+            "parent": "NotGiven",
+            "day": "2026-10-14"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Propagation row validation 29",
+      "input": {
+        "kind": "batchRows",
+        "csv": "Genus;Species;Name sure;Locality or code\nTest;alba;sp;B01\n;;?;"
+      },
+      "expected": {
+        "rows": [
+          {
+            "line": 2,
+            "display": "Test sp. B01",
+            "notes": null,
+            "ready": true,
+            "problemCount": 0,
+            "parent": "NotGiven",
+            "day": "2026-10-14"
+          },
+          {
+            "line": 3,
+            "display": "Name unknown",
+            "notes": null,
+            "ready": true,
+            "problemCount": 0,
+            "parent": "NotGiven",
+            "day": "2026-10-14"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Plant problems are listed in one order",
+      "input": {
+        "kind": "problemOrder",
+        "batch": false,
+        "csv": "Last repotted;Last fed;Last watered;Count;Price;Status;Medium;Raised;Origin;Acquired;#;Name sure;Nickname\nqm;ql;qk;qj;qi;qh;qg;qf;qe;qd;q c!;qb;Green"
+      },
+      "expected": {
+        "values": [
+          "qb",
+          "q c!",
+          "qd",
+          "qe",
+          "qf",
+          "qg",
+          "qh",
+          "qi",
+          "qj",
+          "qk",
+          "ql",
+          "qm"
+        ]
+      }
+    },
+    {
+      "name": "Batch problems are listed in one order",
+      "input": {
+        "kind": "problemOrder",
+        "batch": true,
+        "csv": "How many;Medium;Method;Started;Name sure;Nickname\nqe;qd;qc;qb;qa;Green"
+      },
+      "expected": {
+        "values": [
+          "qa",
+          "qb",
+          "qc",
+          "qd",
+          "qe"
+        ]
+      }
+    },
+    {
+      "name": "Suggest link fields",
+      "input": {
+        "kind": "linkColumns",
+        "csv": "Nickname;Page one;Page two;Page three;Page four\nA;www.shop.dk;https://example.com/a b;HTTP://x.dk;https://a.dk\nB;etsy.com/x;https://example.com;http://y.dk?q=1;www.b.dk"
+      },
+      "expected": {
+        "fields": [
+          {
+            "name": "Page one",
+            "kind": "Text",
+            "isLink": false
+          },
+          {
+            "name": "Page two",
+            "kind": "Text",
+            "isLink": true
+          },
+          {
+            "name": "Page three",
+            "kind": "Text",
+            "isLink": true
+          },
+          {
+            "name": "Page four",
+            "kind": "Text",
+            "isLink": false
+          }
+        ]
+      }
+    }
+  ]
+}

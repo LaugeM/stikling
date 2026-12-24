@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="money_title">Money</string>
+    <string name="money_intro">What your plants and supplies have cost, year by year.</string>
+    <string name="money_empty">Nothing has a price yet. Prices typed on plants, orders and supplies are added up here. Only what has a price is counted.</string>
+    <string name="money_spent_in">Spent in %1$d</string>
+    <string name="money_brought_in">Brought in</string>
+    <string name="money_part_shipping">Shipping</string>
+    <string name="money_part_other">Other things bought</string>
+    <string name="money_order_fallback">Order</string>
+    <string name="money_year_so_far">%1$d so far</string>
+    <string name="money_parent_gone">a plant you no longer have</string>
+    <string name="money_title_self">%1$s selfed</string>
+    <string name="money_title_of">%1$s × %2$s</string>
+    <string name="money_lot_unnamed">Seed lot</string>
+    <string name="money_order_item_unnamed">Unnamed item</string>
+</resources>

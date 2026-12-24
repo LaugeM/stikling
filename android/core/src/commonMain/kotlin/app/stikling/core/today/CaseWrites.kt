@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCase
@@ -12,9 +13,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.timestamp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
@@ -28,7 +27,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.Instant
 
 /** What the form for a pest case holds. */
 data class CaseForm(
@@ -349,11 +347,8 @@ object CaseWrites {
         RecordWrite.Edit(record.key, fields.flatMap { record.data.setEdits(it.first, it.second) } +
             record.data.setEdits("updatedAt", JsonPrimitive(touched(record.data, context))))
 
-    internal fun touched(record: JsonObject, context: WriteContext): String {
-        val previous = timestamp(ProblemWrites.run { record.string("updatedAt") }, TimeZone.UTC)
-            ?: Instant.parse("0001-01-01T00:00:00Z")
-        return ProblemWrites.stamp(SyncRules.nextUpdatedAt(previous, context.now))
-    }
+    internal fun touched(record: JsonObject, context: WriteContext): String =
+        ProblemWrites.stamp(nextUpdatedPast(record, context.now, TimeZone.UTC))
 
     private fun case(record: RawRecord, context: WriteContext, role: CollectionRole): JsonObject {
         require(record.key.space == context.space && context.space.owner == RecordOwner.Collection)
