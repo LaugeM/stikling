@@ -504,4 +504,7 @@
   <data name="Dec2026KeptCollection" xml:space="preserve">
     <value>Når du logger ud og beholder dine planter, husker Stikling hvilken samling de hører til. Under Konto kan du stadig se om der er ændringer du ikke har lov til at sende.</value>
   </data>
+  <data name="Dec2026RemovedKindName" xml:space="preserve">
+    <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, viser plejeloggen og dine målinger nu det nye navn på alle dine enheder.</value>
+  </data>
 </root>

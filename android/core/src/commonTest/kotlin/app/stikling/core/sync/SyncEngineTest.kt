@@ -4,6 +4,7 @@ import app.stikling.core.backup.BackupFile
 import app.stikling.core.backup.BackupMerge
 import app.stikling.core.backup.BackupRestore
 import app.stikling.core.goldenVectors
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.reminders.DailyReminders
@@ -385,6 +386,29 @@ class SyncEngineTest {
         assertEquals(1, sync().sent)
         assertEquals(1, sync(other).received)
         assertEquals(restored.toSave.single().json, other.find(plant.key)?.json)
+    }
+
+    @Test
+    fun aRemovedOwnKindReachesTheOtherDevicesWithItsLastName() = runTest {
+        val kinds = listOf("ownCareKinds", "ownMeasureKinds").map { record(name = "Misted", kind = it, extra = ""","isLength":true""") }
+        phone.saveLocal(kinds)
+        sync()
+        sync(other)
+        val at = JsonPrimitive("2026-11-02T12:00:00Z")
+        for (kind in kinds) phone.edit(kind.key, listOf(
+            JsonEdit.Set(listOf(JsonStep.Field("name")), JsonPrimitive("Fogged")),
+            JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), at),
+            JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), at),
+        ))
+        sync()
+        assertEquals(2, sync(other).received)
+        for (kind in kinds) {
+            val here = other.find(kind.key)!!
+            assertEquals(setOf("id", "updatedAt", "deletedAt", "name"), here.data.keys)
+            assertEquals(mapOf(kind.key.id to "Fogged"), MeasurementForm.kindNames(listOf(here)))
+        }
+        assertEquals(0, sync(other).sent)
+        assertEquals(0, sync().received)
     }
 
     @Test
@@ -771,6 +795,22 @@ class SyncEngineTest {
     }
 
     @Test
+    fun pickingTheDefaultOnThisPhoneWinsOverBothSpellingsOfTheRemoteSetting() = runTest {
+        val ctx = WriteContext(personal, now, zone, person) { error("No id is needed.") }
+        val first = (SettingsWrites(ctx, null).setTheme(ThemeMode.System) as RecordWrite.New).record
+        val theirs = """{"id":"$SETTINGS_ID","updatedAt":"$now","theme":"Dark","Theme":"Light","language":"da","future":42}"""
+
+        val result = afterFirstRace(first.json, theirs)
+
+        assertEquals(ThemeMode.System, app.stikling.core.settings.SettingsReader(result).choice("theme", ThemeMode.entries))
+        assertEquals(JsonPrimitive("da"), result["language"])
+        assertEquals(JsonPrimitive(42), result["future"])
+        // A whole record restored with an older member spelling is not an explicit default choice.
+        val restored = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","DeletedAt":null,"theme":"System"}"""
+        assertEquals(JsonPrimitive("Dark"), afterFirstRace(restored, otherChoices)["theme"])
+    }
+
+    @Test
     fun aRecordFromAnOlderWebVersionKeepsItsChoicesAndTheOtherDevices() = runTest {
         // The first web version knew two settings. Its default theme can't be told from an untouched one.
         val old = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"System","photoReminder":true}"""
@@ -789,6 +829,16 @@ class SyncEngineTest {
         assertEquals(JsonPrimitive(true), merged["photoReminder"])
         assertTrue(RecordStamp.read(merged, zone)!!.updatedAt > now)
         assertEquals(merged["updatedAt"], merged["UpdatedAt"])
+    }
+
+    @Test
+    fun firstSettingsAreDatedPastEverySpellingOfTheServersTime() = runTest {
+        val local = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"System","photoReminder":true}"""
+        val theirs = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"Dark","UpdatedAt":"${now + 1.minutes}"}"""
+
+        val merged = afterFirstRace(local, theirs)
+
+        assertTrue(RecordStamp.read(merged, zone)!!.updatedAt > now + 1.minutes)
     }
 
     @Test

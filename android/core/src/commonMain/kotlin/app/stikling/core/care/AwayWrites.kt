@@ -1,7 +1,7 @@
 package app.stikling.core.care
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
-import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_DAY
 import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.JsonEdit
@@ -11,10 +11,8 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
-import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
@@ -59,13 +57,8 @@ object AwayWrites {
     }
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead.
-    // The pages read the last spelling and sync the exact name, so it has to be later than both.
-    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): JsonPrimitive {
-        val next = listOf(stored.data.text("updatedAt"), stored.data["updatedAt"].string).distinct()
-            .map { text -> text?.let { timestamp(it, zone) } ?: Instant.parse("0001-01-01T00:00:00Z") }
-            .maxOf { SyncRules.nextUpdatedAt(it, now) }
-        return JsonPrimitive(RecordStamp.text(next))
-    }
+    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): JsonPrimitive =
+        JsonPrimitive(RecordStamp.text(nextUpdatedPast(stored.data, now, zone)))
 
     /** AwayEdit.SaveAsync for a new stretch: the record the repository validates, stamps and stores. */
     fun create(
@@ -81,7 +74,7 @@ object AwayWrites {
         val fields = linkedMapOf(
             "from" to JsonPrimitive(from.toString()),
             "until" to JsonPrimitive(until.toString()),
-            "kind" to JsonPrimitive(kind.name),
+            "kind" to kind.wire(),
             "id" to JsonPrimitive(requireNotNull(guid(context.newId())) { "A new record needs a GUID." }),
             "createdAt" to JsonPrimitive(stamp),
             "updatedAt" to JsonPrimitive(stamp),
@@ -114,13 +107,9 @@ object AwayWrites {
         val storedUntil = data.text("until")?.let(LocalDate::parse) ?: MIN_DAY
         if (storedUntil != until)
             edits += data.setEdits("until", JsonPrimitive(until.toString()))
-        val storedKind = data.text("kind")?.let { text ->
-            requireNotNull(DotNetEnum.parse(text, AwayKind.entries, ignoreCase = true)) {
-                "The stored stretch has an unknown kind."
-            }
-        } ?: AwayKind.Away
+        val storedKind = data.webField("kind")?.let(AwayKindWire::read) ?: AwayKind.Away
         if (storedKind != kind)
-            edits += data.setEdits("kind", JsonPrimitive(kind.name))
+            edits += data.setEdits("kind", kind.wire())
         edits += data.setEdits("updatedAt", nextUpdatedAt(stored, context.now, context.zone))
         edits += data.liveEdits()
         return RecordWrite.Edit(stored.key, edits)

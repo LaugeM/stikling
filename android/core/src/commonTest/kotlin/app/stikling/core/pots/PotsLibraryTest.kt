@@ -2,6 +2,7 @@ package app.stikling.core.pots
 
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.today.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -277,4 +278,49 @@ class PotsLibraryTest {
         assertEquals(JsonPrimitive("Retry"),saved["notes"])
         assertEquals("13",saved["topCm"]?.jsonPrimitive?.content)
     }
+    @Test fun retryingAnIdenticalCreationKeepsTheNewerCountFromAnotherDevice() {
+        val draft = LibraryPot(name = "Seed tray", owned = 2)
+        val first = PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New
+        val earlier = first.record
+        val remote = row("pots", 1, """"name":"Seed tray","owned":6,"updatedAt":"2026-03-05T05:11:00Z"""")
+        val later = ctx.copy(now = Instant.parse("2026-03-05T05:12:00Z"))
+        val replay = PotsLibraryForm.save(id(1), draft, null, earlier, emptySet(), later, editor) as RecordWrite.Edit
+        val after = earlier.edit(replay.edits)
+        assertTrue(SyncRules.shouldApplyPull(remote.json, earlier.json, ctx.zone))
+        assertTrue(SyncRules.shouldApplyPull(remote.json, after.json, ctx.zone))
+        assertEquals(earlier.json, after.json)
+        assertTrue(replay.edits.isEmpty())
+    }
+
+    @Test fun aCreationRetryStillRemovesTheCoverTheUserDiscarded() {
+        val draft = LibraryPot(name = "Seed tray", owned = 2)
+        val coverId = id(9)
+        val covered = row("pots", 1, """"name":"Seed tray","owned":2,"coverPhotoId":"$coverId",
+            "createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-05T05:11:00Z"""")
+        val later = ctx.copy(now = Instant.parse("2026-03-05T05:12:00Z"))
+        val write = PotsLibraryForm.save(id(1), draft, null, covered, setOf(coverId), later, editor) as RecordWrite.Edit
+        val after = covered.edit(write.edits)
+        assertEquals(JsonNull, after.data["coverPhotoId"])
+        assertEquals(JsonPrimitive(2), after.data["owned"])
+    }
+
+    @Test fun retryingACreationCannotBringBackAPotDeletedAfterTheFirstSave() {
+        val draft = LibraryPot(name = "Seed tray", owned = 2)
+        val first = PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New
+        val gone = row("pots",1, """"createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-06T09:00:00Z","deletedAt":"2026-03-06T09:00:00Z"""")
+        assertFailsWith<PotGoneException> {
+            PotsLibraryForm.save(first.record.key.id, draft, null, gone, emptySet(), ctx, editor)
+        }
+    }
+
+    @Test fun retryingACreationDoesNotOverwriteStockCountedOnAnotherDevice() {
+        val draft = LibraryPot(name = "Seed tray", owned = 2)
+        val first = PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New
+        val newer = row("pots",1, """"name":"Seed tray","owned":6,"createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-06T09:00:00Z"""")
+        val problem = assertFailsWith<PotMergeException> {
+            PotsLibraryForm.save(first.record.key.id, draft, null, newer, emptySet(), ctx, editor)
+        }
+        assertEquals(newer, problem.latest)
+    }
+
 }

@@ -1,0 +1,761 @@
+{
+  "description": "Compare the web's percentage, stored batch counts and tied loss entries.",
+  "cases": [
+    {
+      "name": "Format the percentage as on the results page",
+      "input": {
+        "kind": "percent",
+        "fractions": [
+          {
+            "won": 1,
+            "total": 200
+          },
+          {
+            "won": 3,
+            "total": 200
+          },
+          {
+            "won": 5,
+            "total": 200
+          },
+          {
+            "won": 7,
+            "total": 200
+          },
+          {
+            "won": 9,
+            "total": 200
+          },
+          {
+            "won": 11,
+            "total": 200
+          },
+          {
+            "won": 13,
+            "total": 200
+          },
+          {
+            "won": 15,
+            "total": 200
+          },
+          {
+            "won": 17,
+            "total": 200
+          },
+          {
+            "won": 19,
+            "total": 200
+          },
+          {
+            "won": 21,
+            "total": 200
+          },
+          {
+            "won": 23,
+            "total": 200
+          },
+          {
+            "won": 25,
+            "total": 200
+          },
+          {
+            "won": 27,
+            "total": 200
+          },
+          {
+            "won": 29,
+            "total": 200
+          },
+          {
+            "won": 31,
+            "total": 200
+          },
+          {
+            "won": 33,
+            "total": 200
+          },
+          {
+            "won": 35,
+            "total": 200
+          },
+          {
+            "won": 37,
+            "total": 200
+          },
+          {
+            "won": 39,
+            "total": 200
+          },
+          {
+            "won": 41,
+            "total": 200
+          },
+          {
+            "won": 43,
+            "total": 200
+          },
+          {
+            "won": 45,
+            "total": 200
+          },
+          {
+            "won": 47,
+            "total": 200
+          },
+          {
+            "won": 49,
+            "total": 200
+          },
+          {
+            "won": 51,
+            "total": 200
+          },
+          {
+            "won": 53,
+            "total": 200
+          },
+          {
+            "won": 55,
+            "total": 200
+          },
+          {
+            "won": 57,
+            "total": 200
+          },
+          {
+            "won": 59,
+            "total": 200
+          },
+          {
+            "won": 61,
+            "total": 200
+          },
+          {
+            "won": 63,
+            "total": 200
+          },
+          {
+            "won": 65,
+            "total": 200
+          },
+          {
+            "won": 67,
+            "total": 200
+          },
+          {
+            "won": 69,
+            "total": 200
+          },
+          {
+            "won": 71,
+            "total": 200
+          },
+          {
+            "won": 73,
+            "total": 200
+          },
+          {
+            "won": 75,
+            "total": 200
+          },
+          {
+            "won": 77,
+            "total": 200
+          },
+          {
+            "won": 79,
+            "total": 200
+          },
+          {
+            "won": 81,
+            "total": 200
+          },
+          {
+            "won": 83,
+            "total": 200
+          },
+          {
+            "won": 85,
+            "total": 200
+          },
+          {
+            "won": 87,
+            "total": 200
+          },
+          {
+            "won": 89,
+            "total": 200
+          },
+          {
+            "won": 91,
+            "total": 200
+          },
+          {
+            "won": 93,
+            "total": 200
+          },
+          {
+            "won": 95,
+            "total": 200
+          },
+          {
+            "won": 97,
+            "total": 200
+          },
+          {
+            "won": 99,
+            "total": 200
+          },
+          {
+            "won": 101,
+            "total": 200
+          },
+          {
+            "won": 103,
+            "total": 200
+          },
+          {
+            "won": 105,
+            "total": 200
+          },
+          {
+            "won": 107,
+            "total": 200
+          },
+          {
+            "won": 109,
+            "total": 200
+          },
+          {
+            "won": 111,
+            "total": 200
+          },
+          {
+            "won": 113,
+            "total": 200
+          },
+          {
+            "won": 115,
+            "total": 200
+          },
+          {
+            "won": 117,
+            "total": 200
+          },
+          {
+            "won": 119,
+            "total": 200
+          },
+          {
+            "won": 121,
+            "total": 200
+          },
+          {
+            "won": 123,
+            "total": 200
+          },
+          {
+            "won": 125,
+            "total": 200
+          },
+          {
+            "won": 127,
+            "total": 200
+          },
+          {
+            "won": 129,
+            "total": 200
+          },
+          {
+            "won": 131,
+            "total": 200
+          },
+          {
+            "won": 133,
+            "total": 200
+          },
+          {
+            "won": 135,
+            "total": 200
+          },
+          {
+            "won": 137,
+            "total": 200
+          },
+          {
+            "won": 139,
+            "total": 200
+          },
+          {
+            "won": 141,
+            "total": 200
+          },
+          {
+            "won": 143,
+            "total": 200
+          },
+          {
+            "won": 145,
+            "total": 200
+          },
+          {
+            "won": 147,
+            "total": 200
+          },
+          {
+            "won": 149,
+            "total": 200
+          },
+          {
+            "won": 151,
+            "total": 200
+          },
+          {
+            "won": 153,
+            "total": 200
+          },
+          {
+            "won": 155,
+            "total": 200
+          },
+          {
+            "won": 157,
+            "total": 200
+          },
+          {
+            "won": 159,
+            "total": 200
+          },
+          {
+            "won": 161,
+            "total": 200
+          },
+          {
+            "won": 163,
+            "total": 200
+          },
+          {
+            "won": 165,
+            "total": 200
+          },
+          {
+            "won": 167,
+            "total": 200
+          },
+          {
+            "won": 169,
+            "total": 200
+          },
+          {
+            "won": 171,
+            "total": 200
+          },
+          {
+            "won": 173,
+            "total": 200
+          },
+          {
+            "won": 175,
+            "total": 200
+          },
+          {
+            "won": 177,
+            "total": 200
+          },
+          {
+            "won": 179,
+            "total": 200
+          },
+          {
+            "won": 181,
+            "total": 200
+          },
+          {
+            "won": 183,
+            "total": 200
+          },
+          {
+            "won": 185,
+            "total": 200
+          },
+          {
+            "won": 187,
+            "total": 200
+          },
+          {
+            "won": 189,
+            "total": 200
+          },
+          {
+            "won": 191,
+            "total": 200
+          },
+          {
+            "won": 193,
+            "total": 200
+          },
+          {
+            "won": 195,
+            "total": 200
+          },
+          {
+            "won": 197,
+            "total": 200
+          },
+          {
+            "won": 199,
+            "total": 200
+          },
+          {
+            "won": 1,
+            "total": 40
+          },
+          {
+            "won": 3,
+            "total": 40
+          },
+          {
+            "won": 1,
+            "total": 8
+          },
+          {
+            "won": 3,
+            "total": 8
+          },
+          {
+            "won": 0,
+            "total": 40
+          },
+          {
+            "won": 40,
+            "total": 40
+          },
+          {
+            "won": 1,
+            "total": 3
+          },
+          {
+            "won": 2,
+            "total": 3
+          }
+        ]
+      },
+      "expected": [
+        1,
+        1,
+        3,
+        4,
+        4,
+        6,
+        7,
+        7,
+        9,
+        10,
+        10,
+        12,
+        12,
+        14,
+        14,
+        15,
+        17,
+        17,
+        18,
+        20,
+        20,
+        21,
+        23,
+        23,
+        24,
+        26,
+        27,
+        28,
+        28,
+        29,
+        30,
+        32,
+        33,
+        34,
+        34,
+        35,
+        36,
+        38,
+        39,
+        40,
+        41,
+        41,
+        42,
+        43,
+        45,
+        46,
+        47,
+        47,
+        48,
+        49,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        3,
+        7,
+        12,
+        38,
+        0,
+        100,
+        33,
+        67
+      ]
+    },
+    {
+      "name": "Read the stored initial count '+2'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "+2",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "batches": 1,
+        "succeeded": 2,
+        "yearSucceeded": 2
+      }
+    },
+    {
+      "name": "Read the stored initial count '002'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "002",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "batches": 1,
+        "succeeded": 2,
+        "yearSucceeded": 2
+      }
+    },
+    {
+      "name": "Read the stored initial count '-0'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "-0",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "batches": 1,
+        "succeeded": 0,
+        "yearSucceeded": 0
+      }
+    },
+    {
+      "name": "Read the stored initial count ' 2'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": " 2",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Read the stored initial count '2 '",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "2 ",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Read the stored initial count '2.0'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "2.0",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Read the stored initial count '٢'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "٢",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Read the stored initial count '2147483648'",
+      "input": {
+        "kind": "number",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": "2147483648",
+          "stage": "Rooted",
+          "startedOn": "2024-01-01"
+        }
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Correct tied losses when supplied in order 1",
+      "input": {
+        "kind": "tiedLoss",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": 2,
+          "failedCount": 1,
+          "startedOn": "2024-01-01"
+        },
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000601",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000501",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "occurredAt": "2024-02-01T12:00:00Z",
+            "createdAt": "2024-01-01T00:00:00Z",
+            "text": "1 failed",
+            "failReason": "Rotted",
+            "count": 1
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000602",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000501",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "occurredAt": "2024-02-01T12:00:00Z",
+            "createdAt": "2024-01-02T00:00:00Z",
+            "text": "1 failed",
+            "failReason": "DriedOut",
+            "count": 1
+          }
+        ]
+      },
+      "expected": {
+        "reason": "Rotted",
+        "units": 1
+      }
+    },
+    {
+      "name": "Correct tied losses when supplied in order 2",
+      "input": {
+        "kind": "tiedLoss",
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000501",
+          "initialCount": 2,
+          "failedCount": 1,
+          "startedOn": "2024-01-01"
+        },
+        "entries": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000602",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000501",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "occurredAt": "2024-02-01T12:00:00Z",
+            "createdAt": "2024-01-02T00:00:00Z",
+            "text": "1 failed",
+            "failReason": "DriedOut",
+            "count": 1
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000601",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000501",
+            "subjectType": "Propagation",
+            "kind": "Change",
+            "occurredAt": "2024-02-01T12:00:00Z",
+            "createdAt": "2024-01-01T00:00:00Z",
+            "text": "1 failed",
+            "failReason": "Rotted",
+            "count": 1
+          }
+        ]
+      },
+      "expected": {
+        "reason": "Rotted",
+        "units": 1
+      }
+    }
+  ]
+}

@@ -161,9 +161,9 @@ class SearchLoader(
             status = status,
             pottedWithPlantId = guid(data.text("pottedWithPlantId")),
             livesElsewhere = data.flag("livesElsewhere"),
-            tags = (data["tags"] as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
+            tags = (data.webField("tags") as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
         )
-        val ownFields = (data["ownFields"] as? JsonObject)?.entries?.mapNotNull { (k, v) ->
+        val ownFields = (data.webField("ownFields") as? JsonObject)?.entries?.mapNotNull { (k, v) ->
             val fieldId = guid(k) ?: return@mapNotNull null
             val text = v.string ?: return@mapNotNull null
             fieldId to text
@@ -703,12 +703,12 @@ private fun careLabel(log: CareLogData, ownCareKinds: Map<String, String>, langu
     return SearchStrings.careKind(language, log.kind)
 }
 
-private fun JsonObject.text(name: String): String? = this[name].string?.trim()?.ifEmpty { null }
-private fun JsonObject.rawText(name: String): String? = this[name].string
-private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimitive)?.booleanOrNull == true
+private fun JsonObject.text(name: String): String? = webField(name).string?.trim()?.ifEmpty { null }
+private fun JsonObject.rawText(name: String): String? = webField(name).string
+private fun JsonObject.flag(name: String): Boolean = (webField(name) as? JsonPrimitive)?.booleanOrNull == true
 private fun JsonObject.day(name: String): LocalDate? = text(name)?.let {
     try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
 }
 private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, default: T): T? =
-    if (!containsKey(name) || this[name] is JsonNull) default
+    if (webField(name).let { it == null || it is JsonNull }) default
     else enumValues<T>().firstOrNull { it.name.equals(text(name), ignoreCase = true) }

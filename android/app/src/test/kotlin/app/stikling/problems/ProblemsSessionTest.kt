@@ -200,6 +200,25 @@ class ProblemsSessionTest {
     }
 
     @Test
+    fun aPlantsDeletionIsReadFromItsLastSpellingInACase() = runBlocking {
+        val gone = id(3)
+        store.put(
+            "plants",
+            """{"id":"${ProblemRecords.fern}","nickname":"Fern","deletedAt":"2026-12-01T10:00:00+00:00","DeletedAt":null}""",
+            """{"id":"$gone","nickname":"Gone","deletedAt":null,"DeletedAt":"2026-12-01T10:00:00+00:00"}""",
+        )
+        val form = CaseForm(
+            pest = Pest.Mealybugs, startedOn = day(-1), status = PestCaseStatus.Active, resolvedOn = null,
+            scope = PestScope.PickedPlants, placeId = null, plantIds = listOf(ProblemRecords.fern, gone),
+            foundOnPlantIds = listOf(ProblemRecords.fern, gone), intervalDays = 7, notes = "",
+        )
+
+        val made = session().openCase(form, null)
+
+        assertEquals(listOf(ProblemRecords.fern), data("pestCases", made).list("foundOnPlantIds"))
+    }
+
+    @Test
     fun aViewerAndAHelperCanWriteNothingHere() = runBlocking {
         for (role in listOf(CollectionRole.Viewer, CollectionRole.Helper)) {
             val active = ActiveRecords(Login(null), id(98), id(99), role)

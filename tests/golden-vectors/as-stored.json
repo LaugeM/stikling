@@ -213,6 +213,304 @@
         "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
         "mergedIntoId": 42
       }
+    },
+    {
+      "name": "own care kind keeps its name",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Fern",
+          "notes": "Yellow leaves",
+          "extra": 1
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "Fern"
+      }
+    },
+    {
+      "name": "own measurement kind keeps its name",
+      "input": {
+        "kind": "ownMeasureKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Fern",
+          "notes": "Yellow leaves",
+          "extra": 1
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "Fern"
+      }
+    },
+    {
+      "name": "a merge target does not keep an own kind whole",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+          "name": "Old name"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "Old name"
+      }
+    },
+    {
+      "name": "own kinds are case sensitive",
+      "input": {
+        "kind": "OwnCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Fern",
+          "notes": "Yellow leaves",
+          "extra": 1
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "live own kind",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Misting",
+          "color": 3
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "Misting",
+        "color": 3
+      }
+    },
+    {
+      "name": "name in another casing",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "Name": "Misting"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "Misting"
+      }
+    },
+    {
+      "name": "last spelling of the name counts",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Old",
+          "NAME": "New"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "New"
+      }
+    },
+    {
+      "name": "last spelling counts when it is null",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Old",
+          "NAME": null
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "name absent",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "name null",
+      "input": {
+        "kind": "ownMeasureKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": null
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "name empty",
+      "input": {
+        "kind": "ownMeasureKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": ""
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "name blank",
+      "input": {
+        "kind": "ownMeasureKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": " \t\u00A0"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "name is not text",
+      "input": {
+        "kind": "ownMeasureKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": {
+            "notes": "Hidden"
+          }
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "name keeps its spaces and letters",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": " Støv \uD83C\uDF31 \"af\" "
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": " Støv \uD83C\uDF31 \"af\" "
+      }
+    },
+    {
+      "name": "name at the limit",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "name": "name over the limit",
+      "input": {
+        "kind": "ownCareKinds",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
     }
   ]
 }

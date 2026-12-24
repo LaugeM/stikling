@@ -1,0 +1,3695 @@
+{
+  "description": "Money.ByYear and MoneyYear build every line and total. Labels.Money uses 0.## with no currency.",
+  "cases": [
+    {
+      "name": "Empty en-GB",
+      "input": {
+        "stored": {},
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": []
+    },
+    {
+      "name": "Every source, one plant per price and each kind of sale en-GB",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "nickname": "Clover",
+              "pricePaid": "123.345",
+              "acquiredOn": "2025-12",
+              "status": "Sold",
+              "soldPrice": 16.005,
+              "updatedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "nickname": "Fern",
+              "livesElsewhere": true,
+              "pricePaid": 999,
+              "status": "Sold",
+              "soldPrice": 2,
+              "statusSince": "2023-02-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "pricePaid": 999,
+              "deletedAt": "2025-12-31T23:30:00Z"
+            }
+          ],
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "orderedOn": "2025-12-31",
+              "shipping": 7.999
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Already counted",
+              "price": 123.345
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "In transit",
+              "price": 9.005,
+              "propagationId": "abcdef00-1234-4567-89ab-000000000103"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "didNotCome": true,
+              "price": 500
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "orderId": "abcdef00-1234-4567-89ab-000000000299",
+              "price": 500
+            }
+          ],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000210",
+              "kind": "Bought",
+              "price": 1.005,
+              "at": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000115",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000210",
+              "kind": "Counted",
+              "price": 999,
+              "at": "2025-12-31T23:30:00Z"
+            }
+          ],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000116",
+              "text": "Fine gravel",
+              "price": 0.005,
+              "boughtAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000117",
+              "price": 999
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "nickname": "Mint"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000118",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+              "price": 3.004,
+              "occurredAt": "2025-12-31T23:30:00Z",
+              "event": "GaveAway"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000119",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "occurredAt": "2024-12-31T04:05:00Z",
+              "text": "note\nStatus: Sold (was Active)"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000120",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "occurredAt": "2025-12-31T23:30:00Z",
+              "text": "Status: Solgt (tidligere aktiv)"
+            }
+          ],
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000121",
+              "state": "Sold",
+              "of": "SeedLot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000105",
+              "price": 4.5,
+              "madeOn": "2024-04-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000122",
+              "state": "Sold",
+              "of": "Pollen",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000104",
+              "price": 1.5,
+              "madeOn": "2024-04-04",
+              "stateSince": "2026-03-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000123",
+              "state": "Sold",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+              "price": 999,
+              "madeOn": "2024-04-04"
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 1
+      },
+      "expected": [
+        {
+          "year": 2026,
+          "spent": {
+            "exact": "1.01",
+            "shown": "1.01"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "1.005",
+            "shown": "1.01"
+          },
+          "other": {
+            "exact": "0.005",
+            "shown": "0.01"
+          },
+          "broughtIn": {
+            "exact": "4.504",
+            "shown": "4.5"
+          },
+          "lines": [
+            {
+              "date": "2026-03-03",
+              "name": null,
+              "amount": {
+                "exact": "1.5",
+                "shown": "1.5"
+              },
+              "part": "BroughtIn",
+              "link": "Pollen",
+              "linkId": "abcdef00-1234-4567-89ab-000000000104"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Mint",
+              "amount": {
+                "exact": "3.004",
+                "shown": "3"
+              },
+              "part": "BroughtIn",
+              "link": "Propagation",
+              "linkId": "abcdef00-1234-4567-89ab-000000000103"
+            },
+            {
+              "date": "2026-01-01",
+              "name": null,
+              "amount": {
+                "exact": "1.005",
+                "shown": "1.01"
+              },
+              "part": "Supplies",
+              "link": "Supply",
+              "linkId": "abcdef00-1234-4567-89ab-000000000210"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Fine gravel",
+              "amount": {
+                "exact": "0.005",
+                "shown": "0.01"
+              },
+              "part": "Other",
+              "link": "ShoppingList",
+              "linkId": null
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "140.349",
+            "shown": "140.35"
+          },
+          "plants": {
+            "exact": "132.35",
+            "shown": "132.35"
+          },
+          "shipping": {
+            "exact": "7.999",
+            "shown": "8"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-12-31",
+              "name": "In transit",
+              "amount": {
+                "exact": "9.005",
+                "shown": "9.01"
+              },
+              "part": "Plants",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "2025-12-31",
+              "name": null,
+              "amount": {
+                "exact": "7.999",
+                "shown": "8"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "2025-12-01",
+              "name": "Clover",
+              "amount": {
+                "exact": "123.345",
+                "shown": "123.35"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "spent": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "20.505",
+            "shown": "20.51"
+          },
+          "lines": [
+            {
+              "date": "2024-12-31",
+              "name": "Clover",
+              "amount": {
+                "exact": "16.005",
+                "shown": "16.01"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            },
+            {
+              "date": "2024-04-04",
+              "name": null,
+              "amount": {
+                "exact": "4.5",
+                "shown": "4.5"
+              },
+              "part": "BroughtIn",
+              "link": "SeedLot",
+              "linkId": "abcdef00-1234-4567-89ab-000000000105"
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "spent": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "2",
+            "shown": "2"
+          },
+          "lines": [
+            {
+              "date": "2023-02-01",
+              "name": "Fern",
+              "amount": {
+                "exact": "2",
+                "shown": "2"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000201"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Same-day ordering, whole and fractional purchases and fallback dates en-GB",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu",
+              "pricePaid": 11.125,
+              "createdAt": "2026-01-01T01:00:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Zulu",
+              "pricePaid": 11.125,
+              "acquiredOn": "2025-12-31"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Aloe",
+              "pricePaid": 11.125,
+              "acquiredOn": "2025-12-31"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Mint",
+              "pricePaid": 0.001,
+              "acquiredOn": "2026"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Basil",
+              "pricePaid": 0.004,
+              "acquiredOn": "2026"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Fern",
+              "status": "Sold",
+              "soldPrice": 22.50,
+              "updatedAt": "2026-01-01T00:01:00Z"
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": -3
+      },
+      "expected": [
+        {
+          "year": 2026,
+          "spent": {
+            "exact": "0.005",
+            "shown": "0.01"
+          },
+          "plants": {
+            "exact": "0.005",
+            "shown": "0.01"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2026-01-01",
+              "name": "Basil",
+              "amount": {
+                "exact": "0.004",
+                "shown": "0"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000006"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Mint",
+              "amount": {
+                "exact": "0.001",
+                "shown": "0"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000004"
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "33.375",
+            "shown": "33.38"
+          },
+          "plants": {
+            "exact": "33.375",
+            "shown": "33.38"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "22.5",
+            "shown": "22.5"
+          },
+          "lines": [
+            {
+              "date": "2025-12-31",
+              "name": "Fern",
+              "amount": {
+                "exact": "22.5",
+                "shown": "22.5"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000005"
+            },
+            {
+              "date": "2025-12-31",
+              "name": "Aloe",
+              "amount": {
+                "exact": "11.125",
+                "shown": "11.13"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000002"
+            },
+            {
+              "date": "2025-12-31",
+              "name": "Zulu",
+              "amount": {
+                "exact": "11.125",
+                "shown": "11.13"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000001"
+            },
+            {
+              "date": "2025-12-31",
+              "name": "Zulu",
+              "amount": {
+                "exact": "11.125",
+                "shown": "11.13"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000003"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Culture sorts punctuation before breaking ties by id en-GB",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "nickname": "A_B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "A-B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "nickname": "A.B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "nickname": "A/B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "nickname": "A B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000305",
+              "nickname": "AB",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000306",
+              "nickname": "A'B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000307",
+              "nickname": "A,B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000308",
+              "nickname": "A:B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000309",
+              "nickname": "A;B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000310",
+              "nickname": "A!B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000311",
+              "nickname": "A?B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000312",
+              "nickname": "A(B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000313",
+              "nickname": "A)B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000314",
+              "nickname": "A[B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000315",
+              "nickname": "A]B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000316",
+              "nickname": "A{B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000317",
+              "nickname": "A}B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000318",
+              "nickname": "A@B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000319",
+              "nickname": "A*B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "nickname": "A&B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000321",
+              "nickname": "A#B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000322",
+              "nickname": "A%B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000323",
+              "nickname": "A+B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000324",
+              "nickname": "A=B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000325",
+              "nickname": "A~B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000326",
+              "nickname": "A$B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000327",
+              "nickname": "A\\B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000328",
+              "nickname": "A^B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000329",
+              "nickname": "A|B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000330",
+              "nickname": "A<B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000331",
+              "nickname": "A>B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000332",
+              "nickname": "A`B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000333",
+              "nickname": "A\"B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000334",
+              "nickname": "A",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000335",
+              "nickname": "Ål",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000336",
+              "nickname": "Aal",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000337",
+              "nickname": "Æble",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000338",
+              "nickname": "Øl",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000339",
+              "nickname": "Zebra",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000340",
+              "nickname": "Al",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000341",
+              "nickname": "Ál",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "504",
+            "shown": "504"
+          },
+          "plants": {
+            "exact": "504",
+            "shown": "504"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-01-01",
+              "name": "A",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000334"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000304"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A_B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000300"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A-B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000301"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A,B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000307"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A;B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000309"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A:B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000308"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A!B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000310"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A?B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000311"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A.B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000302"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A'B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000306"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A\"B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000333"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A(B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000312"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A)B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000313"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A[B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000314"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A]B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000315"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A{B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000316"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A}B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000317"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A@B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000318"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A*B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000319"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A/B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000303"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A\\B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000327"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A&B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000320"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A#B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000321"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A%B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000322"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A`B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000332"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A^B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000328"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A+B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000323"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A<B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000330"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A=B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000324"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A>B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000331"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A|B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000329"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A~B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000325"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A$B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000326"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Aal",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000336"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "AB",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000305"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Æble",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000337"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Al",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000340"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Ál",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000341"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Ål",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000335"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Øl",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000338"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Zebra",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000339"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Absent value fields keep their defaults en-GB",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "shipping": 12
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "nickname": "Plant",
+              "pricePaid": 12,
+              "acquiredOn": "2025",
+              "statusSince": null
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "price": 12,
+              "plantId": null
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "plants": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-01-01",
+              "name": "Plant",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            }
+          ]
+        },
+        {
+          "year": 1,
+          "spent": {
+            "exact": "24",
+            "shown": "24"
+          },
+          "plants": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "shipping": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "0001-01-01",
+              "name": null,
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "0001-01-01",
+              "name": "Unnamed item",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "An explicit null order date is unreadable en-GB",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "shipping": 12,
+              "orderedOn": null
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An explicit null elsewhere flag is unreadable en-GB",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "pricePaid": 12,
+              "livesElsewhere": null,
+              "acquiredOn": "2025"
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An explicit null delivery flag is unreadable en-GB",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "orderedOn": "2025-01-01"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "price": 12,
+              "didNotCome": null
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An explicit null promise date is unreadable en-GB",
+      "input": {
+        "stored": {
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000121",
+              "state": "Sold",
+              "of": "SeedLot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000105",
+              "price": 12,
+              "madeOn": null
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An order goes by its seller, a removed one's last name, or the name kept on it en-GB",
+      "input": {
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Old  shop",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000403",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Merged shop",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000401"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000405",
+              "name": "Merged into the old one",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000402"
+            }
+          ],
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000411",
+              "orderedOn": "2025-09-01",
+              "shipping": 1,
+              "sellerName": "Typed one"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000412",
+              "orderedOn": "2025-09-02",
+              "shipping": 2,
+              "sellerName": "  Only   typed "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000413",
+              "orderedOn": "2025-09-03",
+              "shipping": 3,
+              "sellerName": "shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000414",
+              "orderedOn": "2025-09-04",
+              "shipping": 4,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000401",
+              "sellerName": "Typed four"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000415",
+              "orderedOn": "2025-09-05",
+              "shipping": 5,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000402",
+              "sellerName": "Typed five"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000416",
+              "orderedOn": "2025-09-06",
+              "shipping": 6,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000403",
+              "sellerName": "Typed six"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000417",
+              "orderedOn": "2025-09-07",
+              "shipping": 7,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000499",
+              "sellerName": "Typed seven"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000418",
+              "orderedOn": "2025-09-08",
+              "shipping": 8,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000404",
+              "sellerName": "Typed eight"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000419",
+              "orderedOn": "2025-09-09",
+              "shipping": 9,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000405",
+              "sellerName": "Typed nine"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000420",
+              "orderedOn": "2025-09-10",
+              "shipping": 10
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-09-10",
+              "name": null,
+              "amount": {
+                "exact": "10",
+                "shown": "10"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000420"
+            },
+            {
+              "date": "2025-09-09",
+              "name": "Old shop",
+              "amount": {
+                "exact": "9",
+                "shown": "9"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000419"
+            },
+            {
+              "date": "2025-09-08",
+              "name": "Shop",
+              "amount": {
+                "exact": "8",
+                "shown": "8"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000418"
+            },
+            {
+              "date": "2025-09-07",
+              "name": "Typed seven",
+              "amount": {
+                "exact": "7",
+                "shown": "7"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000417"
+            },
+            {
+              "date": "2025-09-06",
+              "name": "Typed six",
+              "amount": {
+                "exact": "6",
+                "shown": "6"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000416"
+            },
+            {
+              "date": "2025-09-05",
+              "name": "Old shop",
+              "amount": {
+                "exact": "5",
+                "shown": "5"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000415"
+            },
+            {
+              "date": "2025-09-04",
+              "name": "Shop",
+              "amount": {
+                "exact": "4",
+                "shown": "4"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000414"
+            },
+            {
+              "date": "2025-09-03",
+              "name": "Shop",
+              "amount": {
+                "exact": "3",
+                "shown": "3"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000413"
+            },
+            {
+              "date": "2025-09-02",
+              "name": "Only typed",
+              "amount": {
+                "exact": "2",
+                "shown": "2"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000412"
+            },
+            {
+              "date": "2025-09-01",
+              "name": "Typed one",
+              "amount": {
+                "exact": "1",
+                "shown": "1"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000411"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Significant digits aren't lost near the decimal limit en-GB",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "orderedOn": "2025-06-07",
+              "shipping": "12345678901234567890123456.998"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "nickname": "Small",
+              "pricePaid": 0.006,
+              "acquiredOn": "2025"
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "12345678901234567890123457.004",
+            "shown": "12345678901234567890123457"
+          },
+          "plants": {
+            "exact": "0.006",
+            "shown": "0.01"
+          },
+          "shipping": {
+            "exact": "12345678901234567890123456.998",
+            "shown": "12345678901234567890123457"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-06-07",
+              "name": null,
+              "amount": {
+                "exact": "12345678901234567890123456.998",
+                "shown": "12345678901234567890123457"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Small",
+              "amount": {
+                "exact": "0.006",
+                "shown": "0.01"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Empty da-DK",
+      "input": {
+        "stored": {},
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": []
+    },
+    {
+      "name": "Every source, one plant per price and each kind of sale da-DK",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "nickname": "Clover",
+              "pricePaid": "123.345",
+              "acquiredOn": "2025-12",
+              "status": "Sold",
+              "soldPrice": 16.005,
+              "updatedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "nickname": "Fern",
+              "livesElsewhere": true,
+              "pricePaid": 999,
+              "status": "Sold",
+              "soldPrice": 2,
+              "statusSince": "2023-02-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "pricePaid": 999,
+              "deletedAt": "2025-12-31T23:30:00Z"
+            }
+          ],
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "orderedOn": "2025-12-31",
+              "shipping": 7.999
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Already counted",
+              "price": 123.345
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "In transit",
+              "price": 9.005,
+              "propagationId": "abcdef00-1234-4567-89ab-000000000103"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "didNotCome": true,
+              "price": 500
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "orderId": "abcdef00-1234-4567-89ab-000000000299",
+              "price": 500
+            }
+          ],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000210",
+              "kind": "Bought",
+              "price": 1.005,
+              "at": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000115",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000210",
+              "kind": "Counted",
+              "price": 999,
+              "at": "2025-12-31T23:30:00Z"
+            }
+          ],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000116",
+              "text": "Fine gravel",
+              "price": 0.005,
+              "boughtAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000117",
+              "price": 999
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "nickname": "Mint"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000118",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+              "price": 3.004,
+              "occurredAt": "2025-12-31T23:30:00Z",
+              "event": "GaveAway"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000119",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "occurredAt": "2024-12-31T04:05:00Z",
+              "text": "note\nStatus: Sold (was Active)"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000120",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "occurredAt": "2025-12-31T23:30:00Z",
+              "text": "Status: Solgt (tidligere aktiv)"
+            }
+          ],
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000121",
+              "state": "Sold",
+              "of": "SeedLot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000105",
+              "price": 4.5,
+              "madeOn": "2024-04-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000122",
+              "state": "Sold",
+              "of": "Pollen",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000104",
+              "price": 1.5,
+              "madeOn": "2024-04-04",
+              "stateSince": "2026-03-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000123",
+              "state": "Sold",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+              "price": 999,
+              "madeOn": "2024-04-04"
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 1
+      },
+      "expected": [
+        {
+          "year": 2026,
+          "spent": {
+            "exact": "1.01",
+            "shown": "1,01"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "1.005",
+            "shown": "1,01"
+          },
+          "other": {
+            "exact": "0.005",
+            "shown": "0,01"
+          },
+          "broughtIn": {
+            "exact": "20.509",
+            "shown": "20,51"
+          },
+          "lines": [
+            {
+              "date": "2026-03-03",
+              "name": null,
+              "amount": {
+                "exact": "1.5",
+                "shown": "1,5"
+              },
+              "part": "BroughtIn",
+              "link": "Pollen",
+              "linkId": "abcdef00-1234-4567-89ab-000000000104"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Clover",
+              "amount": {
+                "exact": "16.005",
+                "shown": "16,01"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Mint",
+              "amount": {
+                "exact": "3.004",
+                "shown": "3"
+              },
+              "part": "BroughtIn",
+              "link": "Propagation",
+              "linkId": "abcdef00-1234-4567-89ab-000000000103"
+            },
+            {
+              "date": "2026-01-01",
+              "name": null,
+              "amount": {
+                "exact": "1.005",
+                "shown": "1,01"
+              },
+              "part": "Supplies",
+              "link": "Supply",
+              "linkId": "abcdef00-1234-4567-89ab-000000000210"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Fine gravel",
+              "amount": {
+                "exact": "0.005",
+                "shown": "0,01"
+              },
+              "part": "Other",
+              "link": "ShoppingList",
+              "linkId": null
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "140.349",
+            "shown": "140,35"
+          },
+          "plants": {
+            "exact": "132.35",
+            "shown": "132,35"
+          },
+          "shipping": {
+            "exact": "7.999",
+            "shown": "8"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-12-31",
+              "name": "In transit",
+              "amount": {
+                "exact": "9.005",
+                "shown": "9,01"
+              },
+              "part": "Plants",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "2025-12-31",
+              "name": null,
+              "amount": {
+                "exact": "7.999",
+                "shown": "8"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "2025-12-01",
+              "name": "Clover",
+              "amount": {
+                "exact": "123.345",
+                "shown": "123,35"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            }
+          ]
+        },
+        {
+          "year": 2024,
+          "spent": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "4.5",
+            "shown": "4,5"
+          },
+          "lines": [
+            {
+              "date": "2024-04-04",
+              "name": null,
+              "amount": {
+                "exact": "4.5",
+                "shown": "4,5"
+              },
+              "part": "BroughtIn",
+              "link": "SeedLot",
+              "linkId": "abcdef00-1234-4567-89ab-000000000105"
+            }
+          ]
+        },
+        {
+          "year": 2023,
+          "spent": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "2",
+            "shown": "2"
+          },
+          "lines": [
+            {
+              "date": "2023-02-01",
+              "name": "Fern",
+              "amount": {
+                "exact": "2",
+                "shown": "2"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000201"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Same-day ordering, whole and fractional purchases and fallback dates da-DK",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Zulu",
+              "pricePaid": 11.125,
+              "createdAt": "2026-01-01T01:00:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Zulu",
+              "pricePaid": 11.125,
+              "acquiredOn": "2025-12-31"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Aloe",
+              "pricePaid": 11.125,
+              "acquiredOn": "2025-12-31"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Mint",
+              "pricePaid": 0.001,
+              "acquiredOn": "2026"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Basil",
+              "pricePaid": 0.004,
+              "acquiredOn": "2026"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Fern",
+              "status": "Sold",
+              "soldPrice": 22.50,
+              "updatedAt": "2026-01-01T00:01:00Z"
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": -3
+      },
+      "expected": [
+        {
+          "year": 2026,
+          "spent": {
+            "exact": "0.005",
+            "shown": "0,01"
+          },
+          "plants": {
+            "exact": "0.005",
+            "shown": "0,01"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2026-01-01",
+              "name": "Basil",
+              "amount": {
+                "exact": "0.004",
+                "shown": "0"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000006"
+            },
+            {
+              "date": "2026-01-01",
+              "name": "Mint",
+              "amount": {
+                "exact": "0.001",
+                "shown": "0"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000004"
+            }
+          ]
+        },
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "33.375",
+            "shown": "33,38"
+          },
+          "plants": {
+            "exact": "33.375",
+            "shown": "33,38"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "22.5",
+            "shown": "22,5"
+          },
+          "lines": [
+            {
+              "date": "2025-12-31",
+              "name": "Fern",
+              "amount": {
+                "exact": "22.5",
+                "shown": "22,5"
+              },
+              "part": "BroughtIn",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000005"
+            },
+            {
+              "date": "2025-12-31",
+              "name": "Aloe",
+              "amount": {
+                "exact": "11.125",
+                "shown": "11,13"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000002"
+            },
+            {
+              "date": "2025-12-31",
+              "name": "Zulu",
+              "amount": {
+                "exact": "11.125",
+                "shown": "11,13"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000001"
+            },
+            {
+              "date": "2025-12-31",
+              "name": "Zulu",
+              "amount": {
+                "exact": "11.125",
+                "shown": "11,13"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000003"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Culture sorts punctuation before breaking ties by id da-DK",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "nickname": "A_B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "A-B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "nickname": "A.B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "nickname": "A/B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "nickname": "A B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000305",
+              "nickname": "AB",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000306",
+              "nickname": "A'B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000307",
+              "nickname": "A,B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000308",
+              "nickname": "A:B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000309",
+              "nickname": "A;B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000310",
+              "nickname": "A!B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000311",
+              "nickname": "A?B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000312",
+              "nickname": "A(B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000313",
+              "nickname": "A)B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000314",
+              "nickname": "A[B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000315",
+              "nickname": "A]B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000316",
+              "nickname": "A{B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000317",
+              "nickname": "A}B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000318",
+              "nickname": "A@B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000319",
+              "nickname": "A*B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "nickname": "A&B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000321",
+              "nickname": "A#B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000322",
+              "nickname": "A%B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000323",
+              "nickname": "A+B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000324",
+              "nickname": "A=B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000325",
+              "nickname": "A~B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000326",
+              "nickname": "A$B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000327",
+              "nickname": "A\\B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000328",
+              "nickname": "A^B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000329",
+              "nickname": "A|B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000330",
+              "nickname": "A<B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000331",
+              "nickname": "A>B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000332",
+              "nickname": "A`B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000333",
+              "nickname": "A\"B",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000334",
+              "nickname": "A",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000335",
+              "nickname": "Ål",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000336",
+              "nickname": "Aal",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000337",
+              "nickname": "Æble",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000338",
+              "nickname": "Øl",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000339",
+              "nickname": "Zebra",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000340",
+              "nickname": "Al",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000341",
+              "nickname": "Ál",
+              "pricePaid": 12,
+              "acquiredOn": "2025-01-01"
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "504",
+            "shown": "504"
+          },
+          "plants": {
+            "exact": "504",
+            "shown": "504"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-01-01",
+              "name": "A",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000334"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000304"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A_B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000300"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A-B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000301"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A,B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000307"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A;B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000309"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A:B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000308"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A!B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000310"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A?B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000311"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A.B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000302"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A'B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000306"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A\"B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000333"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A(B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000312"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A)B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000313"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A[B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000314"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A]B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000315"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A{B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000316"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A}B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000317"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A@B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000318"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A*B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000319"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A/B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000303"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A\\B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000327"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A&B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000320"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A#B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000321"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A%B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000322"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A`B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000332"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A^B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000328"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A+B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000323"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A<B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000330"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A=B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000324"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A>B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000331"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A|B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000329"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A~B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000325"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "A$B",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000326"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "AB",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000305"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Al",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000340"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Ál",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000341"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Zebra",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000339"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Æble",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000337"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Øl",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000338"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Ål",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000335"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Aal",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000336"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Absent value fields keep their defaults da-DK",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "shipping": 12
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "nickname": "Plant",
+              "pricePaid": 12,
+              "acquiredOn": "2025",
+              "statusSince": null
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "price": 12,
+              "plantId": null
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "plants": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "shipping": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-01-01",
+              "name": "Plant",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            }
+          ]
+        },
+        {
+          "year": 1,
+          "spent": {
+            "exact": "24",
+            "shown": "24"
+          },
+          "plants": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "shipping": {
+            "exact": "12",
+            "shown": "12"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "0001-01-01",
+              "name": null,
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "0001-01-01",
+              "name": "Ting uden navn",
+              "amount": {
+                "exact": "12",
+                "shown": "12"
+              },
+              "part": "Plants",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "An explicit null order date is unreadable da-DK",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "shipping": 12,
+              "orderedOn": null
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An explicit null elsewhere flag is unreadable da-DK",
+      "input": {
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "pricePaid": 12,
+              "livesElsewhere": null,
+              "acquiredOn": "2025"
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An explicit null delivery flag is unreadable da-DK",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "orderedOn": "2025-01-01"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "orderId": "abcdef00-1234-4567-89ab-000000000102",
+              "price": 12,
+              "didNotCome": null
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An explicit null promise date is unreadable da-DK",
+      "input": {
+        "stored": {
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000121",
+              "state": "Sold",
+              "of": "SeedLot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000105",
+              "price": 12,
+              "madeOn": null
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": null
+    },
+    {
+      "name": "An order goes by its seller, a removed one's last name, or the name kept on it da-DK",
+      "input": {
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Old  shop",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000403",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Merged shop",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000401"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000405",
+              "name": "Merged into the old one",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000402"
+            }
+          ],
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000411",
+              "orderedOn": "2025-09-01",
+              "shipping": 1,
+              "sellerName": "Typed one"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000412",
+              "orderedOn": "2025-09-02",
+              "shipping": 2,
+              "sellerName": "  Only   typed "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000413",
+              "orderedOn": "2025-09-03",
+              "shipping": 3,
+              "sellerName": "shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000414",
+              "orderedOn": "2025-09-04",
+              "shipping": 4,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000401",
+              "sellerName": "Typed four"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000415",
+              "orderedOn": "2025-09-05",
+              "shipping": 5,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000402",
+              "sellerName": "Typed five"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000416",
+              "orderedOn": "2025-09-06",
+              "shipping": 6,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000403",
+              "sellerName": "Typed six"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000417",
+              "orderedOn": "2025-09-07",
+              "shipping": 7,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000499",
+              "sellerName": "Typed seven"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000418",
+              "orderedOn": "2025-09-08",
+              "shipping": 8,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000404",
+              "sellerName": "Typed eight"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000419",
+              "orderedOn": "2025-09-09",
+              "shipping": 9,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000405",
+              "sellerName": "Typed nine"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000420",
+              "orderedOn": "2025-09-10",
+              "shipping": 10
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-09-10",
+              "name": null,
+              "amount": {
+                "exact": "10",
+                "shown": "10"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000420"
+            },
+            {
+              "date": "2025-09-09",
+              "name": "Old shop",
+              "amount": {
+                "exact": "9",
+                "shown": "9"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000419"
+            },
+            {
+              "date": "2025-09-08",
+              "name": "Shop",
+              "amount": {
+                "exact": "8",
+                "shown": "8"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000418"
+            },
+            {
+              "date": "2025-09-07",
+              "name": "Typed seven",
+              "amount": {
+                "exact": "7",
+                "shown": "7"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000417"
+            },
+            {
+              "date": "2025-09-06",
+              "name": "Typed six",
+              "amount": {
+                "exact": "6",
+                "shown": "6"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000416"
+            },
+            {
+              "date": "2025-09-05",
+              "name": "Old shop",
+              "amount": {
+                "exact": "5",
+                "shown": "5"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000415"
+            },
+            {
+              "date": "2025-09-04",
+              "name": "Shop",
+              "amount": {
+                "exact": "4",
+                "shown": "4"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000414"
+            },
+            {
+              "date": "2025-09-03",
+              "name": "Shop",
+              "amount": {
+                "exact": "3",
+                "shown": "3"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000413"
+            },
+            {
+              "date": "2025-09-02",
+              "name": "Only typed",
+              "amount": {
+                "exact": "2",
+                "shown": "2"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000412"
+            },
+            {
+              "date": "2025-09-01",
+              "name": "Typed one",
+              "amount": {
+                "exact": "1",
+                "shown": "1"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000411"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Significant digits aren't lost near the decimal limit da-DK",
+      "input": {
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "orderedOn": "2025-06-07",
+              "shipping": "12345678901234567890123456.998"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "nickname": "Small",
+              "pricePaid": 0.006,
+              "acquiredOn": "2025"
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "12345678901234567890123457.004",
+            "shown": "12345678901234567890123457"
+          },
+          "plants": {
+            "exact": "0.006",
+            "shown": "0,01"
+          },
+          "shipping": {
+            "exact": "12345678901234567890123456.998",
+            "shown": "12345678901234567890123457"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-06-07",
+              "name": null,
+              "amount": {
+                "exact": "12345678901234567890123456.998",
+                "shown": "12345678901234567890123457"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000102"
+            },
+            {
+              "date": "2025-01-01",
+              "name": "Small",
+              "amount": {
+                "exact": "0.006",
+                "shown": "0,01"
+              },
+              "part": "Plants",
+              "link": "Plant",
+              "linkId": "abcdef00-1234-4567-89ab-000000000101"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

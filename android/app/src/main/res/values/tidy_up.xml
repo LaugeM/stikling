@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_up_page_title">Tidy up · Stikling</string>
+    <string name="tidy_up_title">Tidy up</string>
+    <string name="tidy_up_removed_title">Recently removed</string>
+    <string name="tidy_up_nothing">Nothing to tidy up.</string>
+    <string name="tidy_up_nothing_what">Tidy up looks for plants with no genus, photo or room, cuttings whose parent is gone, two plants that may be the same, and tags, products and soil mixes nothing uses.</string>
+    <string name="tidy_up_intro">Things that may be worth a look. Nothing changes until you pick it.</string>
+    <string name="tidy_up_section_no_genus">Plants with no genus</string>
+    <string name="tidy_up_hint_open">Tap one to open it and fix it there.</string>
+    <string name="tidy_up_section_no_photo">Plants with no photo</string>
+    <string name="tidy_up_section_no_room">Plants with no room</string>
+    <string name="tidy_up_section_parent_missing">Cuttings whose parent plant is gone</string>
+    <string name="tidy_up_hint_parent_missing">The plant they were taken from was removed. Open the cutting to pick another parent, or none.</string>
+    <string name="tidy_up_section_same">Plants that may be the same</string>
+    <string name="tidy_up_hint_same">Two plants in the same room with the same name. If they are different plants, say so and they stop showing.</string>
+    <string name="tidy_up_and">and</string>
+    <string name="tidy_up_in_room">in %1$s</string>
+    <string name="tidy_up_not_the_same_for">%1$s and %2$s are not the same plant</string>
+    <string name="tidy_up_not_the_same">Not the same</string>
+    <string name="tidy_up_section_tags">Tags nothing uses</string>
+    <string name="tidy_up_hint_tags">No plant in your collection has these. They are only left on plants that are gone.</string>
+    <string name="tidy_up_section_products">Products nothing uses</string>
+    <string name="tidy_up_hint_products">No care entry, feed or stock points at these.</string>
+    <string name="tidy_up_section_mixes">Soil mixes nothing uses</string>
+    <string name="tidy_up_hint_mixes">No plant or cutting is in these.</string>
+    <plurals name="tidy_up_removed_detail">
+        <item quantity="one">What you deleted, kept for %1$d days</item>
+        <item quantity="other">What you deleted, kept for %1$d days</item>
+    </plurals>
+    <string name="tidy_up_confirm_yes">Yes, remove</string>
+    <string name="tidy_up_removed">Removed %1$s.</string>
+    <string name="tidy_up_still_used">%1$s is used after all, so it stays.</string>
+    <string name="tidy_up_error">That didn\'t work: %1$s</string>
+    <string name="tidy_up_not_the_same_done">%1$s and %2$s won\'t show as the same again.</string>
+</resources>

@@ -4,6 +4,7 @@ package app.stikling.core.model
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
+import app.stikling.core.storage.isWebField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.isWireTimestamp
@@ -68,13 +69,13 @@ private val placeNames = setOf(
  */
 @PublishedApi
 internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
-    if (keys.none { key -> key !in names && names.any { it.equals(key, ignoreCase = true) } }) return this
+    if (keys.none { key -> key !in names && names.any { key.isWebField(it) } }) return this
     return JsonObject(buildMap {
-        for ((key, value) in this@inAnyCase) put(names.firstOrNull { it.equals(key, ignoreCase = true) } ?: key, value)
+        for ((key, value) in this@inAnyCase) put(names.firstOrNull { key.isWebField(it) } ?: key, value)
     })
 }
 
-/** The record with the names [T] reads, for the kinds whose fields the app takes in any letter case. */
+/** The record with the names [T] reads. The web takes a field in any letter case, and so does the app. */
 @OptIn(ExperimentalSerializationApi::class)
 @PublishedApi
 internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T::class) {
@@ -83,10 +84,7 @@ internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T
     CareLog::class -> careLogFields(stored)
     TimelineEntry::class -> timelineFields(stored)
     AwayStretch::class -> awayFields(stored)
-    Propagation::class, PropagationCareLog::class -> stored.inAnyCase(setOf("deletedAt"))
-    Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
-        fieldsInAnyCase(stored, serializer<T>().descriptor)
-    else -> stored
+    else -> fieldsInAnyCase(stored, serializer<T>().descriptor)
 }
 
 /** A history line with its names as the app reads them. */
@@ -101,11 +99,12 @@ internal fun awayFields(stored: JsonObject): JsonObject = stored.inAnyCase(awayN
 @PublishedApi
 internal fun placeFields(stored: JsonObject): JsonObject = stored.inAnyCase(placeNames)
 
-// The id stays as it is, since the record is kept under it
+// The id stays as it is, since the record is kept under it. Deletion and merges are asked about also for a model
+// that has no field for them.
 @OptIn(ExperimentalSerializationApi::class)
 @PublishedApi
 internal fun fieldsInAnyCase(stored: JsonObject, type: SerialDescriptor): JsonObject =
-    stored.inAnyCase((0 until type.elementsCount).map(type::getElementName).toSet() - "id")
+    stored.inAnyCase((0 until type.elementsCount).map(type::getElementName).toSet() + "deletedAt" + "mergedIntoId" - "id")
 
 /** Decode only live records, except for the links left by a merge. */
 class RecordReader(private val zone: TimeZone) {

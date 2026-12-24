@@ -1,0 +1,47 @@
+<resources>
+    <string name="treatment_plans_plans_page_title">Behandlingsplaner · Stikling</string>
+    <string name="treatment_plans_plans_title">Behandlingsplaner</string>
+    <string name="treatment_plans_plans_intro">Behandlinger i en fast rækkefølge, fx en spray, samme spray igen efter 3 dage og rovmider 10 dage senere. Når du starter en plan på en sag, kommer trinnene et ad gangen. Sagen får sin egen kopi af trinnene, så når du retter en plan her, ændrer det ikke en der allerede er i gang.</string>
+    <string name="treatment_plans_plans_add_a_plan">Tilføj en plan</string>
+    <string name="treatment_plans_plans_none">Ingen planer endnu.</string>
+    <string name="treatment_plans_plans_none_hint">Behandlinger kommer ofte i en bestemt rækkefølge: spray, spray igen efter 3 dage og så rovmider efter 10. Gem den én gang som en plan, så kan du starte den på en sag.</string>
+    <string name="treatment_plans_plans_your_plans">Dine planer</string>
+    <string name="treatment_plans_plans_step_later">%1$s, %2$s senere</string>
+    <string name="treatment_plans_round_page_title">Dagens behandling</string>
+    <string name="treatment_plans_tick_page_title">Kryds planter af</string>
+    <string name="treatment_plans_tick_back_to_case">Tilbage til sagen</string>
+    <string name="treatment_plans_tick_gone">Den behandling findes ikke eller er slettet.</string>
+    <plurals name="treatment_plans_tick_progress">
+        <item quantity="one">%1$d af %2$d plante</item>
+        <item quantity="other">%1$d af %2$d planter</item>
+    </plurals>
+    <string name="treatment_plans_round_what">Hvad bruger du?</string>
+    <string name="treatment_plans_treat_recipes">Behandlingsopskrifter</string>
+    <string name="treatment_plans_tick_no_plants">Sagen dækker ingen planter lige nu.</string>
+    <string name="treatment_plans_tick_found_on">Fundet på</string>
+    <string name="treatment_plans_round_untick_all">Fjern krydsene</string>
+    <string name="treatment_plans_round_tick_all">Kryds alle %1$d af</string>
+    <string name="treatment_plans_tick_failed">Kunne ikke gemme det kryds: %1$s</string>
+    <string name="treatment_plans_plans_edit_plan">Rediger plan</string>
+    <string name="treatment_plans_plans_name_placeholder">fx Spindemider, tre runder</string>
+    <string name="treatment_plans_plans_steps">Trin</string>
+    <string name="treatment_plans_plans_first_step">Første trin</string>
+    <string name="treatment_plans_plans_days_after">Dage efter forrige trin</string>
+    <string name="treatment_plans_plans_move_up">Flyt trin %1$d op</string>
+    <string name="treatment_plans_plans_move_down">Flyt trin %1$d ned</string>
+    <string name="treatment_plans_plans_remove_step">Fjern trin %1$d</string>
+    <string name="treatment_plans_plans_recipes_for_step">Behandlingsopskrifter til trin %1$d</string>
+    <string name="treatment_plans_plans_what_placeholder">fx Slip rovmider ud</string>
+    <string name="treatment_plans_plans_note_placeholder">fx Hæng poserne nær de værst angrebne planter</string>
+    <string name="treatment_plans_plans_add_step">Tilføj et trin</string>
+    <string name="treatment_plans_plans_repeat">Start forfra efter sidste trin</string>
+    <string name="treatment_plans_plans_repeat_days">Dage før første trin igen</string>
+    <string name="treatment_plans_plans_notes_placeholder">fx Hvad planen er til</string>
+    <string name="treatment_plans_plans_add_plan">Tilføj plan</string>
+    <string name="treatment_plans_plans_delete_confirm">Vil du slette %1$s? Sager der følger planen, beholder deres trin.</string>
+    <string name="treatment_plans_plan_needs_name">Giv planen et navn.</string>
+    <string name="treatment_plans_plan_repeat_too_short">En plan der starter forfra venter mindst en dag, før første trin kommer igen.</string>
+    <string name="treatment_plans_plan_needs_step">Tilføj mindst ét trin.</string>
+    <string name="treatment_plans_plan_steps_apart">Der skal være mindst en dag mellem trinene.</string>
+    <string name="treatment_plans_plan_step_needs_what">Skriv hvad hvert trin bruger.</string>
+</resources>

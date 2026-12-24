@@ -51,7 +51,7 @@ object PlantFormSave {
             val edit = now.edit(draft.id) ?: return PlantFormOutcome.Gone
             val outcome = plan(draft.continued(edit, null), now, photos, role, ctx, danish, potName)
             val same = outcome is PlantFormOutcome.Save &&
-                outcome.records.all { it.key == stored.key && it.data - "updatedAt" == stored.data - "updatedAt" }
+                outcome.records.all { it.key == stored.key && it.data - "updatedAt" == now.storedPlant(draft.id)?.data.orEmpty() - "updatedAt" }
             return if (same) PlantFormOutcome.SavedBefore else outcome
         }
         val today = ctx.now.toLocalDateTime(ctx.zone).date
@@ -93,7 +93,7 @@ object PlantFormSave {
                 now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx) +
                 PhotoWrites(ctx, role).add(stored, photos)
         }
-        return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, listOfNotNull(stored)))
+        return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, listOfNotNull(now.storedPlant(draft.id))))
     }
 
     private fun guidOrNull(value: JsonElement?) = PlantRow(mapOf("placeId" to (value ?: JsonNull))).id("placeId")

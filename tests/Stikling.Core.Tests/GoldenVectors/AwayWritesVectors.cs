@@ -203,6 +203,11 @@ public partial class GoldenVectors
 
             // ---- edit ----
             var storedEdit = Stored(21, -3, 4, extra: new { futureInfo });
+            var numbered = System.Text.Json.Nodes.JsonNode.Parse(storedEdit.GetRawText())!.AsObject();
+            numbered["kind"] = 1;
+            Assert.Equal(AwayKind.Quiet, Read<AwayStretch>(Json(numbered)).Kind);
+            await Example("switching a quiet stretch stored by number to a trip changes the saved kind", "edit",
+                from: -3, until: 4, kind: AwayKind.Away, stored: [Json(numbered)]);
             await Example("edit changes the days and keeps an unknown field", "edit", from: -1, until: 5,
                 stored: [storedEdit]);
             await Example("edit changes the kind", "edit", from: -3, until: 4, kind: AwayKind.Quiet,
@@ -230,6 +235,11 @@ public partial class GoldenVectors
             // ---- im back ----
             await Example("im back ends one stretch that is on", "imBack",
                 stored: [Stored(31, -2, 3, extra: new { futureInfo })]);
+            await Example("im back shortens a future numbered kind without changing its number", "imBack",
+                stored: [Stored(31, -2, 3, (AwayKind)7, extra: new { futureInfo })]);
+            await Example("im back joins the same numbered kinds but not other kinds that touch", "imBack",
+                stored: [Stored(31, -2, 1, (AwayKind)7), Stored(32, 1, 3, (AwayKind)7),
+                    Stored(33, 3, 5, (AwayKind)8), Stored(34, 3, 5), Stored(35, 3, 5, AwayKind.Quiet)]);
             await Example("im back ends two overlapping stretches", "imBack",
                 stored: [Stored(31, -2, 3), Stored(32, 0, 5)]);
             await Example("im back ends two of the same kind that touch", "imBack",

@@ -1,12 +1,11 @@
 package app.stikling.core.today
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.*
 import app.stikling.core.model.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
-import app.stikling.core.sync.timestamp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
@@ -178,11 +177,8 @@ object RoundWrites {
     }
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
-    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
-        val previous = (stored.dataAsRead()["updatedAt"] as? JsonPrimitive)?.takeIf { it.isString }
-            ?.let { timestamp(it.content, zone) } ?: Instant.parse("0001-01-01T00:00:00Z")
-        return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
-    }
+    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String =
+        RecordStamp.text(nextUpdatedPast(stored.data, now, zone))
 
     // The fields in the order System.Text.Json writes CareLog: its own, then Entity's
     private fun careLog(

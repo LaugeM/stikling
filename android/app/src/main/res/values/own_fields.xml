@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="own_fields_field_choice_empty">A choice can\'t be empty.</string>
+    <string name="own_fields_field_choice_long">A choice can be at most %1$d characters.</string>
+    <string name="own_fields_field_choice_rename_too_long">With that name, a plant\'s picks in this field would come to more than %1$d characters. Try a shorter name.</string>
+    <string name="own_fields_field_choice_twice">Each choice can only be there once.</string>
+    <string name="own_fields_field_duplicate">You already have a field called %1$s.</string>
+    <string name="own_fields_field_gone">That field is gone.</string>
+    <string name="own_fields_field_name_long">A field name can be at most %1$d characters.</string>
+    <string name="own_fields_field_name_required">Give the field a name.</string>
+    <string name="own_fields_field_too_many_choices">A field can have at most %1$d choices.</string>
+    <string name="own_fields_form_add">Add field</string>
+    <string name="own_fields_form_choices">Choices, one per line</string>
+    <string name="own_fields_form_choices_placeholder">Yes\nNo\nMaybe</string>
+    <string name="own_fields_form_name_placeholder">e.g. Clone name</string>
+    <string name="own_fields_kind_choice">Choice</string>
+    <string name="own_fields_kind_number">Number</string>
+    <string name="own_fields_kind_text">Text</string>
+    <string name="own_fields_add">Add a field</string>
+    <string name="own_fields_add_plus">+ Add a field</string>
+    <string name="own_fields_allow_one_pick">Allow one pick</string>
+    <string name="own_fields_as_date">a date</string>
+    <string name="own_fields_as_number">a number</string>
+    <string name="own_fields_become_choices">The values already on your plants become the choices.</string>
+    <string name="own_fields_change_to_choice">Change to Choice</string>
+    <string name="own_fields_change_to_date">Change to Date</string>
+    <string name="own_fields_change_to_number">Change to Number</string>
+    <string name="own_fields_change_to_text">Change to Text</string>
+    <string name="own_fields_choice_list">Choice: %1$s</string>
+    <string name="own_fields_choice_remove_note">Removing a choice leaves it on the plants that have it.</string>
+    <string name="own_fields_choice_rename_note">This changes the plants that have %1$s.</string>
+    <string name="own_fields_choices">Choices</string>
+    <string name="own_fields_edit">Edit field</string>
+    <string name="own_fields_empty">No fields of your own yet.</string>
+    <string name="own_fields_empty_hint">Add a field for anything the app doesn\'t have a place for, like clone name, awards or humidity. It shows on the plant form under More details and on the plant\'s page.</string>
+    <string name="own_fields_hint">Fields you added for what the app doesn\'t have a place for. They show on the plant form under More details, and on a plant\'s page once they\'re filled in.</string>
+    <string name="own_fields_is_link">It\'s a link</string>
+    <string name="own_fields_is_link_hint">Shows as a link that opens in a new tab.</string>
+    <string name="own_fields_kind_link">Link</string>
+    <string name="own_fields_new_choice">New choice</string>
+    <string name="own_fields_no_choices">No choices yet.</string>
+    <plurals name="own_fields_not_fitting">
+        <item quantity="one">%1$d value doesn\'t read as %2$s. It\'s kept and shows as written.</item>
+        <item quantity="other">%1$d values don\'t read as %2$s. They\'re kept and show as written.</item>
+    </plurals>
+    <string name="own_fields_on">On %1$s</string>
+    <string name="own_fields_on_none">On no plants yet</string>
+    <string name="own_fields_page_title">Your fields · Stikling</string>
+    <string name="own_fields_remove_confirm">Remove %1$s? The values on %2$s are kept, and come back if you add a field called %1$s again.</string>
+    <string name="own_fields_remove_field">Remove field</string>
+    <string name="own_fields_several_list">Several of: %1$s</string>
+    <plurals name="own_fields_several_note">
+        <item quantity="one">%1$d plant has more than one pick. It keeps them until you change them.</item>
+        <item quantity="other">%1$d plants have more than one pick. They keep them until you change them.</item>
+    </plurals>
+    <string name="own_fields_several_picks">Allow several picks</string>
+    <string name="own_fields_several_picks_hint">Like the months a plant blooms.</string>
+    <string name="own_fields_what_it_holds">What it holds</string>
+</resources>

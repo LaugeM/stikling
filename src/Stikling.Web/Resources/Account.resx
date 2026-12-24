@@ -776,7 +776,7 @@
     <comment>Heading of the page. This page is a privacy statement and is translated as it is.</comment>
   </data>
   <data name="PrivacyUpdated" xml:space="preserve">
-    <value>Last changed 15 December 2026</value>
+    <value>Last changed 24 December 2026</value>
     <comment>Update the date together with the English text.</comment>
   </data>
   <data name="PrivacyIntro" xml:space="preserve">
@@ -855,7 +855,7 @@
     <value>How long it's kept</value>
   </data>
   <data name="PrivacyKept1" xml:space="preserve">
-    <value>What you delete in the app, like a plant, a care log or a photo, is removed from the server as soon as the deletion syncs. Only its id and the dates it was added, changed and deleted are kept, so your other devices know to delete it too. A photo's images are deleted completely. The database's automatic backups still have the earlier version for up to 7 days. When you merge two rooms or spots, the one merged away is kept as it was, since the app still uses it to find where things went.</value>
+    <value>What you delete in the app, like a plant, a care log or a photo, is removed from the server as soon as the deletion syncs. Only its id and the dates it was added, changed and deleted are kept, so your other devices know to delete it too. A kind of care or measurement you added yourself also keeps its name, since what you logged with it is still shown under that name. A photo's images are deleted completely. The database's automatic backups still have the earlier version for up to 7 days. When you merge two rooms, spots or sellers, the one merged away is kept as it was, since the app still uses it to find where things went.</value>
   </data>
   <data name="PrivacyKept2" xml:space="preserve">
     <value>Everything else is kept as long as you have the account. When you delete it on the Account page in Settings, your plants, photos and settings are erased from the server straight away, and Clerk deletes your sign-in. The database's automatic backups still hold a copy for up to 7 days, after which it's gone. The server keeps a note of the id your sign-in had at Clerk, so a device that is still signed in can't upload it all again. Once Clerk has deleted your sign-in, that id no longer leads to anything. The &lt;a href="deletion"&gt;deleting your data&lt;/a&gt; page has the steps.</value>

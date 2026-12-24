@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="own_fields_field_choice_empty">Et valg må ikke være tomt.</string>
+    <string name="own_fields_field_choice_long">Et valg må højst være på %1$d tegn.</string>
+    <string name="own_fields_field_choice_rename_too_long">Med det navn ville de valg en plante har i feltet, fylde mere end %1$d tegn. Prøv et kortere navn.</string>
+    <string name="own_fields_field_choice_twice">Hvert valg må kun stå der én gang.</string>
+    <string name="own_fields_field_duplicate">Du har allerede et felt der hedder %1$s.</string>
+    <string name="own_fields_field_gone">Det felt findes ikke mere.</string>
+    <string name="own_fields_field_name_long">Et feltnavn må højst være på %1$d tegn.</string>
+    <string name="own_fields_field_name_required">Giv feltet et navn.</string>
+    <string name="own_fields_field_too_many_choices">Et felt må højst have %1$d valg.</string>
+    <string name="own_fields_form_add">Tilføj felt</string>
+    <string name="own_fields_form_choices">Valg, ét på hver linje</string>
+    <string name="own_fields_form_choices_placeholder">Ja\nNej\nMåske</string>
+    <string name="own_fields_form_name_placeholder">fx Klonnavn</string>
+    <string name="own_fields_kind_choice">Valg</string>
+    <string name="own_fields_kind_number">Tal</string>
+    <string name="own_fields_kind_text">Tekst</string>
+    <string name="own_fields_add">Tilføj et felt</string>
+    <string name="own_fields_add_plus">+ Tilføj et felt</string>
+    <string name="own_fields_allow_one_pick">Tillad ét valg</string>
+    <string name="own_fields_as_date">en dato</string>
+    <string name="own_fields_as_number">et tal</string>
+    <string name="own_fields_become_choices">De værdier dine planter allerede har, bliver til valgene.</string>
+    <string name="own_fields_change_to_choice">Skift til valg</string>
+    <string name="own_fields_change_to_date">Skift til dato</string>
+    <string name="own_fields_change_to_number">Skift til tal</string>
+    <string name="own_fields_change_to_text">Skift til tekst</string>
+    <string name="own_fields_choice_list">Valg: %1$s</string>
+    <string name="own_fields_choice_remove_note">Fjerner du et valg, bliver det stående på de planter der har det.</string>
+    <string name="own_fields_choice_rename_note">Planter der har %1$s, bliver også ændret.</string>
+    <string name="own_fields_choices">Valg</string>
+    <string name="own_fields_edit">Rediger felt</string>
+    <string name="own_fields_empty">Du har ingen egne felter endnu.</string>
+    <string name="own_fields_empty_hint">Tilføj et felt til alt det appen ikke har plads til, fx klonnavn, præmier eller luftfugtighed. Det står i planteformularen under \"Flere detaljer\" og på plantens side.</string>
+    <string name="own_fields_hint">Felter du selv har tilføjet til det appen ikke har plads til. De står i planteformularen under \"Flere detaljer\" og på plantens side når de er udfyldt.</string>
+    <string name="own_fields_is_link">Det er et link</string>
+    <string name="own_fields_is_link_hint">Vises som et link der åbner i en ny fane.</string>
+    <string name="own_fields_kind_link">Link</string>
+    <string name="own_fields_new_choice">Nyt valg</string>
+    <string name="own_fields_no_choices">Ingen valg endnu.</string>
+    <plurals name="own_fields_not_fitting">
+        <item quantity="one">%1$d værdi kan ikke læses som %2$s. Den bliver gemt og vises som den er skrevet.</item>
+        <item quantity="other">%1$d værdier kan ikke læses som %2$s. De bliver gemt og vises som de er skrevet.</item>
+    </plurals>
+    <string name="own_fields_on">På %1$s</string>
+    <string name="own_fields_on_none">På ingen planter endnu</string>
+    <string name="own_fields_page_title">Dine egne felter · Stikling</string>
+    <string name="own_fields_remove_confirm">Fjern %1$s? Værdierne på %2$s bliver gemt og kommer tilbage hvis du igen tilføjer et felt der hedder %1$s.</string>
+    <string name="own_fields_remove_field">Fjern felt</string>
+    <string name="own_fields_several_list">Flere valg: %1$s</string>
+    <plurals name="own_fields_several_note">
+        <item quantity="one">%1$d plante har mere end ét valg. Den beholder valgene til du ændrer dem.</item>
+        <item quantity="other">%1$d planter har mere end ét valg. De beholder valgene til du ændrer dem.</item>
+    </plurals>
+    <string name="own_fields_several_picks">Tillad flere valg</string>
+    <string name="own_fields_several_picks_hint">Fx de måneder en plante blomstrer i.</string>
+    <string name="own_fields_what_it_holds">Hvad det rummer</string>
+</resources>

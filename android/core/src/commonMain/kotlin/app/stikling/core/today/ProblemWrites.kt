@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.*
@@ -7,9 +8,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.timestamp
 import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
@@ -236,8 +235,7 @@ object ProblemWrites {
         require(day >= start && day <= context.now.toLocalDateTime(context.zone).date)
         require((parent.webField("signs") as? JsonArray)?.isNotEmpty() == true)
         require(parent.date("lookAgainOn")?.let { it >= start } != false)
-        val previous = timestamp(parent.string("updatedAt"), context.zone) ?: Instant.parse("0001-01-01T00:00:00Z")
-        val updated = stamp(SyncRules.nextUpdatedAt(previous, context.now))
+        val updated = stamp(nextUpdatedPast(parent, context.now, context.zone))
         val line = Line("ProblemClosed", "Problem over: " + outcome.english.replaceFirstChar { it.lowercaseChar() },
             listOf(arg(enum = "ProblemOutcome." + outcome.name)))
         val entry = timeline(parent, context, day, listOf(line), emptyList())

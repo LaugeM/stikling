@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="money_title">Økonomi</string>
+    <string name="money_intro">Hvad dine planter og dit udstyr har kostet, år for år.</string>
+    <string name="money_empty">Intet har en pris endnu. Priser du skriver på planter, bestillinger og udstyr bliver lagt sammen her. Kun det der har en pris bliver talt med.</string>
+    <string name="money_spent_in">Udgifter i %1$d</string>
+    <string name="money_brought_in">Indtægter</string>
+    <string name="money_part_shipping">Fragt</string>
+    <string name="money_part_other">Andet der er købt</string>
+    <string name="money_order_fallback">Bestilling</string>
+    <string name="money_year_so_far">%1$d indtil nu</string>
+    <string name="money_parent_gone">en plante du ikke har mere</string>
+    <string name="money_title_self">%1$s selvbestøvet</string>
+    <string name="money_title_of">%1$s × %2$s</string>
+    <string name="money_lot_unnamed">Frøparti</string>
+    <string name="money_order_item_unnamed">Ting uden navn</string>
+</resources>

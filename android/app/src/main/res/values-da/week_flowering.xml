@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="week_flowering_week_title">Ugen, der kommer</string>
+    <string name="week_flowering_going_away">Skal du væk?</string>
+    <plurals name="week_flowering_week_logged">
+        <item quantity="one">%1$d logget i dag.</item>
+        <item quantity="other">%1$d logget i dag.</item>
+    </plurals>
+    <string name="week_flowering_week_empty">Der er ikke noget i den kommende uge. Vandingspåmindelsen og dine plejeintervaller fylder siden, når de har noget at sige.</string>
+    <string name="week_flowering_week_estimates">Dagene er skøn ud fra det, du har logget, og de flytter sig, når du logger mere. Hver plante står på den næste dag, den er aktuel. En plante kan være klar før eller senere, så tjek den, før du vander.</string>
+    <string name="week_flowering_week_mark_day">Markér dagen som klaret</string>
+    <string name="week_flowering_week_away">Væk eller stille tid, så der bliver ikke bedt om noget.</string>
+    <string name="week_flowering_week_nothing">Intet</string>
+    <string name="week_flowering_week_today_count">I dag · %1$d</string>
+    <string name="week_flowering_week_mark_title">Markér %1$s som klaret?</string>
+    <string name="week_flowering_week_mark_today">Alt, du sætter flueben ved, bliver logget som klaret i dag. Fjern fluebenet ved det, du ikke har gjort.</string>
+    <string name="week_flowering_week_mark_later">Alt, du sætter flueben ved, bliver logget som klaret i dag, ikke %1$s. Fjern fluebenet ved det, du ikke har gjort.</string>
+    <string name="week_flowering_week_mark_water_note">Planter, der skal tjekkes den dag, har ikke flueben. Sæt kun flueben, hvis du har tjekket planten og givet den vand.</string>
+    <plurals name="week_flowering_week_log">
+        <item quantity="one">Log %1$d</item>
+        <item quantity="other">Log %1$d</item>
+    </plurals>
+    <string name="week_flowering_week_check_water">Værd at tjekke for vand</string>
+    <string name="week_flowering_week_tomorrow">I morgen</string>
+    <string name="week_flowering_today_care_log_failed">Kunne ikke logge det: %1$s</string>
+    <string name="week_flowering_today_care_undo_failed">Kunne ikke fortryde det: %1$s</string>
+    <string name="week_flowering_flowering_page_title">Blomstring · Stikling</string>
+    <string name="week_flowering_flowering_empty_title">Intet har blomstret endnu</string>
+    <string name="week_flowering_flowering_empty_body">Du kan markere at en plante blomstrer på dens side under \"Mere\". Der kan du også tilføje tidligere blomstringer, så kalenderen har noget at gå ud fra.</string>
+    <string name="week_flowering_flowering_help_link">Mere om blomstring i Hjælp</string>
+    <string name="week_flowering_flowering_in_flower_now">I blomst nu</string>
+    <string name="week_flowering_flowering_since">siden %1$s</string>
+    <string name="week_flowering_flowering_usually_in">Blomstrer som regel i %1$s</string>
+    <string name="week_flowering_flowering_through_year">Gennem året</string>
+    <string name="week_flowering_flowering_nothing_yet">Intet endnu</string>
+    <string name="week_flowering_since_in_bud">I knop siden %1$s</string>
+    <string name="week_flowering_in_years_one">i %1$s</string>
+    <string name="week_flowering_in_years_many">i %1$s og %2$s</string>
+</resources>

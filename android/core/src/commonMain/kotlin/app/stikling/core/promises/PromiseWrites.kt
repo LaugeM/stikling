@@ -1,12 +1,16 @@
 package app.stikling.core.promises
 
+import app.stikling.core.plantform.updatedPast
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.model.*
 import app.stikling.core.plantform.*
+import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
+import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.core.crosses.seedFieldName
@@ -312,7 +316,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 
     private fun stamp(record: RawRecord): JsonPrimitive {
         record.data.stamp("updatedAt", context)
-        return JsonPrimitive(formUpdated(record.data.text("updatedAt"), context))
+        return JsonPrimitive(updatedPast(record.data, context))
     }
 
     private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>,
@@ -323,8 +327,10 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT))
             edits.addAll(record.data.setEdits("createdAt", JsonPrimitive(now)))
         // A restored row has to win over its deletion, also when that came from a clock that is ahead.
-        val latest = listOf(stampSource, record.data).maxBy { it.stamp("updatedAt", context) ?: MIN_INSTANT }
-        edits.addAll(record.data.setEdits("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
+        stampSource.stamp("updatedAt", context)
+        record.data.stamp("updatedAt", context)
+        val latest = updatedToPass(stampSource, record.data, now = context.now, zone = context.zone)
+        edits.addAll(record.data.setEdits("updatedAt", JsonPrimitive(formUpdated(latest, context))))
         return RecordWrite.Edit(record.key, edits)
     }
 
@@ -371,9 +377,16 @@ internal fun JsonObject.number(name: String): JsonPrimitive? {
     val value = webField(name) ?: return null
     if (value == JsonNull) return null
     require(value is JsonPrimitive)
-    val plain = decimalPlain(value.content)
-    if (!value.isString && !value.content.contains('e', true)) return value
-    return app.stikling.core.sync.wireJson.parseToJsonElement(plain).jsonPrimitive
+    val plain = if (name == "price" || value.isString) requireNotNull(storedDecimal(value))
+        else decimalPlain(value.content)
+    // Keep an ordinary numeric token's scale when it was already exact. Quoted and over-precise
+    // prices use the same decimal rounding in the read view, never a binary floating point value.
+    if (!value.isString && !value.content.contains('e', true)) {
+        val raw = value.content
+        val trimmed = if ('.' in raw) raw.trimEnd('0').trimEnd('.') else raw
+        if (name != "price" || trimmed == plain || trimmed == "-0" && plain == "0") return value
+    }
+    return wireJson.parseToJsonElement(plain).jsonPrimitive
 }
 
 /** Decimal comparisons and seed rounding must not lose digits in a binary floating point conversion. */

@@ -8,6 +8,7 @@ import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.measurements.MeasurementEntries
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.plantform.FullPlantFormWrites
+import app.stikling.core.plantform.plantAsRead
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantActionOutcome
 import app.stikling.core.plantform.PlantActionPlan
@@ -148,7 +149,7 @@ internal class PlantPageSession(
             withContext(Dispatchers.Default) {
                 val page = reader.page(plantId, language, active.personId, role, today())
                 val stored = if (page == null) null else store.find(key)
-                val departure = stored?.let { PlantDeparture.read(it.data) }
+                val departure = stored?.let { PlantDeparture.read(plantAsRead(it).data) }
                 // The others in its pot name it
                 val standing = stored?.let { PlantStanding.read(it, store.mentioning(space, RecordKinds.plants.name, plantId), zone) }
                 update { it.copy(phase = if (page == null) PlantPagePhase.Gone else PlantPagePhase.Ready, page = page, today = today(), departure = departure, standing = standing) }
@@ -269,7 +270,7 @@ internal class PlantPageSession(
     /** Marks how the plant left, or that it is back, with the plants in its pot: [changes] are the fields to set. */
     suspend fun setStatus(changes: JsonObject) = write { context ->
         val plants = list(RecordKinds.plants)
-        val plant = plants.firstOrNull { it.key == key }?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull } ?: throw RecordGoneException()
+        val plant = plants.firstOrNull { it.key == key }?.takeUnless(MeasurementForm::isDeleted) ?: throw RecordGoneException()
         // One that was potted with another, or moved elsewhere, in the meantime can't leave from here
         val standing = checkNotNull(PlantStanding.read(plant, emptyList(), zone)) { "The plant can't be read." }
         if (!standing.isGone && !standing.inCollection) throw PlantChangedException()
@@ -304,7 +305,7 @@ internal class PlantPageSession(
     // A feed that comes with the watering is only worked out when every care log can be read
     private suspend fun careLogs(): List<RawRecord> {
         val plant = store.find(RecordKey(space, RecordKinds.plants.name, plantId))
-        val feeds = plant?.data?.get("wateringFeedId").let { it != null && it !is JsonNull }
+        val feeds = plant?.let(::plantAsRead)?.data?.get("wateringFeedId").let { it != null && it !is JsonNull }
         return if (feeds) list(RecordKinds.careLogs) else store.mentioning(space, RecordKinds.careLogs.name, plantId)
     }
 

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="labels_between">Between %1$d and %2$d mm.</string>
+    <string name="labels_custom">Custom</string>
+    <string name="labels_empty">Pick plants or cuttings to make labels for. Use Select on Plants or Propagations, or More on a plant\'s page.</string>
+    <string name="labels_failed">Couldn\'t make the pictures.</string>
+    <string name="labels_for">Label for %1$s</string>
+    <string name="labels_how_to_print">How to print</string>
+    <string name="labels_label_length">Label length</string>
+    <string name="labels_layout">Layout</string>
+    <string name="labels_layout_pots">Pot labels</string>
+    <string name="labels_layout_pots_note">Tags of 50 × 25 mm with cut lines.</string>
+    <string name="labels_layout_stakes">Plant stakes</string>
+    <string name="labels_layout_stakes_note">Strips of 15 × 120 mm. Cut along the pointed end and push it into the soil.</string>
+    <string name="labels_layout_stickers">Stickers</string>
+    <string name="labels_layout_stickers_note_a4">21 stickers per sheet, 63.5 × 38.1 mm, the size most office shops sell.</string>
+    <string name="labels_layout_stickers_note_letter">30 stickers per sheet, 66.7 × 25.4 mm, the most common address-label sheet.</string>
+    <string name="labels_leave_out">Leave out %1$s</string>
+    <string name="labels_length">Length (mm)</string>
+    <string name="labels_link_about">Stikling keeps track of plants and their cuttings, for free and on your own phone.</string>
+    <string name="labels_link_about_link">What is Stikling?</string>
+    <string name="labels_link_app_hint">Using Stikling as an app on your phone? Open it there and use Scan a label.</string>
+    <string name="labels_link_bad_text">The link on it isn\'t one Stikling knows.</string>
+    <string name="labels_link_bad_title">This label can\'t be read</string>
+    <string name="labels_link_deleted_text">The plant or cutting this label is for was deleted on this device.</string>
+    <string name="labels_link_deleted_title">It was deleted</string>
+    <string name="labels_link_go_to_plants">Go to Plants</string>
+    <string name="labels_link_go_to_stikling">Go to Stikling</string>
+    <string name="labels_link_not_mine_text">This label is for a plant that isn\'t in the collection on this device. It may be from someone else\'s collection.</string>
+    <string name="labels_link_not_mine_title">Not in your collection</string>
+    <string name="labels_link_page_title">Label · Stikling</string>
+    <string name="labels_link_signed_out_text">The plant it belongs to isn\'t on this device. If it\'s yours, sign in and it opens once your plants have arrived.</string>
+    <string name="labels_link_signed_out_title">This label is from Stikling</string>
+    <string name="labels_link_sync_failed_text">Stikling couldn\'t reach your account just now, so the plant this label is for may not have arrived yet. It opens as soon as a sync brings it.</string>
+    <string name="labels_link_sync_failed_title">Couldn\'t get your plants</string>
+    <string name="labels_link_waiting_progress">Getting your plants</string>
+    <string name="labels_link_waiting_text">It opens as soon as your collection has arrived on this device.</string>
+    <string name="labels_link_waiting_title">Getting your plants</string>
+    <string name="labels_no_room_low">No room on a label this low.</string>
+    <string name="labels_no_room_tape">No room on %1$d mm tape.</string>
+    <string name="labels_page_title">Labels · Stikling</string>
+    <string name="labels_paper">Paper</string>
+    <string name="labels_paper_a4">A4</string>
+    <string name="labels_paper_letter">Letter</string>
+    <string name="labels_preview">Labels to print</string>
+    <string name="labels_print">Print</string>
+    <string name="labels_print_actual_size" formatted="false">Print at actual size (100 \u0025), not fit to page.</string>
+    <string name="labels_print_note">Pick your label printer and its tape in the print dialog. Works best from a computer.</string>
+    <string name="labels_qr_no_room_small">There\'s no room for a QR code on a label this small.</string>
+    <string name="labels_qr_no_room_tape">There\'s no room for a QR code on %1$d mm tape.</string>
+    <plurals name="labels_save">
+        <item quantity="one">Save %1$d label</item>
+        <item quantity="other">Save %1$d labels</item>
+    </plurals>
+    <string name="labels_save_note">Saves a picture of each label. Open them in your label maker\'s app.</string>
+    <plurals name="labels_saved">
+        <item quantity="one">Saved %1$d picture.</item>
+        <item quantity="other">Saved %1$d pictures.</item>
+    </plurals>
+    <string name="labels_scan_denied">Stikling isn\'t allowed to use the camera. Allow it in the browser\'s site settings and try again.</string>
+    <string name="labels_scan_dialog_label">Scan a label</string>
+    <string name="labels_scan_failed">The camera didn\'t start.</string>
+    <string name="labels_scan_frame_hint">Point the camera at the QR code on a label.</string>
+    <string name="labels_scan_no_camera">This device has no camera Stikling can use.</string>
+    <string name="labels_scan_not_stikling">That code isn\'t a Stikling label.</string>
+    <string name="labels_scan_page_title">Scan a label · Stikling</string>
+    <string name="labels_scan_starting">Starting the camera</string>
+    <string name="labels_settings">Label settings</string>
+    <plurals name="labels_share">
+        <item quantity="one">Share %1$d label</item>
+        <item quantity="other">Share %1$d labels</item>
+    </plurals>
+    <string name="labels_share_note">Pick your label maker\'s app in the share menu.</string>
+    <string name="labels_show_botanical">Botanical name</string>
+    <string name="labels_show_qr">QR code that opens it</string>
+    <string name="labels_size">Size</string>
+    <string name="labels_start_at">Start at sticker</string>
+    <string name="labels_started">Started %1$s</string>
+    <string name="labels_starts_at">Starts at sticker %1$d: row %2$d, column %3$d.</string>
+    <string name="labels_tab_app">Label maker app</string>
+    <string name="labels_tab_sheet">Sheet</string>
+    <string name="labels_tab_tape">Tape printer</string>
+    <string name="labels_tape_width">Tape width</string>
+    <string name="labels_title">Labels</string>
+    <string name="labels_width">Width (mm)</string>
+</resources>

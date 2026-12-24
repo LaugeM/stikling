@@ -1,0 +1,67 @@
+<resources>
+    <string name="moving_house_link_from_moving">Print a catalogue to take along</string>
+    <string name="moving_house_came_along">Came along</string>
+    <string name="moving_house_came_along_hint">The room moved with you, like a plant cabinet. It stays as it is.</string>
+    <string name="moving_house_day_future">The day of the move cannot be later than today.</string>
+    <string name="moving_house_day_heading">When did you move?</string>
+    <string name="moving_house_day_hint">Every plant and propagation gets a line in its history on this day. It can be earlier, not later.</string>
+    <string name="moving_house_day_label">Day of the move</string>
+    <string name="moving_house_done_back">Back to Rooms</string>
+    <string name="moving_house_done_heading">Moved</string>
+    <plurals name="moving_house_done_moved">
+        <item quantity="one">%1$d plant or propagation moved to its new room</item>
+        <item quantity="other">%1$d plants and propagations moved to their new rooms</item>
+    </plurals>
+    <plurals name="moving_house_done_new_rooms">
+        <item quantity="one">%1$d new room made</item>
+        <item quantity="other">%1$d new rooms made</item>
+    </plurals>
+    <string name="moving_house_done_place">Place them now</string>
+    <string name="moving_house_done_text">The move on %1$s is saved.</string>
+    <plurals name="moving_house_done_to_place">
+        <item quantity="one">%1$d plant or propagation still to place</item>
+        <item quantity="other">%1$d plants and propagations still to place</item>
+    </plurals>
+    <string name="moving_house_goes_to">Goes to</string>
+    <string name="moving_house_goes_to_hint">Everything in it moves to a new room.</string>
+    <string name="moving_house_left_behind">Left behind</string>
+    <string name="moving_house_left_behind_hint">Nothing is in it, so it is just left behind.</string>
+    <string name="moving_house_made_here">New rooms you have named here</string>
+    <string name="moving_house_move_all">Move all to…</string>
+    <string name="moving_house_move_all_label">Move everything from %1$s to</string>
+    <string name="moving_house_needs_name">Give every new room a name to go on.</string>
+    <string name="moving_house_new_room_placeholder">Name of the new room</string>
+    <string name="moving_house_next">Next</string>
+    <string name="moving_house_no_rooms">You have no rooms yet.</string>
+    <string name="moving_house_no_rooms_hint">Add the rooms you lived in on the Rooms page first, then come back to say where everything went.</string>
+    <string name="moving_house_page_title">We moved house</string>
+    <string name="moving_house_pick_room">Pick a room</string>
+    <string name="moving_house_place_empty">Nothing is left to place.</string>
+    <string name="moving_house_place_empty_hint">Everything that stood in an old room has a room now.</string>
+    <string name="moving_house_place_hint">Pick a room for each plant and propagation, or move everything from one old room at once. Nothing moves until you save.</string>
+    <string name="moving_house_place_later">Place later</string>
+    <string name="moving_house_place_later_hint">The room is left behind. You place what is in it afterwards, one by one.</string>
+    <string name="moving_house_place_no_rooms">There is no room to move things to.</string>
+    <string name="moving_house_place_no_rooms_hint">Add a room on the Rooms page first.</string>
+    <string name="moving_house_place_one_label">Room for %1$s</string>
+    <plurals name="moving_house_place_save_count">
+        <item quantity="one">Move %1$d</item>
+        <item quantity="other">Move %1$d</item>
+    </plurals>
+    <string name="moving_house_place_title">Place after the move</string>
+    <string name="moving_house_rooms_heading">What happens to each room?</string>
+    <string name="moving_house_rooms_hint">A room you leave behind is kept as it was, with its history and photos.</string>
+    <string name="moving_house_save">Save the move</string>
+    <string name="moving_house_save_error">The move could not be saved: %1$s</string>
+    <string name="moving_house_step_of">Step %1$d of %2$d</string>
+    <string name="moving_house_summary_came_along">came along</string>
+    <string name="moving_house_summary_day">Moved on %1$s.</string>
+    <string name="moving_house_summary_goes_to">goes to %1$s</string>
+    <string name="moving_house_summary_heading">Check the move</string>
+    <string name="moving_house_summary_left_behind">is left behind</string>
+    <string name="moving_house_summary_notes">Rooms you leave behind are kept as they were, and are not offered for new plants. Watering reminders learn again from the move.</string>
+    <string name="moving_house_summary_place_later">is left behind, to place later</string>
+    <string name="moving_house_what_happens_to">What happens to %1$s</string>
+    <string name="moving_house_err_day_future">The day of the move cannot be in the future.</string>
+    <string name="moving_house_err_place_from_before">Things can only be moved to a room that is still in use.</string>
+</resources>

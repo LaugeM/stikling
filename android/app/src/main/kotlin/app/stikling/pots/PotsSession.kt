@@ -56,7 +56,10 @@ internal class PotsSession(
     suspend fun save(potId: String, pot: LibraryPot, original: RawRecord?, removedPhotos: Set<String>) {
         write {
             val latest = store.find(RecordKey(space, RecordKinds.pots.name, potId))
-            listOf(PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role)) to Unit
+            val save = PotsLibraryForm.save(potId, pot, original, latest, removedPhotos, context(), role)
+            // An unchanged creation retry is already saved, including its current upload mark.
+            val writes = if (save is RecordWrite.Edit && save.edits.isEmpty()) emptyList() else listOf(save)
+            writes to Unit
         }
     }
 

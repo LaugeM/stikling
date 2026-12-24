@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="growth_curve_title">Growth</string>
+    <!-- Curves are drawn only from three measurements upwards. -->
+    <plurals name="growth_curve_description">
+        <item quantity="one">%1$s: %2$d measurement from %3$s to %4$s, latest %5$s.</item>
+        <item quantity="other">%1$s: %2$d measurements from %3$s to %4$s, latest %5$s.</item>
+    </plurals>
+    <string name="growth_curve_point">%1$s, %2$s. Show it in the history.</string>
+    <string name="growth_curve_moved">Moved</string>
+    <string name="growth_curve_fed">Fed</string>
+    <string name="growth_curve_markers_legend">▲ repots, moves, feeds and treatments</string>
+    <string name="growth_curve_markers_description">Markers show repots, moves, feeds and treatments.</string>
+    <string name="growth_curve_day">day %1$d</string>
+</resources>
