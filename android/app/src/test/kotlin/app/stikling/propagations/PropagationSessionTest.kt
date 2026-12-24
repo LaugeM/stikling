@@ -107,6 +107,12 @@ class PropagationSessionTest {
     }
 
     @Test
+    fun aFirstRootInALaterSpellingIsNotSaidToBeNew() = runBlocking {
+        batch(""","firstRootOn":null,"FirstRootOn":"2026-12-08"""")
+        assertNull(session().setStage(id(1), PropagationStage.Rooting).firstRootDay)
+    }
+
+    @Test
     fun movingToRootingSavesTheStageTheFirstRootAndOneHistoryLine() = runBlocking {
         batch()
         val noted = session().setStage(id(1), PropagationStage.Rooting)

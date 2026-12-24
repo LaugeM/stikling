@@ -124,9 +124,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     ): List<RecordWrite> {
         val data = entry.dataAsRead()
         checkEntry(plantId, entry, subjectType)
-        val kind = data["kind"].string
-        val measured = kind == "Change" && data["event"].string == "Measured"
-        require(!entry.set("deletedAt") && (measured || kind == "Note" || kind == "Photo"))
+        fun says(name: String, value: String) = data[name].string.equals(value, ignoreCase = true)
+        val measured = says("kind", "Change") && says("event", "Measured")
+        require(!entry.set("deletedAt") && (measured || says("kind", "Note") || says("kind", "Photo")))
         val today = context.now.toLocalDateTime(context.zone).date
         require(day <= today)
 

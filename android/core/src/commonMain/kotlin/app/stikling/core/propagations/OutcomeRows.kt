@@ -6,8 +6,6 @@ import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.compareDecimal
 import app.stikling.core.stock.storedDecimal
-import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
@@ -24,17 +22,6 @@ private val batchRowNames = (batchFields + listOf("createdAt", "updatedAt", "del
 
 /** A stored batch under the names the writes use, the way the web reads it. Write it with `setEdits`. */
 internal fun JsonObject.asBatchRead(): JsonObject = inAnyCase(batchRowNames)
-
-/** The shared row edit drops older spellings of a field. Sync reads two by their exact names, so those stay. */
-internal fun RecordWrite.Edit.keepingSyncNames(): RecordWrite.Edit {
-    val sets = edits.filterIsInstance<JsonEdit.Set>()
-    return RecordWrite.Edit(key, edits.map { change ->
-        val name = (change.path.single() as JsonStep.Field).name
-        if (change !is JsonEdit.Remove || (name != "updatedAt" && name != "deletedAt")) change
-        else JsonEdit.Set(change.path,
-            sets.first { (it.path.single() as JsonStep.Field).name.equals(name, ignoreCase = true) }.value)
-    })
-}
 
 private val nullableCounts = setOf("seedsGerminated","verdictRating","driedForHours","waterChangeDays","spareCount")
 private val usedCounts = listOf("pottedUpCount","failedCount","givenAwayCount","splitOffCount")

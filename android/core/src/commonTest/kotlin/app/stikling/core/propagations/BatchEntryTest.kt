@@ -70,4 +70,15 @@ class BatchEntryTest {
         // A plant's page can't correct a propagation's entry by mistake
         assertFailsWith<IllegalArgumentException> { writer.correctEntry(batch, note, "New", LocalDate(2026, 4, 3), emptyList()) }
     }
+
+    @Test
+    fun aKindInOtherLettersIsCorrectedAsItIsOffered() {
+        val space = RecordSpace(RecordOwner.Collection, "synthetic")
+        val context = WriteContext(space, Instant.parse("2026-04-20T10:00:00Z"), TimeZone.UTC, null) { id(99) }
+        val note = RawRecord.read(space, "timeline", entry(11, me, """"kind":"note","text":"Mine","updatedAt":"2026-04-02T09:00:00Z""""))
+        val writes = PlantLogWrites(context, CollectionRole.Editor)
+            .correctEntry(batch, note, "New", LocalDate(2026, 4, 11), emptyList(), subjectType = SubjectType.Propagation)
+        val saved = note.edit(assertIs<RecordWrite.Edit>(writes.single()).edits).data
+        assertEquals("New", saved.getValue("text").jsonPrimitive.content)
+    }
 }

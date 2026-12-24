@@ -241,4 +241,5 @@ internal class PropagationSession(
 }
 
 private fun kotlinx.serialization.json.JsonObject.hasNo(key: String) =
-    this[key].let { it == null || it is kotlinx.serialization.json.JsonNull }
+    entries.lastOrNull { it.key.equals(key, ignoreCase = true) }?.value
+        .let { it == null || it is kotlinx.serialization.json.JsonNull }

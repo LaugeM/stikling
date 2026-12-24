@@ -1,5 +1,8 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.measurements.MeasureKind
+import app.stikling.core.measurements.MeasureValue
+import app.stikling.core.measurements.MeasurementWrites
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationCareLog
@@ -190,5 +193,34 @@ class PropagationSpellingTest {
         val deleted = spellings(entry, writes, "deletedAt")
         assertEquals(setOf("deletedAt", "DeletedAt"), deleted.keys)
         assertTrue(deleted.values.all { it != null && it.startsWith("2026-12-18") })
+    }
+
+    private val twice = """"updatedAt":"2026-12-01T10:00:00Z","UpdatedAt":"2026-12-02T10:00:00Z","deletedAt":null,"DeletedAt":null"""
+
+    private fun height(n: Int, value: Int) = record("measurements", n,
+        """"subjectType":"Propagation","subjectId":"${id(1)}","entryId":"${id(5)}","kind":"Height","value":$value,
+            "measuredAt":"2026-12-01T10:00:00Z",$twice""")
+
+    @Test
+    fun correctedMeasurementsKeepTheTimeThatSyncReads() {
+        val entry = record("timeline", 5, """"subjectType":"Propagation","subjectId":"${id(1)}","kind":"Change",
+            "event":"Measured","text":"Measured: 4 cm tall","occurredAt":"2026-12-01T10:00:00Z",$twice""")
+        val newest = height(6, 4)
+        val double = height(7, 3)
+
+        val writes = MeasurementWrites(context, CollectionRole.Editor)
+            .set(entry, listOf(MeasureValue(MeasureKind.Height, null, JsonPrimitive(9))), listOf(newest, double), emptyList())
+
+        val now = both("updatedAt", "2026-12-18T07:15:42+00:00")
+        for (row in listOf(entry, newest, double)) assertEquals(now, spellings(row, writes, "updatedAt"))
+        assertEquals(both("deletedAt", "2026-12-18T07:15:42+00:00"), spellings(double, writes, "deletedAt"))
+    }
+
+    @Test
+    fun measurementsDeletedWithTheirEntryAreDeletedForSyncToo() {
+        val row = height(6, 4)
+        val writes = MeasurementWrites(context, CollectionRole.Editor).removeForEntry(id(5), listOf(row))
+        assertEquals(both("deletedAt", "2026-12-18T07:15:42+00:00"), spellings(row, writes, "deletedAt"))
+        assertEquals(both("updatedAt", "2026-12-18T07:15:42+00:00"), spellings(row, writes, "updatedAt"))
     }
 }
