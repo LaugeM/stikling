@@ -46,6 +46,9 @@ internal fun newOrderPage(seller: String? = null) = "neworder:${seller.orEmpty()
 /** The page for starting a propagation. */
 internal fun newBatchPage() = "newbatch:|${Uuid.random()}"
 
+/** The page of the plants with one tag. */
+internal fun tagPage(tag: String) = "tag:$tag"
+
 /** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
 @Composable
 internal fun OpenPages(
@@ -59,7 +62,8 @@ internal fun OpenPages(
     val current = remember { mutableStateOf(pages) }
     current.value = pages
     val forms = rememberOpenForms(
-        current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() },
+        // A tag can have a "|" of its own, which starts no form
+        current.value.filterNot { it.startsWith("tag:") }.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() },
         top = "${current.value.size}|${current.value.lastOrNull()}",
     )
     fun showNow(next: List<String>) {
@@ -152,6 +156,7 @@ internal fun OpenPages(
                     close(if (isNew) "propagation:$formId" else null)
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
+            "tag" -> TaggedPlants(app, view, id, label, back) { open("plant:$it") }
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
             // For someone who can't edit a wish, who gets the list in place of its form
             "wishlist" -> WishlistScreen(view, back)

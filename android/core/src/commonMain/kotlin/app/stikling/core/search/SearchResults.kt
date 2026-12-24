@@ -11,6 +11,7 @@ enum class SearchKind {
     Note,
     Wish,
     Pot,
+    Tag,
 }
 
 /** Where a note hit came from, which decides the page it opens. */
@@ -42,6 +43,7 @@ data class SearchNote(
 /** One row in the search results. */
 data class SearchItem(
     val kind: SearchKind,
+    /** The record's id. For a tag, which is no record, it is the tag's name. */
     val id: String,
     val title: String,
     val subtitle: String? = null,
@@ -63,8 +65,9 @@ data class SearchResults(
     val notes: List<SearchItem> get() = of(SearchKind.Note)
     val wishes: List<SearchItem> get() = of(SearchKind.Wish)
     val pots: List<SearchItem> get() = of(SearchKind.Pot)
+    val tags: List<SearchItem> get() = of(SearchKind.Tag)
 
-    /** The non-empty groups in the display order of Search.razor: places, plants, propagations, notes, wishes, pots. */
+    /** The non-empty groups in the display order of Search.razor: places, plants, propagations, notes, wishes, pots, tags. */
     val nonEmpty: List<Pair<SearchKind, List<SearchItem>>>
         get() = SearchKind.entries.map { it to of(it) }.filter { it.second.isNotEmpty() }
 

@@ -1,5 +1,5 @@
 {
-  "description": "SearchService and SearchIndex across places, plants, propagations, wishes, pots and notes in English and Danish.",
+  "description": "SearchService and SearchIndex across places, plants, propagations, wishes, pots, tags and notes in English and Danish.",
   "cases": [
     {
       "name": "english search across places, plants, propagations and notes",
@@ -467,7 +467,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "",
@@ -476,7 +477,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "   ",
@@ -485,7 +487,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "m",
@@ -605,7 +608,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "monstera",
@@ -669,7 +673,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "monstera thai",
@@ -688,7 +693,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "windowsill",
@@ -707,7 +713,18 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Windowsill",
+              "title": "Windowsill",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            }
+          ]
         },
         {
           "query": "monstera windowsill",
@@ -726,7 +743,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "#12",
@@ -755,7 +773,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "12a",
@@ -774,7 +793,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "market",
@@ -793,7 +813,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "m market",
@@ -802,7 +823,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "fern",
@@ -840,7 +862,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "pothos",
@@ -868,7 +891,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "leca",
@@ -887,7 +911,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "swap meet",
@@ -906,7 +931,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "aroid",
@@ -934,7 +960,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "moved spot",
@@ -953,7 +980,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "orphan",
@@ -972,7 +1000,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "rod",
@@ -991,7 +1020,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "RØD",
@@ -1010,7 +1040,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "blabaer",
@@ -1029,7 +1060,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "blåbær",
@@ -1048,7 +1080,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "aebletrae",
@@ -1067,7 +1100,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "cafe",
@@ -1110,7 +1144,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "CAFÉ",
@@ -1153,7 +1188,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "\uD83C\uDF31",
@@ -1172,7 +1208,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "mirage",
@@ -1191,7 +1228,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "velvet",
@@ -1210,7 +1248,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "shop.dk",
@@ -1229,7 +1268,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "4521",
@@ -1238,7 +1278,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "secret",
@@ -1247,7 +1288,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "mealybugs",
@@ -1303,7 +1345,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "meal mealybugs",
@@ -1359,7 +1402,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "mealybugs new",
@@ -1396,7 +1440,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "blaest",
@@ -1429,7 +1474,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "creme",
@@ -1476,7 +1522,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "pumice",
@@ -1485,7 +1532,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "crowded",
@@ -1541,7 +1589,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "brown edges",
@@ -1578,7 +1627,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "root rot",
@@ -1669,7 +1719,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "fine spray",
@@ -1760,7 +1811,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "reservoir check",
@@ -1797,7 +1849,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         }
       ]
     },
@@ -1989,7 +2042,18 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Sjælden",
+              "title": "Sjælden",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
         },
         {
           "query": "sjaelden",
@@ -2008,7 +2072,18 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Sjælden",
+              "title": "Sjælden",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
         },
         {
           "query": "7",
@@ -2037,7 +2112,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "lyst",
@@ -2056,7 +2132,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "anthurium",
@@ -2075,7 +2152,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "orkenrose",
@@ -2094,7 +2172,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "sphagnummos",
@@ -2113,7 +2192,8 @@
           ],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "stue",
@@ -2156,7 +2236,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "vindueskarm",
@@ -2175,7 +2256,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "los",
@@ -2194,7 +2276,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "gik i hvile",
@@ -2231,7 +2314,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "stod",
@@ -2264,7 +2348,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "gennemvandet",
@@ -2297,7 +2382,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "vandstand",
@@ -2330,7 +2416,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "frisk vand",
@@ -2367,7 +2454,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         }
       ]
     },
@@ -2662,7 +2750,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "potte",
@@ -2671,7 +2760,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "chip",
@@ -2690,7 +2780,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "12.5",
@@ -2709,7 +2800,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "12,5",
@@ -2718,7 +2810,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "19 cm",
@@ -2737,7 +2830,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "green",
@@ -2756,7 +2850,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "groen",
@@ -2765,7 +2860,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "monstera",
@@ -2784,7 +2880,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "obliqua",
@@ -2803,7 +2900,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "holey",
@@ -2832,7 +2930,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "market",
@@ -2888,7 +2987,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "plant market",
@@ -2907,7 +3007,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "peru",
@@ -2926,7 +3027,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "hoya",
@@ -2955,7 +3057,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "cf",
@@ -2974,7 +3077,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "epc 123",
@@ -2993,7 +3097,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "unnamed",
@@ -3012,7 +3117,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "unknown",
@@ -3031,7 +3137,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "uden navn",
@@ -3040,7 +3147,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "ukendt",
@@ -3049,7 +3157,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "crispy",
@@ -3128,7 +3237,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "crispy edges",
@@ -3165,7 +3275,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "streaks",
@@ -3267,7 +3378,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "streaks thrips",
@@ -3300,7 +3412,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "streaks trips",
@@ -3309,7 +3422,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "fluff mealybugs",
@@ -3342,7 +3456,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "fluff uldlus",
@@ -3351,7 +3466,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "soil gnats",
@@ -3384,7 +3500,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "mites",
@@ -3417,7 +3534,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "sprinkled",
@@ -3450,7 +3568,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "soap",
@@ -3483,7 +3602,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         }
       ]
     },
@@ -3778,7 +3898,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "potte",
@@ -3797,7 +3918,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "chip",
@@ -3816,7 +3938,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "12.5",
@@ -3825,7 +3948,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "12,5",
@@ -3844,7 +3968,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "19 cm",
@@ -3863,7 +3988,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "green",
@@ -3872,7 +3998,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "groen",
@@ -3881,7 +4008,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "monstera",
@@ -3900,7 +4028,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "obliqua",
@@ -3919,7 +4048,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "holey",
@@ -3948,7 +4078,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "market",
@@ -4004,7 +4135,8 @@
               "gone": false,
               "note": null
             }
-          ]
+          ],
+          "tags": []
         },
         {
           "query": "plant market",
@@ -4023,7 +4155,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "peru",
@@ -4042,7 +4175,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "hoya",
@@ -4071,7 +4205,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "cf",
@@ -4090,7 +4225,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "epc 123",
@@ -4109,7 +4245,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "unnamed",
@@ -4118,7 +4255,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "unknown",
@@ -4127,7 +4265,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "uden navn",
@@ -4146,7 +4285,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "ukendt",
@@ -4165,7 +4305,8 @@
               "note": null
             }
           ],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "crispy",
@@ -4244,7 +4385,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "crispy edges",
@@ -4281,7 +4423,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "streaks",
@@ -4383,7 +4526,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "streaks thrips",
@@ -4392,7 +4536,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "streaks trips",
@@ -4425,7 +4570,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "fluff mealybugs",
@@ -4434,7 +4580,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "fluff uldlus",
@@ -4467,7 +4614,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "soil gnats",
@@ -4476,7 +4624,8 @@
           "propagations": [],
           "notes": [],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "mites",
@@ -4509,7 +4658,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "sprinkled",
@@ -4542,7 +4692,8 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
         },
         {
           "query": "soap",
@@ -4575,7 +4726,1269 @@
             }
           ],
           "wishes": [],
-          "pots": []
+          "pots": [],
+          "tags": []
+        }
+      ]
+    },
+    {
+      "name": "english tags and everyday names",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "nickname": "Kitchen one",
+              "genus": "Dracaena",
+              "species": "trifasciata",
+              "tags": [
+                "Gift  from mum",
+                "Østvindue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "status": "Died",
+              "tags": [
+                "gift from mum",
+                "GIFT FROM MUM",
+                "Rare|old"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001003",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Sp"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001004",
+              "nickname": "Lent",
+              "livesElsewhere": true,
+              "livesWith": "Grandma",
+              "tags": [
+                "Lent out"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001005",
+              "nickname": "Deleted",
+              "tags": [
+                "Vanished"
+              ],
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001006",
+              "genus": "Epipremnum",
+              "species": "aureum",
+              "cultivar": "Neon"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001010",
+              "genus": "Dracaena",
+              "species": "trifasciata"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001011",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Unknown"
+            }
+          ]
+        },
+        "everyday": [
+          {
+            "language": "en",
+            "plants": [
+              {
+                "genus": "Dracaena",
+                "species": "trifasciata",
+                "names": [
+                  "Snake plant"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": "carnosa",
+                "names": [
+                  "Porcelain flower"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "names": [
+                  "Wax plant"
+                ]
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "names": [
+                  "Golden pothos"
+                ]
+              },
+              {
+                "genus": "Epipremnum",
+                "cultivar": "Neon",
+                "names": [
+                  "Neon pothos"
+                ]
+              }
+            ]
+          },
+          {
+            "language": "da",
+            "plants": [
+              {
+                "genus": "Dracaena",
+                "species": "trifasciata",
+                "names": [
+                  "Svigermors skarpe tunge"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": "carnosa",
+                "names": [
+                  "Porcelænsblomst"
+                ]
+              }
+            ]
+          }
+        ],
+        "queries": [
+          "gift",
+          "from mum",
+          "rare",
+          "lent",
+          "vanished",
+          "østvindue",
+          "oestvindue",
+          "vindue",
+          "o",
+          "snake",
+          "snake plant",
+          "svigermors",
+          "porcelain",
+          "porcelæn",
+          "wax",
+          "golden",
+          "neon pothos"
+        ]
+      },
+      "expected": [
+        {
+          "query": "gift",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Gift from mum",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": "tag gift from mum",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Gift from mum",
+              "title": "Gift from mum",
+              "subtitle": null,
+              "meta": "2 plants",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "from mum",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Gift from mum",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": "tag gift from mum",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Gift from mum",
+              "title": "Gift from mum",
+              "subtitle": null,
+              "meta": "2 plants",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "rare",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": "tag Rare|old",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Rare|old",
+              "title": "Rare|old",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "lent",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001004",
+              "title": "Lent",
+              "subtitle": null,
+              "meta": "lives with Grandma",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Lent out",
+              "title": "Lent out",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "vanished",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "østvindue",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Østvindue",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Østvindue",
+              "title": "Østvindue",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "oestvindue",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "vindue",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Østvindue",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Østvindue",
+              "title": "Østvindue",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "o",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001006",
+              "title": "Epipremnum aureum 'Neon'",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001003",
+              "title": "Hoya sp.",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001004",
+              "title": "Lent",
+              "subtitle": null,
+              "meta": "tag Lent out",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001011",
+              "title": "Hoya",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Østvindue",
+              "title": "Østvindue",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Tag",
+              "id": "Gift from mum",
+              "title": "Gift from mum",
+              "subtitle": null,
+              "meta": "2 plants",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Tag",
+              "id": "Lent out",
+              "title": "Lent out",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Tag",
+              "id": "Rare|old",
+              "title": "Rare|old",
+              "subtitle": null,
+              "meta": "1 plant",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "snake",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001010",
+              "title": "Dracaena trifasciata",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "snake plant",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001010",
+              "title": "Dracaena trifasciata",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "svigermors",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "porcelain",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "porcelæn",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "wax",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001003",
+              "title": "Hoya sp.",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001011",
+              "title": "Hoya",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "golden",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "neon pothos",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001006",
+              "title": "Epipremnum aureum 'Neon'",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        }
+      ]
+    },
+    {
+      "name": "danish tags and everyday names",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "da",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "nickname": "Kitchen one",
+              "genus": "Dracaena",
+              "species": "trifasciata",
+              "tags": [
+                "Gift  from mum",
+                "Østvindue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "status": "Died",
+              "tags": [
+                "gift from mum",
+                "GIFT FROM MUM",
+                "Rare|old"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001003",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Sp"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001004",
+              "nickname": "Lent",
+              "livesElsewhere": true,
+              "livesWith": "Grandma",
+              "tags": [
+                "Lent out"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001005",
+              "nickname": "Deleted",
+              "tags": [
+                "Vanished"
+              ],
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001006",
+              "genus": "Epipremnum",
+              "species": "aureum",
+              "cultivar": "Neon"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001010",
+              "genus": "Dracaena",
+              "species": "trifasciata"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000001011",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Unknown"
+            }
+          ]
+        },
+        "everyday": [
+          {
+            "language": "en",
+            "plants": [
+              {
+                "genus": "Dracaena",
+                "species": "trifasciata",
+                "names": [
+                  "Snake plant"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": "carnosa",
+                "names": [
+                  "Porcelain flower"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "names": [
+                  "Wax plant"
+                ]
+              },
+              {
+                "genus": "Epipremnum",
+                "species": "aureum",
+                "names": [
+                  "Golden pothos"
+                ]
+              },
+              {
+                "genus": "Epipremnum",
+                "cultivar": "Neon",
+                "names": [
+                  "Neon pothos"
+                ]
+              }
+            ]
+          },
+          {
+            "language": "da",
+            "plants": [
+              {
+                "genus": "Dracaena",
+                "species": "trifasciata",
+                "names": [
+                  "Svigermors skarpe tunge"
+                ]
+              },
+              {
+                "genus": "Hoya",
+                "species": "carnosa",
+                "names": [
+                  "Porcelænsblomst"
+                ]
+              }
+            ]
+          }
+        ],
+        "queries": [
+          "gift",
+          "from mum",
+          "rare",
+          "lent",
+          "vanished",
+          "østvindue",
+          "oestvindue",
+          "vindue",
+          "o",
+          "snake",
+          "snake plant",
+          "svigermors",
+          "porcelain",
+          "porcelæn",
+          "wax",
+          "golden",
+          "neon pothos"
+        ]
+      },
+      "expected": [
+        {
+          "query": "gift",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Gift from mum",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": "tag gift from mum",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Gift from mum",
+              "title": "Gift from mum",
+              "subtitle": null,
+              "meta": "2 planter",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "from mum",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Gift from mum",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": "tag gift from mum",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Gift from mum",
+              "title": "Gift from mum",
+              "subtitle": null,
+              "meta": "2 planter",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "rare",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": "tag Rare|old",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Rare|old",
+              "title": "Rare|old",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "lent",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001004",
+              "title": "Lent",
+              "subtitle": null,
+              "meta": "bor hos Grandma",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Lent out",
+              "title": "Lent out",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "vanished",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "østvindue",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Østvindue",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Østvindue",
+              "title": "Østvindue",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "oestvindue",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "vindue",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": "tag Østvindue",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Østvindue",
+              "title": "Østvindue",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "o",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001006",
+              "title": "Epipremnum aureum 'Neon'",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001003",
+              "title": "Hoya sp.",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001004",
+              "title": "Lent",
+              "subtitle": null,
+              "meta": "tag Lent out",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001010",
+              "title": "Dracaena trifasciata",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001011",
+              "title": "Hoya",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": [
+            {
+              "kind": "Tag",
+              "id": "Østvindue",
+              "title": "Østvindue",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Tag",
+              "id": "Gift from mum",
+              "title": "Gift from mum",
+              "subtitle": null,
+              "meta": "2 planter",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Tag",
+              "id": "Lent out",
+              "title": "Lent out",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Tag",
+              "id": "Rare|old",
+              "title": "Rare|old",
+              "subtitle": null,
+              "meta": "1 plante",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "snake",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "snake plant",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "svigermors",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001001",
+              "title": "Kitchen one",
+              "subtitle": "Dracaena trifasciata",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001010",
+              "title": "Dracaena trifasciata",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "porcelain",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "porcelæn",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001002",
+              "title": "Hoya carnosa",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "wax",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001003",
+              "title": "Hoya sp.",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000001011",
+              "title": "Hoya",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "golden",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
+        },
+        {
+          "query": "neon pothos",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000001006",
+              "title": "Epipremnum aureum 'Neon'",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [],
+          "wishes": [],
+          "pots": [],
+          "tags": []
         }
       ]
     }

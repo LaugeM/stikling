@@ -124,7 +124,7 @@ class SearchScreenTest {
         await("Search everything")
         ui.onNodeWithText("Search").assert(heading)
         ui.onNode(hasSetTextAction()).assertIsFocused()
-        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, rooms and spots.").assertIsDisplayed()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, tags, rooms and spots.").assertIsDisplayed()
 
         // Search plants and open one, then go back and keep the query.
         ui.onNode(hasSetTextAction()).performTextInput("monstera")
@@ -285,7 +285,7 @@ class SearchScreenTest {
 
         current = CollectionView(spaceB, 2)
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Aloe").fetchSemanticsNodes().isEmpty() }
-        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, rooms and spots.").assertExists()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, pots, tags, rooms and spots.").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("basil")
         await("Basil")
     }
@@ -474,6 +474,49 @@ class SearchScreenTest {
         ui.onNode(hasSetTextAction()).performTextInput("green")
         await("POTS · 1")
         ui.onNodeWithText("Green ceramic outer pot, 19 cm").assert(hasNoClickAction())
+    }
+
+    @Test
+    fun aTagOpensThePlantsThatHaveItGoneOnesToo() {
+        runBlocking {
+            fun plant(n: Int, json: String) =
+                RawRecord.read(MainSpaces.collection, "plants", """{"id":"${id(n)}",$json}""")
+            app.records.open().saveLocal(listOf(
+                plant(1, """"nickname":"Aloe","tags":["Gift | mum"]"""),
+                plant(2, """"nickname":"Basil","tags":["gift | mum"],"status":"Died""""),
+                plant(3, """"nickname":"Cactus""""),
+            ))
+        }
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("gift")
+        await("TAGS · 1")
+        ui.onNodeWithText("2 plants").performClick()
+
+        await("Basil")
+        ui.onNodeWithText("Gift | mum").assert(heading)
+        ui.onNodeWithText("Aloe").assertExists()
+        ui.onNodeWithText("Cactus").assertDoesNotExist()
+
+        ui.onNodeWithText("Aloe").performClick()
+        awaitDescription("Back")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("2 plants")
+        ui.onNodeWithText("Gift | mum").assert(heading)
+        ui.onNodeWithText("Back to search").performClick()
+        await("TAGS · 1")
+    }
+
+    @Test
+    fun anEverydayNameFindsThePlant() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "plants",
+                """{"id":"${id(1)}","genus":"Dracaena","species":"trifasciata"}""")))
+        }
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("snake plant")
+        await("PLANTS · 1")
     }
 
     @Test

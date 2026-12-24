@@ -5,6 +5,7 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
+import app.stikling.core.names.PlantNames
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.RecordOwner
@@ -39,8 +40,8 @@ class SearchCatalog(
 /**
  * Loads one collection's searchable records once into an in-memory [SearchCatalog].
  *
- * Soil mixes, feeds, products, treatment recipes and tags are left out, since the Android app has no
- * page for them.
+ * Soil mixes, feeds, products and treatment recipes are left out, since the Android app has no page for
+ * them.
  */
 class SearchLoader(
     private val store: RecordStore,
@@ -52,6 +53,8 @@ class SearchLoader(
         { _, saved, _, _ -> saved },
     /** A pot's name with its size, in the reader's language and unit. */
     private val potTitle: (LibraryPot) -> String = { it.name.orEmpty() },
+    /** What people call a plant, which finds it too. */
+    private val everyday: (genus: String?, species: String?, cultivar: String?) -> String? = { _, _, _ -> null },
 ) {
     init {
         require(space.owner == RecordOwner.Collection)
@@ -119,6 +122,7 @@ class SearchLoader(
             SearchKind.Propagation to propagations.map { propagationDoc(it, language) },
             SearchKind.Wish to live(RecordKinds.wishes.name) { id, data -> wishDoc(id, data, language) },
             SearchKind.Pot to live(RecordKinds.pots.name) { id, data -> potDoc(id, data, language) },
+            SearchKind.Tag to tagDocs(plants, language),
         )
 
         val notes = loadNotes(
@@ -216,7 +220,7 @@ class SearchLoader(
             gone = !plant.inCollection && !plant.livesElsewhere,
             italicTitle = isBotanicalTitle(plant),
         )
-        val names = foldNames(title, plant.nickname, plant.genus, plant.species, plant.cultivar, plant.nameNote, botanical)
+        val names = foldNames(title, plant.nickname, plant.genus, plant.species, plant.cultivar, plant.nameNote, botanical, everydayName(plant))
         val extras = mutableListOf<SearchIndex.Extra>()
         for (tag in normalizeTags(plant.tags)) {
             extras += SearchIndex.Extra(containsFolded(tag), SearchStrings.format(language, "SearchTag", tag))
@@ -261,7 +265,7 @@ class SearchLoader(
         )
         val names = foldNames(
             title, propagation.nickname, propagation.genus, propagation.species,
-            propagation.cultivar, propagation.nameNote, botanical, row.source,
+            propagation.cultivar, propagation.nameNote, botanical, row.source, everydayName(propagation),
         )
         val extras = mutableListOf<SearchIndex.Extra>()
         val mediumText = SearchStrings.medium(language, propagation.medium)
@@ -284,6 +288,20 @@ class SearchLoader(
         }
         return SearchIndex.Doc(item, names, extras)
     }
+
+    private fun everydayName(subject: Subject): String? = everyday(
+        subject.genus, PlantNames.speciesToLookUp(subject.species, subject.nameQualifier?.name), subject.cultivar,
+    )
+
+    /** One result per tag in use on any plant, also a gone one, written as it was first met. */
+    private fun tagDocs(plants: List<PlantData>, language: String): List<SearchIndex.Doc> =
+        plants.flatMap { normalizeTags(it.plant.tags) }.groupBy { it.lowercase() }.values.map { uses ->
+            val name = uses.first()
+            val count = SearchStrings.format(
+                language, if (uses.size == 1) "SearchTagPlants_One" else "SearchTagPlants_Other", uses.size,
+            )
+            SearchIndex.Doc(SearchItem(kind = SearchKind.Tag, id = name, title = name, meta = count), foldNames(name), emptyList())
+        }
 
     private fun wishDoc(id: String, data: JsonObject, language: String): SearchIndex.Doc {
         // Only its names are read into a plant, which writes a botanical name the same way
@@ -637,6 +655,9 @@ private fun normalizeTags(tags: List<String>): List<String> {
     }
     return result
 }
+
+/** True when one of the plant's tags is [tag], however either is capitalised or spaced. */
+fun carriesTag(tags: List<String>, tag: String): Boolean = normalizeTags(tags).any { it.equals(tag, ignoreCase = true) }
 
 private fun normalizeCode(code: String?): String? {
     var text = (code ?: "").trim().lowercase()
