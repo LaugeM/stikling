@@ -117,6 +117,8 @@ import app.stikling.today.TodayAwayState
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
+import app.stikling.ownkinds.KindsOfCareScreen
+import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.supplies.SuppliesScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.wishes.WishlistScreen
@@ -387,6 +389,8 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var careKindsOpen by rememberSaveable { mutableStateOf(false) }
+    var measureKindsOpen by rememberSaveable { mutableStateOf(false) }
     var ordersOpen by rememberSaveable { mutableStateOf(false) }
     var awayOpen by rememberSaveable { mutableStateOf(false) }
     var awayEditId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -448,6 +452,8 @@ internal fun StiklingApp(
             roomsOpen = false
             careIntervalsOpen = false
             wishlistOpen = false
+            careKindsOpen = false
+            measureKindsOpen = false
             ordersOpen = false
             awayOpen = false
             awayEditId = null
@@ -477,6 +483,8 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            careKindsOpen -> careKindsOpen = false
+            measureKindsOpen -> measureKindsOpen = false
             ordersOpen -> ordersOpen = false
             awayOpen -> closeAway()
             sellersOpen -> sellersOpen = false
@@ -624,7 +632,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || ordersOpen ||
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
                                 awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
@@ -637,6 +645,12 @@ internal fun StiklingApp(
                             }
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            careKindsOpen -> key(sync.active?.space) {
+                                KindsOfCareScreen(collection, onBack = { careKindsOpen = false })
+                            }
+                            measureKindsOpen -> key(sync.active?.space) {
+                                MeasurementKindsScreen(collection, onBack = { measureKindsOpen = false })
                             }
                             ordersOpen -> key(sync.active?.space) {
                                 OrdersScreen(collection, checkNotNull(sync.active), onBack = { ordersOpen = false })
@@ -673,6 +687,8 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenCareKinds = { careKindsOpen = true },
+                                onOpenMeasureKinds = { measureKindsOpen = true },
                                 onOpenOrders = { ordersOpen = true },
                                 onOpenAway = { openAway(false) },
                                 onOpenSupplies = { suppliesOpen = true },
