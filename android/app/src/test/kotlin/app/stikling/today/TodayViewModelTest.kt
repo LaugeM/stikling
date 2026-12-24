@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -191,5 +192,47 @@ class TodayViewModelTest {
         viewModel.refresh(active)
         idleUntil { !viewModel.awayState.value.failed }
         assertFalse(viewModel.awayState.value.failed)
+    }
+
+    @Test
+    fun refreshIfNewDayReadsOnlyWhenTheDayHasMoved() {
+        runBlocking { app.records.open().put("plants", TodayRecords.monstera()) }
+        var now = TodayRecords.now
+        val movingClock = object : Clock {
+            override fun now(): Instant = now
+        }
+        val viewModel = TodayViewModel(app, movingClock)
+        val active = runBlocking { app.sync.active() }
+        val first = viewModel.load() as TodayUi.Ready
+        assertEquals("Thursday 17 December", first.date)
+
+        // The same day reads nothing again, so the state is still the very one loaded
+        viewModel.refreshIfNewDay(active)
+        repeat(20) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        assertSame(first, viewModel.state.value)
+
+        // Past midnight the new day is read
+        now = Instant.parse("2026-12-18T12:00:00Z")
+        viewModel.refreshIfNewDay(active)
+        idleUntil { viewModel.state.value !== first }
+        val second = viewModel.state.value as TodayUi.Ready
+        assertEquals("Friday 18 December", second.date)
+    }
+
+    @Test
+    fun refreshIfNewDayBeforeAnyRefreshDoesNothing() {
+        val viewModel = TodayViewModel(app, clock)
+        val active = runBlocking { app.sync.active() }
+
+        viewModel.refreshIfNewDay(active)
+        repeat(20) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+
+        assertEquals(TodayUi.Loading, viewModel.state.value)
     }
 }
