@@ -25,7 +25,9 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
+import app.stikling.core.model.TimelineEvent
 import app.stikling.core.propagations.*
+import app.stikling.measures.measureLine
 import app.stikling.plants.ControlShape
 import app.stikling.promises.PromisesCard
 import app.stikling.promises.PromisesSheets
@@ -218,6 +220,9 @@ private fun Entry(entry: BatchEntry, text: PropagationText, modifier: Modifier) 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · "),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        text.body(entry)?.let { Text(it) }
+        val measured = measureLine(entry.measures)
+        // The line of an entry of measurements says what the values below it say
+        if (entry.event != TimelineEvent.Measured || measured == null) text.body(entry)?.let { Text(it) }
+        measured?.let { Text(it) }
     }
 }

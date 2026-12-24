@@ -31,6 +31,9 @@ import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
+import app.stikling.measures.MeasureFields
+import app.stikling.measures.rememberMeasureBoxes
+import app.stikling.plantform.GuardForm
 import app.stikling.plants.ControlShape
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
@@ -46,6 +49,8 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
+        GuardForm("propagation-note|${open.batchId}", view.space.id, makes = null,
+            unsaved = open.kind == SheetKind.Note && open.isChanged, photos = false, leave = model::close, saving = model.busy)
         FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
             // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
             val atChoices = open.end == null && open.potUp == null
@@ -182,15 +187,23 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
     } else {
         LinkButton(stringResource(R.string.act_note_earlier)) { input.earlier = true }
     }
+    // Measurements are records of their own, which only an editor can send
+    val measures = if (!open.owner.canEdit) null else rememberMeasureBoxes(
+        open.data?.ownMeasureKinds.orEmpty(), emptyList(), input.measure) { input.measure = it }
+    measures?.let { MeasureFields(it, open.owner.space, !model.busy) }
+    val measured = measures?.draft?.hasInput == true
     Actions {
         TextButton(onClick = model::close, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.cancel))
         }
         Button(
             shape = ControlShape,
-            onClick = model::addNote, enabled = !model.busy && input.text.isNotBlank() && open.session != null,
+            onClick = { if (measures?.check() != false) model.addNote() },
+            // Your own kinds are needed before their boxes can be checked
+            enabled = !model.busy && (input.text.isNotBlank() || measured) && open.session != null &&
+                (!measured || open.data != null),
             modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.act_note_add)) }
+        ) { Text(stringResource(if (measured && input.text.isBlank()) R.string.measure_add_entry else R.string.act_note_add)) }
     }
 }
 

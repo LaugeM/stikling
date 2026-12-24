@@ -26,6 +26,7 @@ import app.stikling.R
 import app.stikling.largeText
 import app.stikling.core.plants.*
 import app.stikling.core.today.Mentions
+import app.stikling.measures.measureLine
 import kotlinx.datetime.LocalDate
 
 /** What an entry in the diary can ask for. */
@@ -156,7 +157,10 @@ private fun Care(entry: DiaryCare, text: DiaryText) {
 private fun Note(
     entry: DiaryNote, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
-    text.body(entry)?.let { Text(marked(it, entry.names)) }
+    val measured = measureLine(entry.measures)
+    // The line of an entry of measurements says what the values below it say
+    if (!entry.isMeasured || measured == null) text.body(entry)?.let { Text(marked(it, entry.names)) }
+    measured?.let { Text(it) }
     if (entry.photos.isNotEmpty()) {
         val columns = when (entry.photos.size) { 1 -> 1; in 2..4 -> 2; else -> 3 }
         // On a wide screen the photo at the top stays the largest

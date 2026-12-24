@@ -43,6 +43,10 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.largeText
 import app.stikling.core.care.CareKind
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.storage.RecordSpace
+import app.stikling.measures.rememberMeasureBoxes
+import app.stikling.plantform.GuardForm
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
 import app.stikling.problems.LocalOpenProblem
@@ -90,7 +94,7 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     DisposableEffect(model) { onDispose(model::left) }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
-    PlantPageScreen(state, active.canLog, language, photos, model, links) {
+    PlantPageScreen(state, active.canLog, language, photos, model, links, active.canEdit, active.space) {
         AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
     }
 }
@@ -100,6 +104,8 @@ private inline fun <reified T : Any> jsonSaver() = Saver<T, String>({ Json.encod
 @Composable
 internal fun PlantPageScreen(
     state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
+    /** Measurements are records of their own, which only an editor can change. */
+    canMeasure: Boolean = false, space: RecordSpace? = null,
     addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     val page = state.page
@@ -117,7 +123,7 @@ internal fun PlantPageScreen(
         // It was just deleted here, or is about to be known to be, and then the page is left
         page == null && (state.busy || deleted) -> Column(Modifier.fillMaxWidth()) { BackRow(null, links) }
         page == null -> Message(R.string.plants_missing, links, null)
-        else -> Ready(page, state, canLog, language, photos, actions, links, addPhoto)
+        else -> Ready(page, state, canLog, language, photos, actions, links, canMeasure, space, addPhoto)
     }
 }
 
@@ -135,7 +141,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 @Composable
 private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
-    addPhoto: @Composable (Modifier) -> Unit,
+    canMeasure: Boolean, space: RecordSpace?, addPhoto: @Composable (Modifier) -> Unit,
 ) {
     val resources = LocalResources.current
     val inches = LocalUnits.current.inches
@@ -203,6 +209,13 @@ private fun Ready(
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
+    // A note that isn't saved is asked about before its page is left
+    GuardForm("plant-note|${page.row.plant.id}", space?.id.orEmpty(), makes = null, unsaved = drafts.isUnsaved, photos = false,
+        leave = {
+            drafts.clearNotes()
+            sheet = null
+        }, saving = state.busy && sent != null)
+
     // Outside the lists, so a turn of the phone and a hidden card don't take the sheets with them
     val promises = rememberPromises(PromiseOf.Plant, page.row.plant.id, asksCount = false,
         showWhenEmpty = doing.standing?.spare != null && page.row.active)
@@ -253,8 +266,11 @@ private fun Ready(
     val entry = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
     when {
         which == "note" && canLog -> NoteSheet(drafts.note.text, drafts.note.date, today, text, busy, state.problem,
-            { words, day -> drafts.note = NoteDraft(words, day?.toString()) }, close) {
-            send { actions.addNote(drafts.note.text, drafts.note.date ?: today) }
+            { words, day -> drafts.note = drafts.note.copy(text = words, day = day?.toString()) }, close,
+            measures = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, emptyList(), drafts.note.measure) {
+                drafts.note = drafts.note.copy(measure = it)
+            }, space = space) {
+            send { actions.addNote(drafts.note.text, drafts.note.date ?: today, if (canMeasure) drafts.note.measure else MeasureDraft()) }
         }
         which == "care" && canLog && page.row.active -> {
             val form = drafts.care ?: CareForm.new(page, language == "da")
@@ -270,10 +286,16 @@ private fun Ready(
             val stored = NoteDraft.of(entry, page.dayOf(entry))
             val changes = drafts.changes(id)
             val note = changes.over(stored, NoteDraft.serializer())
+            fun keep(now: NoteDraft) = drafts.correct(id, stored, now, NoteDraft.serializer())
+            val boxes = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, entry.measures, note.measure) {
+                keep(note.copy(measure = it))
+            }
             CorrectNoteSheet(entry, note.text, note.date ?: today, today, text, busy, state.problem,
-                { words, day -> drafts.correct(id, stored, NoteDraft(words, day.toString()), NoteDraft.serializer()) }, note != stored, close) {
+                { words, day -> keep(note.copy(text = words, day = day.toString())) },
+                // Opening the boxes changes nothing
+                note.copy(measure = note.measure.copy(open = null)) != stored, close, boxes, space) {
                 send {
-                    actions.correctNote(entry.id) { now, day ->
+                    actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft()) { now, day ->
                         changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
                     }
                 }
@@ -314,7 +336,7 @@ private fun Ready(
 private fun PlantPage.dayOf(entry: DiaryEntry) = diary.find { day -> day.entries.any { it.id == entry.id } }?.day
 
 @Serializable
-private data class NoteDraft(val text: String = "", val day: String? = null) {
+private data class NoteDraft(val text: String = "", val day: String? = null, val measure: MeasureDraft = MeasureDraft()) {
     /** Null is today, also when midnight passes while the note is written. */
     val date get() = day?.let(LocalDate::parse)
 
@@ -357,6 +379,14 @@ private class Drafts(
     }
 
     var note by note
+    /** Something typed for a note or a correction that isn't saved. */
+    val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput ||
+        corrections.values.any { changes -> changes.keys.any { it != "measure" } || "typed" in (changes["measure"] as? JsonObject).orEmpty() }
+
+    fun clearNotes() {
+        note = NoteDraft()
+        corrections = emptyMap()
+    }
     /** What was changed in each entry that is being corrected, by the entry's id and the name of the field. */
     private var corrections by corrections
     private var savedCare by care
@@ -764,6 +794,7 @@ private fun StatusLine(state: PlantPageState, page: PlantPage, visible: Boolean,
             ?: stringResource(R.string.plant_page_saved_watering, kind)
         JustSaved.Care -> stringResource(R.string.plant_page_saved_care)
         JustSaved.Note -> stringResource(R.string.plant_page_saved_note)
+        JustSaved.Measured -> stringResource(R.string.measure_saved)
         JustSaved.Correction -> stringResource(R.string.plant_page_saved_correction)
         JustSaved.Status -> stringResource(R.string.plant_form_gone_saved)
         is JustSaved.Action -> stringResource(if (saved.action.isFirstLeaf()) R.string.plant_actions_step_leaf else R.string.plant_actions_saved)

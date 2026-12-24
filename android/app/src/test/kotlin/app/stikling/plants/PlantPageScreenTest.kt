@@ -12,6 +12,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
+import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plants.DiaryCare
 import app.stikling.core.plants.DiaryEntry
@@ -57,16 +58,18 @@ class PlantPageScreenTest {
         override fun messageSeen() { state = state.copy(saved = null, problem = null) }
         override fun water(kind: CareKind) { asked += "water $kind" }
         override fun undoWatering(logId: String) { asked += "undo $logId" }
-        override fun addNote(text: String, day: LocalDate) { asked += "note $text $day" }
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft) {
+            asked += "note $text $day" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
+        }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) { asked += "level $level" }
         override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) {
             asked += "correct $logId ${correct(stored(logId).second as DiaryCare).notes}"
         }
-        override fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) {
+        override fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) {
             val (day, entry) = stored(entryId)
             val (text, on) = correct(entry as DiaryNote, day)
-            asked += "correct $entryId $text $on"
+            asked += "correct $entryId $text $on" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
         }
         private fun stored(id: String) = state.page!!.diary.firstNotNullOf { day -> day.entries.find { it.id == id }?.let { day.day to it } }
         override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
@@ -93,7 +96,8 @@ class PlantPageScreenTest {
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
-                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {})) }
+                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
+                    canMeasure = role == CollectionRole.Editor) }
             }
         }
     }
@@ -371,5 +375,71 @@ class PlantPageScreenTest {
         state = state.copy(page = page(note = "Three leaves"))
         menu("Note", "Correct entry")
         ui.onNode(hasSetTextAction()).assertTextContains("Three leaves")
+    }
+
+    private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
+
+    @Test
+    fun measurementsAreSentWithoutANote() {
+        show()
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Height (cm)").performScrollTo().performTextInput("12.5")
+        button("Add measurements").performClick()
+
+        assertEquals(listOf("note  ${day(0)} Height=12.5"), asked)
+    }
+
+    @Test
+    fun aWrongNumberIsSaidAtItsBoxAndNothingIsSent() {
+        show()
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Leaves").performScrollTo().performTextInput("2.5")
+        button("Add measurements").performClick()
+
+        ui.onNodeWithText("A count has to be a whole number.", useUnmergedTree = true).assertExists()
+        box("Leaves").assertIsFocused()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun aCorrectionCanMeasureToo() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNodeWithText("Measure").performScrollTo().performClick()
+        box("Width (cm)").performScrollTo().performTextInput("4")
+        button("Save").performClick()
+
+        assertEquals(listOf("correct ${id(50)} New leaf ${day(-1)} Width=4"), asked)
+    }
+
+    @Test
+    fun aHelperWritesANoteAndIsNotOfferedToMeasure() {
+        show(CollectionRole.Helper)
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).assertExists()
+        ui.onNodeWithText("Measure").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMeasurementSurvivesTurningThePhoneAndIsSavedOnce() {
+        runBlocking { app.records.open().saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern"}"""))) }
+        ui.onNodeWithText("Plants").performClick()
+        await(hasText("Fern"))
+        ui.onNodeWithText("Fern").performClick()
+        await(hasText("Note") and hasClickAction())
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Height (cm)").performScrollTo().performTextInput("12.5")
+
+        ui.activityRule.scenario.recreate()
+
+        await(hasText("Height (cm)"))
+        box("Height (cm)").assertTextContains("12.5")
+        button("Add measurements").performClick()
+        await(hasText("The measurements are in the diary."))
+        val saved = runBlocking { app.records.open().list(MainSpaces.collection, "measurements") }
+        assertEquals(1, saved.size)
     }
 }

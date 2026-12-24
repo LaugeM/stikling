@@ -1,0 +1,177 @@
+package app.stikling.plants
+
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords
+import app.stikling.today.TodayRecords.day
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.record
+import java.io.IOException
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Measuring from the plant page, against the in-memory store. */
+class PlantMeasureSessionTest {
+    private val store = MemoryRecordStore()
+    private val clock = object : Clock {
+        override fun now(): Instant = TodayRecords.now
+    }
+    private var made = 0
+    private val fern = """{"id":"${id(1)}","nickname":"Fern"}"""
+    private val tall = MeasureDraft(typed = mapOf("Height" to "12.5"))
+
+    private suspend fun page(over: RecordStore = store, active: ActiveRecords = ActiveRecords()) = PlantPageSession(
+        over, clock, TimeZone.UTC, "en", id(1), active, isCurrent = { true }, saved = {}, newId = { id(9000 + ++made) },
+    ).also { it.load() }
+
+    private suspend fun rows(kind: String, space: RecordSpace = MainSpaces.collection) = store.list(space, kind).map { it.data }
+    private suspend fun values() = rows("measurements").filter { (it["deletedAt"] ?: JsonNull) == JsonNull }
+        .associate { it.text("kind") to it.text("value") }
+    private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull
+
+    @Test
+    fun aNoteAndItsMeasurementsAreSavedTogether() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+
+        assertTrue(page.addNote("A new leaf.", day(0), tall))
+
+        val entry = rows("timeline").single()
+        assertEquals("Note", entry.text("kind"))
+        assertEquals("A new leaf.", entry.text("text"))
+        assertEquals(entry.text("id"), rows("measurements").single().text("entryId"))
+        assertEquals(mapOf("Height" to "12.5"), values())
+        assertEquals(JustSaved.Note, page.state.saved)
+    }
+
+    @Test
+    fun measurementsAloneAreAnEntryOfTheirOwn() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+
+        assertTrue(page.addNote("", day(-2), tall))
+
+        val entry = rows("timeline").single()
+        assertEquals("Change", entry.text("kind"))
+        assertEquals("Measured", entry.text("event"))
+        assertEquals("Measured: 12.5 cm tall", entry.text("text"))
+        assertEquals(JustSaved.Measured, page.state.saved)
+    }
+
+    @Test
+    fun aWrongNumberSavesNothing() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+
+        assertFalse(page.addNote("A new leaf.", day(0), MeasureDraft(typed = mapOf("Leaves" to "2.5"))))
+
+        assertEquals(SaveProblem.Refused, page.state.problem)
+        assertTrue(rows("timeline").isEmpty())
+        assertTrue(rows("measurements").isEmpty())
+    }
+
+    @Test
+    fun aFailedSaveLeavesNothingBehindAndTheSecondTrySavesOnce() = runBlocking {
+        store.put("plants", fern)
+        var broken = true
+        val failing = object : RecordStore by store {
+            override suspend fun saveLocal(records: List<RawRecord>) =
+                if (broken) throw IOException("full") else store.saveLocal(records)
+        }
+        val page = page(failing)
+
+        assertFalse(page.addNote("Once", day(0), tall))
+        assertEquals(SaveProblem.Failed, page.state.problem)
+        assertTrue(rows("timeline").isEmpty())
+        assertTrue(rows("measurements").isEmpty())
+        broken = false
+        assertTrue(page.addNote("Once", day(0), tall))
+
+        assertEquals(1, rows("timeline").size)
+        assertEquals(1, rows("measurements").size)
+    }
+
+    @Test
+    fun aSecondTapWhileTheFirstIsSavedMakesOneEntry() = runBlocking {
+        store.put("plants", fern)
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                gate.await()
+                return store.withPullLock(block)
+            }
+        }
+        val page = page(slow)
+
+        val first = async { page.addNote("", day(0), tall) }
+        while (!page.state.busy) yield()
+        assertFalse(page.addNote("", day(0), tall))
+        gate.complete(Unit)
+
+        assertTrue(first.await())
+        assertEquals(1, rows("timeline").size)
+        assertEquals(1, rows("measurements").size)
+    }
+
+    @Test
+    fun aCorrectionAddsChangesAndRemovesMeasurements() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+        assertTrue(page.addNote("Before", day(0), tall))
+        val entry = rows("timeline").single().text("id")!!
+
+        val draft = MeasureDraft(typed = mapOf("Height" to "14", "Leaves" to "7"))
+        assertTrue(page.correctNote(entry, draft) { note, on -> note.text to on })
+        assertEquals(mapOf("Height" to "14", "Leaves" to "7"), values())
+
+        assertTrue(page.correctNote(entry, MeasureDraft(typed = mapOf("Height" to ""))) { note, on -> note.text to on })
+        assertEquals(mapOf("Leaves" to "7"), values())
+
+        // Emptied of its text, it stays as an entry of what was measured
+        assertTrue(page.correctNote(entry) { _, on -> "" to on })
+        assertEquals("Measured", rows("timeline").single().text("event"))
+        assertEquals(mapOf("Leaves" to "7"), values())
+    }
+
+    @Test
+    fun aPlantDeletedElsewhereGetsNothing() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","deletedAt":"2026-12-17T08:00:00Z"}""")
+
+        assertFalse(page.addNote("", day(0), tall))
+
+        assertTrue(rows("timeline").isEmpty())
+        assertTrue(rows("measurements").isEmpty())
+    }
+
+    @Test
+    fun aHelperAndAViewerMeasureNothing() = runBlocking {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val active = ActiveRecords(Login(null), id(98), id(90 + role.ordinal), role)
+            store.saveLocal(listOf(record("plants", fern, active.space)))
+            val page = page(active = active)
+
+            assertFalse(page.addNote("Text", day(0), tall))
+
+            assertTrue(rows("timeline", active.space).isEmpty())
+            assertTrue(rows("measurements", active.space).isEmpty())
+        }
+    }
+}

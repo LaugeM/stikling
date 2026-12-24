@@ -2,6 +2,9 @@ package app.stikling.plants
 
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareKind
+import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.measurements.MeasurementEntries
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantActionOutcome
@@ -54,6 +57,8 @@ internal sealed interface JustSaved {
     data class Watering(val logId: String, val withFeed: String?) : JustSaved
     data object Care : JustSaved
     data object Note : JustSaved
+    /** Measurements with no note. */
+    data object Measured : JustSaved
     data object Correction : JustSaved
     data object Deletion : JustSaved
     data object Undone : JustSaved
@@ -175,10 +180,18 @@ internal class PlantPageSession(
 
     fun messageSeen() = update { it.copy(saved = null, problem = null, refusal = null) }
 
-    suspend fun addNote(text: String, day: LocalDate) = write { context ->
+    suspend fun addNote(text: String, day: LocalDate, measures: MeasureDraft = MeasureDraft()) = write { context ->
         val log = PlantLogWrites(context, role)
         require(day <= today())
-        log.addNote(listOf(plantId), text, log.moment(day)) to JustSaved.Note
+        // Another device can have deleted it while the sheet was open
+        val plant = store.find(key)
+        if (plant == null || (plant.data["deletedAt"] ?: JsonNull) != JsonNull) throw RecordGoneException()
+        if (!measures.hasInput) return@write log.addNote(listOf(plantId), text, log.moment(day)) to JustSaved.Note
+        val entries = MeasurementEntries(context, role, language == "da")
+        val kinds = list(RecordKinds.ownMeasureKinds)
+        if (text.isBlank()) return@write entries.alone(SubjectType.Plant, plantId, measures, kinds, day) to JustSaved.Measured
+        val note = log.addNote(listOf(plantId), text, log.moment(day)).single() as RecordWrite.New
+        entries.withNote(note, measures, kinds) to JustSaved.Note
     }
 
     /**
@@ -211,11 +224,19 @@ internal class PlantPageSession(
         listOf(careWrites(context).update(logId, correct(now))) to JustSaved.Correction
     }
 
-    /** The same for a note and the day it is from. */
-    suspend fun correctNote(entryId: String, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) = write { context ->
+    /** The same for a note and the day it is from, and its measurements. */
+    suspend fun correctNote(
+        entryId: String, measures: MeasureDraft = MeasureDraft(), correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+    ) = write { context ->
         val (now, on) = stored<DiaryNote>(entryId)
         val (text, day) = correct(now, on)
-        PlantLogWrites(context, role).correctEntry(plantId, entry(entryId), text, day, photosAndMeasurements()) to JustSaved.Correction
+        val entry = entry(entryId)
+        val entries = MeasurementEntries(context, role, language == "da")
+        val measurements = list(RecordKinds.measurements)
+        val kinds = list(RecordKinds.ownMeasureKinds)
+        val keeps = entries.keeps(entryId, measures, measurements, kinds)
+        val corrected = PlantLogWrites(context, role).correctEntry(plantId, entry, text, day, photosAndMeasurements(), keeps)
+        corrected + entries.correct(entry, corrected, measures, measurements, kinds) to JustSaved.Correction
     }
 
     suspend fun delete(entry: DiaryEntry) = write { context ->

@@ -1,6 +1,9 @@
 package app.stikling.core.plants
 
 import app.stikling.core.care.*
+import app.stikling.core.measurements.EntryMeasure
+import app.stikling.core.measurements.MeasurementForm
+import app.stikling.core.measurements.OwnKindChoice
 import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.propagations.Batch
@@ -33,6 +36,7 @@ class PlantPage internal constructor(
     val cameFrom: Batch?,
     val pottedWith: PlantRow?,
     val choices: CareChoices,
+    val ownMeasureKinds: List<OwnKindChoice> = emptyList(),
 ) {
     // The diary orders entries by their display time. A backdated entry still has its original creation time.
     private fun latestCare(matches: (DiaryCare) -> Boolean) = diary.firstNotNullOfOrNull { day ->
@@ -96,6 +100,7 @@ data class DiaryNote(
     val earlier: List<DiaryVersion>,
     val comesBackOn: LocalDate?,
     override val canChange: Boolean,
+    val measures: List<EntryMeasure> = emptyList(),
 ) : DiaryEntry {
     val isMeasured get() = kind == TimelineKind.Change && event == TimelineEvent.Measured
     /** Other entries copy something stored elsewhere, so they can only be deleted. */
@@ -171,7 +176,7 @@ private suspend fun PlantReader.read(
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
     val ownNames = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it) }
         .mapNotNull { kind -> kind.name.trim().ifEmpty { null }?.let { kind.id to it } }.toMap()
-    val (diary, unreadable) = diary(all, row, person, role, ownNames)
+    val (diary, unreadable) = diary(all, row, person, role, ownNames, language == "da")
     return PlantPage(
         row = row,
         attention = (fields["attention"] as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
@@ -187,6 +192,7 @@ private suspend fun PlantReader.read(
         cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
         pottedWith = plant("pottedWithPlantId"),
         choices = careChoices(reader, language, cases.map { it.id }.toSet()),
+        ownMeasureKinds = MeasurementForm.ownKinds(store.list(space, RecordKinds.ownMeasureKinds.name), language == "da"),
     )
 }
 
@@ -221,7 +227,7 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
 }
 
 private suspend fun PlantReader.diary(
-    all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>,
+    all: RecordStore, row: PlantRow, person: String?, role: CollectionRole, ownNames: Map<String, String>, danish: Boolean,
 ): Pair<List<DiaryDay>, Int> {
     val id = row.plant.id
     val pictures = row.pictures.associateBy { it.id }
@@ -242,6 +248,7 @@ private suspend fun PlantReader.diary(
         care.createdAt?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
         add(care.day, care)
     }
+    val measures = MeasurementForm.byEntry(all.mentioning(space, RecordKinds.measurements.name, id), zone, danish)
     for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
         val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
@@ -250,7 +257,7 @@ private suspend fun PlantReader.diary(
             unreadable++
             continue
         }
-        val entry = readEntry(record.key.id, data, at, pictures, allowed(record), zone) ?: continue
+        val entry = readEntry(record.key.id, data, at, pictures, allowed(record), zone, measures[record.key.id].orEmpty()) ?: continue
         if (entry is DiaryLine && entry.repeats(careWritten, timestamp(data.text("createdAt"), zone))) continue
         add(at.toLocalDateTime(zone).date, entry)
     }
@@ -296,6 +303,7 @@ private fun readCare(
 /** A [DiaryNote] or a [DiaryLine], or null when nothing is left to show. */
 private fun readEntry(
     id: String, data: JsonObject, at: Instant, pictures: Map<String, PlantPicture>, canChange: Boolean, zone: TimeZone,
+    measures: List<EntryMeasure>,
 ): Any? {
     val kindName = data.text("kind") ?: "Created"
     val kind = TimelineKind.entries.firstOrNull { it.name.equals(kindName, true) }
@@ -310,7 +318,7 @@ private fun readEntry(
 
     val photos = ids.distinct().mapNotNull(pictures::get)
     // Its photos are gone or are references, which have their own place
-    if (ids.isNotEmpty() && photos.isEmpty() && text == null && lines.isEmpty()) return null
+    if (ids.isNotEmpty() && photos.isEmpty() && text == null && lines.isEmpty() && measures.isEmpty()) return null
     return DiaryNote(
         id, at, kind, event, text, lines, photos, names,
         earlier = (data["edits"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
@@ -318,6 +326,7 @@ private fun readEntry(
         },
         comesBackOn = data.day("comesBackOn").takeUnless { data.hasValue("cameBackDoneOn") },
         canChange = canChange,
+        measures = measures,
     )
 }
 

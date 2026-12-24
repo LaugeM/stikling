@@ -1,6 +1,9 @@
 package app.stikling.propagations
 
 import app.stikling.ActiveRecords
+import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasureDraft
+import app.stikling.core.measurements.MeasurementEntries
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.plantform.PlaceFormWrites
@@ -105,8 +108,20 @@ internal class PropagationSession(
         write { PropagationWrites.saveDate(batch(batchId), date, null, role, context()) to Unit }
     }
 
-    suspend fun addNote(batchId: String, text: String, day: LocalDate?) {
-        write { listOf(PotUpWrites(context(), role).addNote(batch(batchId), text, day)) to Unit }
+    /** A note with the measurements typed beside it, or an entry of measurements when there is no text. */
+    suspend fun addNote(batchId: String, text: String, day: LocalDate?, measures: MeasureDraft = MeasureDraft()) {
+        write {
+            val record = batch(batchId)
+            if (!record.data.hasNo("deletedAt")) throw BatchGoneException()
+            val context = context()
+            val notes = PotUpWrites(context, role)
+            if (!measures.hasInput) return@write listOf(notes.addNote(record, text, day)) to Unit
+            val entries = MeasurementEntries(context, role, language == "da")
+            val kinds = list(RecordKinds.ownMeasureKinds.name)
+            if (text.isNotBlank()) return@write entries.withNote(notes.addNote(record, text, day), measures, kinds) to Unit
+            require(day == null || day <= today())
+            entries.alone(SubjectType.Propagation, batchId, measures, kinds, day) to Unit
+        }
     }
 
     suspend fun logCare(batchId: String, kind: PropagationCareKind, day: LocalDate, moisture: Int?, feedId: String?) {
