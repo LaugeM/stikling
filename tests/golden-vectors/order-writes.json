@@ -1942,6 +1942,207 @@
       }
     },
     {
+      "name": "A deleted seller gives the plant its last name and no link.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000501",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "orderItems": []
+        },
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000501",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "orderItems": null,
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "sellerId": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "wishes": null,
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000501",
+              "name": "Moss Cellar",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000951",
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "sellerId": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "source": "Moss Cellar"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Little leaf",
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "price": null,
+              "wishId": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000951",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A seller merged into a deleted one gives the plant that one's last name.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "opened": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000501",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "orderItems": []
+        },
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000501",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "orderItems": null,
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "sellerId": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "wishes": null,
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000501",
+              "name": "Moss House",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000502",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000502",
+              "name": "Moss Cellar",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000951",
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "sellerId": null,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "source": "Moss Cellar"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Little leaf",
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "price": null,
+              "wishId": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000951",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "A plant keeps its own source.",
       "input": {
         "action": "addPlant",

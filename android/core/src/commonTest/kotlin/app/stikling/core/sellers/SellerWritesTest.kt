@@ -95,6 +95,36 @@ class SellerWritesTest {
     }
 
     @Test
+    fun aRecordThatCannotBeReadDoesNotKeepTheOthersFromTheirSellers() {
+        fun plant(n: Int, fields: String) = row("plants", """{"id":"00000000-0000-4000-8000-00000000000$n",$fields}""")
+        val adopted = SellerWrites(emptyList(), context, CollectionRole.Editor).adoptSources(
+            listOf(
+                plant(1, """"source":5"""),
+                plant(2, """"source":"Behind a broken link","sellerId":"nowhere""""),
+                plant(3, """"source":"Behind a broken date","deletedAt":"soon""""),
+                plant(4, """"source":"Behind a broken origin","origin":"NotAPlantOrigin""""),
+                plant(5, """"source":"Oak","origin":"Gift""""),
+            ),
+            listOf(row("propagations", """{"id":"$other","source":"Elm"}""")),
+        )
+        assertEquals(2, adopted.count)
+        assertEquals(
+            listOf("Oak" to "Person", "Elm" to "Other"),
+            adopted.writes.map { (it as RecordWrite.New).record.data.let { d -> d.text("name") to d.text("kind") } },
+        )
+    }
+
+    @Test
+    fun aSellerThatCannotBeReadWholeStillHasItsName() {
+        val seller = row("sellers", """{"id":"$id","name":"Oak","deletedAt":"soon"}""")
+        val nameless = row("sellers", """{"id":"$other","name":7}""")
+        val adopted = SellerWrites(listOf(seller, nameless), context, CollectionRole.Editor).adoptSources(
+            listOf(row("plants", """{"id":"$other","source":"oak"}""")), emptyList(),
+        )
+        assertEquals(0, adopted.count)
+    }
+
+    @Test
     fun aNameInAnotherLetterCaseIsStillAName() {
         val seller = row("sellers", """{"id":"$id","name":"Oak"}""")
         val service = SellerWrites(listOf(seller), context, CollectionRole.Editor)

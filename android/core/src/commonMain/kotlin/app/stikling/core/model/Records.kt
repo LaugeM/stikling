@@ -107,9 +107,9 @@ internal fun fieldsInAnyCase(stored: JsonObject, type: SerialDescriptor): JsonOb
 
 /** Decode only live records, except for the links left by a merge. */
 class RecordReader(private val zone: TimeZone) {
-    inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false): T? {
+    inline fun <reified T> decode(stored: JsonObject, keepMerges: Boolean = false, keepDeleted: Boolean = false): T? {
         val fields = asRead<T>(stored)
-        if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
+        if (!keepDeleted && fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
         return records.decodeFromJsonElement<T>(normalize(fields))
     }
 

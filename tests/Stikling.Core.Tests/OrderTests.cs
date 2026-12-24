@@ -3,6 +3,7 @@ using Stikling.Core.Models;
 using Stikling.Core.Orders;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
+using Stikling.Core.Sellers;
 using Stikling.Core.Today;
 using Stikling.Core.Wishlist;
 
@@ -58,6 +59,47 @@ public class OrderTests
         new() { Name = name, Genus = genus, Price = price };
 
     private async Task<OrderView> ViewAsync(Order order) => (await service.GetAsync(order.Id))!;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_deleted_seller_leaves_its_last_name_on_its_orders(bool merged)
+    {
+        var seller = await SellerAsync("Plantorama");
+        var (order, list) = await OrderAsync(seller, expected: null, shipping: null, Item("Monstera"));
+        var sellerService = new SellerService(sellers, plants, propagations);
+        var last = seller;
+        if (merged)
+        {
+            last = await SellerAsync("Plantorama Odense");
+            await sellerService.MergeAsync(seller.Id, last.Id);
+        }
+        await sellerService.UpdateAsync(last.Id, "Plantorama Fyn", SellerKind.Shop, null);
+        await sellerService.DeleteAsync(last.Id);
+
+        var view = await ViewAsync(order);
+
+        Assert.Equal("Plantorama Fyn", view.SellerName);
+        Assert.Null(view.SellerId);
+        Assert.Equal("Plantorama", orders.Orders[order.Id].SellerName);
+
+        var result = await service.UnpackAsync(order.Id, Day, null, [new UnpackChoice { ItemId = list[0].Id }], Label);
+        var plant = plants.Plants[result.PlantIds.Single()];
+        Assert.Null(plant.SellerId);
+        Assert.Equal("Plantorama Fyn", plant.Source);
+    }
+
+    // The server strips a deleted record, so another device has no name to take from it
+    [Fact]
+    public async Task A_deleted_seller_without_a_name_leaves_the_order_its_own()
+    {
+        var seller = await SellerAsync("Plantorama");
+        var (order, _) = await OrderAsync(seller, expected: null, shipping: null, Item("Monstera"));
+        await sellers.DeleteAsync(seller.Id);
+        sellers.Sellers[seller.Id].Name = "";
+
+        Assert.Equal("Plantorama", (await ViewAsync(order)).SellerName);
+    }
 
     [Fact]
     public void An_order_needs_a_seller_and_sane_numbers()

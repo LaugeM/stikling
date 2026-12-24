@@ -5401,6 +5401,480 @@
       }
     },
     {
+      "name": "A deleted seller gives its last name and no link.",
+      "input": {
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "arrivedOn": "2026-12-17",
+        "placeId": "abcdef00-1234-4567-89ab-000000000077",
+        "choices": [
+          {
+            "itemId": "abcdef00-1234-4567-89ab-000000000201",
+            "unpackAs": "Plant",
+            "rating": "Ok",
+            "problems": [
+              "Pests"
+            ],
+            "arrivalNote": "  intact  ",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "name": null
+          }
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000801",
+          "abcdef00-1234-4567-89ab-000000000802",
+          "abcdef00-1234-4567-89ab-000000000803",
+          "abcdef00-1234-4567-89ab-000000000804"
+        ],
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000401",
+              "sellerName": "  Moss   Room ",
+              "orderedOn": "2026-12-10",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "  Tiny plant  ",
+              "genus": "Ficta",
+              "species": "minor",
+              "cultivar": "Example",
+              "price": 3.25,
+              "wishId": null,
+              "didNotCome": false,
+              "deletedAt": null,
+              "future": [
+                9,
+                1
+              ],
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "wishes": [],
+          "photos": [],
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Moss Cellar",
+              "mergedIntoId": null,
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "plantIds": [
+            "abbe5530-df32-5146-a6d2-17ff17b6e831"
+          ],
+          "propagationIds": []
+        },
+        "writes": {
+          "plants": [
+            {
+              "nickname": null,
+              "collectionNumber": null,
+              "genus": "Ficta",
+              "species": "minor",
+              "cultivar": "Example",
+              "nameQualifier": null,
+              "nameNote": null,
+              "placeId": "abcdef00-1234-4567-89ab-000000000077",
+              "light": null,
+              "likesLight": null,
+              "likesWater": null,
+              "likesHumidity": null,
+              "growingSeason": null,
+              "restHow": null,
+              "eatsIt": false,
+              "lowestTemperature": null,
+              "goodMonths": null,
+              "origin": "Purchased",
+              "raisedAs": null,
+              "acquiredOn": "2026-12-17",
+              "source": "Moss Cellar",
+              "sellerId": null,
+              "arrivedIn": "Ok",
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [
+                "Pests"
+              ],
+              "arrivalNote": "intact",
+              "pricePaid": 3.25,
+              "status": "Active",
+              "count": null,
+              "pottedWithPlantId": null,
+              "pottedWithSince": null,
+              "livesElsewhere": false,
+              "livesWith": null,
+              "statusSince": null,
+              "causeOfDeath": null,
+              "leftBecause": null,
+              "getAgain": null,
+              "getAgainWhy": null,
+              "leftTo": null,
+              "leftFor": null,
+              "soldPrice": null,
+              "medium": "Soil",
+              "innerPotId": null,
+              "outerPotId": null,
+              "waterInOuterPot": false,
+              "outerPotWatering": null,
+              "reservoirFillCm": null,
+              "wateringReminder": true,
+              "waterAt": null,
+              "wateringSince": null,
+              "notLogged": [],
+              "potsTaken": "None",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "wateringFeedId": null,
+              "wateringFeedEvery": null,
+              "notes": null,
+              "ownFields": {},
+              "waterBy": null,
+              "waterType": null,
+              "dryWeightGrams": null,
+              "wateredWeightGrams": null,
+              "weighedOn": null,
+              "sitterNote": null,
+              "tags": [],
+              "needsAHand": [],
+              "traits": [],
+              "quarantinedSince": null,
+              "quarantineDays": null,
+              "dormantSince": null,
+              "transitionSince": null,
+              "transitionTo": null,
+              "rootsWashedOn": null,
+              "firstWaterRootOn": null,
+              "firstNewLeafOn": null,
+              "transitionCheckWeeks": null,
+              "spare": null,
+              "favourite": false,
+              "hiddenFromPublicPage": false,
+              "attention": null,
+              "attentionLater": null,
+              "coverPhotoId": null,
+              "parentPlantId": null,
+              "parentIsGuess": false,
+              "fromPropagationId": null,
+              "id": "abbe5530-df32-5146-a6d2-17ff17b6e831",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "propagations": [],
+          "timeline": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abbe5530-df32-5146-a6d2-17ff17b6e831",
+              "occurredAt": "2026-12-17T12:00:00+01:00",
+              "kind": "Created",
+              "text": "Added to collection",
+              "lines": [
+                {
+                  "key": "AddedToCollection",
+                  "args": []
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "  Tiny plant  ",
+              "genus": "Ficta",
+              "species": "minor",
+              "cultivar": "Example",
+              "price": 3.25,
+              "wishId": null,
+              "didNotCome": false,
+              "deletedAt": null,
+              "future": [
+                9,
+                1
+              ],
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "plantId": "abbe5530-df32-5146-a6d2-17ff17b6e831",
+              "arrivedOn": "2026-12-17",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          ],
+          "wishes": [],
+          "photos": []
+        }
+      }
+    },
+    {
+      "name": "A seller merged into a deleted one gives that one's last name and no link.",
+      "input": {
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "arrivedOn": "2026-12-17",
+        "placeId": "abcdef00-1234-4567-89ab-000000000077",
+        "choices": [
+          {
+            "itemId": "abcdef00-1234-4567-89ab-000000000201",
+            "unpackAs": "Cutting",
+            "rating": "Ok",
+            "problems": [
+              "Pests"
+            ],
+            "arrivalNote": "  intact  ",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "name": null
+          }
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000801",
+          "abcdef00-1234-4567-89ab-000000000802",
+          "abcdef00-1234-4567-89ab-000000000803",
+          "abcdef00-1234-4567-89ab-000000000804"
+        ],
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000401",
+              "sellerName": "  Moss   Room ",
+              "orderedOn": "2026-12-10",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "  Tiny plant  ",
+              "genus": "Ficta",
+              "species": "minor",
+              "cultivar": "Example",
+              "price": 3.25,
+              "wishId": null,
+              "didNotCome": false,
+              "deletedAt": null,
+              "future": [
+                9,
+                1
+              ],
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "wishes": [],
+          "photos": [],
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Moss Room",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000402",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Fern Room",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "plantIds": [],
+          "propagationIds": [
+            "486dbfba-8df3-5b07-8000-bf0ab51aa44c"
+          ]
+        },
+        "writes": {
+          "plants": [],
+          "propagations": [
+            {
+              "nickname": null,
+              "collectionNumber": null,
+              "genus": "Ficta",
+              "species": "minor",
+              "cultivar": "Example",
+              "nameQualifier": null,
+              "nameNote": null,
+              "parentPlantId": null,
+              "seedLotId": null,
+              "parentIsGuess": false,
+              "source": "Fern Room",
+              "sellerId": null,
+              "arrivedIn": "Ok",
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [
+                "Pests"
+              ],
+              "arrivalNote": "intact",
+              "type": "Cutting",
+              "medium": "Water",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "container": null,
+              "containerPotId": null,
+              "placeId": "abcdef00-1234-4567-89ab-000000000077",
+              "experiment": null,
+              "startedOn": "2026-12-17",
+              "rootedOn": null,
+              "finishedOn": null,
+              "firstRootOn": null,
+              "firstLeafOn": null,
+              "seedsGerminated": null,
+              "firstGerminatedOn": null,
+              "cormSizeMm": null,
+              "rootingAids": [],
+              "driedForHours": null,
+              "waterChangeDays": null,
+              "initialCount": 1,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "splitFromId": null,
+              "stage": "Started",
+              "notes": null,
+              "traits": [],
+              "sitterNote": null,
+              "coverPhotoId": null,
+              "hiddenFromPublicPage": false,
+              "dormantSince": null,
+              "attention": null,
+              "attentionLater": null,
+              "spareCount": null,
+              "inPlantMedium": false,
+              "id": "486dbfba-8df3-5b07-8000-bf0ab51aa44c",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "timeline": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Propagation",
+              "subjectId": "486dbfba-8df3-5b07-8000-bf0ab51aa44c",
+              "occurredAt": "2026-12-17T12:00:00+01:00",
+              "kind": "Created",
+              "text": "Started 1× cutting in Water",
+              "lines": [
+                {
+                  "key": "Started",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": 1,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "PropagationType.Cutting",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": "GrowingMedium.Water",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "  Tiny plant  ",
+              "genus": "Ficta",
+              "species": "minor",
+              "cultivar": "Example",
+              "price": 3.25,
+              "wishId": null,
+              "didNotCome": false,
+              "deletedAt": null,
+              "future": [
+                9,
+                1
+              ],
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "propagationId": "486dbfba-8df3-5b07-8000-bf0ab51aa44c",
+              "arrivedOn": "2026-12-17",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          ],
+          "wishes": [],
+          "photos": []
+        }
+      }
+    },
+    {
       "name": "Capitalized fields and a quoted price remain readable.",
       "input": {
         "orderId": "abcdef00-1234-4567-89ab-000000000101",

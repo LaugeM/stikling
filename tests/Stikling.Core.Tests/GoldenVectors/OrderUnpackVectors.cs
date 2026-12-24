@@ -52,7 +52,7 @@ public partial class GoldenVectors
                 bool noOrder = false, bool noGenus = false, bool skip = false, bool wrongOrder = false,
                 bool deletedItem = false, bool got = false, bool mixed = false, bool another = false,
                 bool duplicate = false, bool rename = false, bool blankChoice = false, int place = 77,
-                bool withSeller = true, bool mergedSeller = false, bool noWish = false, bool noChoices = false,
+                bool withSeller = true, bool mergedSeller = false, bool goneSeller = false, bool noWish = false, bool noChoices = false,
                 bool invalid = false, bool linked = false, bool deletedTarget = false, string? flagForm = null, string? targetForm = null, string? priceText = null, bool aliasWish = false, int days = -1, CollectionRole role = CollectionRole.Editor, bool expectRefusal = false)
             {
                 var store = new FakeOrderRepository();
@@ -60,8 +60,10 @@ public partial class GoldenVectors
                 var photoRepo = new FakePhotoRepository();
                 var orderRaw = Json(new { id = order, sellerId = withSeller ? (Guid?)seller : null, sellerName = "  Moss   Room ", orderedOn = RoundDay.AddDays(-8), future = "unchanged" });
                 if (!noOrder) store.Orders[order] = Read<Order>(orderRaw);
-                var sr = Json(new { id = seller, name = "Moss Room", mergedIntoId = mergedSeller ? (Guid?)Id(402) : null, deletedAt = mergedSeller ? (DateTimeOffset?)old : null });
-                var next = Json(new { id = Id(402), name = "Fern Room" });
+                // A gone seller was deleted under a newer name than the order's, itself or the one it was merged into
+                var sr = Json(new { id = seller, name = goneSeller && !mergedSeller ? "Moss Cellar" : "Moss Room",
+                    mergedIntoId = mergedSeller ? (Guid?)Id(402) : null, deletedAt = mergedSeller || goneSeller ? (DateTimeOffset?)old : null });
+                var next = goneSeller ? Json(new { id = Id(402), name = "Fern Room", deletedAt = old }) : Json(new { id = Id(402), name = "Fern Room" });
                 foreach (var raw in (withSeller ? (mergedSeller ? new[] {sr, next} : [sr]) : [])) {
                     var s = Read<Seller>(raw); sellers.Sellers[s.Id] = s;
                 }
@@ -193,6 +195,8 @@ public partial class GoldenVectors
             await Run("A repeated choice creates one plant.",duplicate:true);
             await Run("A missing location and a name-only seller are allowed.",place:0,withSeller:false);
             await Run("The seller follows its merge.",mergedSeller:true);
+            await Run("A deleted seller gives its last name and no link.",goneSeller:true);
+            await Run("A seller merged into a deleted one gives that one's last name and no link.",UnpackAs.Cutting,mergedSeller:true,goneSeller:true);
             await Run("Capitalized fields and a quoted price remain readable.",mixed:true);
             await Run("A cutting on the current day gets the local current time.",UnpackAs.Cutting,days:0);
             await Run("A plant recreated over its tombstone keeps the unknown fields.",retry:true,deletedTarget:true);

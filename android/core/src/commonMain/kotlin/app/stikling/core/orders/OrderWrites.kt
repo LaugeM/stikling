@@ -207,11 +207,11 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
         if (plant.data.id("sellerId") == null && blank(plant.data.s("source")) && name != null)
             savePlant(plant, buildJsonObject { put("sellerId", id.wire()); put("source", name) })
     }
-    fun seller(order: RawRecord): Pair<String?, String?> {
-        val fallback = clean(order.data.s("sellerName"))
+    fun seller(order: JsonObject): Pair<String?, String?> {
+        val fallback = clean(order.s("sellerName"))
         val links = rows.sellers.map { row -> MergeLink(row.key.id, time(row.data, "createdAt"), !live(row), row.data.id("mergedIntoId")) }
         val resolver = MergeTargets(links)
-        val byId = order.data.id("sellerId")
+        val byId = order.id("sellerId")
         val id = when {
             byId != null -> resolver.find(byId)
             fallback == null -> null
@@ -219,7 +219,8 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
                 .minWithOrNull(compareBy({ time(it.data, "createdAt") }, { it.key.id }))?.key?.id ?: resolver.find(sellerId(fallback))
         }
         val seller = rows.sellers.firstOrNull { it.key.id == id }
-        return id to (seller?.data?.s("name") ?: fallback)
+        val last = resolver.deletedEnd(byId)?.let { end -> rows.sellers.firstOrNull { it.key.id == end }?.data?.s("name") }
+        return id to (seller?.data?.s("name") ?: clean(last) ?: fallback)
     }
 }
 
@@ -277,7 +278,13 @@ object OrderWrites {
         for ((id, fields) in prepared) {
             val linked = fields.id("plantId")
             val previous = stored[id]
-            if (previous == null) c.find("plants", linked)?.let { c.giveSeller(it, orderFields.id("sellerId"), clean(orderFields.s("sellerName"))) }
+            if (previous == null) c.find("plants", linked)?.let { plant ->
+                // A stored seller can have been renamed, merged or deleted since. One this save makes isn't in the rows yet
+                val onOrder = orderFields.id("sellerId")
+                val (sellerId, sellerName) = if (rows.sellers.any { it.key.id == onOrder }) c.seller(orderFields)
+                    else onOrder to clean(orderFields.s("sellerName"))
+                c.giveSeller(plant, sellerId, sellerName)
+            }
             val price = fields["price"]
             if (price != null && (id in repriced || price != JsonNull && !same("price", previous?.data?.value("price"), price)))
                 c.find("plants", linked)?.let { plant ->
@@ -306,7 +313,7 @@ object OrderWrites {
             .minWithOrNull(compareBy({ c.time(it.data, "createdAt") }, { it.key.id }))
         if (already != null) return OrderLink(already.key.id, emptyList())
         if (plant) {
-            val (sellerId, sellerName) = c.seller(order)
+            val (sellerId, sellerName) = c.seller(order.data)
             c.giveSeller(target, sellerId, sellerName)
         }
         val fields = buildJsonObject {

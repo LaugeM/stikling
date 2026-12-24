@@ -78,11 +78,14 @@ class SellerWrites(
         require(row.key.space == context.space && row.key.kind == kind) { "A record belongs to the requested collection and kind." }
     }
 
-    private fun live(rows: List<RawRecord>, kind: String): List<RawRecord> {
+    private fun inOrder(rows: List<RawRecord>, kind: String): List<RawRecord> {
         require(rows.distinctBy { it.key }.size == rows.size)
         rows.forEach { checkScope(it, kind) }
-        return rows.filter { instant(it.data, "deletedAt") == null }.sortedBy { it.key.id }
+        return rows.sortedBy { it.key.id }
     }
+
+    private fun live(rows: List<RawRecord>, kind: String) =
+        inOrder(rows, kind).filter { instant(it.data, "deletedAt") == null }
 
     // Fields are read in any letter case, the last spelling, as the pages and Core read them
     private fun JsonObject.text(name: String): String? {
@@ -106,23 +109,41 @@ class SellerWrites(
         return SellerChoice(id, name, listOf(RecordWrite.New(newSeller(id, name, kindIfNew))))
     }
 
-    /** Adopt legacy sources without touching the plants and propagations they were read from. */
+    /**
+     * Adopt legacy sources without touching the plants and propagations they were read from. A record with a field that
+     * can't be read is passed over, so it doesn't keep the others from their sellers.
+     */
     fun adoptSources(plants: List<RawRecord>, propagations: List<RawRecord>): AdoptedSellers {
         val names = linkedMapOf<String, Pair<String, SellerKind>>()
-        for (row in live(plants, "plants") + live(propagations, "propagations")) {
-            val data = row.data
-            if (data.id("sellerId") != null) continue
-            val name = clean(data.text("source")) ?: continue
-            val key = DotNetText.ignoreCaseKey(name)
-            if (key in names) continue
-            val kind = if (row.key.kind == "plants") guess(origin(data)) else SellerKind.Other
-            names[key] = name to kind
+        for (row in inOrder(plants, "plants") + inOrder(propagations, "propagations")) {
+            val wanted = readable { unadopted(row) } ?: continue
+            names.getOrPut(DotNetText.ignoreCaseKey(wanted.first)) { wanted }
         }
-        val writes = names.values.mapNotNull { (name, kind) ->
+        // A seller whose date of deletion can't be read may well be on the list, so its name counts as taken
+        val taken = byId.values.mapNotNullTo(mutableSetOf()) { row ->
+            if (readable { instant(row.data, "deletedAt") } != null) null else readable { key(row.data.text("name")) }
+        }
+        val writes = names.mapNotNull { (key, wanted) ->
+            val (name, kind) = wanted
             val id = idFor(name)
-            if (id in byId || named(name) != null) null else RecordWrite.New(newSeller(id, name, kind))
+            if (id in byId || key in taken) null else RecordWrite.New(newSeller(id, name, kind))
         }
         return AdoptedSellers(writes.size, writes)
+    }
+
+    /** The name a plant or propagation without a seller has written, and the kind a new seller of it gets. */
+    private fun unadopted(row: RawRecord): Pair<String, SellerKind>? {
+        val data = row.data
+        if (instant(data, "deletedAt") != null || data.id("sellerId") != null) return null
+        val name = clean(data.text("source")) ?: return null
+        return name to if (row.key.kind == "plants") guess(origin(data)) else SellerKind.Other
+    }
+
+    // A field that isn't what it should be fails with IllegalArgumentException, here and in what reads the enums
+    private fun <T> readable(read: () -> T): T? = try {
+        read()
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     fun update(id: String, name: String?, kind: SellerKind, notes: String?,

@@ -145,6 +145,20 @@ class WishScreenTest {
     }
 
     @Test
+    fun anOrderFromADeletedSellerKeepsItsLastName() {
+        val w = id(1); val order = id(11)
+        fun seller(record: String): String? {
+            val rows = mapOf("wishes" to listOf(row("""{"id":"$w","name":"Leaf"}""")),
+                "orders" to listOf(row("""{"id":"$order","sellerId":"${id(70)}","sellerName":"Former"}""")),
+                "sellers" to listOf(row(record)),
+                "orderItems" to listOf(row("""{"id":"${id(20)}","orderId":"$order","wishId":"$w"}""")))
+            return WishScreenLoader.read(rows,zone,"en",labels).list("en",CollectionRole.Editor).open.single().onOrder?.seller
+        }
+        assertEquals("Renamed",seller("""{"id":"${id(70)}","name":" Renamed ","deletedAt":"2026-01-01T00:00:00Z"}"""))
+        assertEquals("Former",seller("""{"id":"${id(70)}","deletedAt":"2026-01-01T00:00:00Z"}"""))
+    }
+
+    @Test
     fun followsDictionaryNamesAndRestrictsPrivateTextToExplicitShareChoices() {
         val dic = object : WishNames {
             override fun current(genus: String?, species: String?) = if (genus == "Old") "New" to species else genus to species

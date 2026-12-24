@@ -140,7 +140,9 @@ class OrderPageLoader(private val store: RecordStore, private val context: Write
                         JsonObject(it + ("price" to wireJson.parseToJsonElement(price))) else it }
                     OrderPageLine(line.key.id, state, plant, cutting, f.text("arrivedOn")?.let(LocalDate::parse), price, form, title(f))
                 }
-                Parcel(row.key.id, d.project(headFields), sellerId, sellers[sellerId]?.data?.text("name") ?: fallback,
+                val shown = sellers[sellerId]?.data?.text("name")
+                    ?: links.deletedEnd(id)?.let { tidySeller(sellers[it]?.data?.text("name")) } ?: fallback
+                Parcel(row.key.id, d.project(headFields), sellerId, shown,
                     d.text("orderedOn")?.let(LocalDate::parse) ?: MIN_DAY, d.text("expectedOn")?.let(LocalDate::parse),
                     storedDecimal(d.webField("shipping")), d.instant("createdAt", c), lines,
                     OrderRows(orders = listOf(row), items = grouped[row.key.id].orEmpty()))
