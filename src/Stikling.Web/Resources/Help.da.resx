@@ -247,7 +247,7 @@
     <value>Ja. Tryk på &lt;em&gt;Download dine data&lt;/em&gt; på siden Konto i Indstillinger. Du får en ZIP med alt det Stiklings server har om dig: dine planter og alt andet du har tilføjet, dine billeder, dine indstillinger og det login-tjenesten har, fx din e-mailadresse. Filerne i den er almindelig tekst og kan åbnes i enhver teksteditor.</value>
   </data>
   <data name="SeeServerHasAboutMeA2" xml:space="preserve">
-    <value>Når du sletter noget, fjerner serveren det og gemmer kun en note om at det er slettet, så dine andre enheder også sletter det. En plejetype eller en type måling du selv har tilføjet, beholder også sit navn, fordi det du har logget med den, stadig vises under det navn.</value>
+    <value>Når du sletter noget, fjerner serveren det og gemmer kun en note om at det er slettet, så dine andre enheder også sletter det. En plejetype eller en type måling du selv har tilføjet, beholder også sit navn, fordi det du har logget med den, stadig vises under det navn. Når du slår to rum, pladser eller sælgere sammen, bliver det der forsvinder, gemt som det var.</value>
   </data>
   <data name="DeleteAccountQ" xml:space="preserve">
     <value>Hvordan sletter jeg min konto?</value>

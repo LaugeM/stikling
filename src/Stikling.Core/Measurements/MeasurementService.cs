@@ -213,7 +213,7 @@ public sealed class MeasurementService(
         return kind;
     }
 
-    /// <summary>Renames a kind. It keeps its id. Measurements already written keep the name they have until they are saved again.</summary>
+    /// <summary>Renames a kind. It keeps its id, so measurements already written show the new name.</summary>
     public async Task RenameOwnKindAsync(Guid id, string name)
     {
         var kind = await ownKinds.GetAsync(id) ?? throw new InvalidOperationException(Strings.Measures.KindGone);

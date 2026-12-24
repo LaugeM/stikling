@@ -630,7 +630,7 @@
     <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026RemovedKindName" xml:space="preserve">
-    <value>If you rename a kind of care or measurement you added and remove it later, what you logged with it now shows the new name on all your devices.</value>
+    <value>If you rename a kind of care or measurement you added and remove it later, the care log and your measurements now show the new name on all your devices.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026OldOrderSeller" xml:space="preserve">
