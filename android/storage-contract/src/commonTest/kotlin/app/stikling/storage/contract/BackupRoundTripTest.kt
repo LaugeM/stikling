@@ -166,6 +166,23 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun aPlantBroughtBackGetsTheSameDateInEverySpelling() = runTest {
+        val json = """{"id":"$plantId","createdAt":"$first","updatedAt":"$first","UpdatedAt":"$first"}"""
+        val source = MemoryRecordStore()
+        source.saveLocal(listOf(RawRecord.read(collection, "plants", json)))
+        val backup = BackupExport.export(source, collection, person, now)
+        val target = MemoryRecordStore()
+        target.saveAll(listOf(record(collection, id = plantId, updatedAt = deletion, deletedAt = deletion)))
+
+        val result = BackupRestore.restore(target, backup, collection, person, now, zone)
+
+        assertEquals(MergeCounts(0, 0, 1, 0), result.counts)
+        val broughtBack = target.list(collection, "plants").single()
+        assertEquals("2026-11-22T12:00:00.0000000+00:00", text(broughtBack, "updatedAt"))
+        assertEquals("2026-11-22T12:00:00.0000000+00:00", text(broughtBack, "UpdatedAt"))
+    }
+
+    @Test
     fun aPhotoDeletedHereIsListedAsBroughtBack() = runTest {
         val source = MemoryRecordStore()
         source.saveAll(listOf(record(collection, kind = "photos", id = photoId)))

@@ -116,7 +116,7 @@ object BackupRestore {
         )
     }
 
-    private fun withUpdatedAt(record: RawRecord, value: String): RawRecord = record.edit(
+    private fun withUpdatedAt(record: RawRecord, value: String): RawRecord = record.editToSave(
         listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(value))),
     ).textOnly()
 }

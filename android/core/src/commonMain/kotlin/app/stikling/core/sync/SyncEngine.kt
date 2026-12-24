@@ -199,7 +199,7 @@ class SyncEngine(
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
             } + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
             // The server can know the settings by another id. Only one of the two records may stay.
-            store.replaceLocal(change, base.edit(edits))
+            store.replaceLocal(change, base.editToSave(edits))
             true
         }
 
