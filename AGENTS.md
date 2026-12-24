@@ -40,13 +40,14 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 
 ## In every change
 
-- Text people see goes in `Resources/*.resx`, English and Danish together, never inline.
-- When a change adds or changes a feature, update the Help page answers and the empty states it affects, and add a line at the top of the current month in `Pages/WhatsNew.razor` (a key in `WhatsNew.resx` and `WhatsNew.da.resx`).
+- **Web and shared text:** text people see goes in `Resources/*.resx`, English and Danish together, never inline. When a web change adds or changes a feature, update the Help page answers and the empty states it affects, and add a line at the top of the current month in `Pages/WhatsNew.razor` (a key in `WhatsNew.resx` and `WhatsNew.da.resx`).
+- **Android text:** text people see goes in `android/app/src/main/res/values/` and `values-da/`, English and Danish together, never inline.
 - `docs/FEATURES.md` is the record of what is built: ✅ shipped, ◐ partly built, ☐ not started. Check it before proposing a feature, and update the row when one ships.
 
 ## Before opening a pull request
 
 - Commit with the name and address git is already set up with. If there are none, as in a new cloud environment, stop and ask. Never make up an identity: the address can belong to a stranger, who then gets the credit on GitHub. The label `other-authors` turns off the check of this in CI, and only a person adds it.
-- Build with `dotnet build Stikling.slnx` (no warnings), and run `dotnet test Stikling.slnx` (Docker running), `node --test` and `python -m unittest`.
-- Check any UI change in a browser at phone width, on a wider screen and in dark mode. Clear the test data afterwards with `indexedDB.deleteDatabase("stikling")` from the page, then reload.
+- **Web, API or shared changes:** build with `dotnet build Stikling.slnx` (no warnings), and run `dotnet test Stikling.slnx` (Docker running), `node --test` and `python -m unittest`. Check any web UI change in a browser at phone width, on a wider screen and in dark mode. Clear the test data afterwards with `indexedDB.deleteDatabase("stikling")` from the page, then reload.
+- **Android changes:** run the full Gradle check from `android/` (`./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, or `.\gradlew.bat` in PowerShell, see [android/README.md](android/README.md)) and `python -m unittest` from the repository root. When `:core` or `:storage-contract` changed, also check the JavaScript target if Node 24 is available. When the UI changed, check it on a phone or emulator as described in `docs/dev/phone.md`.
+- **Both stacks or golden vectors:** run both sets of checks, and regenerate [tests/golden-vectors](tests/golden-vectors/README.md) when a covered rule changes.
 - In the pull request, say how the change was checked and whether reverting it would undo it. Raising `DB_VERSION`, migrating stored data, a server migration, or anything that deletes can't be undone by a revert, since devices or the server keep what the new version wrote. Say that near the top.

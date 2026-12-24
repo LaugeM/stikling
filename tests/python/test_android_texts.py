@@ -6,9 +6,18 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
+ALWAYS_WRONG_DA = ROOT / "docs" / "dev" / "always-wrong.da.txt"
 
 # A placeholder like %1$s or %d. %% is handled separately before this is used.
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-+ 0,#]*\d*(?:\.\d+)?[sdf]")
+
+ANDROID_ESCAPES = {
+    "n": "\n",
+    "t": "\t",
+    "'": "'",
+    '"': '"',
+    "\\": "\\",
+}
 
 FORBIDDEN_SIGNS = {
     "–": "en dash",
@@ -66,6 +75,30 @@ def check_apostrophes(text):
     if text.startswith('"') and text.endswith('"'):
         return True
     return not re.search(r"(?<!\\)'", text)
+
+
+def unescape_android(text):
+    """Turn Android XML escapes like \\n and \\' into the characters the user sees."""
+    return re.sub(r"\\(.)", lambda match: ANDROID_ESCAPES.get(match.group(1), match.group(1)), text)
+
+
+def load_always_wrong(path):
+    """Read (phrase, instead, line_number) tuples from an always-wrong list."""
+    phrases = []
+    for line_number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) != 3 or not all(parts):
+            raise ValueError(f"{path.name} line {line_number} should be: phrase | write instead | why")
+        phrases.append((parts[0], parts[1], line_number))
+    return phrases
+
+
+def phrase_pattern(phrase):
+    """Match a phrase as whole words, treating hyphens as part of a word, as TranslationFileTests does."""
+    return re.compile(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", re.IGNORECASE)
 
 
 ENGLISH = load_folder(RES / "values")
@@ -217,6 +250,39 @@ class EscapedApostrophes(unittest.TestCase):
                         if not check_apostrophes(text):
                             problems.append(f"{language}: {name}[{quantity}]")
         self.assertEqual([], problems)
+
+
+class AlwaysWrong(unittest.TestCase):
+    """No Danish Android text holds a phrase from docs/dev/always-wrong.da.txt."""
+
+    def test_no_danish_text_has_an_always_wrong_phrase(self):
+        phrases = load_always_wrong(ALWAYS_WRONG_DA)
+        self.assertTrue(phrases, f"{ALWAYS_WRONG_DA.name} has no phrases")
+        compiled = [(phrase, instead, phrase_pattern(phrase)) for phrase, instead, _ in phrases]
+        problems = []
+        for name, kind, element, file_name in DANISH:
+            if kind == "string-untranslated":
+                continue
+            items = [(name, text_of(element))] if kind == "string" else [
+                (f"{name}[{quantity}]", text) for quantity, text in plural_texts(element).items()
+            ]
+            for label, raw in items:
+                text = unescape_android(raw)
+                for phrase, instead, pattern in compiled:
+                    if pattern.search(text):
+                        problems.append(f'{file_name} {label}: "{phrase}", write "{instead}"')
+        self.assertEqual([], problems)
+
+    def test_phrase_matches_whole_phrases_only(self):
+        pattern = phrase_pattern("et plante")
+        self.assertIsNotNone(pattern.search("Du har et plante her"))
+        self.assertIsNotNone(pattern.search("Et plante."))
+        self.assertIsNotNone(pattern.search(unescape_android(r"Linje 1\net plante")))
+        self.assertIsNone(pattern.search("Et plantenavn"))
+        self.assertIsNone(pattern.search("Det plantebord"))
+        self.assertIsNone(pattern.search("Et plante-navn"))
+        self.assertIsNone(pattern.search("Sæt plante"))
+        self.assertIsNotNone(phrase_pattern("en billede").search("Så kom en billede på"))
 
 
 if __name__ == "__main__":
