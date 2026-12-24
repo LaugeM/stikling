@@ -64,6 +64,22 @@ class EmulatorCheckTests(unittest.TestCase):
         phone.adb = lambda *args, **more: log.format("app.stikling")
         self.assertIn("Oh no", phone.crash())
 
+    def test_a_dialog_about_another_app_is_answered_but_not_one_about_the_app_itself(self):
+        def dialog(name):
+            return SCREEN.replace("</node></hierarchy>", f"""
+<node text="{name} isn't responding" content-desc="" class="a" package="android" bounds="[100,900][900,1000]" />
+<node text="Wait" content-desc="" class="a" package="android" bounds="[100,1200][900,1300]" />
+</node></hierarchy>""")
+
+        for name, taps in (("Quickstep", ["input tap 500 1250"]), ("Stikling", [])):
+            with self.subTest(name=name), unittest.mock.patch.object(check.time, "sleep"):
+                phone = check.Emulator("emulator-5554", pathlib.Path("shots"))
+                tapped = []
+                phone.shell = lambda command, **more: tapped.append(command)
+                phone.adb = lambda *args, **more: SCREEN if tapped else dialog(name)
+                phone.screen()
+                self.assertEqual(taps, tapped)
+
     def test_it_refuses_a_real_phone(self):
         for serial in ("192.0.2.7:5555", "1a2b3c4d", ""):
             with self.subTest(serial=serial), self.assertRaises(SystemExit):
