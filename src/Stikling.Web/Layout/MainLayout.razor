@@ -10,6 +10,7 @@
 @inject CoverPhotos Covers
 @inject BackupService Backup
 @inject PestCount Pests
+@inject PlantNameService Names
 @inject ILogger<MainLayout> Logger
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -31,11 +32,11 @@
     </header>
 
     <main class="app-content @((updateReady || FirstSyncNotice) && !Tour.Active ? "with-banner" : null) @(Tour.Active ? "with-tour" : null) @(Tour.State.IsClosing ? "tour-closing" : null)">
+        @if (settingsUnavailable)
+        {
+            <p class="settings-message" role="status">@Strings.Shared.UnreadableSettings</p>
+        }
         <RecordBoundary>
-            @if (settingsUnavailable)
-            {
-                <p class="settings-message" role="status">@Strings.Shared.UnreadableSettings</p>
-            }
             @Body
         </RecordBoundary>
     </main>
@@ -212,7 +213,32 @@
         {
             // The page that needs the photos shows the notice. Still refresh the menu.
         }
+        if (settingsUnavailable || Sync.SettingsUnavailable)
+            await ApplySettingsAsync();
         await CheckPestsAsync();
+    }
+
+    // Tried again after each sync while the settings can't be read, so the warning goes when they can
+    private async Task ApplySettingsAsync()
+    {
+        var unavailable = false;
+        try
+        {
+            await Theme.ApplySavedAsync();
+            await Look.ApplySavedAsync();
+            await Language.ApplySavedAsync();
+            await Display.ApplySavedAsync();
+            if (settingsUnavailable)
+                Names.SettingsChanged();
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            unavailable = true;
+        }
+        if (unavailable == settingsUnavailable)
+            return;
+        settingsUnavailable = unavailable;
+        StateHasChanged();
     }
 
     private void OnTourChanged() => _ = InvokeAsync(StateHasChanged);
@@ -270,8 +296,6 @@
     // The search links keep working as links to /search, so they light up there like NavLink would make them
     private bool SearchActive => Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("search", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Called by the / key when the person isn't typing and Search isn't open: it opens over the page.</summary>
-    [JSInvokable]
     // On the Search page its own box is already there, so a second one doesn't open over it
     private void OpenSearchFromLink()
     {
@@ -279,6 +303,8 @@
             searchOpen = true;
     }
 
+    /// <summary>Called by the / key when the person isn't typing and Search isn't open: it opens over the page.</summary>
+    [JSInvokable]
     public void OpenSearch()
     {
         searchOpen = true;
@@ -327,18 +353,7 @@
             return;
 
         // The saved theme counts, the copy in localStorage is only for the first paint
-        try
-        {
-            await Theme.ApplySavedAsync();
-            await Look.ApplySavedAsync();
-            await Language.ApplySavedAsync();
-            await Display.ApplySavedAsync();
-        }
-        catch (Stikling.Core.UnreadableRecordException)
-        {
-            settingsUnavailable = true;
-            StateHasChanged();
-        }
+        await ApplySettingsAsync();
 
         try
         {

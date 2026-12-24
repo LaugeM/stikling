@@ -71,7 +71,7 @@ else
         loaded = true;
     }
 
-    internal static string Ending(SpotStayEnding ending) => ending switch
+    private static string Ending(SpotStayEnding ending) => ending switch
     {
         SpotStayEnding.StillThere => Strings.Shared.SpotHistoryStillHere,
         SpotStayEnding.Died => Strings.Shared.SpotHistoryDiedHere,
@@ -93,7 +93,7 @@ else
         return string.Join(", ", parts);
     }
 
-    internal static string Period(SpotStay stay)
+    private static string Period(SpotStay stay)
     {
         static string Text(string template, params object[] days) => F(template, days);
 

@@ -61,6 +61,52 @@ public class EmptyRepository : DispatchProxy
     }
 }
 
+/// <summary>
+/// A repository that works like the one given until <see cref="Error"/> is set. After that every call fails a
+/// moment later, the way a read of the browser's database does.
+/// </summary>
+public class FailingRepository : DispatchProxy
+{
+    private object? inner;
+
+    public Exception? Error { get; set; }
+
+    /// <summary>What has been called, in order.</summary>
+    public List<string> Calls { get; } = [];
+
+    public static T Of<T>(Exception error) where T : class
+    {
+        var made = Over<T>(null, out var control);
+        control.Error = error;
+        return made;
+    }
+
+    public static T Over<T>(T? inner, out FailingRepository control) where T : class
+    {
+        var made = Create<T, FailingRepository>();
+        control = (FailingRepository)(object)made;
+        control.inner = inner;
+        return made;
+    }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        Calls.Add(targetMethod!.Name);
+        if (Error is null)
+            return targetMethod.Invoke(inner, args);
+        var type = targetMethod.ReturnType;
+        var result = type.IsGenericType ? type.GetGenericArguments()[0] : typeof(object);
+        return typeof(FailingRepository).GetMethod(nameof(FailAsync), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(result).Invoke(null, [Error]);
+    }
+
+    private static async Task<T> FailAsync<T>(Exception error)
+    {
+        await Task.Yield();
+        throw error;
+    }
+}
+
 internal static class TestServices
 {
     /// <summary>What the components that show a plant's tile need: the time and the covers, with no photos stored.</summary>

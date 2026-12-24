@@ -1,6 +1,7 @@
 @* Reloads the page's data when sync brings in changes from another device. Lists and detail
    pages have one. Edit pages don't, so nothing changes under someone filling in a form. *@
 @implements IDisposable
+@using Stikling.Core
 @inject SyncRunner Sync
 
 @code {
@@ -8,9 +9,35 @@
     [Parameter, EditorRequired]
     public EventCallback Reload { get; set; }
 
+    private bool disposed;
+
     protected override void OnInitialized() => Sync.Received += OnReceived;
 
-    private void OnReceived() => _ = InvokeAsync(() => Reload.InvokeAsync());
+    private void OnReceived() => _ = InvokeAsync(ReloadAsync);
 
-    public void Dispose() => Sync.Received -= OnReceived;
+    // Nothing waits for this, so a failure has to be passed on from here or the page stays out of date unnoticed
+    private async Task ReloadAsync()
+    {
+        var visit = Boundary?.Visit ?? 0;
+        try
+        {
+            await RunHandledAsync(Reload.InvokeAsync);
+            Boundary?.Reloaded(visit);
+        }
+        catch (UnreadableRecordException e) when (Boundary is not null)
+        {
+            Boundary.ReloadFailed(visit, e);
+        }
+        catch (Exception e) when (e is not (OperationCanceledException or JSDisconnectedException))
+        {
+            if (!disposed)
+                await DispatchExceptionAsync(e);
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        Sync.Received -= OnReceived;
+    }
 }

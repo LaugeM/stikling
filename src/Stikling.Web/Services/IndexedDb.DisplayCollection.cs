@@ -1,7 +1,9 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Stikling.Core;
 using Stikling.Core.Models;
+using Stikling.Core.Names;
 using Stikling.Core.Orders;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
@@ -9,7 +11,7 @@ using Stikling.Core.Rooms;
 using Stikling.Core.Search;
 using Stikling.Core.Settings;
 using Stikling.Core.Timeline;
-using Stikling.Core.Today;
+using Stikling.Core.Sync;
 using Stikling.Web.Components;
 using Strings = Stikling.Web.Resources;
 
@@ -21,15 +23,18 @@ public sealed partial class IndexedDb
     /// Opened only after a complete read failed. The repositories in this private scope can
     /// skip records and cannot write. Only text, links and search results leave the scope.
     /// Following a link starts a normal page with the original, strict repositories.
+    /// It says only what is written in a record that can be read. What is due, how many there are and where
+    /// something stood would be worked out from lists that lack something, so none of that is here.
     /// </summary>
     internal sealed class DisplayCollection : IAsyncDisposable
     {
         private readonly AsyncServiceScope scope;
+        private readonly IndexedDb source;
 
         private DisplayCollection(IServiceProvider services)
         {
             scope = services.CreateAsyncScope();
-            var source = services.GetRequiredService<IndexedDb>();
+            source = services.GetRequiredService<IndexedDb>();
             var display = Get<IndexedDb>();
             if (ReferenceEquals(source, display))
                 throw new InvalidOperationException("Display reads need a separate database instance.");
@@ -40,39 +45,98 @@ public sealed partial class IndexedDb
 
         public ValueTask DisposeAsync() => scope.DisposeAsync();
 
-        public static async Task<SearchIndex> SearchAsync(IServiceProvider services)
+        internal sealed record Names(EverydayNameBook Everyday, DictionaryBrowser Dictionary, NameSuggester Suggester);
+
+        /// <summary>The search over what can be read, and then the names, which take longer to load.</summary>
+        public static async Task SearchAsync(IServiceProvider services, Action<SearchIndex> found, Action<Names> named)
         {
             await using var display = new DisplayCollection(services);
-            return await display.Get<SearchService>().LoadAsync(Labels.For, Labels.English);
+            // The private scope's own, which falls back to the device's language when the settings can't be read
+            var names = display.Get<PlantNameService>();
+            var everyday = await names.GetEverydayNamesAsync();
+            found(await display.Get<SearchService>().LoadAsync(Labels.For, Labels.English, everyday.For));
+            named(new(everyday, await display.Get<DictionaryService>().GetBrowserAsync(), await names.GetSuggesterAsync()));
         }
 
-        internal sealed record Row(string Title, string? Detail = null, string? Href = null);
-        internal sealed record Page(string Title, IEnumerable<Row> Rows, string? Notes = null);
+        /// <summary>True for a result whose page has a shorter view, so its link leads somewhere.</summary>
+        public static bool CanOpen(SearchItem item) =>
+            item.Kind is SearchKind.Plant or SearchKind.Propagation or SearchKind.Place
+            || (item.Kind == SearchKind.Note && item.Note?.Source is not
+                (NoteSource.Problem or NoteSource.ProblemUpdate or NoteSource.PestCase or NoteSource.PestTreatment));
 
-        public static async Task<Page?> PageAsync(IServiceProvider services, RouteData route)
+        internal sealed record Row(string Title, string? Detail = null, string? Href = null);
+        internal sealed record Section(string? Title, IReadOnlyList<Row> Rows);
+
+        /// <param name="Warning">What someone could get wrong from the shorter view, said at the top of it.</param>
+        internal sealed record Page(string Title, IReadOnlyList<Section> Sections, string? Notes = null, string? Warning = null);
+
+        /// <summary>The shorter view of a page, or null when it has none, and what kinds of records are missing something.</summary>
+        /// <param name="failed">The store that stopped the normal page.</param>
+        public static async Task<(Page? Page, IReadOnlyList<string> Missing)> PageAsync(
+            IServiceProvider services, RouteData route, string? failed = null)
         {
             await using var display = new DisplayCollection(services);
+            var page = await display.PageAsync(route);
+            var missing = display.source.unreadable.Select(record => record.Store).Append(failed).OfType<string>()
+                .Select(Label).Distinct().Order(StringComparer.CurrentCulture).ToList();
+            return (page, missing);
+        }
+
+        private Task<Page?> PageAsync(RouteData route)
+        {
             var type = route.PageType;
             var id = route.RouteValues.GetValueOrDefault("Id") as Guid?;
             if (type == typeof(Pages.Home))
-                return await display.TodayAsync();
-            if (type == typeof(Pages.Plants) || type == typeof(Pages.Propagations))
-                return await display.ListAsync(type == typeof(Pages.Plants));
+                return TodayAsync();
+            if (type == typeof(Pages.Plants))
+                return PlantsAsync();
+            if (type == typeof(Pages.Propagations))
+                return PropagationsAsync();
             if (type == typeof(Pages.PlantDetail) || type == typeof(Pages.PropagationDetail))
-                return await display.SubjectAsync(id, type == typeof(Pages.PlantDetail));
-            if (type == typeof(Pages.Rooms) || type == typeof(Pages.RoomPage))
-                return await display.RoomsAsync(id);
-            if (type == typeof(Pages.SpotHistoryPage) && id is { } placeId)
-                return await display.SpotHistoryAsync(placeId);
+                return SubjectAsync(id, type == typeof(Pages.PlantDetail));
+            if (type == typeof(Pages.Rooms))
+                return RoomsAsync();
+            if (type == typeof(Pages.RoomPage) && id is { } placeId)
+                return RoomAsync(placeId);
             if (type == typeof(Pages.Settings))
-                return await display.SettingsAsync();
+                return SettingsAsync();
             if (type == typeof(Pages.Orders) || type == typeof(Pages.OrderDetail))
-                return await display.OrdersAsync(id);
-            return null;
+                return OrdersAsync(id);
+            return Task.FromResult<Page?>(null);
+        }
+
+        /// <summary>What the records in a store are called in the app.</summary>
+        internal static string Label(string store)
+        {
+            bool In(params RecordKind[] kinds) => kinds.Any(kind => kind.Name == store);
+
+            if (In(RecordKinds.Plants))
+                return Strings.Layout.Plants;
+            if (In(RecordKinds.Propagations))
+                return Strings.Propagations.ListTitle;
+            if (In(RecordKinds.Timeline, RecordKinds.ReceivedHistories, RecordKinds.Measurements))
+                return Strings.PlantDetail.History;
+            if (In(RecordKinds.CareLogs, RecordKinds.PropagationCareLogs, RecordKinds.CareIntervals, RecordKinds.OwnCareKinds,
+                    RecordKinds.PutOffs, RecordKinds.TreatmentPlans, RecordKinds.FeedMixings))
+                return Strings.Layout.GroupCare;
+            if (In(RecordKinds.Places, RecordKinds.PlaceReadings, RecordKinds.GrowLights))
+                return Strings.Layout.Rooms;
+            if (In(RecordKinds.Photos, RecordKinds.PhotoMarks, RecordKinds.PhotoMarkups))
+                return Strings.Shared.UnreadablePhotos;
+            if (In(RecordKinds.Pots, RecordKinds.SoilMixes, RecordKinds.Products, RecordKinds.Feeds, RecordKinds.TreatmentRecipes,
+                    RecordKinds.Supplies, RecordKinds.SupplyEntries, RecordKinds.SoilBatches, RecordKinds.BatchMixings))
+                return Strings.Layout.Supplies;
+            if (In(RecordKinds.PestCases, RecordKinds.PestTreatments, RecordKinds.Problems, RecordKinds.ProblemUpdates))
+                return Strings.Layout.Pests;
+            if (In(RecordKinds.Orders, RecordKinds.OrderItems, RecordKinds.Sellers))
+                return Strings.Orders.ListTitle;
+            if (In(RecordKinds.Settings))
+                return Strings.Layout.Settings;
+            return Strings.Shared.UnreadableOther;
         }
 
         private static Row PlantRow(Plant plant, Places places) =>
-            new(plant.DisplayName, Detail(plant.CollectionNumber, places.NameOf(plant.PlaceId), Labels.For(plant.Status)),
+            new(plant.DisplayName, Detail(plant.CollectionNumber, places.NameOf(plant.PlaceId), plant.InCollection ? null : Labels.For(plant.Status)),
                 $"plants/{plant.Id}");
 
         private static Row CuttingRow(Propagation cutting, Places places) =>
@@ -82,14 +146,29 @@ public sealed partial class IndexedDb
         private static string Detail(params string?[] parts) =>
             string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
 
-        private async Task<Page> ListAsync(bool plants)
+        private static List<Row> Sorted(IEnumerable<Row> rows) =>
+            [.. rows.OrderBy(row => row.Title, StringComparer.CurrentCultureIgnoreCase)];
+
+        private async Task<Page?> PlantsAsync()
         {
             var places = await Get<IPlaceRepository>().GetPlacesAsync();
-            return plants
-                ? new(Strings.Layout.Plants, (await Get<IPlantRepository>().GetAllAsync())
-                    .Select(p => PlantRow(p, places)).OrderBy(r => r.Title))
-                : new(Strings.Propagations.ListTitle, (await Get<IPropagationRepository>().GetAllAsync())
-                    .Select(p => CuttingRow(p, places)).OrderBy(r => r.Title));
+            var plants = await Get<IPlantRepository>().GetAllAsync();
+            return new(Strings.Layout.Plants,
+            [
+                new(null, Sorted(plants.Where(p => p.InCollection).Select(p => PlantRow(p, places)))),
+                new(Strings.Plants.ListStatusGone, Sorted(plants.Where(p => !p.InCollection).Select(p => PlantRow(p, places))))
+            ]);
+        }
+
+        private async Task<Page?> PropagationsAsync()
+        {
+            var places = await Get<IPlaceRepository>().GetPlacesAsync();
+            var cuttings = await Get<IPropagationRepository>().GetAllAsync();
+            return new(Strings.Propagations.ListTitle,
+            [
+                new(null, Sorted(cuttings.Where(p => p.IsActive).Select(p => CuttingRow(p, places)))),
+                new(Strings.Propagations.ListProgressFinished, Sorted(cuttings.Where(p => !p.IsActive).Select(p => CuttingRow(p, places))))
+            ]);
         }
 
         private async Task<Page?> SubjectAsync(Guid? id, bool isPlant)
@@ -118,54 +197,55 @@ public sealed partial class IndexedDb
             var history = entries.Select(e => new Row(
                 Detail(Labels.Date(time.LocalDay(e.OccurredAt)), Timeline.KindLabel(e)),
                 e.Kind == TimelineKind.Note ? e.Text : HistoryText.Show(e, Labels.For, Labels.English, CultureInfo.CurrentUICulture)));
-            return new(subject.Title, history.Prepend(new(Strings.PlantDetail.History)), Detail(subject.Detail, notes));
+            return new(subject.Title, [new(Strings.PlantDetail.History, [.. history])], Detail(subject.Detail, notes));
         }
 
-        private async Task<Page?> RoomsAsync(Guid? id)
+        // The room service decides what counts as in use, the same as on the normal pages
+        private async Task<Page?> RoomsAsync()
+        {
+            var rooms = Get<RoomService>();
+            return new(Strings.Layout.Rooms,
+            [
+                new(null, [.. (await rooms.GetAllAsync()).Select(room => new Row(room.Name, Href: $"rooms/{room.Id}"))]),
+                new(Strings.Moving.BeforeTheMove, [.. (await rooms.GetBeforeMoveAsync()).Select(room => new Row(room.Name,
+                    room.LeftOn is { } left ? Core.Text.Format.F(Strings.Moving.LeftOn, Labels.Date(left)) : null, $"rooms/{room.Id}"))])
+            ]);
+        }
+
+        private async Task<Page?> RoomAsync(Guid id)
+        {
+            var rooms = Get<RoomService>();
+            if (await rooms.GetPageAsync(id) is not { } room)
+                return null;
+            var places = await rooms.GetPlacesAsync();
+            var left = room.Place.LeftOn ?? room.Room?.LeftOn;
+            return new(room.Name,
+            [
+                new(Strings.Shared.UnreadableSpots, [.. room.Spots.Select(spot => new Row(spot.Name, Href: $"rooms/{spot.Id}"))]),
+                new(Strings.Layout.Plants, [.. room.Plants.Select(p => PlantRow(p.Plant, places))]),
+                new(Strings.Propagations.ListTitle, [.. room.Propagations.Select(p => CuttingRow(p.Propagation, places))])
+            ], left is { } day ? Core.Text.Format.F(Strings.Moving.FromBeforeTheMove, Labels.Date(day)) : null);
+        }
+
+        // Nothing that is due: the record that can't be read may be the one that says it is done, and a second
+        // spray or repotting can harm the plant
+        private async Task<Page?> TodayAsync()
         {
             var places = await Get<IPlaceRepository>().GetPlacesAsync();
-            if (id is null)
-                return new(Strings.Layout.Rooms, places.Rooms.Select(r => new Row(r.Name, Href: $"rooms/{r.Id}")));
-            if (places.Find(id) is not { } room)
-                return null;
             var plants = await Get<IPlantRepository>().GetAllAsync();
             var cuttings = await Get<IPropagationRepository>().GetAllAsync();
-            return new(places.NameOf(room.Id) ?? room.Name,
-                places.SpotsIn(room.Id).Select(s => new Row(s.Name, Href: $"rooms/{s.Id}"))
-                    .Concat(plants.Where(p => places.IsIn(p.PlaceId, room.Id)).Select(p => PlantRow(p, places)))
-                    .Concat(cuttings.Where(p => places.IsIn(p.PlaceId, room.Id)).Select(p => CuttingRow(p, places)))
-                    .Append(new(Strings.Shared.SpotHistoryPageTitle, Href: $"rooms-and-tags/history/{room.Id}")));
+            return new(Strings.Layout.Today,
+            [
+                new(Strings.Layout.Plants, Sorted(plants.Where(p => p.InCollection).Select(p => PlantRow(p, places)))),
+                new(Strings.Propagations.ListTitle, Sorted(cuttings.Where(p => p.IsActive).Select(p => CuttingRow(p, places))))
+            ], Warning: Strings.Shared.UnreadableToday);
         }
 
-        private async Task<Page?> SpotHistoryAsync(Guid id)
+        private async Task<Page?> SettingsAsync()
         {
-            if (await Get<SpotHistoryService>().GetAsync(id) is not { } place)
-                return null;
-            return new(Core.Text.Format.F(Strings.Shared.SpotHistoryTitle, place.Name), place.Plants.Select(row =>
-                new Row(row.Plant.DisplayName, string.Join(" · ", row.Stays.Select(stay =>
-                    Detail(Pages.SpotHistoryPage.Ending(stay.Ending), Pages.SpotHistoryPage.Period(stay)))),
-                    $"plants/{row.Plant.Id}")));
-        }
-
-        private async Task<Page> TodayAsync()
-        {
-            var time = Get<TimeProvider>();
-            var data = await Get<TodayService>().LoadAsync();
-            var sections = TodaySections.For(data, time.Today(), time).Shown();
-            var rows = TodayNotice.Parts(sections).Select(text => new Row(text)).ToList();
-            rows.Add(new(Strings.Layout.Plants, Href: "plants"));
-            rows.AddRange(data.Plants.Where(p => p.InCollection).Select(p => PlantRow(p, data.Places)));
-            rows.Add(new(Strings.Propagations.ListTitle, Href: "propagations"));
-            rows.AddRange(data.Propagations.Where(p => p.IsActive).Select(p => CuttingRow(p, data.Places)));
-            return new(Strings.Layout.Today, rows);
-        }
-
-        private async Task<Page> SettingsAsync()
-        {
-            var rooms = await Get<RoomService>().GetAllAsync();
             var rows = new List<Row>
             {
-                new(Strings.Layout.Rooms, Core.Text.Plural.Of(rooms.Count, Strings.Settings.Room_One, Strings.Settings.Room_Other), "rooms"),
+                new(Strings.Layout.Rooms, Href: "rooms"),
                 new(Strings.Settings.BackupAndStorage, Href: "backup"),
                 new(Strings.Layout.Help, Href: "help/data#unreadable")
             };
@@ -182,19 +262,19 @@ public sealed partial class IndexedDb
                 rows.Add(new(Strings.Settings.PhotoReminder, settings.PhotoReminder ? Strings.Common.Yes : Strings.Common.No));
                 rows.Add(new(Strings.Settings.WateringReminder, settings.WateringReminder ? Strings.Common.Yes : Strings.Common.No));
             }
-            return new(Strings.Settings.Title, rows);
+            return new(Strings.Settings.Title, [new(null, rows)]);
         }
 
         private async Task<Page?> OrdersAsync(Guid? id)
         {
             var orders = await Get<OrderService>().GetAllAsync();
             if (id is null)
-                return new(Strings.Orders.ListTitle, orders.Select(o => new Row(o.SellerName ?? Strings.Orders.ListTitle,
-                    Labels.Date(o.Order.OrderedOn), $"orders/{o.Order.Id}")));
+                return new(Strings.Orders.ListTitle, [new(null, [.. orders.Select(o => new Row(o.SellerName ?? Strings.Orders.ListTitle,
+                    Labels.Date(o.Order.OrderedOn), $"orders/{o.Order.Id}"))])]);
             if (orders.FirstOrDefault(o => o.Order.Id == id) is not { } view)
                 return null;
             return new(view.SellerName ?? Strings.Orders.ListTitle,
-                view.Items.Select(item => new Row(item.DisplayName)), view.Order.Notes);
+                [new(null, [.. view.Items.Select(item => new Row(item.DisplayName))])], view.Order.Notes);
         }
     }
 }

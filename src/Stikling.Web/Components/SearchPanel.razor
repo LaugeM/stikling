@@ -20,6 +20,10 @@
 @if (leftOut)
 {
     <p class="settings-message" role="status">@Strings.Shared.LeftOutSearch</p>
+    @if (results.NonEmpty.SelectMany(group => group.Items).Any(item => !Opens(item)))
+    {
+        <p class="settings-hint">@Strings.Shared.LeftOutSearchLinks</p>
+    }
 }
 
 <div class="search-box">
@@ -376,11 +380,19 @@
         catch (Stikling.Core.UnreadableRecordException)
         {
             leftOut = true;
-            suggester = null;
-            dictionaryBrowser = null;
             covers = new Dictionary<Guid, Guid?>();
-            index = await IndexedDb.DisplayCollection.SearchAsync(Services);
-            Refresh();
+            await IndexedDb.DisplayCollection.SearchAsync(Services, found =>
+            {
+                index = found;
+                Refresh();
+                StateHasChanged();
+            }, names =>
+            {
+                everyday = names.Everyday;
+                dictionaryBrowser = names.Dictionary;
+                suggester = names.Suggester;
+                Refresh();
+            });
         }
     }
 
@@ -562,7 +574,14 @@
         _ => SimpleRow(item)
     };
 
-    private RenderFragment ListRow(SearchItem item) => @<a class="item-card search-stop" href="@item.Href" @onclick="OpenedAsync">
+    // While something can't be read, only some pages have a shorter view to open. The other results are lines without a link.
+    private bool Opens(SearchItem item) => !leftOut || IndexedDb.DisplayCollection.CanOpen(item);
+
+    private RenderFragment Row(SearchItem item, string? css, RenderFragment content) => Opens(item)
+        ? @<a class="item-card @css search-stop" href="@item.Href" @onclick="OpenedAsync">@content</a>
+        : @<div class="item-card @css">@content</div>;
+
+    private RenderFragment ListRow(SearchItem item) => Row(item, null, @<text>
         @if (item.Kind != SearchKind.Wish && covers.GetValueOrDefault(item.Id) is { } cover)
         {
             <div class="item-thumb" aria-hidden="true"><PhotoImage PhotoId="cover" /></div>
@@ -596,16 +615,16 @@
                 <div class="item-meta">@item.Meta</div>
             }
         </div>
-    </a>;
+    </text>);
 
-    private RenderFragment NoteRow(SearchItem item) => @<a class="item-card search-note search-stop" href="@item.Href" @onclick="OpenedAsync">
+    private RenderFragment NoteRow(SearchItem item) => Row(item, "search-note", @<text>
         <div class="item-text">
             <div class="item-meta">@NoteLine(item)</div>
             <p class="search-snippet">@Marked(item.Note!.Snippet, item.Note.Ranges)</p>
         </div>
-    </a>;
+    </text>);
 
-    private RenderFragment SimpleRow(SearchItem item) => @<a class="item-card search-stop" href="@item.Href" @onclick="OpenedAsync">
+    private RenderFragment SimpleRow(SearchItem item) => Row(item, null, @<text>
         <div class="item-text">
             <div class="item-name">@item.Title</div>
             @if (item.Meta is not null)
@@ -613,7 +632,7 @@
                 <div class="item-meta">@item.Meta</div>
             }
         </div>
-    </a>;
+    </text>);
 
     // The reason a note matched, like which pest a case is about, goes on the same line
     private string NoteLine(SearchItem item) =>

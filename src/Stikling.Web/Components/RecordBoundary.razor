@@ -1,33 +1,115 @@
-@inherits ErrorBoundaryBase
+@* Around the page. When a record the page needs can't be read, a shorter view of what can be read takes its place.
+   A page someone has already used stays with what they typed, and a notice says what went wrong instead.
+   Only UnreadableRecordException comes here, from RecordComponent. *@
+@inherits ComponentBase
 @using Stikling.Core
 
-@if (CurrentException is null)
-{
-    @ChildContent
-}
-else
-{
-    <ReloadOnSync Reload="Recover" />
-    <ReadOnlyPage @key="Route" Route="Route" />
-}
+<CascadingValue Value="this" IsFixed="true">
+    @if (failure is null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        <ReloadOnSync Reload="Recover" />
+        <ReadOnlyPage @key="(route, Visit)" Route="route" Failure="failure" />
+    }
+    <RecordNotice />
+</CascadingValue>
 
 @code {
     [CascadingParameter] public RouteData Route { get; set; } = default!;
 
-    private RouteData? failedRoute;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    protected override Task OnErrorAsync(Exception exception)
-    {
-        if (exception is not UnreadableRecordException)
-            return Task.FromException(exception);
+    private RouteData route = default!;
+    private RenderFragment? content;
+    private UnreadableRecordException? failure;
+    private bool touched;
+    private bool noticeIsStale;
 
-        failedRoute = Route;
-        return Task.CompletedTask;
-    }
+    /// <summary>Counts the pages shown, so a page that has been left can't replace the one after it.</summary>
+    internal int Visit { get; private set; }
+
+    internal Type PageType => route.PageType;
+
+    /// <summary>What went wrong on a page that stayed, or null.</summary>
+    internal string? Notice { get; private set; }
+
+    internal event Action? NoticeChanged;
 
     protected override void OnParametersSet()
     {
-        if (CurrentException is not null && failedRoute != Route)
-            Recover();
+        // The new route arrives a step before the new page does. Without waiting for the page, the old one
+        // would start again under the new route.
+        if (route is null)
+            route = Route;
+        else if (route != Route && !ReferenceEquals(content, ChildContent))
+        {
+            var otherPage = !SamePage(route, Route);
+            route = Route;
+            if (otherPage || failure is not null)
+                StartOver();
+        }
+        content = ChildContent;
+    }
+
+    private static bool SamePage(RouteData a, RouteData b) =>
+        a.PageType == b.PageType && a.RouteValues.Count == b.RouteValues.Count
+        && a.RouteValues.All(value => b.RouteValues.TryGetValue(value.Key, out var other) && Equals(value.Value, other));
+
+    private void StartOver()
+    {
+        Visit++;
+        failure = null;
+        touched = false;
+        Say(null);
+    }
+
+    private void Recover() => StartOver();
+
+    /// <summary>Someone has used the page, so it isn't taken away from them.</summary>
+    internal void Touch() => touched = true;
+
+    internal void LoadFailed(int visit, UnreadableRecordException e, bool pageIsEmpty) =>
+        Fail(visit, e, touched && !pageIsEmpty ? Strings.Shared.UnreadableReload : null, stale: true);
+
+    internal void ActionFailed(int visit, UnreadableRecordException e) =>
+        Fail(visit, e, Strings.Shared.UnreadableAction, stale: false);
+
+    internal void ReloadFailed(int visit, UnreadableRecordException e) =>
+        Fail(visit, e, touched ? Strings.Shared.UnreadableReload : null, stale: true);
+
+    /// <summary>The page is up to date again.</summary>
+    internal void Reloaded(int visit)
+    {
+        if (visit == Visit && noticeIsStale)
+            Say(null);
+    }
+
+    internal void Dismiss() => Say(null);
+
+    // Without a notice, the shorter view takes over
+    private void Fail(int visit, UnreadableRecordException e, string? notice, bool stale)
+    {
+        if (visit != Visit || failure is not null)
+            return;
+        if (notice is not null)
+        {
+            Say(notice, stale);
+            return;
+        }
+        failure = e;
+        Say(null);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void Say(string? notice, bool stale = false)
+    {
+        noticeIsStale = notice is not null && stale;
+        if (Notice == notice)
+            return;
+        Notice = notice;
+        NoticeChanged?.Invoke();
     }
 }

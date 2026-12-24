@@ -2200,6 +2200,6 @@
     <value>Hvorfor står der at nogle oplysninger ikke kunne læses?</value>
   </data>
   <data name="UnreadableA1" xml:space="preserve">
-    <value>En nyere version kan have gemt noget som denne version ikke forstår. Oplysningerne ligger stadig på enheden. Du kan se en kortere liste over dine planter og stiklinger og læse deres historik. Du kan ikke rette i dem fra listen. Se om der er en opdatering før du prøver igen. Undlad at rydde data i browseren.</value>
+    <value>En nyere version kan have gemt noget som denne version ikke forstår. Oplysningerne ligger stadig på enheden. Indtil de kan læses, viser nogle sider en kortere visning af dine planter, stiklinger, rum og historik, og der kan du ikke ændre noget. I dag viser ikke hvad der skal gøres, for det kan allerede være gjort. Du kan heller ikke gemme eller gendanne en sikkerhedskopi. Genindlæs appen for at se om der er en opdatering. Undlad at rydde data i browseren, for så bliver dine oplysninger slettet.</value>
   </data>
 </root>

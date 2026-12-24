@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -39,32 +40,283 @@ public class UnreadableRecordTests
     }
 
     [Fact]
-    public async Task An_action_that_needs_all_the_records_stops_at_the_boundary()
+    public async Task Another_exception_keeps_the_page_and_reaches_the_renderer()
     {
         await using var context = Context();
-        var boundary = context.Render<RecordBoundary>(p => p.AddCascadingValue(Route<BackupAndStorage>())
-            .Add(c => c.ChildContent, (RenderFragment)(builder =>
-            {
-                builder.OpenComponent<ExportButton>(0);
-                builder.AddAttribute(1, nameof(ExportButton.Backup), Backup());
-                builder.CloseComponent();
-            })));
+        var boundary = Page<Failing>(context, Route<Plants>());
 
-        boundary.Find("button").Click();
-        boundary.WaitForAssertion(() => Assert.Contains("still saved", boundary.Find("[role=alert]").TextContent));
-        Assert.Empty(boundary.FindAll("button"));
-        Assert.DoesNotContain(browser.Calls, c => c is "download" or "write" or "share");
-        Assert.Empty(browser.Written);
+        var seen = Record.Exception(() => boundary.Find("button").Click());
+
+        Assert.Contains("typed text", boundary.Markup);
+        Assert.IsType<NullReferenceException>(seen);
     }
 
-    private sealed class ExportButton : ComponentBase
+    private sealed class Failing : RecordComponent
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => { throw new NullReferenceException("lost"); }));
+            builder.AddContent(2, "typed text");
+            builder.CloseElement();
+        }
+    }
+
+    [Fact]
+    public async Task Another_exception_later_in_a_handler_keeps_the_page_too()
+    {
+        await using var context = Context();
+        var boundary = Page<FailingLater>(context, Route<Plants>());
+
+        boundary.Find("button").Click();
+
+        Assert.IsType<JSException>(await context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Contains("typed text", boundary.Markup);
+        Assert.Empty(boundary.FindAll("[role=alert]"));
+    }
+
+    private sealed class FailingLater : RecordComponent
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, async () =>
+            {
+                await Task.Yield();
+                throw new JSException("The database is full");
+            }));
+            builder.AddContent(2, "typed text");
+            builder.CloseElement();
+        }
+    }
+
+    [Fact]
+    public async Task An_action_that_needs_all_the_records_keeps_the_page_and_says_what_is_wrong()
+    {
+        await using var context = Context();
+        var boundary = Page<ExportButton>(context, Route<BackupAndStorage>(), (nameof(ExportButton.Backup), Backup()));
+
+        boundary.Find("button").Click();
+
+        boundary.WaitForAssertion(() => Assert.Contains("couldn't be finished", boundary.Find("[role=alert]").TextContent));
+        Assert.Contains("Export", boundary.Find("button").TextContent);
+        Assert.DoesNotContain(browser.Calls, c => c is "download" or "write" or "share");
+        Assert.Empty(browser.Written);
+
+        boundary.Find("[role=alert] button").Click();
+        Assert.Empty(boundary.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task A_child_hears_that_what_it_asked_its_page_to_do_failed()
+    {
+        await using var context = Context();
+        var boundary = Page<Parent>(context, Route<Plants>());
+
+        boundary.Find("button").Click();
+
+        boundary.WaitForAssertion(() => Assert.Single(boundary.FindAll("[role=alert]")));
+        Assert.DoesNotContain("Saved", boundary.Markup);
+    }
+
+    private sealed class Parent : RecordComponent
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Child>(0);
+            builder.AddAttribute(1, nameof(Child.OnSave), EventCallback.Factory.Create(this, async () =>
+            {
+                await Task.Yield();
+                throw new UnreadableRecordException("plants");
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class Child : RecordComponent
+    {
+        [Parameter] public EventCallback OnSave { get; set; }
+        private bool saved;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, async () =>
+            {
+                await OnSave.InvokeAsync();
+                saved = true;
+            }));
+            builder.AddContent(2, saved ? "Saved" : "Save");
+            builder.CloseElement();
+        }
+    }
+
+    [Fact]
+    public async Task A_shorter_view_that_fails_is_made_once_and_its_exception_is_passed_on()
+    {
+        await using var context = Context();
+        var made = 0;
+        context.Services.AddScoped<IPlaceRepository>(_ =>
+        {
+            made++;
+            return FailingRepository.Of<IPlaceRepository>(new InvalidOperationException("The shorter view is broken"));
+        });
+
+        var boundary = Page<StrictList>(context, Route<Plants>());
+
+        var seen = await context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("The shorter view is broken", seen.Message);
+        Assert.Equal(1, made);
+        // bUnit's own waiting throws the exception again, so this waits by itself
+        for (var tries = 0; tries < 100 && !boundary.Markup.Contains("still saved"); tries++)
+            await Task.Delay(10);
+        Assert.Contains("still saved", boundary.Markup);
+    }
+
+    [Fact]
+    public async Task A_shorter_view_that_needs_the_bad_record_itself_says_the_page_cannot_be_opened()
+    {
+        await using var context = Context();
+        var made = 0;
+        context.Services.AddScoped<IPlaceRepository>(_ =>
+        {
+            made++;
+            return FailingRepository.Of<IPlaceRepository>(new UnreadableRecordException(RecordKinds.Places.Name));
+        });
+
+        var boundary = Page<StrictList>(context, Route<Plants>());
+
+        boundary.WaitForAssertion(() => Assert.Contains("can't read everything it needs", boundary.Find("[role=alert]").TextContent));
+        Assert.Contains("Rooms", boundary.Find("[role=alert]").TextContent);
+        Assert.Equal(1, made);
+        Assert.False(context.Renderer.UnhandledException.IsCompleted);
+    }
+
+    [Fact]
+    public async Task A_page_that_was_left_cannot_replace_the_next_one()
+    {
+        await using var context = Context();
+        var slow = new TaskCompletionSource();
+        var host = context.Render<Host>(p => p.Add(c => c.Route, Route<Plants>())
+            .Add(c => c.Body, Component<Waiting>((nameof(Waiting.For), slow.Task))));
+
+        host.Render(p => p.Add(c => c.Route, Route<Help>()).Add(c => c.Body, (RenderFragment)(b => b.AddContent(0, "The help page"))));
+        slow.SetException(new UnreadableRecordException("plants"));
+
+        await Task.Delay(50);
+        Assert.Contains("The help page", host.Markup);
+        Assert.Empty(host.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task Another_page_opens_normally_after_a_shorter_view()
+    {
+        await using var context = Context();
+        var starts = 0;
+        var host = context.Render<Host>(p => p.Add(c => c.Route, Route<Plants>())
+            .Add(c => c.Body, Component<StrictList>((nameof(StrictList.Started), (Action)(() => starts++)))));
+        host.WaitForAssertion(() => Assert.Contains("Monstera", host.Find("li a").TextContent));
+
+        host.Render(p => p.Add(c => c.Route, Route<Help>()).Add(c => c.Body, (RenderFragment)(b => b.AddContent(0, "The help page"))));
+
+        Assert.Contains("The help page", host.Markup);
+        Assert.Empty(host.FindAll("[role=alert]"));
+        // The old page isn't started again on the way
+        Assert.Equal(1, starts);
+    }
+
+    /// <summary>The route and the page the way App and the layout give them to the boundary.</summary>
+    private sealed class Host : ComponentBase
+    {
+        [Parameter] public RouteData Route { get; set; } = default!;
+        [Parameter] public RenderFragment Body { get; set; } = default!;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<CascadingValue<RouteData>>(0);
+            builder.AddAttribute(1, "Value", Route);
+            builder.AddAttribute(2, "ChildContent", (RenderFragment)(inner =>
+            {
+                inner.OpenComponent<RecordBoundary>(0);
+                inner.AddAttribute(1, "ChildContent", (RenderFragment)(body => body.AddContent(0, Body)));
+                inner.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class Waiting : RecordComponent
+    {
+        [Parameter] public Task For { get; set; } = default!;
+
+        protected override Task OnInitializedAsync() => For;
+    }
+
+    [Fact]
+    public async Task A_page_in_use_stays_when_a_sync_brings_a_bad_record_and_the_notice_goes_with_it()
+    {
+        await using var context = Context();
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Good}}","nickname":"Monstera"}""");
+        var boundary = Page<UsedList>(context, Route<Plants>());
+        boundary.Find("input").Input("half a sentence");
+
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
+        await boundary.InvokeAsync(context.Services.GetRequiredService<SyncRunner>().NotifyChanged);
+        boundary.WaitForAssertion(() => Assert.Contains("isn't up to date", boundary.Find("[role=alert]").TextContent));
+        Assert.Equal("half a sentence", boundary.Find("input").GetAttribute("value"));
+
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Bad}}","nickname":"Fixed"}""");
+        await boundary.InvokeAsync(context.Services.GetRequiredService<SyncRunner>().NotifyChanged);
+        boundary.WaitForAssertion(() => Assert.Empty(boundary.FindAll("[role=alert]")));
+        Assert.Contains("Fixed", boundary.Markup);
+    }
+
+    [Fact]
+    public async Task A_reload_after_sync_that_fails_for_another_reason_is_passed_on()
+    {
+        await using var context = Context();
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Good}}","nickname":"Monstera"}""");
+        var boundary = Page<UsedList>(context, Route<Plants>());
+
+        browser.GetAllFails = true;
+        await boundary.InvokeAsync(context.Services.GetRequiredService<SyncRunner>().NotifyChanged);
+
+        Assert.IsType<JSException>(await context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Contains("Monstera", boundary.Markup);
+    }
+
+    private sealed class UsedList : RecordComponent
+    {
+        [Inject] public IPlantRepository Plants { get; set; } = default!;
+        private string? names;
+        private string? text;
+
+        protected override Task OnInitializedAsync() => LoadAsync();
+
+        private async Task LoadAsync() => names = string.Join(", ", (await Plants.GetAllAsync()).Select(p => p.Nickname));
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<ReloadOnSync>(0);
+            builder.AddAttribute(1, "Reload", EventCallback.Factory.Create(this, LoadAsync));
+            builder.CloseComponent();
+            builder.AddContent(2, names);
+            builder.OpenElement(3, "input");
+            builder.AddAttribute(4, "value", text);
+            builder.AddAttribute(5, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, e => text = (string?)e.Value));
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class ExportButton : RecordComponent
     {
         [Parameter] public BackupService Backup { get; set; } = default!;
 
-        protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenElement(0, "button");
             builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => Backup.ExportAsync()));
+            builder.AddContent(2, "Export");
             builder.CloseElement();
         }
     }
@@ -73,14 +325,9 @@ public class UnreadableRecordTests
     public async Task A_failed_page_is_replaced_by_a_read_only_list_and_a_sync_can_recover_it()
     {
         await using var context = Context();
-        var boundary = context.Render<RecordBoundary>(p => p.AddCascadingValue(Route<Plants>())
-            .Add(c => c.ChildContent, (RenderFragment)(builder =>
-            {
-                builder.OpenComponent<StrictList>(0);
-                builder.CloseComponent();
-            })));
+        var boundary = Page<StrictList>(context, Route<Plants>());
 
-        boundary.WaitForAssertion(() => Assert.Contains("Monstera", boundary.Find("a").TextContent));
+        boundary.WaitForAssertion(() => Assert.Contains("Monstera", boundary.Find("li a").TextContent));
         Assert.Empty(boundary.FindAll("input, button"));
         Assert.Single(log.Lines);
         browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Good}}","nickname":"Readable again"}""");
@@ -90,15 +337,19 @@ public class UnreadableRecordTests
         Assert.Empty(browser.Written);
     }
 
-    private sealed class StrictList : ComponentBase
+    private sealed class StrictList : RecordComponent
     {
         [Inject] public IPlantRepository Plants { get; set; } = default!;
+        [Parameter] public Action? Started { get; set; }
         private string? name;
 
-        protected override async Task OnInitializedAsync() =>
+        protected override async Task OnInitializedAsync()
+        {
+            Started?.Invoke();
             name = (await Plants.GetAllAsync()).Single().Nickname;
+        }
 
-        protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder) =>
+        protected override void BuildRenderTree(RenderTreeBuilder builder) =>
             builder.AddContent(0, name);
     }
 
@@ -142,7 +393,7 @@ public class UnreadableRecordTests
     {
         await using var context = Context();
         var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Plants>()));
-        page.WaitForAssertion(() => Assert.Contains("Monstera", page.Find("a").TextContent));
+        page.WaitForAssertion(() => Assert.Contains("Monstera", page.Find("li a").TextContent));
         Assert.Contains("still saved", page.Find("[role=alert]").TextContent);
         Assert.DoesNotContain("secret", page.Markup);
         Assert.Empty(page.FindAll("button, input, form"));
@@ -183,6 +434,107 @@ public class UnreadableRecordTests
         await Assert.ThrowsAsync<UnreadableRecordException>(() => plants.DeleteAsync(new Guid(Bad)));
         Assert.Single(log.Lines);
         Assert.Empty(browser.Written);
+    }
+
+    [Fact]
+    public async Task Today_says_that_what_is_due_may_be_done_and_shows_none_of_it()
+    {
+        browser.Store(RecordKinds.PestTreatments.Name, $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
+        browser.Store(RecordKinds.Plants.Name,
+            $$"""{"id":"{{Good}}","nickname":"Monstera","nextRepotOn":"2020-01-01"}""",
+            """{"id":"33333333-3333-3333-3333-333333333333","nickname":"Old one","status":"Died"}""");
+        await using var context = Context();
+
+        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Home>())
+            .Add(c => c.Failure, new UnreadableRecordException(RecordKinds.PestTreatments.Name)));
+
+        page.WaitForAssertion(() => Assert.Contains("may already have been done", page.Find("[role=alert]").TextContent));
+        Assert.Contains("Pests", page.Find("[role=alert]").TextContent);
+        Assert.Equal(["Plants"], page.FindAll("h2").Select(h => h.TextContent));
+        // One plant and nothing about it being due. The one that died isn't on Today at all.
+        Assert.Equal("Monstera", Assert.Single(page.FindAll("li .item-name")).TextContent);
+    }
+
+    [Fact]
+    public async Task Rooms_keeps_a_home_left_in_a_move_apart_and_a_room_lists_only_what_stands_there_now()
+    {
+        const string home = "44444444-4444-4444-4444-444444444444";
+        const string old = "55555555-5555-5555-5555-555555555555";
+        browser.Store(RecordKinds.Places.Name,
+            $$"""{"id":"{{home}}","name":"Living room"}""",
+            $$"""{"id":"{{old}}","name":"Old kitchen","leftOn":"2026-05-01"}""",
+            $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
+        browser.Store(RecordKinds.Plants.Name,
+            $$"""{"id":"{{Good}}","nickname":"Monstera","placeId":"{{home}}"}""",
+            $$"""{"id":"33333333-3333-3333-3333-333333333333","nickname":"Dead one","status":"Died","placeId":"{{home}}"}""");
+        browser.Store(RecordKinds.Propagations.Name,
+            $$"""{"id":"66666666-6666-6666-6666-666666666666","nickname":"Done one","stage":"Done","placeId":"{{home}}"}""");
+        await using var context = Context();
+        context.Services.AddScoped<RoomService>();
+
+        var rooms = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Rooms>()));
+        rooms.WaitForAssertion(() => Assert.Equal(2, rooms.FindAll("section").Count));
+        Assert.Equal("Living room", rooms.FindAll("section")[0].QuerySelector("li")!.TextContent.Trim());
+        Assert.Contains("Before the move", rooms.FindAll("section")[1].TextContent);
+        Assert.Contains("Old kitchen", rooms.FindAll("section")[1].TextContent);
+
+        var room = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<RoomPage>(new Guid(home))));
+        room.WaitForAssertion(() => Assert.Contains("Monstera", room.Markup));
+        Assert.DoesNotContain("Dead one", room.Markup);
+        Assert.DoesNotContain("Done one", room.Markup);
+    }
+
+    [Fact]
+    public async Task Plants_that_are_gone_are_under_their_own_heading()
+    {
+        browser.Store(RecordKinds.Plants.Name,
+            $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
+            """{"id":"33333333-3333-3333-3333-333333333333","nickname":"Dead one","status":"Died"}""",
+            $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
+        await using var context = Context();
+        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Plants>()));
+
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("section").Count));
+        Assert.DoesNotContain("Dead one", page.FindAll("section")[0].TextContent);
+        Assert.Equal("Gone", page.FindAll("section")[1].QuerySelector("h2")!.TextContent);
+        Assert.Contains("Dead one", page.FindAll("section")[1].TextContent);
+    }
+
+    [Fact]
+    public async Task Reads_of_a_bad_store_at_the_same_time_share_one_search_and_the_shorter_view_reads_it_once()
+    {
+        var plants = new IndexedDbPlantRepository(db, TimeProvider.System);
+        browser.Slow = true;
+        await using var context = Context();
+        context.Services.AddScoped<RoomService>();
+        // On one thread, as in the browser
+        await context.Renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var reads = Enumerable.Range(0, 5).Select(_ => plants.GetAllAsync()).ToList();
+            foreach (var read in reads)
+                await Assert.ThrowsAsync<UnreadableRecordException>(() => read);
+        });
+        // One typed read each, and one row by row for all of them
+        Assert.Equal(6, browser.Reads);
+        Assert.Single(log.Lines);
+
+        var source = context.Services.GetRequiredService<IndexedDb>();
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => source.GetAllAsync(RecordKinds.Plants));
+        var before = browser.PlantReads;
+        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Rooms>()));
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[role=alert]")));
+        Assert.Equal(1, browser.PlantReads - before);
+    }
+
+    [Fact]
+    public async Task A_record_that_reads_again_can_be_deleted()
+    {
+        var plants = new IndexedDbPlantRepository(db, TimeProvider.System);
+        await Assert.ThrowsAsync<UnreadableRecordException>(plants.GetAllAsync);
+        browser.Store(RecordKinds.Plants.Name, $$"""{"id":"{{Bad}}","nickname":"Fixed"}""");
+        await plants.GetAllAsync();
+        await plants.DeleteAsync(new Guid(Bad));
+        Assert.NotEmpty(browser.Written);
     }
 
     [Fact]
@@ -286,6 +638,18 @@ public class UnreadableRecordTests
     private static RouteData Route<T>(Guid? id = null) =>
         new(typeof(T), new Dictionary<string, object?> { ["Id"] = id });
 
+    private static IRenderedComponent<RecordBoundary> Page<T>(BunitContext context, RouteData route, params (string, object)[] parameters)
+        where T : IComponent =>
+        context.Render<RecordBoundary>(p => p.AddCascadingValue(route).Add(c => c.ChildContent, Component<T>(parameters)));
+
+    private static RenderFragment Component<T>(params (string Name, object Value)[] parameters) where T : IComponent => builder =>
+    {
+        builder.OpenComponent<T>(0);
+        foreach (var (name, value) in parameters)
+            builder.AddAttribute(1, name, value);
+        builder.CloseComponent();
+    };
+
     private BunitContext Context()
     {
         var context = new BunitContext();
@@ -320,7 +684,7 @@ public class UnreadableRecordTests
     }
 
     /// <summary>The browser with db.js: records are kept as JSON and read into their types as Blazor does it.</summary>
-    private sealed class Browser : IJSRuntime, IJSObjectReference
+    internal sealed class Browser : IJSRuntime, IJSObjectReference
     {
         private static readonly JsonSerializerOptions Web = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
         private readonly Dictionary<string, List<string>> stores = [];
@@ -328,6 +692,10 @@ public class UnreadableRecordTests
         public List<string> Calls { get; } = [];
         public List<string> Written { get; } = [];
         public int Reads { get; private set; }
+        public int PlantReads { get; private set; }
+
+        /// <summary>A read takes a moment, so several can be under way at once.</summary>
+        public bool Slow { get; set; }
 
         /// <summary>The read of a whole store fails, though every record in it can be read.</summary>
         public bool GetAllFails { get; set; }
@@ -345,9 +713,12 @@ public class UnreadableRecordTests
                     return ValueTask.FromResult((TValue)(object)this);
                 case "getAll":
                     Reads++;
+                    if ((string)args![0]! == RecordKinds.Plants.Name)
+                        PlantReads++;
                     if (GetAllFails)
                         return ValueTask.FromException<TValue>(new JSException("The database is closing"));
-                    return Read<TValue>($"[{string.Join(",", Stored(args![0]))}]");
+                    var all = $"[{string.Join(",", Stored(args![0]))}]";
+                    return Slow ? LaterAsync<TValue>(all) : Read<TValue>(all);
                 // db.js takes a store and an id, unlike the other modules' gets
                 case "get" when args!.Length == 2:
                     var id = args![1]!.ToString()!;
@@ -364,6 +735,12 @@ public class UnreadableRecordTests
             InvokeAsync<TValue>(identifier, args);
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        private static async ValueTask<TValue> LaterAsync<TValue>(string json)
+        {
+            await Task.Delay(20);
+            return await Read<TValue>(json);
+        }
 
         private static ValueTask<TValue> Read<TValue>(string json)
         {

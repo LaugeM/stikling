@@ -1,4 +1,5 @@
 @page "/backup"
+@using Stikling.Core
 @using Stikling.Core.Sync
 @implements IDisposable
 @inject BackupService Backup
@@ -293,7 +294,11 @@
             if (made.MissingFiles > 0)
                 message += " " + Plural.Of(made.MissingFiles, Strings.Account.BackupFilesLeftOut_One, Strings.Account.BackupFilesLeftOut_Other);
         }
-        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
+        catch (UnreadableRecordException)
+        {
+            message = Strings.Account.BackupSaveUnreadable;
+        }
+        catch (Exception ex)
         {
             Logger.LogError(ex, "Saving the backup failed");
             message = Strings.Account.BackupSaveFailed;
@@ -327,7 +332,11 @@
                     ? " " + Plural.Of(summary.Skipped, Strings.Account.BackupPhotosMissing_One, Strings.Account.BackupPhotosMissing_Other)
                     : "");
         }
-        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
+        catch (UnreadableRecordException)
+        {
+            photoMessage = Strings.Account.BackupPhotosUnreadable;
+        }
+        catch (Exception ex)
         {
             Logger.LogError(ex, "Downloading the photos failed");
             photoMessage = Strings.Account.BackupPhotosFailed;
@@ -362,7 +371,7 @@
             hasData = await Backup.HasAnythingToSaveAsync();
             message = null;
         }
-        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
+        catch (Exception ex)
         {
             Logger.LogError(ex, "Reading the backup file failed");
             message = Strings.Account.BackupReadFailed;
@@ -402,7 +411,15 @@
                     };
                 }
             }
-            catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
+            catch (UnreadableRecordException)
+            {
+                // Restoring without saving first isn't offered, since the restore needs to read everything too
+                message = Strings.Account.BackupRestoreUnreadable;
+                saveFailed = false;
+                busy = false;
+                return;
+            }
+            catch (Exception ex)
             {
                 Logger.LogError(ex, "Saving a backup before restoring failed");
                 message = Strings.Account.BackupSaveFirstFailed;
@@ -416,10 +433,11 @@
         message = Strings.Account.BackupRestoring;
         StateHasChanged();
 
+        ImportSummary? summary = null;
         try
         {
             file.Zip.Position = 0;
-            var summary = await Backup.ImportAsync(file.Zip);
+            summary = await Backup.ImportAsync(file.Zip);
             await Covers.RefreshAsync();
             await Theme.ApplySavedAsync();
             await Look.ApplySavedAsync();
@@ -440,7 +458,15 @@
             if (savedAs is not null)
                 message += " " + savedAs;
         }
-        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
+        catch (UnreadableRecordException) when (summary is null)
+        {
+            // Every store is read before the first write, so nothing has changed and the file can be tried again
+            message = Strings.Account.BackupRestoreUnreadable;
+            saveFailed = false;
+            busy = false;
+            return;
+        }
+        catch (Exception ex)
         {
             Logger.LogError(ex, "Restoring the backup failed");
             message = Strings.Account.BackupRestoreFailed;

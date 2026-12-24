@@ -66,40 +66,6 @@ public class PlantFormTests
         settingsRepository.Settings[UserSettings.SettingsId] = new UserSettings { QuarantineNewPlants = on };
 
     [Fact]
-    public async Task A_deleted_plant_must_still_decode_before_filtering_or_numbering()
-    {
-        var good = await Stored();
-        var deleted = await Stored();
-        await plants.DeleteAsync(deleted.Id);
-        plants.Unreadable.Add(deleted.Id);
-
-        var numbers = new CollectionNumberService(plants, new FakePropagationRepository());
-        await Assert.ThrowsAsync<UnreadableRecordException>(numbers.PlanAsync);
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => plants.GetAsync(deleted.Id));
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => plants.SaveAsync(new Plant { Id = deleted.Id, Nickname = "Replacement" }));
-        Assert.Same(deleted, plants.Plants[deleted.Id]);
-        Assert.Same(good, await plants.GetAsync(good.Id));
-        Assert.Null(good.CollectionNumber);
-        Assert.Equal(2, plants.Saves);
-    }
-
-    [Fact]
-    public async Task A_broken_feed_cannot_be_cleared_by_editing_or_copying_a_plant()
-    {
-        var feed = new Feed { Name = "Grow" };
-        feeds.Feeds[feed.Id] = feed;
-        var plant = await Stored(p => p.WateringFeedId = feed.Id);
-        feeds.Unreadable.Add(feed.Id);
-
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => Forms().EditAsync(plant.Id, Label));
-        await Assert.ThrowsAsync<UnreadableRecordException>(() => Forms().NewAsync(plant.Id, null, null, Label));
-
-        Assert.Equal(1, plants.Saves);
-        Assert.Equal(feed.Id, plant.WateringFeedId);
-        Assert.Empty(timeline.Entries);
-    }
-
-    [Fact]
     public async Task Taking_the_outer_pot_away_clears_the_water_kept_in_it()
     {
         var source = await Stored(p =>

@@ -938,4 +938,16 @@
   <data name="BackupRestoreSmall" xml:space="preserve">
     <value>This backup was saved without the full size photos, so restoring it brings back only the small versions.</value>
   </data>
+  <data name="BackupSaveUnreadable" xml:space="preserve">
+    <value>No backup was saved, because this version of Stikling can't read one of your records. The record is still on this device. Check for an update, then try again.</value>
+    <comment>After Save backup, when a record can't be read.</comment>
+  </data>
+  <data name="BackupRestoreUnreadable" xml:space="preserve">
+    <value>Nothing was restored, because this version of Stikling can't read one of the records already on this device. Nothing here has changed, and the file you chose is still ready.</value>
+    <comment>After Restore, when a record can't be read.</comment>
+  </data>
+  <data name="BackupPhotosUnreadable" xml:space="preserve">
+    <value>No photos were downloaded, because this version of Stikling can't read one of your records. The photos are still on this device. Check for an update, then try again.</value>
+    <comment>After Download photos, when a record can't be read.</comment>
+  </data>
 </root>

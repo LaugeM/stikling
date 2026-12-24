@@ -397,7 +397,7 @@ Most feeds are more than one bottle. A fertiliser, then a rooting or growth stim
 | ✓ | Feature | Priority | Effort | When |
 |---|---|---|---|---|
 | ✅ | Light / dark / match-system theme | 1 | S | M1 |
-| ✅ | All data on the device (IndexedDB), works offline, installable. If a record cannot be read, the daily pages show a warning and a shorter view of what can still be read. Edits and exports require complete reads. | 1 | L | M1–M2 |
+| ✅ | All data on the device (IndexedDB), works offline, installable. If a record cannot be read, the daily pages show a warning and a shorter view of what can still be read, without what is due. Edits and exports require complete reads. | 1 | L | M1–M2 |
 | ✅ | Export everything to a ZIP (data + photos) and import it again | 1 | L | M5 |
 | ✅ | **A backup before every restore**: restoring a backup first saves one of what is on the device now, so anything the restore removed can be brought back by restoring that one | 4 | S | v1.x |
 | ✅ | **Tidy up**: a page in Settings, under Your data, listing active plants with no genus, photo or room, propagations whose parent plant is deleted or missing, plants that may be the same (the same nickname in the same room, or no nicknames and the same genus, species and cultivar), and tags, products and soil mixes nothing uses. A section with nothing in it is hidden, and long ones show 20 lines and then Show all. Always one at a time: Not the same puts off the pair for good, and an unused tag, product or mix has Remove after a confirm. What you delete is kept for 30 days and listed on Recently removed, a row of its own in Settings under Your data. Out of the way until it's needed | 4 | M | v1.x |

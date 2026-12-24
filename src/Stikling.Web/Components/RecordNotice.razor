@@ -1,0 +1,29 @@
+@* What went wrong on a page that stayed on screen. RecordBoundary shows one above the navigation, and an open
+   Sheet shows its own, since a dialog hides the page behind it. *@
+@implements IDisposable
+
+@if (Boundary?.Notice is { } notice)
+{
+    <div class="record-notice @(InSheet ? "in-sheet" : null)" role="alert">
+        <span>@notice</span>
+        <button type="button" class="btn btn-link btn-sm" @onclick="Boundary.Dismiss">@Strings.Common.Close</button>
+    </div>
+}
+
+@code {
+    [Parameter] public bool InSheet { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Boundary is not null)
+            Boundary.NoticeChanged += OnChanged;
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (Boundary is not null)
+            Boundary.NoticeChanged -= OnChanged;
+    }
+}

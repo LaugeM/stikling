@@ -43,6 +43,10 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     // Only the private scope created by DisplayCollection has a source. Ordinary repositories,
     // including ones in event handlers, always require every record.
     private IndexedDb? displaySource;
+    // What the private scope has read. Its services ask for the same stores over and over.
+    private readonly Dictionary<(string Store, Type Type), Task> displayed = [];
+    // The search for a store's bad records that is running, shared by the reads that failed at the same time
+    private readonly Dictionary<(string Store, Type Type), Task> searching = [];
     private readonly HashSet<(string Store, Guid Id)> unreadable = [];
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -53,38 +57,83 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
 
     public async Task<List<T>> GetAllAsync<T>(string store)
     {
-        var source = displaySource ?? this;
-        var module = await source.Module;
+        if (displaySource is not { } source)
+            return await ReadStoreAsync<T>(store);
+
+        if (!displayed.TryGetValue((store, typeof(T)), out var reading))
+            displayed[(store, typeof(T))] = reading = source.ReadForDisplayAsync<T>(store);
+        return [.. await (Task<List<T>>)reading];
+    }
+
+    private async Task<List<T>> ReadStoreAsync<T>(string store)
+    {
+        var module = await Module;
         try
         {
-            return await module.InvokeAsync<List<T>>("getAll", store);
+            var all = await module.InvokeAsync<List<T>>("getAll", store);
+            // Sync has replaced what couldn't be read
+            if (unreadable.Count != 0)
+                unreadable.RemoveWhere(record => record.Store == store);
+            return all;
         }
         catch (Exception e) when (IsDecodingError(e))
         {
             // Only pay for a second read and individual decoding after the typed read failed.
-            var result = new List<T>();
-            var failed = false;
-            foreach (var row in await module.InvokeAsync<List<JsonElement>>("getAll", store))
+            if (!searching.TryGetValue((store, typeof(T)), out var search))
             {
+                searching[(store, typeof(T))] = search = ReadRowsAsync<T>(store);
                 try
                 {
-                    if (row.Deserialize<T>(Json) is { } record)
-                        result.Add(record);
+                    await search;
                 }
-                catch (JsonException error)
+                finally
                 {
-                    failed = true;
-                    var id = row.ValueKind == JsonValueKind.Object && row.TryGetProperty("id", out var key)
-                        && key.ValueKind == JsonValueKind.String && key.TryGetGuid(out var guid) ? guid : Guid.Empty;
-                    source.Report(store, id, error);
+                    searching.Remove((store, typeof(T)));
                 }
             }
-            if (!failed)
+            if ((await (Task<(List<T>, bool Complete)>)search).Complete)
                 throw;
-            if (displaySource is null)
-                throw new UnreadableRecordException(store);
-            return result;
+            throw new UnreadableRecordException(store);
         }
+    }
+
+    // A store known to hold a bad record is read row by row at once, since the typed read would only fail again
+    private async Task<List<T>> ReadForDisplayAsync<T>(string store)
+    {
+        if (!unreadable.Any(record => record.Store == store))
+        {
+            try
+            {
+                return await (await Module).InvokeAsync<List<T>>("getAll", store);
+            }
+            catch (Exception e) when (IsDecodingError(e))
+            {
+            }
+        }
+        return (await ReadRowsAsync<T>(store)).Readable;
+    }
+
+    private async Task<(List<T> Readable, bool Complete)> ReadRowsAsync<T>(string store)
+    {
+        var rows = await (await Module).InvokeAsync<List<JsonElement>>("getAll", store);
+        var readable = new List<T>(rows.Count);
+        var complete = true;
+        foreach (var row in rows)
+        {
+            try
+            {
+                if (row.Deserialize<T>(Json) is { } record)
+                    readable.Add(record);
+            }
+            catch (JsonException error)
+            {
+                complete = false;
+                var id = row.ValueKind == JsonValueKind.Object && row.TryGetProperty("id", out var key)
+                    && key.ValueKind == JsonValueKind.String && key.TryGetGuid(out var guid) ? guid : Guid.Empty;
+                Report(store, id, error);
+            }
+        }
+        return (readable, complete);
     }
 
     private static bool IsDecodingError(Exception error) =>
@@ -112,7 +161,9 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         var module = await source.Module;
         try
         {
-            return await module.InvokeAsync<T?>("get", store, id);
+            var record = await module.InvokeAsync<T?>("get", store, id);
+            source.unreadable.Remove((store, id));
+            return record;
         }
         catch (Exception error) when (IsDecodingError(error))
         {
@@ -164,6 +215,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     public async Task DeleteAsync(string store, Guid id)
     {
         RequireWritable();
+        // Reading the whole store without trouble, as a page does after a sync, takes the record out of here
         if (unreadable.Contains((store, id)))
             throw new UnreadableRecordException(store);
         await (await Module).InvokeVoidAsync("remove", store, id);

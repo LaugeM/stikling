@@ -2087,10 +2087,10 @@ Maybe</value>
     <value>Some records couldn’t be read</value>
   </data>
   <data name="UnreadablePage" xml:space="preserve">
-    <value>This version of Stikling can’t read everything it needs here. The records it can’t read are still saved. Check for an update.</value>
+    <value>This version of Stikling can't read everything it needs here. The records it can't read are still saved.</value>
   </data>
   <data name="LeftOutNotice" xml:space="preserve">
-    <value>This version of Stikling can’t read some records. They’re still saved. This page shows a shorter list and you can’t make changes here.</value>
+    <value>This version of Stikling can't read some of your records. They're still saved. This is a shorter view of the rest, and you can't change anything here.</value>
   </data>
   <data name="UnreadableSettings" xml:space="preserve">
     <value>Stikling can’t read your saved settings. They’re still on this device.</value>
@@ -2100,5 +2100,45 @@ Maybe</value>
   </data>
   <data name="ShowMoreRecords" xml:space="preserve">
     <value>Show more</value>
+  </data>
+  <data name="UnreadableWhat" xml:space="preserve">
+    <value>Something is missing from: {0}.</value>
+    <comment>{0} is a list of the headings used in the app, like Plants, History.</comment>
+  </data>
+  <data name="UnreadableDo" xml:space="preserve">
+    <value>Reload Stikling to see if there is an update. A newer version may be able to read them.</value>
+    <comment>What to do about records that can't be read.</comment>
+  </data>
+  <data name="UnreadableMore" xml:space="preserve">
+    <value>More about this in Help</value>
+    <comment>Link to the answer on the Help page about records that can't be read.</comment>
+  </data>
+  <data name="UnreadableToday" xml:space="preserve">
+    <value>What is due isn't shown here, because it may already have been done. Look at the plant and its history before you water, feed, spray or repot it.</value>
+    <comment>On Today, when a record can't be read.</comment>
+  </data>
+  <data name="UnreadableAction" xml:space="preserve">
+    <value>This couldn't be finished, because this version of Stikling can't read one of your saved records. What you've typed is still here. Check for an update before you try again.</value>
+    <comment>Bar shown over a page after a button couldn't do its work.</comment>
+  </data>
+  <data name="UnreadableReload" xml:space="preserve">
+    <value>This page isn't up to date, because this version of Stikling can't read one of your saved records. What is shown as due may already have been done.</value>
+    <comment>Bar shown over a page that is in use when sync brought a record this version can't read.</comment>
+  </data>
+  <data name="UnreadablePhotos" xml:space="preserve">
+    <value>Photos</value>
+    <comment>In the list of what is missing something. See UnreadableWhat.</comment>
+  </data>
+  <data name="UnreadableOther" xml:space="preserve">
+    <value>Other details</value>
+    <comment>In the list of what is missing something. See UnreadableWhat.</comment>
+  </data>
+  <data name="UnreadableSpots" xml:space="preserve">
+    <value>Spots</value>
+    <comment>Heading over the spots in a room.</comment>
+  </data>
+  <data name="LeftOutSearchLinks" xml:space="preserve">
+    <value>Results without a link can't be opened until Stikling can read everything again.</value>
+    <comment>Under LeftOutSearch, when some of the results are plain lines.</comment>
   </data>
 </root>
