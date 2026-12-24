@@ -181,6 +181,7 @@ object PotWrites {
         scoped(listOf(pot), pots, context)
         scoped(listOf(photo), RecordKinds.photos.name, context)
         val data = pot.data
+        require(data.date("deletedAt", context) == null)
         require(!data.forPropagation() || clean(data.text("name")) != null) { "A container needs a name." }
         val owned = data.storedValue("owned")?.let {
             require(it is JsonPrimitive)

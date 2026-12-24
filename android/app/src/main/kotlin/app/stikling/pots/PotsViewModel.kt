@@ -15,6 +15,7 @@ import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.pots.LibraryPot
+import app.stikling.core.pots.PotGoneException
 import app.stikling.core.pots.PotMergeException
 import app.stikling.core.pots.PotsLibrary
 import app.stikling.core.storage.RawRecord
@@ -207,6 +208,8 @@ internal class PotsViewModel(application: Application) : AndroidViewModel(applic
                 load(view, language, generatedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: PotGoneException) {
+                reportGone(view.space)
             } catch (error: PotMergeException) {
                 mergeProblems = mergeProblems + (view.space to error.keys)
                 changedElsewhere = potId to error.latest

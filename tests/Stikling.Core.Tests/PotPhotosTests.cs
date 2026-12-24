@@ -25,6 +25,40 @@ public class PotPhotosTests
     }
 
     [Fact]
+    public async Task An_open_form_cannot_save_a_deleted_pot_but_can_save_after_a_restore()
+    {
+        var pot = Outer();
+        var draft = pot.Copy();
+        draft.Name = "Edited";
+        await Service.TrySaveAsync(pot, editing: false, []);
+        await pots.DeleteAsync(pot.Id);
+
+        Assert.False(await Service.TrySaveAsync(draft, editing: true, []));
+        Assert.Null(await pots.GetAsync(pot.Id));
+
+        var restored = Outer();
+        restored.Id = pot.Id;
+        restored.CoverPhotoId = Guid.NewGuid();
+        await pots.SaveAsync(restored);
+        Assert.True(await Service.TrySaveAsync(draft, editing: true, []));
+        Assert.Equal(restored.CoverPhotoId, draft.CoverPhotoId);
+        Assert.Equal("Edited", (await pots.GetAsync(pot.Id))!.Name);
+    }
+
+    [Fact]
+    public async Task Choosing_a_cover_cannot_bring_back_a_deleted_pot()
+    {
+        var pot = Outer();
+        await pots.SaveAsync(pot);
+        var stale = pot.Copy();
+        await pots.DeleteAsync(pot.Id);
+
+        Assert.False(await Service.TrySetCoverAsync(stale.Id, PhotoOf(stale, 1)));
+
+        Assert.Null(await pots.GetAsync(pot.Id));
+    }
+
+    [Fact]
     public void A_pot_without_photos_has_no_cover()
     {
         Assert.Null(PotPhotos.Cover(Outer(), []));
@@ -98,7 +132,7 @@ public class PotPhotosTests
         var photo = PhotoOf(pot, daysAgo: 5);
         PhotoOf(pot, daysAgo: 1);
 
-        await Service.SetCoverAsync(pot, photo);
+        Assert.True(await Service.TrySetCoverAsync(pot.Id, photo));
 
         Assert.Same(photo, (await Service.GetCoversAsync())[pot.Id]);
     }

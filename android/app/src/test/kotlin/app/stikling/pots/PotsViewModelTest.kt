@@ -94,7 +94,7 @@ class PotsViewModelTest {
     }
 
     @Test
-    fun aReadPotSetsThePotReadStateForTheScreenToActOn() {
+    fun anOpenFormReportsADeletionInsteadOfClosingAfterSave() {
         runBlocking {
             app.records.open().saveLocal(listOf(
                 RawRecord.read(space, "pots", """{"id":"${id(1)}","name":"Box","group":"Inner","topCm":"13"}"""),
@@ -118,5 +118,15 @@ class PotsViewModelTest {
 
         model.clearPotRead()
         assertEquals(null, model.potRead)
+
+        val original = requireNotNull(read.record)
+        val edited = LibraryPot.from(original.data).copy(name = "New name")
+        val deleted = RawRecord.read(space, "pots", """{"id":"${id(1)}","deletedAt":"2026-01-01T00:00:00Z"}""")
+        runBlocking { app.records.open().saveLocal(listOf(deleted)) }
+        model.save(view, "en", id(1), edited, original, emptySet(), { "Box" }, anotherSize = false)
+
+        waitFor { !model.busy }
+        assertTrue(model.goneError(space))
+        assertEquals(null, model.savedForm)
     }
 }

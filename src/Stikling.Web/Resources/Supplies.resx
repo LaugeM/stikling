@@ -493,6 +493,12 @@
   <data name="PotsEditContainer" xml:space="preserve">
     <value>Edit container</value>
   </data>
+  <data name="PotsPotGone" xml:space="preserve">
+    <value>The pot was deleted on another device, so it can't be saved.</value>
+  </data>
+  <data name="PotsContainerGone" xml:space="preserve">
+    <value>The container was deleted on another device, so it can't be saved.</value>
+  </data>
   <data name="PotsEditPot" xml:space="preserve">
     <value>Edit pot</value>
   </data>

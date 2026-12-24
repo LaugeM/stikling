@@ -110,11 +110,30 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
     /// <summary>A pot's photos, newest first.</summary>
     public Task<IReadOnlyList<Photo>> GetPhotosAsync(Guid potId) => photos.GetForAsync(potId);
 
-    /// <summary>Shows this photo for the pot from now on.</summary>
-    public async Task SetCoverAsync(Pot pot, Photo photo)
+    /// <summary>Keep the current cover and refuse an edit if the pot is gone.</summary>
+    public async Task<bool> TrySaveAsync(Pot draft, bool editing, IReadOnlyCollection<Guid> removedPhotos)
     {
+        if (editing)
+        {
+            if (await pots.GetAsync(draft.Id) is not { } current)
+                return false;
+            draft.CoverPhotoId = current.CoverPhotoId;
+        }
+        if (draft.CoverPhotoId is { } cover && removedPhotos.Contains(cover))
+            draft.CoverPhotoId = null;
+
+        await pots.SaveAsync(draft);
+        return true;
+    }
+
+    /// <summary>Shows this photo for the pot from now on.</summary>
+    public async Task<bool> TrySetCoverAsync(Guid potId, Photo photo)
+    {
+        if (await pots.GetAsync(potId) is not { } pot)
+            return false;
         pot.CoverPhotoId = photo.Id;
         await pots.SaveAsync(pot);
+        return true;
     }
 
     /// <summary>

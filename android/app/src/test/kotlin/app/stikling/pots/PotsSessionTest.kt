@@ -5,6 +5,7 @@ import app.stikling.account.Login
 import app.stikling.core.pots.LibraryKind
 import app.stikling.core.pots.LibraryMaterial
 import app.stikling.core.pots.LibraryPot
+import app.stikling.core.pots.PotGoneException
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -14,13 +15,13 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -155,7 +156,7 @@ class PotsSessionTest {
     }
 
     @Test
-    fun aPotDeletedElsewhereIsRevivedByTheSave() {
+    fun aPotDeletedElsewhereStaysDeleted() {
         runBlocking {
             memory.saveLocal(listOf(
                 pot(1, """"name":"Box","topCm":"13","owned":3"""),
@@ -169,12 +170,12 @@ class PotsSessionTest {
             ))
         }
         val edited = LibraryPot.from(original.data).copy(owned = 5)
-        runBlocking { session().save(id(1), edited, original, emptySet()) }
-
-        val saved = pots().single()
-        assertEquals(JsonNull, saved["deletedAt"])
-        assertEquals("5", saved.text("owned"))
-        assertEquals(1, sent)
+        val before = pots()
+        assertThrows(PotGoneException::class.java) {
+            runBlocking { session().save(id(1), edited, original, emptySet()) }
+        }
+        assertEquals(before, pots())
+        assertEquals(0, sent)
     }
 
     @Test

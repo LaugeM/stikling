@@ -28,16 +28,6 @@
     </p>
 }
 
-@if (errors.Count > 0)
-{
-    <div class="alert alert-danger" role="alert">
-        @foreach (var error in errors)
-        {
-            <div>@error</div>
-        }
-    </div>
-}
-
 @if (photoStatus is not null)
 {
     <div class="alert alert-warning" role="status">@photoStatus</div>
@@ -227,6 +217,16 @@
                 <textarea id="pot-notes" class="form-control" rows="2" @bind="draft.Notes"></textarea>
             </div>
         </details>
+
+        @if (errors.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                @foreach (var error in errors)
+                {
+                    <div>@error</div>
+                }
+            </div>
+        }
 
         <div class="form-actions">
             <button type="button" class="btn btn-primary" disabled="@(busy || googleBusy)" @onclick="() => SaveAsync(again: false)">
@@ -653,8 +653,14 @@ else
     private async Task ThrowAwayAddedPhotosAsync()
     {
         foreach (var id in addedInForm)
-            await Photos.DeleteAsync(id);
+            await DeleteFormPhotoAsync(id);
         addedInForm.Clear();
+    }
+
+    private async Task DeleteFormPhotoAsync(Guid id)
+    {
+        if (await Photos.GetDetailsAsync(id) is { SubjectType: SubjectType.Pot } photo && photo.SubjectId == draft?.Id)
+            await Photos.DeleteAsync(id);
     }
 
     /// <summary>Leaving the page with the form open is the same as Cancel for the photos taken in it.</summary>
@@ -706,7 +712,7 @@ else
     {
         formPhotos.Remove(photo);
         if (addedInForm.Remove(photo.Id))
-            await Photos.DeleteAsync(photo.Id);
+            await DeleteFormPhotoAsync(photo.Id);
         else
             removedInForm.Add(photo.Id);
     }
@@ -749,11 +755,19 @@ else
     /// <summary>The photo the pot's tile shows, so the viewer says "Cover photo" on the one people see.</summary>
     private Guid? ViewerCoverId => viewerPot is null ? null : covers.GetValueOrDefault(viewerPot.Id)?.Id;
 
+    private static string GoneMessage(Pot pot) =>
+        pot.ForPropagation ? Strings.Supplies.PotsContainerGone : Strings.Supplies.PotsPotGone;
+
     private async Task SetCoverAsync(Photo photo)
     {
         if (viewerPot is null)
             return;
-        await PotService.SetCoverAsync(viewerPot, photo);
+        if (!await PotService.TrySetCoverAsync(viewerPot.Id, photo))
+        {
+            viewerIndex = null;
+            photoStatus = GoneMessage(viewerPot);
+            return;
+        }
         if (draft?.Id == viewerPot.Id)
             draft.CoverPhotoId = photo.Id;
         covers = await PotService.GetCoversAsync();
@@ -792,15 +806,15 @@ else
         busy = true;
         try
         {
-            // The cover is chosen in the viewer, never in the form, so keep the one saved meanwhile
-            if (editing is not null)
-                draft.CoverPhotoId = (await Repository.GetAsync(draft.Id))?.CoverPhotoId;
-            if (draft.CoverPhotoId is { } cover && removedInForm.Contains(cover))
-                draft.CoverPhotoId = null;
-
-            await Repository.SaveAsync(draft);
+            if (!await PotService.TrySaveAsync(draft, editing is not null, removedInForm))
+            {
+                errors = [GoneMessage(draft)];
+                formPhotos.RemoveAll(photo => addedInForm.Contains(photo.Id));
+                await ThrowAwayAddedPhotosAsync();
+                return;
+            }
             foreach (var id in removedInForm)
-                await Photos.DeleteAsync(id);
+                await DeleteFormPhotoAsync(id);
             addedInForm.Clear();
             removedInForm.Clear();
             await LoadAsync();

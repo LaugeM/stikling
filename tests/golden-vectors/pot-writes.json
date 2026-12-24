@@ -985,6 +985,49 @@
       }
     },
     {
+      "name": "A cover cannot bring back a deleted pot.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Box",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
       "name": "A helper cannot set the cover.",
       "input": {
         "action": "cover",
