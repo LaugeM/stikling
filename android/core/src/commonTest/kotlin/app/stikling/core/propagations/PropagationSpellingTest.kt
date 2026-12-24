@@ -15,7 +15,7 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
-/** A field can be stored under another spelling too. The last one is read, and a write sets them all. */
+/** A field can be stored under another spelling too. The last one is read, so a write must reach it. */
 class PropagationSpellingTest {
     private val space = RecordSpace(RecordOwner.Collection, "synthetic-collection")
     private val today = LocalDate(2026, 12, 18)
@@ -143,10 +143,17 @@ class PropagationSpellingTest {
     }
 
     @Test
-    fun countsAreWrittenInEverySpelling() {
-        val batch = batch(""""FailedCount":1,"deletedAt":null""")
+    fun countsAreLeftInTheSpellingThatIsReadAlone() {
+        val batch = batch(""""failedCount":0,"FailedCount":1,"deletedAt":null""")
         val writes = PropagationOutcomes(context, CollectionRole.Editor).markFailed(batch, 1)
-        assertEquals(both("failedCount", "2"), spellings(batch, writes, "failedCount"))
+        assertEquals(mapOf("FailedCount" to "2"), spellings(batch, writes, "failedCount"))
+    }
+
+    @Test
+    fun countingKeepsTheTimeThatSyncReads() {
+        val batch = batch(""""updatedAt":"2026-12-01T10:00:00Z","UpdatedAt":"2026-12-02T10:00:00Z","deletedAt":null""")
+        val writes = PropagationOutcomes(context, CollectionRole.Editor).markFailed(batch, 1)
+        assertEquals(both("updatedAt", "2026-12-18T07:15:42+00:00"), spellings(batch, writes, "updatedAt"))
     }
 
     @Test
