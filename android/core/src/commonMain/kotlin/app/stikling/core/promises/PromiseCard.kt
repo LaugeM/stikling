@@ -2,7 +2,6 @@
 
 package app.stikling.core.promises
 
-import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*

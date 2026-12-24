@@ -3,7 +3,6 @@ package app.stikling.core.wishes
 import app.stikling.core.measurements.bool
 import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.text
-import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.storedDecimal

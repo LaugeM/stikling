@@ -2,7 +2,7 @@ package app.stikling.core.settings
 
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.enumCode
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.Weekday
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.RecordOwner

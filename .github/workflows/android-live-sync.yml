@@ -7,6 +7,9 @@ on:
       - 'android/**'
       - 'src/Stikling.Api/**'
       - 'src/Stikling.Core/**'
+      - 'global.json'
+      - 'Directory.Build.props'
+      - '.dockerignore'
       - 'compose.yaml'
       - '.github/workflows/android-live-sync.yml'
   push:
@@ -15,11 +18,18 @@ on:
       - 'android/**'
       - 'src/Stikling.Api/**'
       - 'src/Stikling.Core/**'
+      - 'global.json'
+      - 'Directory.Build.props'
+      - '.dockerignore'
       - 'compose.yaml'
       - '.github/workflows/android-live-sync.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-live-sync-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   live-sync:

@@ -1,7 +1,7 @@
 package app.stikling.core.reminders
 
 import app.stikling.core.care.plusDays
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.UserSettings

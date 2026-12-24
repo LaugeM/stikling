@@ -1,6 +1,6 @@
 package app.stikling.core.rooms
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
 import app.stikling.core.model.placeFields

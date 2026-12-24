@@ -13,8 +13,6 @@ import kotlin.time.Instant
 
 internal const val EMPTY = "00000000-0000-0000-0000-000000000000"
 internal fun id(text: String): String = requireNotNull(guid(text)?.takeIf { it != EMPTY })
-// System.Text.Json's web defaults bind known names without regard to case; the last match wins.
-internal fun JsonObject.webField(name: String): JsonElement? = entries.lastOrNull { it.key.equals(name, ignoreCase = true) }?.value
 internal fun JsonObject.text(name: String): String? = webField(name)?.takeUnless { it == JsonNull }?.let {
     requireNotNull(it.string) { "Cannot read $name." }
 }

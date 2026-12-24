@@ -7,6 +7,7 @@ import app.stikling.core.plantform.formText
 import app.stikling.core.stock.compareDecimal
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.*
 import kotlinx.datetime.LocalDate

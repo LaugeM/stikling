@@ -2,7 +2,7 @@ package app.stikling.core.photos
 
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.edit
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner

@@ -4,6 +4,7 @@ import app.stikling.core.fields.FieldNames
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.today.*

@@ -1,6 +1,6 @@
 package app.stikling.core.today
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.Pest
 import app.stikling.core.model.PestCase
 import app.stikling.core.model.PestCaseStatus

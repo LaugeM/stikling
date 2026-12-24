@@ -45,6 +45,17 @@ Every record can arrive from another device, a backup or the server, in any orde
 - Long lists are virtualized or paged, and work that runs on every render (sorting, grouping, filtering) is done once when the data changes.
 - Photos and files stay in JavaScript. The image data only crosses into C# when a backup is written or restored.
 
+## Android
+
+The same data, sync, progressive disclosure and accessibility rules apply to the native app under `android/`, with a few points of its own.
+
+- Keep `:core` free of Android and JVM APIs, so its rules keep building for both JVM and JavaScript.
+- Write rules edit the raw JSON through `RawRecord.editToSave` rather than rewriting a typed model, so unknown fields from newer versions survive and `updatedAt` and `deletedAt` stay consistent across spellings.
+- Every change to `RawRecords.sq` after version 1 comes with a numbered `.sqm` migration next to it and a regenerated `<version>.db` schema file.
+- Key Compose screen state by collection space (`RecordSpace`), so switching collections or signing out cannot leave an earlier collection on screen.
+- Writes take the active records from `sync.state`, verify the caller's role and that the same sign-in and collection are still active, and call `sync.localWrite` after saving.
+- English and Danish texts live in `android/app/src/main/res/values/` and `values-da/`, never inline, and use only open-source dependencies from Google Maven or Maven Central so F-Droid can build the app.
+
 ## Progressive disclosure
 
 - The common path is short. A plant with only a name is a complete plant.
@@ -78,3 +89,9 @@ Every record can arrive from another device, a backup or the server, in any orde
 - Core reads `DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now` or `DateTimeOffset.UtcNow`
 - a Danish `.resx` file has its keys in another order than the English one
 - a link with `target="_blank"` doesn't say it opens a new tab, or something uses `role="dialog"`
+
+`python -m unittest` checks the Android app and scripts mechanically:
+
+- `tests/python/test_android_texts.py`: English and Danish string and plural keys match, no duplicate names, placeholders and plural quantities match, no empty texts, no forbidden signs, apostrophes are escaped, and no Danish text holds a phrase from `docs/dev/always-wrong.da.txt`
+- `tests/python/test_android_package.py`: only allowed permissions, no Google Play Services, Firebase or ML Kit dependencies, only allowed Maven repositories, safe manifest flags, exported intent-filter components, and matching App Link settings across the manifest, `build.gradle.kts`, `AccountConfig.kt`, `assetlinks.json`, `androidcallback.js` and `AndroidCallback.razor`
+- `tests/python/test_golden_vectors.py`: the golden vectors shared with Android are intact

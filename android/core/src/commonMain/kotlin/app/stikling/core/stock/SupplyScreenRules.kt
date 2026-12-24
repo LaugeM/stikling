@@ -4,6 +4,7 @@ import app.stikling.core.measurements.*
 import app.stikling.core.model.DotNetText
 import app.stikling.core.photos.PhotoDates
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate

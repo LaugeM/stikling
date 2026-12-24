@@ -2,6 +2,7 @@
 
 Run from the repository root with: python -m unittest
 """
+import json
 import pathlib
 import re
 import tomllib
@@ -11,6 +12,11 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ANDROID = ROOT / "android"
 MANIFEST = ANDROID / "app" / "src" / "main" / "AndroidManifest.xml"
+APP_BUILD_GRADLE = ANDROID / "app" / "build.gradle.kts"
+ACCOUNT_CONFIG = ANDROID / "app" / "src" / "main" / "kotlin" / "app" / "stikling" / "account" / "AccountConfig.kt"
+ASSETLINKS = ROOT / "src" / "Stikling.Web" / "wwwroot" / ".well-known" / "assetlinks.json"
+ANDROID_CALLBACK_JS = ROOT / "src" / "Stikling.Web" / "wwwroot" / "js" / "androidcallback.js"
+ANDROID_CALLBACK_PAGE = ROOT / "src" / "Stikling.Web" / "Pages" / "AndroidCallback.razor"
 VERSIONS_TOML = ANDROID / "gradle" / "libs.versions.toml"
 SETTINGS_GRADLE = ANDROID / "settings.gradle.kts"
 
@@ -147,6 +153,67 @@ class ExportedComponents(unittest.TestCase):
                         f"<{tag}> {name} has an intent-filter but no android:exported. "
                         "Android 12 and later refuse to install an app like that."
                     )
+
+
+class AppLink(unittest.TestCase):
+    """The sign-in App Link agrees across Android, the web callback page and assetlinks.json."""
+
+    def test_application_id_and_redirect_uri_match_everywhere(self):
+        gradle = APP_BUILD_GRADLE.read_text(encoding="utf-8")
+        app_id_match = re.search(r'\bapplicationId\s*=\s*"([^"]+)"', gradle)
+        self.assertIsNotNone(app_id_match, "applicationId not found in android/app/build.gradle.kts")
+        app_id = app_id_match.group(1)
+
+        assetlinks = json.loads(ASSETLINKS.read_text(encoding="utf-8"))
+        packages = [
+            entry.get("target", {}).get("package_name")
+            for entry in assetlinks
+            if entry.get("target", {}).get("namespace") == "android_app"
+        ]
+        self.assertIn(app_id, packages, f"{app_id!r} missing from assetlinks.json")
+
+        root = read_manifest()
+        application = root.find("application")
+        self.assertIsNotNone(application)
+        receiver = next(
+            (
+                element
+                for element in application.iter("activity")
+                if element.get(ANDROID_NS + "name") == "net.openid.appauth.RedirectUriReceiverActivity"
+            ),
+            None,
+        )
+        self.assertIsNotNone(receiver, "RedirectUriReceiverActivity missing from AndroidManifest.xml")
+
+        intent_filter = receiver.find("intent-filter")
+        self.assertIsNotNone(intent_filter, "RedirectUriReceiverActivity needs an intent-filter")
+        self.assertEqual("true", intent_filter.get(ANDROID_NS + "autoVerify"))
+        data = intent_filter.find("data")
+        self.assertIsNotNone(data, "RedirectUriReceiverActivity intent-filter needs a <data> element")
+        scheme = data.get(ANDROID_NS + "scheme")
+        host = data.get(ANDROID_NS + "host")
+        path = data.get(ANDROID_NS + "path")
+        self.assertEqual("https", scheme)
+        self.assertTrue(host and path, "RedirectUriReceiverActivity <data> needs host and path")
+        manifest_uri = f"{scheme}://{host}{path}"
+
+        config = ACCOUNT_CONFIG.read_text(encoding="utf-8")
+        redirect_match = re.search(r'\bconst\s+val\s+REDIRECT_URI\s*=\s*"([^"]+)"', config)
+        self.assertIsNotNone(redirect_match, "REDIRECT_URI not found in AccountConfig.kt")
+        self.assertEqual(manifest_uri, redirect_match.group(1))
+
+        callback_js = ANDROID_CALLBACK_JS.read_text(encoding="utf-8")
+        page_match = re.search(r'\bconst\s+PAGE\s*=\s*"([^"]+)"', callback_js)
+        self.assertIsNotNone(page_match, "PAGE not found in androidcallback.js")
+        self.assertEqual(f"{host}{path}", page_match.group(1))
+        package_match = re.search(r";package=([^;\"'`]+);", callback_js)
+        self.assertIsNotNone(package_match, "package= not found in androidcallback.js")
+        self.assertEqual(app_id, package_match.group(1))
+
+        callback_page = ANDROID_CALLBACK_PAGE.read_text(encoding="utf-8")
+        route_match = re.search(r'@page\s+"([^"]+)"', callback_page)
+        self.assertIsNotNone(route_match, "@page route not found in AndroidCallback.razor")
+        self.assertEqual(path, route_match.group(1))
 
 
 if __name__ == "__main__":

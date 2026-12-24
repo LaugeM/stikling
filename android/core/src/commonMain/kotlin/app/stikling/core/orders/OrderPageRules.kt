@@ -12,6 +12,7 @@ import app.stikling.core.stock.roundedSize
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.*
 import app.stikling.core.today.*
 import kotlin.time.Duration.Companion.microseconds
