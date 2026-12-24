@@ -1,5 +1,6 @@
 package app.stikling.core.storage
 
+import app.stikling.core.model.DotNetText
 import app.stikling.core.sync.guid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -75,7 +76,7 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
         if (edited === this) return this
         val fields = edited.data
         return edited.edit(listOf("updatedAt", "deletedAt").flatMap { field ->
-            val spellings = fields.keys.filter { it.equals(field, ignoreCase = true) }
+            val spellings = fields.keys.filter { it.isWebField(field) }
             if (spellings.all { it == field }) return@flatMap emptyList()
             val set = edits.lastOrNull { edit ->
                 edit is JsonEdit.Set && (edit.path.singleOrNull() as? JsonStep.Field)?.name.equals(field, ignoreCase = true)
@@ -105,14 +106,24 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
  * web defaults.
  */
 internal fun JsonObject.webField(name: String): JsonElement? =
-    entries.lastOrNull { it.key.equals(name, ignoreCase = true) }?.value
+    entries.lastOrNull { it.key.isWebField(name) }?.value
+
+/**
+ * Whether System.Text.Json reads this name as [name]. Kotlin also folds letters such as a dotless i or a long s
+ * into ASCII, and a field spelled with one of those is another field to the web.
+ */
+internal fun String.isWebField(name: String): Boolean {
+    if (this == name) return true
+    if (!equals(name, ignoreCase = true)) return false
+    return (all { it.code < 128 } && name.all { it.code < 128 }) || DotNetText.ignoreCaseKey(this) == DotNetText.ignoreCaseKey(name)
+}
 
 /**
  * Sets [field] under its own name and in every other spelling this record has. The pages read the last spelling and
  * sync reads the exact name, so they have to say the same.
  */
 internal fun JsonObject.setEdits(field: String, value: JsonElement): List<JsonEdit> =
-    (keys.filter { it.equals(field, ignoreCase = true) } + field).distinct()
+    (keys.filter { it.isWebField(field) } + field).distinct()
         .map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
 
 /** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */

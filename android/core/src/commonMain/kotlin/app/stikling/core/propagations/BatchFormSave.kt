@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.storage.webField
 import app.stikling.core.photos.PhotoWrites
 import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.plantform.*
@@ -14,6 +15,7 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.core.wishes.WishWrites
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -109,7 +111,8 @@ object BatchFormSave {
             } else if (form.isNew || value != form.opened[key]) put(key, when {
                 key !in PlantFormSave.lists -> value
                 form.isNew -> PlantFormSave.listElements(key, PlantRow(form.values).elements(key))
-                else -> PlantFormSave.merged(key, PlantRow(form.opened).elements(key), PlantRow(form.values).elements(key), PlantRow(stored).elements(key))
+                else -> PlantFormSave.merged(key, PlantRow(form.opened).elements(key),
+                    PlantRow(form.values).elements(key), (stored.webField(key) as? JsonArray).orEmpty())
             })
         }
         // A batch of soil belongs to its mix

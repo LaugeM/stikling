@@ -39,6 +39,7 @@ public partial class GoldenVectors
                     var merged = JsonNode.Parse(old.GetRawText())!.AsObject();
                     foreach (var (key, value) in after)
                     {
+                        if (PreserveSyncStamp(merged, key, before[key], value)) continue;
                         if (JsonNode.DeepEquals(value, before[key])) continue;
                         // Web reads the last case-insensitive match. Patch that spelling, not a second key.
                         var spellings = merged.Select(p => p.Key)
@@ -237,6 +238,11 @@ public partial class GoldenVectors
             }
             await Example("Removing an entry also finds differently cased measurement links.", "remove", measurements:[Json(spelled)]);
             await Example("Editing a differently cased value keeps one key and the unknown field.", "set", [h(3)], [Json(spelled)]);
+            var extension = JsonNode.Parse(height.GetRawText())!.AsObject();
+            extension["measuredAt"] = Earlier.AddDays(-2);
+            extension["meaſuredAt"] = "This is not a measurement field.";
+            await Example("Correcting the measurement time leaves an unrelated field with a long s untouched.",
+                "set", [h(3)], [Json(extension)]);
             var quoted = JsonNode.Parse(height.GetRawText())!.AsObject();
             quoted["value"] = "2.5";
             await Example("A quoted decimal can be changed to a numeric value.", "set", [h(3)], [Json(quoted)]);

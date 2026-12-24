@@ -133,7 +133,7 @@ suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: 
         val newest = newer.maxOf { stamp(it, zone) }
         val stampAt = maxOf(SyncRules.nextUpdatedAt(newest, now), newest + 100.nanoseconds)
         val updated = JsonPrimitive(RecordStamp.text(stampAt))
-        checkNotNull(edit(own.key, edits + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), updated)))
+        checkNotNull(edit(own.key, edits + base.setEdits("updatedAt", updated)))
     }
     return moveSignedOut(source, person, zone, discard = true)
 }

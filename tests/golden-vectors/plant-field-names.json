@@ -1,0 +1,199 @@
+{
+  "description": "Synthetic records decoded with the web options on the plant list and page.",
+  "cases": [
+    {
+      "name": "Known plant and photo fields can have more than one spelling.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Earlier",
+            "NickName": "Fern",
+            "TAGS": [
+              "green"
+            ],
+            "NOTES": "Test note",
+            "favourite": false,
+            "FAVOURITE": true,
+            "COLLECTIONNUMBER": "F-7",
+            "CoverPhotoId": "abcdef00-1234-4567-89ab-000000000011",
+            "ATTENTION": {
+              "reason": "Earlier",
+              "Reason": "Dry edge",
+              "Since": "2026-03-04"
+            },
+            "WaterInOuterPot": true,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "DeletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "NICKNAME": "Child",
+            "ParentPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "Nickname": "Away",
+            "LivesElsewhere": true,
+            "LIVESWITH": "Friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "NICKNAME": "Deleted",
+            "deletedAt": null,
+            "DeletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "Nickname": "Previous",
+            "nickname": "Last",
+            "Nıckname": "Unknown extension",
+            "Status": 3
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "SUBJECTID": "abcdef00-1234-4567-89ab-000000000001",
+            "TakenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "Description": "Newest"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "TAKENAT": "2026-10-31T12:00:00.1234567+00:00",
+            "description": "Earlier",
+            "Description": "Cover",
+            "IsReference": true,
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "IsReference": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "SubjectType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "DeletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "SubjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "SubjectType": 0,
+            "TakenAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "DeletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002",
+          "abcdef00-1234-4567-89ab-000000000005"
+        ],
+        "pages": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Fern",
+            "notes": "Test note",
+            "tags": [
+              "green"
+            ],
+            "collectionNumber": "F-7",
+            "favourite": true,
+            "livesWith": null,
+            "status": "Active",
+            "photos": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000010",
+                "description": "Newest",
+                "takenAt": "2026-11-01T12:00:00.1234567+00:00"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000011",
+                "description": "Cover",
+                "takenAt": "2026-10-31T12:00:00.1234567+00:00"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000015",
+                "description": null,
+                "takenAt": "2026-10-30T12:00:00.1234567+00:00"
+              }
+            ],
+            "cover": "abcdef00-1234-4567-89ab-000000000011",
+            "reason": "Dry edge",
+            "since": "2026-03-04",
+            "form": "Reservoir",
+            "parent": null,
+            "children": [
+              "abcdef00-1234-4567-89ab-000000000002"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Child",
+            "notes": null,
+            "tags": [],
+            "collectionNumber": null,
+            "favourite": false,
+            "livesWith": null,
+            "status": "Active",
+            "photos": [],
+            "cover": null,
+            "reason": null,
+            "since": null,
+            "form": "TopWatered",
+            "parent": "abcdef00-1234-4567-89ab-000000000001",
+            "children": []
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Away",
+            "notes": null,
+            "tags": [],
+            "collectionNumber": null,
+            "favourite": false,
+            "livesWith": "Friend",
+            "status": "Active",
+            "photos": [],
+            "cover": null,
+            "reason": null,
+            "since": null,
+            "form": "TopWatered",
+            "parent": null,
+            "children": []
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Last",
+            "notes": null,
+            "tags": [],
+            "collectionNumber": null,
+            "favourite": false,
+            "livesWith": null,
+            "status": "Sold",
+            "photos": [],
+            "cover": null,
+            "reason": null,
+            "since": null,
+            "form": "TopWatered",
+            "parent": null,
+            "children": []
+          }
+        ],
+        "deleted": [
+          "abcdef00-1234-4567-89ab-000000000004"
+        ]
+      }
+    }
+  ]
+}

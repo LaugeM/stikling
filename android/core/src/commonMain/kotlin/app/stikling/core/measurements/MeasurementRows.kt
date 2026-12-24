@@ -51,17 +51,33 @@ internal fun makeRecord(kind: String, body: JsonObjectBuilder.() -> Unit, key: S
 
 internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave: Boolean = true, deleting: Boolean = false): RecordWrite.Edit {
     val old = row.data
-    old.instant("updatedAt", c)
-    val next = formUpdated(old.text("updatedAt"), c)
+    val webTime = old.instant("updatedAt", c)
+    val webText = old.text("updatedAt")
+    val syncText = old["updatedAt"].string
+    val syncTime = timestamp(syncText, c.zone)
+    // Correct each clock separately: a wildly wrong one must not hide a small, usable lead in the other.
+    val webNext = SyncRules.nextUpdatedAt(webTime, c.now)
+    val syncNext = syncTime?.let { SyncRules.nextUpdatedAt(it, c.now) }
+    val next = formUpdated(if (syncNext != null && syncNext > webNext) syncText else webText, c)
     val changes = buildMap<String, JsonElement> {
         for ((key, value) in fields) if (value != (old.webField(key) ?: JsonNull)) put(key, value)
         if (firstSave && old.instant("createdAt", c) == formEpoch) put("createdAt", JsonPrimitive(formStamp(c.now)))
         put("updatedAt", JsonPrimitive(next))
+        val storedDeletion = old.webField("deletedAt") ?: JsonNull
         if (deleting) put("deletedAt", JsonPrimitive(next))
+        else if ("deletedAt" !in this && storedDeletion != (old["deletedAt"] ?: JsonNull)) {
+            // A live row can have an earlier tombstone under the exact spelling used by sync.
+            put("deletedAt", storedDeletion)
+        }
     }
     return RecordWrite.Edit(row.key, buildList {
         for ((key, value) in changes) {
-            val names = old.keys.filter { it.equals(key, ignoreCase = true) }
+            // Sync reads these exact names. Keep them in step with every spelling a typed reader sees.
+            if (key == "updatedAt" || key == "deletedAt") {
+                addAll(old.setEdits(key, value))
+                continue
+            }
+            val names = old.keys.filter { it.isWebField(key) }
             for (shadowed in names.dropLast(1)) add(JsonEdit.Remove(listOf(JsonStep.Field(shadowed))))
             add(JsonEdit.Set(listOf(JsonStep.Field(names.lastOrNull() ?: key)), value))
         }

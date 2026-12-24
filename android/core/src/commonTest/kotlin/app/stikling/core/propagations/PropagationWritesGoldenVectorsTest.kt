@@ -4,6 +4,7 @@ import app.stikling.core.goldenVectors
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -43,6 +44,91 @@ class PropagationWritesGoldenVectorsTest {
 
     private fun edited(record: RawRecord, writes: List<RecordWrite>) =
         record.edit(writes.filterIsInstance<RecordWrite.Edit>().single().edits).data
+
+    @Test
+    fun aStageChangeDoesNotReopenAFinishedBatchOrChangeADeletedOne() {
+        val ctx = context("2026-01-15T09:00:00Z")
+        for (row in listOf(batch("Stage" to "Done"), batch("DeletedAt" to "2026-01-14T09:00:00Z"))) {
+            assertFailsWith<IllegalArgumentException> {
+                PropagationWrites.setStage(row, PropagationStage.Rooting, true, CollectionRole.Editor, ctx)
+            }
+        }
+        val named = batch("NameNote" to "Written on the other phone")
+        assertTrue(PropagationWrites.setNameNote(named, "Copied note", CollectionRole.Editor, ctx).isEmpty())
+    }
+
+    @Test
+    fun changingAnOlderBatchPreservesItsSpellingAndTheDatesInItsHistory() {
+        val ctx = context("2026-01-15T09:00:00Z")
+        val row = batch("Stage" to "Rooting", "FirstRootOn" to "2026-01-10", "FutureField" to "untouched",
+            "UpdatedAt" to "2026-01-15T09:00:05+00:00")
+        val writes = PropagationWrites.setStage(row, PropagationStage.Rooted, true, CollectionRole.Editor, ctx)
+        val saved = edited(row, writes)
+        assertEquals(JsonPrimitive("Rooted"), saved["Stage"])
+        assertEquals(saved["Stage"], saved["stage"])
+        assertEquals(JsonPrimitive("2026-01-15T09:00:05.0000001+00:00"), saved["UpdatedAt"])
+        assertEquals(saved["UpdatedAt"], saved["updatedAt"])
+        assertEquals(JsonPrimitive("2026-01-10"), saved["FirstRootOn"])
+        assertEquals(JsonPrimitive("untouched"), saved["FutureField"])
+        assertEquals(JsonPrimitive("Stage: Rooted (was Rooting)"),
+            writes.filterIsInstance<RecordWrite.New>().single().record.data["text"])
+    }
+
+    @Test
+    fun aStageChangeAdvancesPastBothTheWebAndTheSyncTimestamp() {
+        val ctx = context("2026-01-15T09:00:00Z")
+        val past = "2026-01-15T08:59:59Z"
+        val future = "2026-01-15T09:00:05Z"
+        for ((exact, alias) in listOf(past to future, future to past)) {
+            val row = batch("updatedAt" to exact, "UpdatedAt" to alias)
+            val writes = PropagationWrites.setStage(row, PropagationStage.Rooting, false, CollectionRole.Editor, ctx)
+            val saved = row.edit(writes.filterIsInstance<RecordWrite.Edit>().single().edits)
+            assertEquals(JsonPrimitive("2026-01-15T09:00:05.0000001+00:00"), saved.data["updatedAt"])
+            assertEquals(saved.data["updatedAt"], saved.data["UpdatedAt"])
+            assertFalse(SyncRules.shouldApplyPull(row.json, saved.json, ctx.zone))
+        }
+        // Keep the offset of the previous timestamp when moving forward by a tick.
+        val offsetRow = batch("updatedAt" to "2026-01-15T10:00:05+01:00", "UpdatedAt" to past)
+        val offsetResult = edited(offsetRow, PropagationWrites.setStage(offsetRow, PropagationStage.Rooting,
+            false, CollectionRole.Editor, ctx))
+        assertEquals(JsonPrimitive("2026-01-15T10:00:05.0000001+01:00"), offsetResult["updatedAt"])
+        // A severely wrong clock is corrected as in the sync rules.
+        val wrongClock = batch("updatedAt" to "2026-01-20T09:00:00Z", "UpdatedAt" to past)
+        val corrected = edited(wrongClock, PropagationWrites.setStage(wrongClock, PropagationStage.Rooting,
+            false, CollectionRole.Editor, ctx))
+        assertEquals(JsonPrimitive("2026-01-15T09:00:00+00:00"), corrected["UpdatedAt"])
+        assertEquals(corrected["UpdatedAt"], corrected["updatedAt"])
+        // An outlier in the alias must not hide a small clock difference in the sync field.
+        val mixed = batch("updatedAt" to future, "UpdatedAt" to "2026-01-20T09:00:00Z")
+        val kept = mixed.edit(PropagationWrites.setStage(mixed, PropagationStage.Rooting, false,
+            CollectionRole.Editor, ctx).filterIsInstance<RecordWrite.Edit>().single().edits)
+        assertEquals(JsonPrimitive("2026-01-15T09:00:05.0000001+00:00"), kept.data["updatedAt"])
+        assertEquals(kept.data["updatedAt"], kept.data["UpdatedAt"])
+        assertFalse(SyncRules.shouldApplyPull(mixed.json, kept.json, ctx.zone))
+    }
+
+    @Test
+    fun aDeletedBatchCannotBeChangedWhenOnlyOneStoredSpellingHasADate() {
+        val ctx = context("2026-01-15T09:00:00Z")
+        val day = LocalDate(2026, 1, 15)
+        val whenDeleted = JsonPrimitive("2026-01-14T09:00:00Z")
+        for ((exact, alias) in listOf(whenDeleted to JsonNull, JsonNull to whenDeleted)) {
+            val row = RawRecord.read(space, "propagations", JsonObject(batch().data +
+                mapOf("deletedAt" to exact, "DeletedAt" to alias)).toString())
+            assertFailsWith<IllegalArgumentException> {
+                PropagationWrites.setStage(row, PropagationStage.Rooting, true, CollectionRole.Editor, ctx)
+            }
+            assertFailsWith<IllegalArgumentException> {
+                PropagationWrites.recordMilestone(row, PropagationMilestone.FirstLeaf, day, CollectionRole.Editor, ctx)
+            }
+            assertFailsWith<IllegalArgumentException> {
+                PropagationWrites.saveDate(row, PropagationDate.FirstRoot, day, CollectionRole.Editor, ctx)
+            }
+            assertTrue(PropagationWrites.setNameNote(row, "Locality", CollectionRole.Editor, ctx).isEmpty())
+        }
+        val live = RawRecord.read(space, "propagations", JsonObject(batch().data + ("DeletedAt" to JsonNull)).toString())
+        assertTrue(PropagationWrites.setStage(live, PropagationStage.Rooting, true, CollectionRole.Editor, ctx).isNotEmpty())
+    }
 
     @Test
     fun aStageInAnotherLetterCaseMovesTheBatch() {

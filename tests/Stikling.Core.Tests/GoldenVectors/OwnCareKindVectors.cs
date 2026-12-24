@@ -71,6 +71,7 @@ public partial class GoldenVectors
             var before = JsonNode.Parse(Json(Read<T>(old)).GetRawText())!.AsObject();
             foreach (var (key, value) in JsonNode.Parse(saved.GetRawText())!.AsObject())
             {
+                if (PreserveSyncStamp(raw, key, before[key], value)) continue;
                 if (JsonNode.DeepEquals(value, before[key])) continue;
                 var names = raw.Select(p => p.Key).Where(k => k.Equals(key, StringComparison.OrdinalIgnoreCase)).ToList();
                 foreach (var shadow in names.SkipLast(1)) raw.Remove(shadow);

@@ -1,7 +1,6 @@
 package app.stikling.core.care
 
 import app.stikling.core.storage.webField
-import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_DAY
 import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.JsonEdit
@@ -81,7 +80,7 @@ object AwayWrites {
         val fields = linkedMapOf(
             "from" to JsonPrimitive(from.toString()),
             "until" to JsonPrimitive(until.toString()),
-            "kind" to JsonPrimitive(kind.name),
+            "kind" to kind.wire(),
             "id" to JsonPrimitive(requireNotNull(guid(context.newId())) { "A new record needs a GUID." }),
             "createdAt" to JsonPrimitive(stamp),
             "updatedAt" to JsonPrimitive(stamp),
@@ -114,13 +113,9 @@ object AwayWrites {
         val storedUntil = data.text("until")?.let(LocalDate::parse) ?: MIN_DAY
         if (storedUntil != until)
             edits += data.setEdits("until", JsonPrimitive(until.toString()))
-        val storedKind = data.text("kind")?.let { text ->
-            requireNotNull(DotNetEnum.parse(text, AwayKind.entries, ignoreCase = true)) {
-                "The stored stretch has an unknown kind."
-            }
-        } ?: AwayKind.Away
+        val storedKind = data.webField("kind")?.let(AwayKindWire::read) ?: AwayKind.Away
         if (storedKind != kind)
-            edits += data.setEdits("kind", JsonPrimitive(kind.name))
+            edits += data.setEdits("kind", kind.wire())
         edits += data.setEdits("updatedAt", nextUpdatedAt(stored, context.now, context.zone))
         edits += data.liveEdits()
         return RecordWrite.Edit(stored.key, edits)

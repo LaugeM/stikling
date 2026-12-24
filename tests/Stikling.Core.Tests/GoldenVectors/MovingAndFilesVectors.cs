@@ -5,6 +5,7 @@ using Stikling.Core.Models;
 using Stikling.Core.Moving;
 using Stikling.Core.People;
 using Stikling.Core.Rooms;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests.GoldenVectors;
 
@@ -24,7 +25,7 @@ public partial class GoldenVectors
             public async Task DeleteAsync(Guid id)
             {
                 if (await GetAsync(id) is not { } r) return;
-                r.TouchUpdatedAt(Now);
+                TouchUpdated(r);
                 r.DeletedAt = r.UpdatedAt;
                 Capture(r);
             }
@@ -33,9 +34,22 @@ public partial class GoldenVectors
                 var errors = r switch { AttachedFile f => f.Validate(), Place p => p.Validate(), Plant p => p.Validate(Today), Propagation p => p.Validate(Today), TimelineEntry => Array.Empty<string>(), _ => throw new InvalidOperationException() };
                 if (errors.Count != 0) throw new InvalidOperationException(errors[0]);
                 if (r.CreatedAt == default) r.CreatedAt = Now;
-                r.TouchUpdatedAt(Now);
+                TouchUpdated(r);
                 Capture(r);
                 return Task.CompletedTask;
+            }
+            private void TouchUpdated(T r)
+            {
+                r.TouchUpdatedAt(Now);
+                var fromWeb = r.UpdatedAt;
+                if (!Rows.TryGetValue(r.Id, out var raw) || !raw.TryGetProperty("updatedAt", out var exact) ||
+                    exact.ValueKind != JsonValueKind.String || !exact.TryGetDateTimeOffset(out var fromSync))
+                    return;
+                // The raw writer must not move either of the two known clocks backwards through small skew.
+                // Apply the very same Core clock correction to each before choosing the greater candidate.
+                r.UpdatedAt = fromSync;
+                r.TouchUpdatedAt(Now);
+                if (r.UpdatedAt <= fromWeb) r.UpdatedAt = fromWeb;
             }
             private void Capture(T r)
             {
@@ -46,6 +60,7 @@ public partial class GoldenVectors
                     var preserved = JsonNode.Parse(old.GetRawText())!.AsObject();
                     foreach (var (key, value) in output)
                     {
+                        if (PreserveSyncStamp(preserved, key, before[key], value)) continue;
                         if (JsonNode.DeepEquals(value, before[key])) continue;
                         var names = preserved.Select(p => p.Key).Where(n => n.Equals(key, StringComparison.OrdinalIgnoreCase)).ToArray();
                         foreach (var duplicate in names.SkipLast(1)) preserved.Remove(duplicate);
@@ -54,6 +69,11 @@ public partial class GoldenVectors
                     output = preserved;
                 }
                 Rows[r.Id] = Json(output);
+                Assert.True(RecordStamp.TryRead(Rows[r.Id], out var stamp));
+                Assert.Equal(r.UpdatedAt, stamp.UpdatedAt);
+                Assert.Equal(r.DeletedAt, stamp.DeletedAt);
+                if (RecordStamp.TryRead(old, out var previous) && previous.UpdatedAt <= Now.AddMinutes(5))
+                    Assert.True(SyncRules.Replaces(stamp, Rows[r.Id].GetRawText(), previous, old.GetRawText()));
                 writes.Add(new { kind, record = output });
             }
         }
@@ -142,6 +162,43 @@ public partial class GoldenVectors
             var offset = JsonNode.Parse(Room(1).GetRawText())!.AsObject();
             offset["UPDATEDAT"] = JsonNode.Parse(Json(Now.AddTicks(3).ToOffset(TimeSpan.FromHours(2))).GetRawText());
             await Example("Room edits use the last timestamp spelling and retain the prior offset.", "useAgain", [Json(offset)]);
+            var liveAgain = JsonNode.Parse(File(1, deleted: true).GetRawText())!.AsObject();
+            liveAgain["DeletedAt"] = null;
+            await Example("Renaming a live attachment cannot give sync the shadowed deletion.", "rename", [Json(liveAgain)], name: "New");
+            var reversed = JsonNode.Parse(Room(1).GetRawText())!.AsObject();
+            reversed.Remove("updatedAt");
+            reversed["UPDATEDAT"] = JsonNode.Parse(Json(Old).GetRawText());
+            reversed["updatedAt"] = JsonNode.Parse(Json(Now.AddTicks(7)).GetRawText());
+            await Example("The exact timestamp can also be the last spelling.", "useAgain", [Json(reversed)]);
+            var alias = JsonNode.Parse(File(1).GetRawText())!.AsObject();
+            alias.Remove("updatedAt");
+            alias.Remove("deletedAt");
+            alias["UpdatedAt"] = JsonNode.Parse(Json(Old).GetRawText());
+            alias["DeletedAt"] = null;
+            await Example("Deleting supplies the sync stamps even when only older spellings existed.", "delete", [Json(alias)]);
+            var deleted = JsonNode.Parse(File(1).GetRawText())!.AsObject();
+            deleted["updatedAT"] = JsonNode.Parse(Json(Now.AddTicks(3)).GetRawText());
+            deleted["DeletedAt"] = null;
+            await Example("Deleting preserves both spellings of each stamp.", "delete", [Json(deleted)]);
+            JsonElement ConflictingClock(DateTimeOffset exact, DateTimeOffset last)
+            {
+                var node = JsonNode.Parse(File(1).GetRawText())!.AsObject();
+                node["updatedAt"] = JsonSerializer.SerializeToNode(exact);
+                node["UpdatedAt"] = JsonSerializer.SerializeToNode(last);
+                return Json(node);
+            }
+            var close = Now.AddSeconds(5);
+            var far = Now.AddDays(5);
+            await Example("A rename advances past a newer exact sync clock.", "rename",
+                [ConflictingClock(close, Old)], name: "New");
+            await Example("A rename advances past a newer web clock.", "rename",
+                [ConflictingClock(Old, close)], name: "New");
+            await Example("A wildly advanced web clock cannot hide the newer usable sync clock.", "rename",
+                [ConflictingClock(close, far)], name: "New");
+            await Example("A widely advanced sync clock does not drag the deletion timestamp forward.", "delete",
+                [ConflictingClock(far, close)]);
+            await Example("Two badly advanced clocks can be corrected.", "rename",
+                [ConflictingClock(far, far)], name: "New");
             static JsonElement RoomField(string key, JsonNode? value)
             {
                 var node = JsonNode.Parse(Room(1).GetRawText())!.AsObject();

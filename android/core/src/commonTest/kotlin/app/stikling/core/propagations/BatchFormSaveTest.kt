@@ -119,6 +119,17 @@ class BatchFormSaveTest {
     }
 
     @Test
+    fun addingATraitKeepsTheOtherPhonesListUnderItsStoredSpelling() {
+        val opened = records(row("propagations", 1, "$cutting,\"Traits\":[\"Fast\"]"))
+        val draft = edit(opened).edit { it.toggle("traits", "Variegated") }
+        val otherPhone = row("propagations", 1, "$cutting,\"Traits\":[\"Fast\",\"Tall\"],\"futureSize\":7")
+        val result = saved(draft, records(otherPhone)).batch
+        assertEquals(listOf("Fast", "Tall", "Variegated"), result.batchList("traits"))
+        assertEquals(listOf("Fast", "Tall", "Variegated").map(::JsonPrimitive), result.getValue("Traits").jsonArray.toList())
+        assertEquals(JsonPrimitive(7), result["futureSize"])
+    }
+
+    @Test
     fun anEditChangesOnlyWhatThePersonChanged() {
         val opened = records(row("propagations", 1, "$cutting,\"traits\":[\"Fast\"],\"future\":{\"a\":1}"))
         val draft = edit(opened).edit { it.write("notes", "Mine").toggle("traits", "Variegated") }

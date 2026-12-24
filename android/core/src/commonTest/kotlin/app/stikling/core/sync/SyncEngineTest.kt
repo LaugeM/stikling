@@ -771,6 +771,22 @@ class SyncEngineTest {
     }
 
     @Test
+    fun pickingTheDefaultOnThisPhoneWinsOverBothSpellingsOfTheRemoteSetting() = runTest {
+        val ctx = WriteContext(personal, now, zone, person) { error("No id is needed.") }
+        val first = (SettingsWrites(ctx, null).setTheme(ThemeMode.System) as RecordWrite.New).record
+        val theirs = """{"id":"$SETTINGS_ID","updatedAt":"$now","theme":"Dark","Theme":"Light","language":"da","future":42}"""
+
+        val result = afterFirstRace(first.json, theirs)
+
+        assertEquals(ThemeMode.System, app.stikling.core.settings.SettingsReader(result).choice("theme", ThemeMode.entries))
+        assertEquals(JsonPrimitive("da"), result["language"])
+        assertEquals(JsonPrimitive(42), result["future"])
+        // A whole record restored with an older member spelling is not an explicit default choice.
+        val restored = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","DeletedAt":null,"theme":"System"}"""
+        assertEquals(JsonPrimitive("Dark"), afterFirstRace(restored, otherChoices)["theme"])
+    }
+
+    @Test
     fun aRecordFromAnOlderWebVersionKeepsItsChoicesAndTheOtherDevices() = runTest {
         // The first web version knew two settings. Its default theme can't be told from an untouched one.
         val old = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"System","photoReminder":true}"""

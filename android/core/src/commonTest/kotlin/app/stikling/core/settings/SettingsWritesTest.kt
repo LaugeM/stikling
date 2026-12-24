@@ -95,6 +95,18 @@ class SettingsWritesTest {
     }
 
     @Test
+    fun aSavedChoiceCarriesTheNewTimestampThatSyncActuallyReads() {
+        val old = RawRecord.read(local.space, "settings",
+            """{"id":"$SETTINGS_ID","updatedAt":"2026-10-25T10:00:00Z","UpdatedAt":"2026-10-27T10:00:00Z","language":"en","future":42}""")
+        val edited = old.edit(assertIs<RecordWrite.Edit>(SettingsWrites(local, old).setLanguage("da")).edits)
+        val stamp = assertNotNull(app.stikling.core.sync.RecordStamp.read(edited.json, local.zone))
+
+        assertEquals(now, stamp.updatedAt)
+        assertEquals(JsonPrimitive("da"), edited.data["language"])
+        assertEquals(JsonPrimitive(42), edited.data["future"])
+    }
+
+    @Test
     fun aRecordUnderAnotherIdIsEditedAndNotJoinedByASecondOne() {
         val other = "abcdef00-1234-4567-89ab-000000000009"
         val old = RawRecord.read(MainSpaces.person, "settings", """{"id":"$other","updatedAt":"2026-10-01T00:00:00Z","theme":"Dark"}""")
