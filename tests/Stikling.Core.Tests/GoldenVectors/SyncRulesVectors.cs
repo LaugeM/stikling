@@ -57,6 +57,17 @@ public partial class GoldenVectors
             Compare("second value wins when a key repeats", Record("\"name\":\"A\",\"name\":\"Z\""), a),
             Compare("array order matters", Record(""" "items":[2,1]"""), Record(""" "items":[1,2]""")),
             Compare("numbers compare as JSON text", Record(""" "n":9"""), Record(""" "n":10""")),
+            Compare("half a surrogate pair is the same as the replacement character",
+                Record(@"""name"":""a\ud800"""), Record(@"""name"":""a\ufffd""")),
+            Compare("the replacement character is the same as half a surrogate pair",
+                Record(@"""name"":""a\ufffd"""), Record(@"""name"":""a\udc00""")),
+            Compare("half a surrogate pair sorts as the replacement character",
+                Record(@"""name"":""\ud800"""), Record(@"""name"":""\ue000""")),
+            Compare("half a surrogate pair in a nested name",
+                Record(@"""data"":{""\ud800"":2}"), Record(@"""data"":{""\ufffd"":1}")),
+            Compare("names that are the same once repaired count once, with the last value",
+                Record(@"""\ud800"":1,""\ud801"":2"), Record(@"""\ufffd"":2")),
+            Compare("a whole surrogate pair is kept", Record(@"""name"":""\ud83c\udf31"""), Record(@"""name"":""\ufffd""")),
             Compare("escaped non-ASCII sorts before lowercase", Record("\"name\":\"ø\""), Record("\"name\":\"z\""))
         ]);
     }

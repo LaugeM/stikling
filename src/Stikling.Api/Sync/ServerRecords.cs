@@ -92,6 +92,8 @@ public sealed class ServerRecords
         if (SyncRules.Problem(element, now) is { } problem)
             throw new InvalidOperationException(problem);
         var data = SyncRules.AsStored(kind.Name, element);
+        if (SyncRules.StoredProblem(data) is { } unreadable)
+            throw new InvalidOperationException(unreadable);
         var stamp = new RecordStamp(entity.Id, entity.UpdatedAt, entity.DeletedAt);
 
         // A row added earlier in this work isn't in the database yet, so it is looked for among the
@@ -132,7 +134,7 @@ public sealed class ServerRecords
             T? entity;
             try
             {
-                entity = JsonSerializer.Deserialize<T>(data, Json);
+                entity = JsonSerializer.Deserialize<T>(JsonText.Repaired(data), Json);
             }
             catch (JsonException)
             {

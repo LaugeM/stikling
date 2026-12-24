@@ -295,7 +295,7 @@ public static class SharePageEndpoints
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(data, Json);
+            return JsonSerializer.Deserialize<T>(JsonText.Repaired(data), Json);
         }
         catch (JsonException)
         {

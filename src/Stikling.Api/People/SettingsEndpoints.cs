@@ -24,12 +24,12 @@ public static class SettingsEndpoints
                 .Select(s => s.Data)
                 .SingleOrDefaultAsync();
 
-            return data is null ? Results.NoContent() : Results.Text(data, "application/json");
+            return data is null ? Results.NoContent() : Results.Text(JsonText.Repaired(data), "application/json");
         });
 
         settings.MapPut("", async (JsonElement data, HttpRequest request, CurrentPerson current, StiklingDbContext db, TimeProvider clock) =>
         {
-            if (SyncRules.Problem(data, clock.GetUtcNow()) is { } problem)
+            if ((SyncRules.Problem(data, clock.GetUtcNow()) ?? SyncRules.StoredProblem(data.GetRawText())) is { } problem)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = [problem] });
 
             RecordStamp.TryRead(data, out var stamp);
@@ -66,6 +66,6 @@ public static class SettingsEndpoints
         }
 
         await db.SaveChangesAsync();
-        return Results.Text(current.Data, "application/json");
+        return Results.Text(JsonText.Repaired(current.Data), "application/json");
     }
 }

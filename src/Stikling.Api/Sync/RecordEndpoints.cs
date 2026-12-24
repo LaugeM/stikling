@@ -74,7 +74,11 @@ public static class RecordEndpoints
                     // A deleted record is stripped before it's compared, so the same deletion sent
                     // again, in full, is seen as the version already here
                     RecordStamp.TryRead(record.Data, out var stamp);
-                    incoming.Add((record.Kind, stamp, SyncRules.AsStored(record.Kind, record.Data), i, record.Data));
+                    var data = SyncRules.AsStored(record.Kind, record.Data);
+                    if (SyncRules.StoredProblem(data) is { } unreadable)
+                        invalid.Add(new RefusedRecord(i, unreadable));
+                    else
+                        incoming.Add((record.Kind, stamp, data, i, record.Data));
                 }
             }
 
@@ -201,5 +205,7 @@ public static class RecordEndpoints
         return app;
     }
 
-    public static JsonElement Parse(string data) => JsonSerializer.Deserialize<JsonElement>(data);
+    // A record stored before SyncRules.StoredProblem was checked can hold what can't be written again. Devices
+    // get it repaired, so one record doesn't stop the page it is on. The stored one stays as it is until it's edited
+    private static JsonElement Parse(string data) => JsonSerializer.Deserialize<JsonElement>(JsonText.Repaired(data));
 }

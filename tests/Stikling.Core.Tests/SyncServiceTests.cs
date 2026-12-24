@@ -551,6 +551,95 @@ public class SyncServiceTests
         Assert.Equal((Plants, future.Id), Assert.Single(phone.Pending).Key);
     }
 
+    private static JsonElement Raw(Guid id, string fields, DateTimeOffset? at = null) =>
+        JsonElement.Parse($$"""{"id":"{{id}}","updatedAt":"{{at ?? Monday:O}}",{{fields}}}""");
+
+    private void Change(string kind, Guid id, JsonElement data)
+    {
+        phone.Records[(kind, id)] = data;
+        phone.Pending[(kind, id)] = "changed";
+    }
+
+    [Theory]
+    [InlineData(""" "notes":"\ud800" """)]
+    [InlineData(""" "\ud800abc":1 """)]
+    [InlineData(""" "tags":[{"\udc00":1}] """)]
+    public async Task A_change_that_cant_be_written_into_a_request_is_refused_without_holding_up_the_rest(string fields)
+    {
+        var bad = Guid.NewGuid();
+        var fine = Plant("Monstera", Monday);
+        Change(Plants, bad, Raw(bad, fields));
+        Change(SyncKinds.Settings, bad, Raw(bad, fields));
+        phone.Save(Plants, fine);
+
+        for (var round = 0; round < 2; round++)
+        {
+            var result = await Sync(phone);
+
+            Assert.Equal(2, result.Refused);
+            Assert.Equal(fine.Id, Assert.Single(server.Pushed).Data.GetProperty("id").GetGuid());
+            Assert.Null(await server.GetSettingsAsync());
+            Assert.Equal([(Plants, bad), (SyncKinds.Settings, bad)], phone.Pending.Keys.Order());
+        }
+        Assert.Equal(Raw(bad, fields).GetRawText(), phone.Records[(Plants, bad)].GetRawText());
+    }
+
+    [Fact]
+    public async Task A_deletion_is_sent_without_the_text_that_cant_be_written()
+    {
+        var id = Guid.NewGuid();
+        Change(Plants, id, Raw(id, $$""" "deletedAt":"{{Monday:O}}","notes":"\ud800" """));
+
+        var result = await Sync(phone);
+
+        Assert.Equal(1, result.Sent);
+        Assert.Equal(0, result.Refused);
+        JsonSerializer.Serialize(Assert.Single(server.Pushed));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_change_a_viewer_cant_send_is_dropped_also_when_it_cant_be_written()
+    {
+        var id = Guid.NewGuid();
+        Change(Plants, id, Raw(id, """ "notes":"\ud800" """));
+
+        var result = await Sync(phone, canEdit: false);
+
+        Assert.Equal(1, result.Dropped);
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_repaired_copy_from_the_server_leaves_the_same_version_here_alone()
+    {
+        var id = Guid.NewGuid();
+        var here = Raw(id, """ "\ud800abc":1,"notes":"\ud800" """);
+        phone.Records[(Plants, id)] = here;
+        phone.State = new SyncState(collectionId, 0, string.Join(",", SyncKinds.All));
+        server.Add(collectionId, Plants, JsonText.Repaired(here));
+
+        Assert.Equal(0, (await Sync(phone)).Received);
+        Assert.Equal(here.GetRawText(), phone.Records[(Plants, id)].GetRawText());
+
+        server.Add(collectionId, Plants, Raw(id, "\"notes\":\"New\"", Monday.AddHours(1)));
+        Assert.Equal(1, (await Sync(phone)).Received);
+        Assert.Equal("New", phone.Records[(Plants, id)].GetProperty("notes").GetString());
+    }
+
+    [Fact]
+    public async Task A_care_log_with_a_name_written_twice_can_be_fetched()
+    {
+        var id = Guid.NewGuid();
+        server.Add(collectionId, "careLogs", Raw(id, """ "\ufffd":1,"\ufffd":2 """), Editor.PersonId);
+
+        Assert.Equal(1, (await Sync(phone)).Received);
+
+        var saved = phone.Records[("careLogs", id)];
+        Assert.Equal(2, saved.GetProperty("\ufffd").GetInt32());
+        Assert.Equal(Editor.PersonId, saved.GetProperty("createdBy").GetGuid());
+    }
+
     [Fact]
     public async Task A_refused_change_goes_through_once_the_server_takes_it()
     {
