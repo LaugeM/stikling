@@ -165,13 +165,19 @@ private fun Ready(
     val acting = rememberActionDraft()
     val unsaved = rememberUnsaved()
     // A note and care stay when their sheet is closed, so it is the way back from the page that would lose them
-    val formId = "plant-note|${page.row.plant.id}"
-    val typed = drafts.isUnsaved(page)
+    // The same plant can be open twice in a stack of pages, each with its own text
+    val opening = rememberSaveable { Uuid.random().toString() }
+    val formId = "plant-note|${page.row.plant.id}|$opening"
+    val typed = drafts.isUnsaved
+    var sent by rememberSaveable { mutableStateOf<String?>(null) }
+    val sending = state.busy && sent != null
     val forms = LocalUnsavedForms.current
-    val leavePage = { if (forms == null) leads.back() else forms.ask({ form, _ -> form.id == formId }, leads.back) }
+    // While it is being saved there is nothing to ask about yet, as in the forms
+    val leavePage = {
+        if (typed && sending) Unit else if (forms == null) leads.back() else forms.ask({ form, _ -> form.id == formId }, leads.back)
+    }
     val links = leads.goingBack(leavePage)
     BackHandler(enabled = typed, onBack = leavePage)
-    var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var writes by rememberSaveable { mutableIntStateOf(0) }
     // The entry being corrected was deleted elsewhere, and what was typed went with it
     var lost by rememberSaveable { mutableStateOf(false) }
@@ -231,7 +237,7 @@ private fun Ready(
         leave = {
             drafts.clearDiary()
             sheet = null
-        }, saving = state.busy && sent != null)
+        }, saving = sending)
 
     // Outside the lists, so a turn of the phone and a hidden card don't take the sheets with them
     val promises = rememberPromises(PromiseOf.Plant, page.row.plant.id, asksCount = false,
@@ -299,7 +305,7 @@ private fun Ready(
         }
         which == "care" && canLog && page.row.active -> {
             val form = drafts.care ?: CareForm.new(page, language == "da")
-            CareSheet(form, page, today, text, busy, state.problem, { drafts.care = it }, close) {
+            CareSheet(form, page, today, text, busy, state.problem, { drafts.changeCare(form, it) }, close) {
                 send {
                     val level = form.level
                     if (form.isReservoir && level != null) actions.logReservoir(level, form.day ?: today, form.notes)
@@ -391,7 +397,7 @@ private fun <T> JsonObject.over(stored: T, kind: KSerializer<T>): T =
 
 /** What is typed. A note and care stay when the sheet is closed or the phone is turned, until they are saved. */
 private class Drafts(
-    note: MutableState<NoteDraft>, care: MutableState<String>, corrections: MutableState<Map<String, JsonObject>>,
+    note: MutableState<NoteDraft>, care: MutableState<String>, careBefore: MutableState<String>, corrections: MutableState<Map<String, JsonObject>>,
     departure: MutableState<String>, opened: MutableState<String>, leavingSent: MutableState<Boolean>,
 ) {
     private var savedDeparture by departure
@@ -413,8 +419,8 @@ private class Drafts(
 
     var note by note
     /** Something typed for a note, care or a correction that isn't saved. */
-    fun isUnsaved(page: PlantPage) = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected) ||
-        care.let { it != null && it != CareForm.new(page, it.danish) }
+    val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected) ||
+        care.let { it != null && it.withoutChoicesOfView() != read(savedCareBefore)?.withoutChoicesOfView() }
 
     /** Opening the boxes changes nothing. */
     fun isCorrected(id: String) = changes(id).let { changes ->
@@ -423,18 +429,28 @@ private class Drafts(
 
     fun clearDiary() {
         note = NoteDraft()
-        care = null
+        clearCare()
         corrections = emptyMap()
     }
     /** What was changed in each entry that is being corrected, by the entry's id and the name of the field. */
     private var corrections by corrections
     private var savedCare by care
-    var care: CareForm?
-        get() = read(savedCare)
-        set(value) { savedCare = write(value) }
+    /** The form as it was before anything was changed in it. The page can suggest something else since. */
+    private var savedCareBefore by careBefore
+    val care get() = read(savedCare)
+
+    /** The sheet showed [before] and now shows it as [now]. */
+    fun changeCare(before: CareForm, now: CareForm) {
+        if (savedCare.isEmpty()) savedCareBefore = Json.encodeToString(before)
+        savedCare = Json.encodeToString(now)
+    }
+
+    private fun clearCare() {
+        savedCare = ""
+        savedCareBefore = ""
+    }
 
     private fun read(saved: String): CareForm? = saved.ifEmpty { null }?.let { Json.decodeFromString(it) }
-    private fun write(form: CareForm?) = form?.let { Json.encodeToString(it) }.orEmpty()
 
     fun changes(id: String) = corrections[id] ?: JsonObject(emptyMap())
 
@@ -448,7 +464,7 @@ private class Drafts(
 
     fun clear(sheet: String) {
         if (sheet == "note") note = NoteDraft()
-        if (sheet == "care") care = null
+        if (sheet == "care") clearCare()
         if (sheet.startsWith("correct:")) corrections -= sheet.substringAfter(':')
         if (sheet == "gone") leavingSent = false
     }
@@ -458,11 +474,12 @@ private class Drafts(
 private fun rememberDrafts(): Drafts {
     val note = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
     val care = rememberSaveable { mutableStateOf("") }
+    val careBefore = rememberSaveable { mutableStateOf("") }
     val corrections = rememberSaveable(stateSaver = jsonSaver<Map<String, JsonObject>>()) { mutableStateOf(emptyMap()) }
     val departure = rememberSaveable { mutableStateOf("") }
     val opened = rememberSaveable { mutableStateOf("") }
     val leavingSent = rememberSaveable { mutableStateOf(false) }
-    return remember { Drafts(note, care, corrections, departure, opened, leavingSent) }
+    return remember { Drafts(note, care, careBefore, corrections, departure, opened, leavingSent) }
 }
 
 /** The way back and the plant's place on one line above its name, with the buttons for changing the plant at the end. */

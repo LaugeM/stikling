@@ -381,6 +381,9 @@ class PlantPageScreenTest {
         ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
     }
 
+    /** The guard knows of something typed on the plant's page. */
+    private fun keepsText() = "plant-note|${id(1)}" in forms.save()
+
     private fun tapBack() = ui.onNodeWithContentDescription(app.getString(R.string.plants_back)).performClick()
 
     @Test
@@ -403,7 +406,7 @@ class PlantPageScreenTest {
         assertTrue(asked.isEmpty())
         ui.onNodeWithText("Leave").performClick()
         ui.runOnIdle { assertEquals(listOf("back"), asked) }
-        ui.runOnIdle { assertFalse(forms.knows("plant-note|${id(1)}")) }
+        ui.runOnIdle { assertFalse(keepsText()) }
     }
 
     @Test
@@ -423,17 +426,55 @@ class PlantPageScreenTest {
     }
 
     @Test
+    fun openingTheBoxesForReadingsIsNothingToAskAbout() {
+        show(plant = ""","medium":"Leca"""")
+        button("Care").performClick()
+        button("Add EC and pH").performScrollTo().performClick()
+        ui.onNode(hasText("Add EC and pH")).assertDoesNotExist()
+        closeSheet()
+        ui.runOnIdle { assertFalse(keepsText()) }
+        button("Care").performClick()
+        button("Rotated").performScrollTo().performClick()
+        ui.runOnIdle { assertTrue(keepsText()) }
+        closeSheet()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun backWaitsWhileANoteIsBeingSaved() {
+        show()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("It flowers")
+        button("Add note").performClick()
+        state = state.copy(busy = true)
+        closeSheet()
+        asked.clear()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        assertTrue(asked.isEmpty())
+
+        // It wasn't saved, so now there is something to ask about
+        state = state.copy(busy = false, problem = SaveProblem.Failed)
+        ui.waitForIdle()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
     fun aCorrectionOfAnEntryDeletedElsewhereClosesAndSaysSo() {
         show()
         menu("Note", "Correct entry")
         ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
-        ui.runOnIdle { assertTrue(forms.knows("plant-note|${id(1)}")) }
+        ui.runOnIdle { assertTrue(keepsText()) }
         state = state.copy(page = page(noteDeleted = true))
         ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
         ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertExists()
 
         // Nothing of it is left to ask about
-        ui.runOnIdle { assertFalse(forms.knows("plant-note|${id(1)}")) }
+        ui.runOnIdle { assertFalse(keepsText()) }
         button("Note").performClick()
         ui.pressBackInSheet()
         ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertDoesNotExist()
