@@ -443,6 +443,18 @@ else
         </div>
     }
 
+    @if (taggedElsewhere.Count > 0)
+    {
+        <p class="tagged-elsewhere">
+            @(Strings.Plants.ListTaggedElsewhere + " ")
+            @for (var i = 0; i < taggedElsewhere.Count; i++)
+            {
+                var plant = taggedElsewhere[i];
+                <a href="plants/@plant.Id">@plant.DisplayName</a>@(i < taggedElsewhere.Count - 1 ? ", " : null)
+            }
+        </p>
+    }
+
     @if (visible.Count == 0)
     {
         <div class="empty-state">
@@ -944,7 +956,7 @@ else
     private bool PaneEnabled => !selecting && view != PlantView.Table;
     private bool HasPane => Open is not null && PaneEnabled;
     private bool filtersShown; // the Filters button beside an open plant brings the folded filter column back
-    private string OpenName => all?.FirstOrDefault(p => p.Id == Open)?.DisplayName ?? Strings.PlantDetail.PlantFallback;
+    private string OpenName => (all ?? []).Concat(livingElsewhere).FirstOrDefault(p => p.Id == Open)?.DisplayName ?? Strings.PlantDetail.PlantFallback;
 
     // The one the pane shows. It follows Open one render later: the page in the pane reads the address too, and
     // Blazor fails when something starts or stops listening to the address while a change of it is handed out.
@@ -1029,6 +1041,8 @@ else
     private LikesFilter? likes; // the need picked, if any
     private Guid? spot;
     private IReadOnlyList<TagCount> tags = [];
+    private IReadOnlyList<Plant> livingElsewhere = [];
+    private IReadOnlyList<Plant> taggedElsewhere = []; // with the picked tags, named above the list since it leaves them out
     private readonly HashSet<string> pickedTags = new(StringComparer.OrdinalIgnoreCase);
     private bool quarantine;
     private bool dormant;
@@ -1246,6 +1260,7 @@ else
         var everyPlant = everyPlantTask.Result;
         IReadOnlyList<Plant> loadedPlants = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
         all = loadedPlants;
+        livingElsewhere = [.. everyPlant.Where(p => p.LivesElsewhere)];
         var sharing = code is null ? null : LineageOrigins.SharingCode(code, everyPlant, null, (await crossBookTask!).Crossings).Select(p => p.Id).ToHashSet();
         if (codePick == code) // another code may have been picked while this loaded
             codeIds = sharing;
@@ -1503,7 +1518,8 @@ else
         likes = filters.Likes;
         pickedTags.Clear();
         foreach (var tag in filters.Tags)
-            if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase)))
+            if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))
+                || livingElsewhere.Any(p => PlantTags.Has(p, tag)))
                 pickedTags.Add(tag);
         picks.Clear();
         foreach (var pick in filters.Picks)
@@ -1586,6 +1602,7 @@ else
                 GoodFor: goodFor, Month: month);
         visible = filter.Apply(all ?? []).ToList();
         total = filter.Total(all ?? []);
+        taggedElsewhere = PlantTags.LivingElsewhere(livingElsewhere, pickedTags);
         FindGroups();
         wishMatches = WishSearch.OpenWishes(wishes, search, dictionary);
         SortTable();
