@@ -113,6 +113,7 @@ import app.stikling.settings.PersonalSettings
 import app.stikling.settings.PersonalSettingsViewModel
 import app.stikling.settings.unitsOf
 import app.stikling.today.EasyDay
+import app.stikling.today.OnTimePassing
 import app.stikling.today.TodayAwayActions
 import app.stikling.today.TodayAwayState
 import app.stikling.today.TodayScreen
@@ -192,6 +193,8 @@ class MainActivity : ComponentActivity() {
             var allowed by remember { mutableStateOf(notificationsAllowed(applicationContext)) }
             // Read the records again each time the app comes to the front, so Today is never a day old.
             LifecycleEventEffect(Lifecycle.Event.ON_START) { if (active != null) today.refresh(active) }
+            // The day can pass while the app stays in front, so a tick from the system reads it again.
+            if (active != null) OnTimePassing(active) { today.refreshIfNewDay(active) }
             // Notifications may have been allowed or blocked in Android's settings in the meantime.
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 allowed = notificationsAllowed(applicationContext)

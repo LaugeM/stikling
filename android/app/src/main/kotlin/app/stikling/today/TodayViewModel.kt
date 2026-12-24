@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -59,16 +60,20 @@ class TodayViewModel(
 
     private var loading: Job? = null
     private var lastActive: ActiveRecords? = null
+    /** The day the latest refresh reads for. */
+    private var refreshedOn: LocalDate? = null
 
     internal fun refresh(active: ActiveRecords? = null) {
+        val zone = TimeZone.currentSystemDefault()
+        val now = clock.now()
+        val today = now.toLocalDateTime(zone).date
+        // Remembered where the work begins, not after the reading, so two calls close together do not read twice
+        refreshedOn = today
         loading?.cancel()
         loading = viewModelScope.launch {
             val app = getApplication<StiklingApplication>()
             val language = app.resources.getString(R.string.today_language)
             val builder = TodayUiBuilder(app.resources, language)
-            val zone = TimeZone.currentSystemDefault()
-            val now = clock.now()
-            val today = now.toLocalDateTime(zone).date
             val result = try {
                 val owner = active ?: app.sync.active()
                 lastActive = owner
@@ -103,6 +108,13 @@ class TodayViewModel(
                 mutableAwayState.value = mutableAwayState.value.copy(failed = false)
             }
         }
+    }
+
+    /** Reads again only when the day has moved on since the latest refresh, and nothing before the first one. */
+    internal fun refreshIfNewDay(active: ActiveRecords) {
+        val today = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val read = refreshedOn
+        if (read != null && read != today) refresh(active)
     }
 
     internal fun imBack(active: ActiveRecords) {
