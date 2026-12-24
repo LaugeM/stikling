@@ -7,6 +7,7 @@ import app.stikling.core.measurements.*
 import app.stikling.core.photos.PhotoDates
 import app.stikling.core.plantform.formText
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string

@@ -1,5 +1,6 @@
 package app.stikling.core.shelves
 
+import app.stikling.core.storage.webField
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*

@@ -1,6 +1,6 @@
 package app.stikling.core.problems
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.PestTreatment
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.Plant

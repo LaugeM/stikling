@@ -5,7 +5,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.instant
 import app.stikling.core.measurements.text as webText
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.formText
 import app.stikling.core.stock.storedDecimal

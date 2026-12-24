@@ -1,7 +1,7 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.goldenVectors
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.LooseDate
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.storage.RawRecord

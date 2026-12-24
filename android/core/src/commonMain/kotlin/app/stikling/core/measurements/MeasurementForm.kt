@@ -4,6 +4,7 @@ import app.stikling.core.fields.FieldNames
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.plantform.PlantFormUnits
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.AppearanceSettings
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.openSettings
 import app.stikling.StiklingTheme
 import app.stikling.core.settings.LengthUnit
 import app.stikling.core.settings.SyncedSettingsPage
@@ -66,8 +67,7 @@ class PersonalSettingsScreenTest {
         app.waitUntil(10_000) { stored(field)?.toString() == value }
 
     private fun open(more: String = "More", settings: String = "Settings", first: String = "Lengths") {
-        app.onNodeWithText(more).performClick()
-        app.onNodeWithText(settings).performScrollTo().performClick()
+        app.openSettings(more, settings)
         waitFor(first)
     }
 

@@ -1,7 +1,7 @@
 package app.stikling.core.photos
 
 import app.stikling.core.care.SubjectType
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation

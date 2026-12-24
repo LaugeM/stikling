@@ -4,7 +4,7 @@ import app.stikling.core.care.*
 import app.stikling.core.measurements.EntryMeasure
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.measurements.OwnKindChoice
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.propagations.Batch
 import app.stikling.core.propagations.PropagationLoader

@@ -176,6 +176,24 @@ class RawRecordTest {
     }
 
     @Test
+    fun webFieldMatchesWithoutRegardToCaseAndLastSpellingWins() {
+        val exact = RawRecord.read(collection, "plants", """{"id":"$id","name":"Fern"}""").data
+        assertEquals(JsonPrimitive("Fern"), exact.webField("name"))
+        assertEquals(JsonPrimitive("Fern"), exact.webField("NAME"))
+        assertNull(exact.webField("missing"))
+
+        val lowerThenUpper = RawRecord.read(collection, "plants", """{"id":"$id","name":"first","Name":"second"}""").data
+        val upperThenLower = RawRecord.read(collection, "plants", """{"id":"$id","Name":"first","name":"second"}""").data
+        assertEquals(JsonPrimitive("second"), lowerThenUpper.webField("name"))
+        assertEquals(JsonPrimitive("second"), upperThenLower.webField("name"))
+
+        val clearedByNull = RawRecord.read(collection, "plants", """{"id":"$id","deletedAt":"2026-03-16T18:24:09Z","DeletedAt":null}""").data
+        val restoredOverNull = RawRecord.read(collection, "plants", """{"id":"$id","DeletedAt":null,"deletedAt":"2026-03-16T18:24:09Z"}""").data
+        assertEquals(JsonNull, clearedByNull.webField("deletedAt"))
+        assertEquals(JsonPrimitive("2026-03-16T18:24:09Z"), restoredOverNull.webField("deletedAt"))
+    }
+
+    @Test
     fun aSaveAddsNothingToARecordWithOnlyTheExactNames() {
         val record = RawRecord.read(collection, "plants", """{"id":"$id","Name":"Fern","updatedAt":"old"}""")
         val edits = listOf(set("Name", "Ivy"), set("updatedAt", "new"))
