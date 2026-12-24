@@ -732,6 +732,9 @@ internal sealed class FakeSyncServer : ISyncServer
     /// <summary>The server's clock, for refusing records changed in the future.</summary>
     public DateTimeOffset Now { get; set; } = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>Runs as a fetch arrives, e.g. to lose the connection part way.</summary>
+    public Action<long>? BeforePull { get; set; }
+
     public List<SyncRecord> Pushed { get; } = [];
 
     /// <summary>The person who is syncing, who a new record is noted as added by.</summary>
@@ -759,6 +762,7 @@ internal sealed class FakeSyncServer : ISyncServer
 
     public Task<PullResponse> PullAsync(Guid collectionId, long after)
     {
+        BeforePull?.Invoke(after);
         if (AlwaysAnswers is { } answer)
             return Task.FromResult(answer);
 

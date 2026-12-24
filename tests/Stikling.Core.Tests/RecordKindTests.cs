@@ -97,6 +97,13 @@ public class RecordKindTests
     }
 
     [Fact]
+    public void A_restore_saves_every_list_once_with_sellers_and_containers_first()
+    {
+        Assert.Equal([RecordKinds.Pots, RecordKinds.Sellers], BackupData.RestoreOrder.Take(2).Select(l => l.Kind));
+        Assert.Equal(BackupData.Lists.Select(l => l.Kind.Name).Order(), BackupData.RestoreOrder.Select(l => l.Kind.Name).Order());
+    }
+
+    [Fact]
     public async Task Each_list_reads_and_writes_its_own_property()
     {
         var (store, ids) = await StoreWithOneOfEach();
@@ -123,7 +130,7 @@ public class RecordKindTests
 
         var empty = new InMemoryRecordStore();
         var first = new MergeCounts();
-        foreach (var list in BackupData.Lists)
+        foreach (var list in BackupData.RestoreOrder)
             first += await list.RestoreAsync(data, empty, RestoreTime);
 
         Assert.Equal(new MergeCounts(53, 0, 0, 0), first);
