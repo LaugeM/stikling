@@ -489,6 +489,9 @@
   <data name="Dec2026BoughtAfterEmpty" xml:space="preserve">
     <value>Noget du har brugt op eller talt til nul, forsvinder nu fra indkøbslisten når du krydser det af, også uden en mængde.</value>
   </data>
+  <data name="Dec2026TaggedElsewhere" xml:space="preserve">
+    <value>Når du vælger et tag på plantelisten, bliver planter med det tag nævnt over listen, hvis de bor hos en anden.</value>
+  </data>
   <data name="Dec2026MeasureDecimals" xml:space="preserve">
     <value>Når du retter en måling, bliver de andre længder, der blev målt sammen med den, ikke længere afrundet.</value>
   </data>
