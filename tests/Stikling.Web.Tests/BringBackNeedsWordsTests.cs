@@ -5,8 +5,8 @@ using PlantPage = Stikling.Web.Pages.PlantDetail;
 namespace Stikling.Web.Tests;
 
 /// <summary>
-/// "Bring it back" belongs to a note with words or photos. The composer offers it once there are
-/// words, and the editor of a note offers it only while the note has words or photos.
+/// Only a note comes back on Today. The composer offers it once there are words, and the editor only
+/// while the entry is still a note when it is saved.
 /// </summary>
 public class BringBackNeedsWordsTests : PlantPageTestSupport
 {
@@ -59,30 +59,50 @@ public class BringBackNeedsWordsTests : PlantPageTestSupport
     }
 
     [Fact]
-    public async Task The_editor_of_a_note_without_words_but_with_a_photo_still_shows_bring_it_back()
+    public async Task A_note_of_only_photos_offers_it_until_its_day_is_changed()
     {
         var plant = await AddPlantAsync("Monstera");
-        var photo = new Photo
-        {
-            SubjectType = SubjectType.Plant,
-            SubjectId = plant.Id,
-            TakenAt = new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero)
-        };
+        var note = await AddPhotoNoteAsync(plant, null);
+        var page = PlantPage(plant.Id);
+        await OpenEditorAsync(page, note.Id);
+
+        Assert.Single(page.FindAll(".entry-editor .bring-back"));
+
+        // Corrected, it is saved as an entry of photos, which never comes back
+        page.Find(".entry-editor input[type=date]").Change("2026-06-10");
+        Assert.Empty(page.FindAll(".entry-editor .bring-back"));
+    }
+
+    [Fact]
+    public async Task A_note_with_photos_stops_offering_it_when_its_words_are_deleted()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var note = await AddPhotoNoteAsync(plant, "A new leaf");
+        var page = PlantPage(plant.Id);
+        await OpenEditorAsync(page, note.Id);
+
+        Assert.Single(page.FindAll(".entry-editor .bring-back"));
+
+        TypeText(page, ".entry-editor textarea", "");
+        Assert.Empty(page.FindAll(".entry-editor .bring-back"));
+    }
+
+    private async Task<TimelineEntry> AddPhotoNoteAsync(Plant plant, string? text)
+    {
+        var moment = new DateTimeOffset(Today.AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var photo = new Photo { SubjectType = SubjectType.Plant, SubjectId = plant.Id, TakenAt = moment };
         await PhotoStore.AddAsync(photo);
-        // A note of photos alone, the way the composer saves one: no words, the photo on the entry
         var note = new TimelineEntry
         {
             SubjectType = SubjectType.Plant,
             SubjectId = plant.Id,
             Kind = TimelineKind.Note,
-            OccurredAt = new DateTimeOffset(Today.AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            OccurredAt = moment,
+            Text = text,
             PhotoIds = [photo.Id]
         };
         await TimelineStore.AddAsync(note);
-        var page = PlantPage(plant.Id);
-        await OpenEditorAsync(page, note.Id);
-
-        Assert.Single(page.FindAll(".entry-editor .bring-back"));
+        return note;
     }
 
     private static async Task OpenComposerAsync(IRenderedComponent<PlantPage> page)
