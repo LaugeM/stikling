@@ -34,7 +34,7 @@
     <value>Dagen kan ikke ligge i fremtiden.</value>
   </data>
   <data name="ErrNotOpen" xml:space="preserve">
-    <value>Du kan kun aflevere et løfte der ikke er indfriet endnu.</value>
+    <value>Du kan kun aflevere et løfte der stadig er åbent.</value>
   </data>
   <data name="ErrHandOverItself" xml:space="preserve">
     <value>Aflever løftet i stedet for at sætte denne status.</value>

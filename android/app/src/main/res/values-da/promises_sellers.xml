@@ -35,7 +35,7 @@
     <string name="promises_sellers_promises_err_needs_subject">Et løfte skal gælde en plante, en stikling, et frøparti eller noget pollen.</string>
     <string name="promises_sellers_promises_err_needs_to">Skriv hvem det er lovet til.</string>
     <string name="promises_sellers_promises_err_not_found">Det der er lovet væk, findes ikke længere.</string>
-    <string name="promises_sellers_promises_err_not_open">Du kan kun aflevere et løfte der ikke er indfriet endnu.</string>
+    <string name="promises_sellers_promises_err_not_open">Du kan kun aflevere et løfte der stadig er åbent.</string>
     <plurals name="promises_sellers_promises_err_only_left">
         <item quantity="one">Der er kun %1$d tilbage som ikke er reserveret til andre.</item>
         <item quantity="other">Der er kun %1$d tilbage som ikke er reserveret til andre.</item>

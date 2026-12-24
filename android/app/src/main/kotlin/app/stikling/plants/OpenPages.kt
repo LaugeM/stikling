@@ -34,8 +34,8 @@ import kotlin.uuid.Uuid
 /** The page for adding a plant. */
 internal fun newPlantPage() = "new:|${Uuid.random()}"
 
-/** The page for adding an order. */
-internal fun newOrderPage() = "neworder:|${Uuid.random()}"
+/** The page for adding an order, with [seller] filled in when it is given. */
+internal fun newOrderPage(seller: String? = null) = "neworder:${seller.orEmpty()}|${Uuid.random()}"
 
 /** The page for starting a propagation. */
 internal fun newBatchPage() = "newbatch:|${Uuid.random()}"
@@ -111,13 +111,18 @@ internal fun OpenPages(
                 val sync by app.sync.state.collectAsStateWithLifecycle()
                 val active = sync.active?.takeIf { it.space == view.space }
                 if (active == null) Loading(Modifier.padding(32.dp))
-                else OrderForm(ordersModel(app, active, view.revision), about.ifEmpty { null }, formId, label, leave = back, saved = { saved ->
-                    close(if (about.isEmpty()) "order:$saved" else null)
-                }, deleted = {
-                    close()
-                    // The page of the deleted order goes too
-                    if (current.value.lastOrNull()?.startsWith("order:$about") == true) close()
-                })
+                else {
+                    // For a new order it is the seller that "neworder" starts with, else the order
+                    val isNew = page.startsWith("neworder:")
+                    val given = about.ifEmpty { null }
+                    OrderForm(ordersModel(app, active, view.revision), given.takeUnless { isNew }, formId, label, leave = back, saved = { saved ->
+                        close(if (isNew) "order:$saved" else null)
+                    }, deleted = {
+                        close()
+                        // The page of the deleted order goes too
+                        if (current.value.lastOrNull()?.startsWith("order:$about") == true) close()
+                    }, seller = given.takeIf { isNew })
+                }
             }
             // The same for a propagation
             "editbatch", "newbatch" -> {

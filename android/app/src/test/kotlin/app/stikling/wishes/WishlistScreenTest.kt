@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +32,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.wishes.WishFallbacks
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -105,6 +107,29 @@ class WishlistScreenTest {
         app.waitUntil(10_000) {
             app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    @Test
+    fun aReadCancelledWhileTheStoreOpensDoesNotStopTheNextOne() {
+        val model = ViewModelProvider(app.activity, WishlistViewModel.Factory)[WishlistViewModel::class.java]
+        val never = CompletableDeferred<Unit>()
+        var opened = 0
+        model.openStore = {
+            if (++opened == 1) never.await()
+            application.records.open()
+        }
+        // The main looper is paused, and only a semantics query idles it
+        fun pump() { app.onAllNodes(isRoot()).fetchSemanticsNodes() }
+        app.waitUntil(10_000) { pump(); application.sync.state.value.active != null }
+        val load = { model.load(CollectionView(space), "en", WishFallbacks("Unnamed wish", "Name lost")) }
+
+        app.runOnUiThread { load() }
+        app.waitUntil(10_000) { pump(); opened == 1 }
+        app.runOnUiThread { load() }
+        app.waitUntil(10_000) { pump(); model.data(space) != null || model.failed }
+
+        assertFalse(model.failed)
+        assertEquals(2, opened)
     }
 
     @Test

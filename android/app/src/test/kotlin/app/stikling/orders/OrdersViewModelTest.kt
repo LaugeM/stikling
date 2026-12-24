@@ -5,9 +5,11 @@ import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.today.TodayRecords
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,5 +65,19 @@ class OrdersViewModelTest {
         } finally {
             java.util.TimeZone.setDefault(previous)
         }
+    }
+
+    @Test
+    fun aReadForANewOrderTakesTheDayItIsNow() {
+        var now = TodayRecords.now
+        val model = OrdersViewModel(app, ActiveRecords(), "en", object : Clock { override fun now() = now }, { TimeZone.UTC })
+        model.refresh()
+        model.awaitData()
+        assertEquals(LocalDate(2026, 12, 17), model.today)
+
+        now += 1.days
+        runBlocking { model.latest() }
+
+        assertEquals(LocalDate(2026, 12, 18), model.today)
     }
 }
