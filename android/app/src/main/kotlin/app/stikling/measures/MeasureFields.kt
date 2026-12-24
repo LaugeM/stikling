@@ -90,7 +90,8 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
                         MeasureError.KindGone -> stringResource(R.string.measure_kind_gone)
                     }
                 }
-                val requester = focus.getOrPut(field.key) { FocusRequester() }
+                val requester = remember { FocusRequester() }
+                focus[field.key] = requester
                 OutlinedTextField(
                     MeasurementForm.text(field, boxes.stored, boxes.draft, boxes.inches, boxes.danish),
                     { boxes.change(MeasurementForm.type(field, it, boxes.stored, boxes.draft, boxes.inches, boxes.danish)) },
