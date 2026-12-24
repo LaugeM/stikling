@@ -92,7 +92,7 @@ internal fun TextBox(
     value: String, change: (String) -> Unit, label: String, modifier: Modifier = Modifier, example: String? = null, help: String? = null,
     error: String? = null, lines: Int = 1, keyboard: KeyboardType = KeyboardType.Text,
     capitals: KeyboardCapitalization = KeyboardCapitalization.Sentences, correct: Boolean = true, done: (() -> Unit)? = null,
-    showsError: Boolean = true,
+    showsError: Boolean = true, enabled: Boolean = true,
 ) {
     // The field only makes room for a label of one line, so a longer one would cover what is above it
     var moreLines by remember { mutableIntStateOf(0) }
@@ -101,7 +101,7 @@ internal fun TextBox(
         OutlinedTextField(
             value, change, Modifier.fillMaxWidth().semantics { if (error != null) error(error) },
             label = { Text(label, onTextLayout = { moreLines = it.lineCount - 1 }) }, placeholder = example?.let { { Text(it) } },
-            isError = error != null, singleLine = lines == 1, minLines = lines, shape = ControlShape,
+            enabled = enabled, isError = error != null, singleLine = lines == 1, minLines = lines, shape = ControlShape,
             keyboardOptions = KeyboardOptions(capitals, autoCorrectEnabled = correct, keyboardType = keyboard,
                 imeAction = if (lines > 1) ImeAction.Default else if (done != null) ImeAction.Done else ImeAction.Next),
             keyboardActions = if (done == null) KeyboardActions.Default else KeyboardActions(onDone = { done() }),
@@ -216,12 +216,14 @@ private fun PickRow(text: String, picked: Boolean, pick: () -> Unit) {
 }
 
 @Composable
-internal fun Tick(label: String, on: Boolean, note: String? = null, italic: Boolean = false, change: (Boolean) -> Unit) {
+internal fun Tick(
+    label: String, on: Boolean, note: String? = null, italic: Boolean = false, enabled: Boolean = true, change: (Boolean) -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox, onValueChange = change).heightIn(min = 48.dp).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Checkbox, onValueChange = change).heightIn(min = 48.dp).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(on, onCheckedChange = null)
+        Checkbox(on, onCheckedChange = null, enabled = enabled)
         WithNote(label, note, Modifier.weight(1f), italic)
     }
 }

@@ -90,6 +90,7 @@ import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
+import app.stikling.pots.PotsScreen
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalFormPlace
@@ -389,6 +390,7 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var potsOpen by rememberSaveable { mutableStateOf(false) }
     var careKindsOpen by rememberSaveable { mutableStateOf(false) }
     var measureKindsOpen by rememberSaveable { mutableStateOf(false) }
     var ordersOpen by rememberSaveable { mutableStateOf(false) }
@@ -452,6 +454,7 @@ internal fun StiklingApp(
             roomsOpen = false
             careIntervalsOpen = false
             wishlistOpen = false
+            potsOpen = false
             careKindsOpen = false
             measureKindsOpen = false
             ordersOpen = false
@@ -483,6 +486,7 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            potsOpen -> potsOpen = false
             careKindsOpen -> careKindsOpen = false
             measureKindsOpen -> measureKindsOpen = false
             ordersOpen -> ordersOpen = false
@@ -631,7 +635,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || potsOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
                                 awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
@@ -644,6 +648,9 @@ internal fun StiklingApp(
                             }
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            potsOpen -> key(sync.active?.space) {
+                                PotsScreen(collection, onBack = { potsOpen = false })
                             }
                             careKindsOpen -> key(sync.active?.space) {
                                 KindsOfCareScreen(collection, onBack = { careKindsOpen = false })
@@ -686,6 +693,7 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenPots = { potsOpen = true },
                                 onOpenCareKinds = { careKindsOpen = true },
                                 onOpenMeasureKinds = { measureKindsOpen = true },
                                 onOpenOrders = { ordersOpen = true },
