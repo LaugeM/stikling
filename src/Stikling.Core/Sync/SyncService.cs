@@ -359,13 +359,14 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             {
                 if (!here.TryGetValue(stamp.Id, out var current))
                     copies.Add(new ServerCopy(data, null));
-                else if (IsOwnDeletionComingBack(stamp, current.Stamp) || JsonElement.DeepEquals(data, current.Data))
+                else if (JsonElement.DeepEquals(data, current.Data))
                 {
-                    // Starting over queued even matching records. Keep the full local copy
-                    // of a deletion so Recently removed can still put it back.
+                    // Starting over queued even matching records. Leave the record and its media alone.
                     copies.Add(new ServerCopy(current.Data, current.UpdatedAt, Acknowledged: true));
                 }
-                else if (SyncRules.Replaces(stamp, json, current.Stamp, current.Json))
+                // A stripped deletion with matching dates can still differ, for example in the
+                // last name of a removed kind. Keep the local copy and any pending change.
+                else if (!IsOwnDeletionComingBack(stamp, current.Stamp) && SyncRules.Replaces(stamp, json, current.Stamp, current.Json))
                     copies.Add(new ServerCopy(data, current.UpdatedAt));
             }
 
