@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What signed-in people have on this phone, and how the last removal went. */
 internal data class PhoneState(
@@ -68,6 +70,7 @@ internal class RemoveFromPhone(
 ) {
     private val mutable = MutableStateFlow(PhoneState())
     val state = mutable.asStateFlow()
+    private val reading = Mutex()
 
     fun refresh() {
         scope.launch { read() }
@@ -119,7 +122,8 @@ internal class RemoveFromPhone(
         }
     }
 
-    private suspend fun read() {
+    // One at a time, so an answer from before a change never replaces the one from after it.
+    private suspend fun read() = reading.withLock {
         val people = try {
             list()
         } catch (e: CancellationException) {
