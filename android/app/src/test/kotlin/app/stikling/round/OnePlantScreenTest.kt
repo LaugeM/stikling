@@ -100,6 +100,8 @@ class OnePlantScreenTest {
         app.onNodeWithText("Note").performScrollTo().performClick()
         app.onNodeWithText("Add note").assertIsNotEnabled()
         app.onNodeWithText("What did you see?").performTextInput("New leaf")
+        app.onNodeWithText("Bring it back").performScrollTo().performClick()
+        app.onNodeWithText("Don't bring it back").assertExists()
         app.onNodeWithText("Add note").assertIsEnabled().performClick()
 
         assertEquals(listOf("take", "choose", "note New leaf"), calls)

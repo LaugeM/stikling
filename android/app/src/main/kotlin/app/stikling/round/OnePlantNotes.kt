@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.photos.PhotoResult
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
@@ -20,6 +21,7 @@ internal data class OnePlantNote(
     val day: LocalDate? = null,
     val text: String = "",
     val id: String = Uuid.random().toString(),
+    val bringBack: BringBackChoice = BringBackChoice(),
 )
 
 /**

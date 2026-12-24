@@ -203,10 +203,12 @@ internal class OnePlantSession(
             if (plant == null || plant.isDeleted()) throw PlantGoneException()
             val day = note.day ?: today()
             require(day <= today())
+            require(note.bringBack.isValid(day, today()))
+            val back = note.bringBack.resolve(day, today())
             // With no account everything is the person's own
             val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
             fun entry(context: WriteContext) = with(PlantLogWrites(context, role)) {
-                addNote(listOf(note.plantId), note.text, moment(day))
+                addNote(listOf(note.plantId), note.text, moment(day), back)
             }
             val writes = entry(context().copy(newId = { note.id }))
             val before = store.find(RecordKey(space, RecordKinds.timeline.name, note.id))
@@ -216,8 +218,12 @@ internal class OnePlantSession(
                 // from what it says, so that one is also only saved once.
                 // No day means today, and one written as today keeps being that after midnight
                 before.data["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
-                    before.day("occurredAt") != (note.day ?: before.day("createdAt")) -> {
-                    val own = UUID.nameUUIDFromBytes("${note.id}|${note.day}|${note.text}".encodeToByteArray()).toString()
+                    before.day("occurredAt") != (note.day ?: before.day("createdAt")) ||
+                    (before.data["comesBackOn"] as? JsonPrimitive)?.contentOrNull != before.day("createdAt")?.let { made ->
+                        note.bringBack.resolve(note.day ?: made, made)?.toString()
+                    } -> {
+                    val typed = "${note.id}|${note.day}|${note.text}" + back?.let { "|$it" }.orEmpty()
+                    val own = UUID.nameUUIDFromBytes(typed.encodeToByteArray()).toString()
                     if (!isStored(RecordKinds.timeline.name, own)) write(entry(context().copy(newId = { own })))
                 }
             }

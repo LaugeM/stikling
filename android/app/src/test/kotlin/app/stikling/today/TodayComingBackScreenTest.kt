@@ -55,7 +55,7 @@ class TodayComingBackScreenTest {
     )
 
     private fun show(
-        data: TodayData, role: CollectionRole = CollectionRole.Editor, person: String? = null, answeredNote: String? = null,
+        data: TodayData, role: CollectionRole = CollectionRole.Editor, person: String? = null, justAnswered: Boolean = false,
     ) {
         val resources = app.activity.resources
         val language = resources.getString(R.string.today_language)
@@ -63,7 +63,7 @@ class TodayComingBackScreenTest {
         val ui = TodayUiBuilder(resources, language)
             .build(data, sections, role = role, personId = person, zone = TimeZone.UTC) as TodayUi.Ready
         val actions = object : TodayComingBackActions {
-            override val state = TodayComingBackState(answered = answeredNote)
+            override val state = TodayComingBackState(answered = justAnswered)
             override fun answer(note: ComingBackUi, again: Boolean) {
                 answered += "${note.id} $again ${note.comesBackOn}"
             }
@@ -98,13 +98,13 @@ class TodayComingBackScreenTest {
 
     @Test
     fun aScreenReaderHearsWhoseNoteAButtonIsForAndMovesOnAfterAnAnswer() {
-        show(data(), answeredNote = id(9))
+        show(data(), justAnswered = true)
         scrollTo("Repot in spring.")
         app.mainClock.advanceTimeBy(500)
 
         app.onNode(hasText("Repot in spring.") and hasText("Written 17 Dec 2025")).assertIsFocused()
-        app.onNodeWithContentDescription("Done, Basil").assertExists()
-        app.onNodeWithContentDescription("Again next year, Basil").assertExists()
+        app.onNodeWithContentDescription("Done, Basil, Written 17 Dec 2025").assertExists()
+        app.onNodeWithContentDescription("Again next year, Basil, Written 17 Dec 2025").assertExists()
     }
 
     @Test

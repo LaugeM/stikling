@@ -17,6 +17,8 @@ import app.stikling.careintervals.TodayCareState
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.today.dataAsRead
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -161,7 +163,7 @@ class TodayViewModel(
                         saved = { app.sync.localWrite(active) },
                     ).answer(note.id, note.comesBackOn, again)
                 }
-                after = TodayComingBackState(gone = gone, answered = note.id)
+                after = TodayComingBackState(gone = gone, answered = true)
                 if (app.sync.state.value.active == active) refresh(active)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -171,6 +173,9 @@ class TodayViewModel(
             } finally {
                 mutableComingBackState.value = after
             }
+            // Only a moment, so opening Today again later doesn't move the focus
+            delay(2000)
+            mutableComingBackState.update { it.copy(answered = false) }
         }
     }
 

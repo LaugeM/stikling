@@ -238,6 +238,8 @@ private fun Showing(
             // Nothing typed while it is being saved would be in what is saved
             change = { text, day -> if (!state.busy) draft.note = note.copy(text = text, day = day) },
             close = { draft.open = false },
+            bringBack = note.bringBack,
+            changeBringBack = { if (!state.busy) draft.note = note.copy(bringBack = it) },
         ) { actions.addNote(note) }
     }
 }

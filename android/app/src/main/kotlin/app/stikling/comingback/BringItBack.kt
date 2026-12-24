@@ -29,7 +29,7 @@ import kotlinx.datetime.plus
  * Whether an entry is still a note once the correction sheet is saved, so its day to come back counts. When an
  * editor corrects it and leaves no text, only its photos are left and it becomes an entry of photos.
  */
-internal fun staysNote(kind: TimelineKind, text: String, corrected: Boolean, isEditor: Boolean) =
+internal fun staysNote(kind: TimelineKind?, text: String, corrected: Boolean, isEditor: Boolean) =
     kind == TimelineKind.Note && (text.isNotBlank() || !corrected || !isEditor)
 
 /**

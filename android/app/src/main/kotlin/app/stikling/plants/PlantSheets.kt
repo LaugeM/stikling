@@ -102,7 +102,7 @@ internal fun NoteSheet(
     change: (String, LocalDate?) -> Unit, close: () -> Unit,
     /** The measurement boxes, or null for someone who can't measure. */
     measures: MeasureBoxes? = null, space: RecordSpace? = null,
-    bringBack: BringBackChoice = BringBackChoice(), changeBringBack: (BringBackChoice) -> Unit = {}, submit: () -> Unit,
+    bringBack: BringBackChoice, changeBringBack: (BringBackChoice) -> Unit, submit: () -> Unit,
 ) {
     val measured = measures?.draft?.hasInput == true
     val alone = measured && text.isBlank()

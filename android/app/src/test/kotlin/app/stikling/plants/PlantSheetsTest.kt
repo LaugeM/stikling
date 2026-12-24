@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.core.timeline.BringBackChoice
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.After
@@ -42,7 +43,7 @@ class PlantSheetsTest {
             ui.activity.setContent {
                 StiklingTheme {
                     NoteSheet(note, null, LocalDate(2026, 12, 23), DiaryText(ui.activity.resources, "en"), busy = false, problem = null,
-                        change = { text, _ -> note = text }, close = {}, submit = { saved = note })
+                        change = { text, _ -> note = text }, close = {}, bringBack = BringBackChoice(), changeBringBack = {}, submit = { saved = note })
                 }
             }
         }
