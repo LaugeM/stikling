@@ -1,6 +1,7 @@
 package app.stikling.round
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -78,9 +79,11 @@ internal fun OnePlantScreen(
         },
     )
     val back = stringResource(R.string.round_back_today_button)
+    // Nothing is drawn while loading, so a restored scroll waits here or it would be set back to the top.
+    val scroll = if (state == OnePlantUi.Loading) remember { ScrollState(0) } else rememberScrollState()
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = PageWidth).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.widthIn(max = PageWidth).fillMaxWidth().verticalScroll(scroll)
                 .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
         ) {
             TextButton(

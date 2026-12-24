@@ -1,5 +1,14 @@
 package app.stikling.rooms
 
+import androidx.compose.ui.test.hasText
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
+import app.stikling.settle
+import app.stikling.core.storage.RecordStore
+import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -117,5 +126,51 @@ class RoomsScreenTest {
         app.onNodeWithText("Hylde").assertExists()
         app.onNodeWithText("1 plante").assertExists()
         app.onNodeWithText("tom").assertExists()
+    }
+
+    private fun room(n: Int) = hasText("Room $n", substring = true)
+
+    /** Forty rooms, with enough plants in the first and the last to scroll their pages. */
+    private fun manyRooms(): MemoryRecordStore {
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+        val rooms = (10..49).map { "places" to """{"id":"${id(it)}","name":"Room $it","createdAt":"2026-10-02T12:00:00Z"}""" }
+        val plants = listOf(10, 49).flatMap { at ->
+            (10..39).map { "plants" to """{"id":"${id(at * 100 + it)}","nickname":"Plant $it","placeId":"${id(at)}"}""" }
+        }
+        return store(*(rooms + plants).toTypedArray())
+    }
+
+    @Test
+    fun aRoomOpensAtItsTopAndBackReturnsToWhereTheListWas() {
+        show(manyRooms(), "en")
+        app.awaitNode(room(10))
+        val far = app.scrollFar(room(10), room(49))
+
+        app.onNode(far).performClick()
+
+        app.awaitNode(hasText("Plant 10", substring = true))
+        app.onNodeWithText("Back").assertIsDisplayed().performClick()
+        app.assertKept(far)
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val records = manyRooms()
+        var gate = CompletableDeferred(Unit)
+        val openStore: suspend () -> RecordStore = { gate.await(); records }
+        val view = CollectionView(space)
+        val restart = Restart(app)
+        restart.show { RoomsScreen(view, openStore = openStore, language = "en", onBack = {}) }
+        app.awaitNode(room(10))
+        val far = app.scrollFar(room(10), room(49))
+
+        // The records are held back, so the page is drawn without them first
+        gate = CompletableDeferred()
+        restart.stop()
+        restart.start()
+        app.settle()
+        gate.complete(Unit)
+
+        app.assertKept(far)
     }
 }

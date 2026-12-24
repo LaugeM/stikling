@@ -44,6 +44,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.plantform.GuardForm
+import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.MainButton
@@ -131,9 +132,11 @@ internal fun MeasurementKindsScreen(
         if (result is OwnKindsResult.Saved) closeSheet()
     }
 
+    val list = rememberKeptListState(collection.space.id, ready = data != null && !model.failed)
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         ) {
             item(key = "back") {

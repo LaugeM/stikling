@@ -1,5 +1,9 @@
 package app.stikling.orders
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
 import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -508,5 +512,26 @@ class OrdersScreenTest {
         await(hasText("Nu en plante"))
         assertEquals(2, live("plants").size)
         assertEquals("9", live("orders").single()["shipping"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        put(*(10..49).flatMap {
+            listOf(
+                "orders" to """{"id":"${id(it)}","sellerName":"Shop $it","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:$it:00Z"}""",
+                "orderItems" to """{"id":"${id(it + 100)}","orderId":"${id(it)}","name":"Fern","createdAt":"2026-12-01T00:00:00Z"}""",
+            )
+        }.toTypedArray())
+        ui.waitUntil(10_000) { app.sync.state.value.active != null }
+        val active = app.sync.state.value.active!!
+        val restart = Restart(ui)
+        restart.show { OrdersScreen(CollectionView(MainSpaces.collection), active, onBack = {}) }
+        fun row(n: Int) = hasText("Shop $n", substring = true)
+        ui.awaitNode(row(10) or row(49))
+        val far = ui.scrollFar(row(10), row(49))
+
+        restart.now()
+
+        ui.assertKept(far)
     }
 }

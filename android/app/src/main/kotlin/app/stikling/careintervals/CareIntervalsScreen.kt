@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -92,6 +93,7 @@ import app.stikling.core.today.CareIntervals
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.GuardFormPlace
+import app.stikling.rememberKeptListState
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
@@ -217,6 +219,8 @@ internal fun CareIntervalsScreen(
         unsaved = if (form == null) null else changed || writer.busy, photos = false, leave = leaveForm, saving = writer.busy)
     BackHandler { if (openEdit != null) closeForm() else onBack() }
 
+    // Out here, so the list is also where it was after a form
+    val list = rememberKeptListState(collection.space.id, ready = state is LoadState.Ready)
     if (openEdit != null && active.canEdit) {
         CareIntervalEditScreen(
             isNew = openEdit == NEW_INTERVAL,
@@ -241,6 +245,7 @@ internal fun CareIntervalsScreen(
         if (asking) LeaveDialog(stay = { asking = false }, leave = leaveForm)
     } else {
         CareIntervalListScreen(
+            list = list,
             state = state,
             canEdit = active.canEdit,
             language = language,
@@ -259,6 +264,7 @@ internal fun CareIntervalsScreen(
 
 @Composable
 private fun CareIntervalListScreen(
+    list: LazyListState,
     state: LoadState,
     canEdit: Boolean,
     language: String,
@@ -273,6 +279,7 @@ private fun CareIntervalListScreen(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         ) {
             item(key = "back") {

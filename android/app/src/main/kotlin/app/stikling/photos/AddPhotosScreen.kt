@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -121,6 +120,7 @@ import app.stikling.core.photos.PhotoDestinations
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace
 import app.stikling.plants.LocalPhoto
+import app.stikling.rememberKeptListState
 import app.stikling.today.SubjectNames
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -289,8 +289,13 @@ internal fun AddPhotosScreen(
     val busy = null in state.busy
     val ticked = waiting.filter(choices::isTicked)
     val result = state.page
-    val list = rememberLazyListState()
-    LaunchedEffect(result?.id) {
+    // Both are read before the places kept are asked for, since the two are in the same list
+    val ready = state.waiting != null && destinations is Destinations.Ready
+    val collection = access.space?.id.orEmpty()
+    val list = rememberKeptListState(collection, ready)
+    // The wide layout's own list of places
+    val places = rememberKeptListState(collection, ready)
+    LaunchedEffect(result?.id, list) {
         if (result == null || result.id == choices.seen) return@LaunchedEffect
         // What happened is said at the top, and the button is at the bottom
         list.scrollToItem(0)
@@ -369,7 +374,7 @@ internal fun AddPhotosScreen(
                         }
                     }
                     LazyColumn(
-                        Modifier.width(400.dp).fillMaxHeight(),
+                        Modifier.width(400.dp).fillMaxHeight(), places,
                         contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap),
                     ) {
                         where(destinations, access, shown, selected, choices, media, names, onRetry, addButton, onSearchFocus = null)
@@ -379,7 +384,7 @@ internal fun AddPhotosScreen(
             else -> {
                 val typing = searchFocused && WindowInsets.isImeVisible
                 // Again when the keyboard is up, since a short list can't scroll that far before
-                LaunchedEffect(searchFocused, typing) {
+                LaunchedEffect(searchFocused, typing, list) {
                     val search = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == SearchKey }
                     if (searchFocused && search != null) list.scrollToItem(search.index)
                 }

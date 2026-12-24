@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -66,6 +67,7 @@ import app.stikling.plants.Meta
 import app.stikling.plants.Retry
 import app.stikling.plants.iconSize
 import app.stikling.problems.BackButton
+import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
@@ -149,8 +151,10 @@ internal fun AwayScreen(
         saving = model.busy)
     BackHandler(enabled = draft != null) { closeForm() }
 
+    // Out here, so the list is also where it was after a form
+    val list = rememberKeptListState(collection.space.id, ready = data != null && !model.failed)
     if (draft == null) {
-        AwayList(model, collection, data, mayEdit, today, dateFormat, onBack,
+        AwayList(list, model, collection, data, mayEdit, today, dateFormat, onBack,
             onAdd = {
                 model.handled(navId)
                 model.openNew()
@@ -188,6 +192,7 @@ internal fun AwayScreen(
 
 @Composable
 private fun AwayList(
+    list: LazyListState,
     model: AwayViewModel,
     collection: CollectionView,
     data: AwayData?,
@@ -200,6 +205,7 @@ private fun AwayList(
 ) {
     LazyColumn(
         Modifier.widthIn(max = 600.dp).fillMaxSize(),
+        state = list,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

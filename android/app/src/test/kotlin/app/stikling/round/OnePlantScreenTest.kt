@@ -1,7 +1,10 @@
 package app.stikling.round
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.stikling.MainActivity
+import app.stikling.Restart
 import app.stikling.StiklingTheme
 import app.stikling.photos.PhotoFailure
 import app.stikling.photos.PhotoResult
@@ -147,5 +151,26 @@ class OnePlantScreenTest {
         app.onNodeWithText("One more").assertIsNotEnabled()
         app.onNodeWithText("That's enough").assertIsEnabled()
         app.onNodeWithText("Adding photos…").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h300dp")
+    fun thePageStaysWhereItWasWhenItStartsOver() {
+        val state = mutableStateOf<OnePlantUi>(showing(canLookOver = true))
+        val restart = Restart(app)
+        restart.show {
+            val now by state
+            OnePlantScreen(now, actions, onClose = {})
+        }
+        app.onNodeWithText("Watered").assertIsNotDisplayed()
+        app.onNodeWithText("Watered").performScrollTo().assertIsDisplayed()
+
+        restart.stop()
+        state.value = OnePlantUi.Loading
+        restart.start()
+        app.waitForIdle()
+        state.value = showing(canLookOver = true)
+
+        app.onNodeWithText("Watered").assertIsDisplayed()
     }
 }
