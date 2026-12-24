@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stocktake_add_a_plant">Tilføj en plante</string>
+    <string name="stocktake_announced_cleared">%1$s ikke længere markeret i dag</string>
+    <string name="stocktake_announced_gone">%1$s markeret som væk</string>
+    <string name="stocktake_announced_here">%1$s markeret her</string>
+    <string name="stocktake_announced_label_lost">%1$s markeret: etiket væk</string>
+    <string name="stocktake_announced_not_found">%1$s markeret: kan ikke finde den</string>
+    <string name="stocktake_empty_body">Der er ingen planter i din samling endnu, så der er ikke noget at tjekke.</string>
+    <string name="stocktake_filter_unchecked">Ikke tjekket endnu</string>
+    <string name="stocktake_here">Her</string>
+    <string name="stocktake_intro">Gå rummene igennem og markér hver plante når du kommer til den. Et svar bekræfter kun at planten stadig er her, og der logges ikke andet.</string>
+    <string name="stocktake_label_lost">Etiket væk</string>
+    <string name="stocktake_mark_as_gone">Markér som væk</string>
+    <string name="stocktake_marked_on">markeret %1$s</string>
+    <string name="stocktake_next_room">Næste rum</string>
+    <string name="stocktake_no_photo">Intet billede</string>
+    <plurals name="stocktake_no_photo_count">
+        <item quantity="one">1 uden billede</item>
+        <item quantity="other">%1$d uden billede</item>
+    </plurals>
+    <string name="stocktake_not_found">Kan ikke finde den</string>
+    <string name="stocktake_progress_of">%1$d af %2$d tjekket</string>
+    <string name="stocktake_results_empty">Intet at følge op på: alle planter er fundet, har stadig deres etiket og har et billede.</string>
+    <string name="stocktake_results_title">Resultat af optællingen</string>
+    <string name="stocktake_room_all_checked">Alle planter i dette rum er tjekket.</string>
+    <plurals name="stocktake_room_label_lost_count">
+        <item quantity="one">1 etiket væk</item>
+        <item quantity="other">%1$d etiketter væk</item>
+    </plurals>
+    <plurals name="stocktake_room_not_found_count">
+        <item quantity="one">1 kan ikke findes</item>
+        <item quantity="other">%1$d kan ikke findes</item>
+    </plurals>
+    <plurals name="stocktake_room_plants_count">
+        <item quantity="one">1 plante</item>
+        <item quantity="other">%1$d planter</item>
+    </plurals>
+    <string name="stocktake_see_results">Se resultatet</string>
+    <string name="stocktake_unchecked">Ikke tjekket</string>
+</resources>

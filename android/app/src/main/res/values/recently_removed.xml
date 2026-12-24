@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="recently_removed_title">Tidy up</string>
+    <string name="recently_removed_error">That didn\'t work: %1$s</string>
+    <string name="recently_removed_removed_page_title">Recently removed · Stikling</string>
+    <string name="recently_removed_removed_title">Recently removed</string>
+    <string name="recently_removed_removed_intro">Plants, cuttings, photos and notes you removed in the last 30 days. Put one back and it is there again with everything it had.</string>
+    <string name="recently_removed_removed_empty">Nothing removed in the last 30 days.</string>
+    <string name="recently_removed_removed_when">Removed %1$s</string>
+    <string name="recently_removed_removed_note_on">On %1$s</string>
+    <string name="recently_removed_removed_note_no_text">Note with photos</string>
+    <string name="recently_removed_removed_also_puts_back">Also puts back %1$s</string>
+    <string name="recently_removed_put_back">Put back</string>
+    <string name="recently_removed_put_back_named">Put back %1$s</string>
+    <string name="recently_removed_put_back_done_plant">%1$s is back.</string>
+    <string name="recently_removed_put_back_done_photo">The photo of %1$s is back.</string>
+    <string name="recently_removed_put_back_done_note">The note on %1$s is back.</string>
+    <string name="recently_removed_put_back_open">Open</string>
+    <string name="recently_removed_put_back_failed">It couldn\'t be put back, because it isn\'t here in full any more.</string>
+    <string name="recently_removed_removed_older">Things removed more than 30 days ago are no longer listed, but are still kept, so a backup restore can tell they were removed.</string>
+    <plurals name="recently_removed_elsewhere">
+        <item quantity="one">%1$d thing removed on another device can only be put back on that device.</item>
+        <item quantity="other">%1$d things removed on another device can only be put back on that device.</item>
+    </plurals>
+</resources>

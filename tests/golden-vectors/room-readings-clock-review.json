@@ -1,0 +1,1050 @@
+{
+  "description": "Compare stored JSON and a typed clock with the two different web parsers.",
+  "cases": [
+    {
+      "name": "Clock 1",
+      "input": {
+        "time": null
+      },
+      "expected": {
+        "accepted": true,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 2",
+      "input": {
+        "time": ""
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 3",
+      "input": {
+        "time": "00:00"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "00:00:00",
+        "form": "00:00:00"
+      }
+    },
+    {
+      "name": "Clock 4",
+      "input": {
+        "time": "08:00"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:00",
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 5",
+      "input": {
+        "time": "8:0:1"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:01",
+        "form": "08:00:01"
+      }
+    },
+    {
+      "name": "Clock 6",
+      "input": {
+        "time": "08:00:00"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:00",
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 7",
+      "input": {
+        "time": "008:00"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:00",
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 8",
+      "input": {
+        "time": "09:15:001"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "09:15:01",
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 9",
+      "input": {
+        "time": "00000000000000000000008:000"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:00",
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 10",
+      "input": {
+        "time": "008:000:000.000001"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:00.0000010",
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 11",
+      "input": {
+        "time": "23:59:59.9999999"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "23:59:59.9999999",
+        "form": "23:59:59.9999999"
+      }
+    },
+    {
+      "name": "Clock 12",
+      "input": {
+        "time": "08:00:00.0"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:00:00",
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 13",
+      "input": {
+        "time": "08:00:00."
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 14",
+      "input": {
+        "time": "08:00:00.12345678"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00.1234568"
+      }
+    },
+    {
+      "name": "Clock 15",
+      "input": {
+        "time": "08:00:00.123456789012345"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00.1234568"
+      }
+    },
+    {
+      "name": "Clock 16",
+      "input": {
+        "time": "03:04:05,1"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "03:04:05.1000000"
+      }
+    },
+    {
+      "name": "Clock 17",
+      "input": {
+        "time": "03:04:05,12345678"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "03:04:05.1234568"
+      }
+    },
+    {
+      "name": "Clock 18",
+      "input": {
+        "time": "03:04:05,12345674"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "03:04:05.1234567"
+      }
+    },
+    {
+      "name": "Clock 19",
+      "input": {
+        "time": "03:04:05,12345675"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "03:04:05.1234568"
+      }
+    },
+    {
+      "name": "Clock 20",
+      "input": {
+        "time": "07:03:04.12345665"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:03:04.1234567"
+      }
+    },
+    {
+      "name": "Clock 21",
+      "input": {
+        "time": "07:03:04.00000005"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:03:04.0000001"
+      }
+    },
+    {
+      "name": "Clock 22",
+      "input": {
+        "time": "08:00:00.99999999"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:01"
+      }
+    },
+    {
+      "name": "Clock 23",
+      "input": {
+        "time": "23:59:59.99999999"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "00:00:00"
+      }
+    },
+    {
+      "name": "Clock 24",
+      "input": {
+        "time": "0 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "00:00:00"
+      }
+    },
+    {
+      "name": "Clock 25",
+      "input": {
+        "time": "0 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "12:00:00"
+      }
+    },
+    {
+      "name": "Clock 26",
+      "input": {
+        "time": "00am"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "00:00:00"
+      }
+    },
+    {
+      "name": "Clock 27",
+      "input": {
+        "time": "00:15 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "00:15:00"
+      }
+    },
+    {
+      "name": "Clock 28",
+      "input": {
+        "time": "00:15 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "12:15:00"
+      }
+    },
+    {
+      "name": "Clock 29",
+      "input": {
+        "time": "12 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "00:00:00"
+      }
+    },
+    {
+      "name": "Clock 30",
+      "input": {
+        "time": "12 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "12:00:00"
+      }
+    },
+    {
+      "name": "Clock 31",
+      "input": {
+        "time": "13am"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 32",
+      "input": {
+        "time": "13pm"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "13:00:00"
+      }
+    },
+    {
+      "name": "Clock 33",
+      "input": {
+        "time": "23:15 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "23:15:00"
+      }
+    },
+    {
+      "name": "Clock 34",
+      "input": {
+        "time": "7pm"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "19:00:00"
+      }
+    },
+    {
+      "name": "Clock 35",
+      "input": {
+        "time": "7 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "19:00:00"
+      }
+    },
+    {
+      "name": "Clock 36",
+      "input": {
+        "time": "7"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 37",
+      "input": {
+        "time": "7:08 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:08:00"
+      }
+    },
+    {
+      "name": "Clock 38",
+      "input": {
+        "time": "7:08:09.10pm"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "19:08:09.1000000"
+      }
+    },
+    {
+      "name": "Clock 39",
+      "input": {
+        "time": "7:08:09,10 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "19:08:09.1000000"
+      }
+    },
+    {
+      "name": "Clock 40",
+      "input": {
+        "time": "08: 00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 41",
+      "input": {
+        "time": " 08 : 00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 42",
+      "input": {
+        "time": "08:00 "
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 43",
+      "input": {
+        "time": " 08:00:00 "
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 44",
+      "input": {
+        "time": "08 :00:  01"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:01"
+      }
+    },
+    {
+      "name": "Clock 45",
+      "input": {
+        "time": "08:00:00 .10"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 46",
+      "input": {
+        "time": "08:00:00. 10"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 47",
+      "input": {
+        "time": "008:00 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 48",
+      "input": {
+        "time": "08:000001:000000010"
+      },
+      "expected": {
+        "accepted": true,
+        "wire": "08:01:10",
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 49",
+      "input": {
+        "time": "08:00:00.00000001"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 50",
+      "input": {
+        "time": "08:00:00,"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 51",
+      "input": {
+        "time": "24:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 52",
+      "input": {
+        "time": "00:60"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 53",
+      "input": {
+        "time": "00:00:60"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 54",
+      "input": {
+        "time": "-08:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 55",
+      "input": {
+        "time": "+08:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 56",
+      "input": {
+        "time": "٨:٠٠"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 57",
+      "input": {
+        "time": "08:00Z"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 58",
+      "input": {
+        "time": "08:00:00 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 59",
+      "input": {
+        "time": " 08:00 AM "
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 60",
+      "input": {
+        "time": "AM 8:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 61",
+      "input": {
+        "time": "AM8:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 62",
+      "input": {
+        "time": "PM13:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "13:00:00"
+      }
+    },
+    {
+      "name": "Clock 63",
+      "input": {
+        "time": "PM 8"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 64",
+      "input": {
+        "time": "8 AM:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 65",
+      "input": {
+        "time": "8:00:00 pm"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "20:00:00"
+      }
+    },
+    {
+      "name": "Clock 66",
+      "input": {
+        "time": "8:00\tPM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "20:00:00"
+      }
+    },
+    {
+      "name": "Clock 67",
+      "input": {
+        "time": "08:00:00\n"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 68",
+      "input": {
+        "time": "08:00:00\u00A0"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 69",
+      "input": {
+        "time": "08:00:00\u0000"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 70",
+      "input": {
+        "time": "7:1:0 \u0000"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:01:00"
+      }
+    },
+    {
+      "name": "Clock 71",
+      "input": {
+        "time": "7:1:0\u0000 "
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 72",
+      "input": {
+        "time": "7:1:0\u0000\u0000"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:01:00"
+      }
+    },
+    {
+      "name": "Clock 73",
+      "input": {
+        "time": "8:00p"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 74",
+      "input": {
+        "time": "8:00a"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 75",
+      "input": {
+        "time": "8:00P.M."
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 76",
+      "input": {
+        "time": "8:00 a.m."
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 77",
+      "input": {
+        "time": "8:00 pm pm"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 78",
+      "input": {
+        "time": "PM 7:1:0 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 79",
+      "input": {
+        "time": "8:00:00,5 PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "20:00:00.5000000"
+      }
+    },
+    {
+      "name": "Clock 80",
+      "input": {
+        "time": "8:00:00,5000 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00.5000000"
+      }
+    },
+    {
+      "name": "Clock 81",
+      "input": {
+        "time": "08:00.5"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 82",
+      "input": {
+        "time": "8:00.5pm"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 83",
+      "input": {
+        "time": "8:00:00.5 AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00.5000000"
+      }
+    },
+    {
+      "name": "Clock 84",
+      "input": {
+        "time": "8:00:00:5"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 85",
+      "input": {
+        "time": "8.00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 86",
+      "input": {
+        "time": "8 00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 87",
+      "input": {
+        "time": "08:00+00:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 88",
+      "input": {
+        "time": "8:00-03:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 89",
+      "input": {
+        "time": "08:00:00, 1"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": null
+      }
+    },
+    {
+      "name": "Clock 90",
+      "input": {
+        "time": "08:00:00 PM "
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "20:00:00"
+      }
+    },
+    {
+      "name": "Clock 91",
+      "input": {
+        "time": "\u008508:00:00"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "08:00:00"
+      }
+    },
+    {
+      "name": "Clock 92",
+      "input": {
+        "time": "7:1:0,PM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "19:01:00"
+      }
+    },
+    {
+      "name": "Clock 93",
+      "input": {
+        "time": "7:1:0. AM"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:01:00"
+      }
+    },
+    {
+      "name": "Clock 94",
+      "input": {
+        "time": "7:01:0.5000000000000000000000001"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:01:00.5000000"
+      }
+    },
+    {
+      "name": "Clock 95",
+      "input": {
+        "time": "7:01:0.1234566499999999"
+      },
+      "expected": {
+        "accepted": false,
+        "wire": null,
+        "form": "07:01:00.1234566"
+      }
+    }
+  ]
+}

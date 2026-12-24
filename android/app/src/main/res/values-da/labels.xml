@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="labels_between">Mellem %1$d og %2$d mm.</string>
+    <string name="labels_custom">Tilpasset</string>
+    <string name="labels_empty">Vælg de planter eller stiklinger du vil lave etiketter til. Brug \"Vælg\" på Planter eller Stiklinger, eller \"Mere\" på en plantes side.</string>
+    <string name="labels_failed">Kunne ikke lave billederne.</string>
+    <string name="labels_for">Etiket til %1$s</string>
+    <string name="labels_how_to_print">Sådan udskriver du</string>
+    <string name="labels_label_length">Etiketlængde</string>
+    <string name="labels_layout">Opsætning</string>
+    <string name="labels_layout_pots">Potteetiketter</string>
+    <string name="labels_layout_pots_note">Etiketter på 50 × 25 mm med skærelinjer.</string>
+    <string name="labels_layout_stakes">Plantepinde</string>
+    <string name="labels_layout_stakes_note">Strimler på 15 × 120 mm. Klip langs den spidse ende, og stik strimlen ned i jorden.</string>
+    <string name="labels_layout_stickers">Klistermærker</string>
+    <string name="labels_layout_stickers_note_a4">21 klistermærker pr. ark, 63,5 × 38,1 mm, den størrelse de fleste papirhandler sælger.</string>
+    <string name="labels_layout_stickers_note_letter">30 klistermærker pr. ark, 66,7 × 25,4 mm, det mest almindelige ark med adresseetiketter.</string>
+    <string name="labels_leave_out">Udelad %1$s</string>
+    <string name="labels_length">Længde (mm)</string>
+    <string name="labels_link_about">Stikling holder styr på planter og deres stiklinger, gratis og på din egen telefon.</string>
+    <string name="labels_link_about_link">Hvad er Stikling?</string>
+    <string name="labels_link_app_hint">Har du Stikling som app på telefonen? Åbn den dér og brug \"Scan en etiket\".</string>
+    <string name="labels_link_bad_text">Stikling kender ikke linket på den.</string>
+    <string name="labels_link_bad_title">Etiketten kan ikke læses</string>
+    <string name="labels_link_deleted_text">Planten eller stiklingen som etiketten hører til, blev slettet på denne enhed.</string>
+    <string name="labels_link_deleted_title">Den er slettet</string>
+    <string name="labels_link_go_to_plants">Gå til Planter</string>
+    <string name="labels_link_go_to_stikling">Gå til Stikling</string>
+    <string name="labels_link_not_mine_text">Etiketten er til en plante der ikke er i samlingen på denne enhed. Den kan være fra en andens samling.</string>
+    <string name="labels_link_not_mine_title">Ikke i din samling</string>
+    <string name="labels_link_page_title">Etiket · Stikling</string>
+    <string name="labels_link_signed_out_text">Planten etiketten hører til, er ikke på denne enhed. Er den din, så log ind, og den åbner når dine planter er nået frem.</string>
+    <string name="labels_link_signed_out_title">Denne etiket er fra Stikling</string>
+    <string name="labels_link_sync_failed_text">Stikling kunne ikke få fat i din konto lige nu, så planten etiketten hører til, er måske ikke nået frem endnu. Den åbner så snart en synkronisering henter den.</string>
+    <string name="labels_link_sync_failed_title">Dine planter kom ikke frem</string>
+    <string name="labels_link_waiting_progress">Henter dine planter</string>
+    <string name="labels_link_waiting_text">Den åbner så snart din samling er nået frem til denne enhed.</string>
+    <string name="labels_link_waiting_title">Henter dine planter</string>
+    <string name="labels_no_room_low">Der er ikke plads på en så lav etiket.</string>
+    <string name="labels_no_room_tape">Der er ikke plads på %1$d mm tape.</string>
+    <string name="labels_page_title">Etiketter · Stikling</string>
+    <string name="labels_paper">Papir</string>
+    <string name="labels_paper_a4">A4</string>
+    <string name="labels_paper_letter">Letter</string>
+    <string name="labels_preview">Etiketter der skal udskrives</string>
+    <string name="labels_print">Udskriv</string>
+    <string name="labels_print_actual_size" formatted="false">Udskriv i faktisk størrelse (100 \u0025), ikke tilpasset siden.</string>
+    <string name="labels_print_note">Vælg din etiketprinter og dens tape i udskriftsvinduet. Det virker bedst fra en computer.</string>
+    <string name="labels_qr_no_room_small">Der er ikke plads til en QR-kode på en så lille etiket.</string>
+    <string name="labels_qr_no_room_tape">Der er ikke plads til en QR-kode på %1$d mm tape.</string>
+    <plurals name="labels_save">
+        <item quantity="one">Gem %1$d etiket</item>
+        <item quantity="other">Gem %1$d etiketter</item>
+    </plurals>
+    <string name="labels_save_note">Gemmer et billede af hver etiket. Åbn dem i din etiketmaskines app.</string>
+    <plurals name="labels_saved">
+        <item quantity="one">Gemte %1$d billede.</item>
+        <item quantity="other">Gemte %1$d billeder.</item>
+    </plurals>
+    <string name="labels_scan_denied">Stikling må ikke bruge kameraet. Tillad det i browserens webstedsindstillinger, og prøv igen.</string>
+    <string name="labels_scan_dialog_label">Scan en etiket</string>
+    <string name="labels_scan_failed">Kameraet startede ikke.</string>
+    <string name="labels_scan_frame_hint">Ret kameraet mod QR-koden på en etiket.</string>
+    <string name="labels_scan_no_camera">Denne enhed har ikke et kamera Stikling kan bruge.</string>
+    <string name="labels_scan_not_stikling">Den kode er ikke en Stikling-etiket.</string>
+    <string name="labels_scan_page_title">Scan en etiket · Stikling</string>
+    <string name="labels_scan_starting">Starter kameraet</string>
+    <string name="labels_settings">Indstillinger for etiketter</string>
+    <plurals name="labels_share">
+        <item quantity="one">Del %1$d etiket</item>
+        <item quantity="other">Del %1$d etiketter</item>
+    </plurals>
+    <string name="labels_share_note">Vælg din etiketmaskines app i delemenuen.</string>
+    <string name="labels_show_botanical">Botanisk navn</string>
+    <string name="labels_show_qr">QR-kode der åbner den</string>
+    <string name="labels_size">Størrelse</string>
+    <string name="labels_start_at">Start ved klistermærke</string>
+    <string name="labels_started">Startet %1$s</string>
+    <string name="labels_starts_at">Starter ved klistermærke %1$d: række %2$d, kolonne %3$d.</string>
+    <string name="labels_tab_app">Etiketmaskine-app</string>
+    <string name="labels_tab_sheet">Ark</string>
+    <string name="labels_tab_tape">Tapeprinter</string>
+    <string name="labels_tape_width">Tapebredde</string>
+    <string name="labels_title">Etiketter</string>
+    <string name="labels_width">Bredde (mm)</string>
+</resources>

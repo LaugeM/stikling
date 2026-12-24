@@ -1,0 +1,100 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <plurals name="compare_core_compare_can_spare">
+    <item quantity="one">Can spare %1$d %2$s cutting</item>
+    <item quantity="other">Can spare %1$d %2$s cuttings</item>
+  </plurals>
+  <plurals name="compare_core_compare_can_spare_no_stage">
+    <item quantity="one">Can spare %1$d cutting</item>
+    <item quantity="other">Can spare %1$d cuttings</item>
+  </plurals>
+  <string name="compare_core_compare_difference_theirs">Theirs: %1$s</string>
+  <string name="compare_core_compare_difference_theirs_none">Theirs: no cultivar</string>
+  <string name="compare_core_compare_difference_yours">Yours: %1$s</string>
+  <string name="compare_core_compare_difference_yours_none">Yours: no cultivar</string>
+  <plurals name="compare_core_compare_for_them_count">
+    <item quantity="one">%1$d for them</item>
+    <item quantity="other">%1$d for them</item>
+  </plurals>
+  <plurals name="compare_core_compare_for_you_count">
+    <item quantity="one">%1$d for you</item>
+    <item quantity="other">%1$d for you</item>
+  </plurals>
+  <string name="compare_core_compare_reply_could_ihave">Could I have one of these?</string>
+  <string name="compare_core_compare_reply_hello">Hi! I compared our plant lists in Stikling.</string>
+  <string name="compare_core_compare_reply_icould_offer">I could offer:</string>
+  <string name="compare_core_compare_reply_would_you_swap">Would you like to swap some plants?</string>
+  <string name="compare_core_crosses_verdict_rating_of">%1$s of 5</string>
+  <plurals name="compare_core_measures_phrase_leaves">
+    <item quantity="one">%1$s leaf</item>
+    <item quantity="other">%1$s leaves</item>
+  </plurals>
+  <string name="compare_core_shared_swap_stage_rooted">rooted</string>
+  <string name="compare_core_shared_swap_stage_rooting">rooting</string>
+  <string name="compare_core_shared_swap_stage_started">just started</string>
+  <string name="compare_web_compare_add_label">Add %1$s to your wishlist</string>
+  <string name="compare_web_compare_add_to_wishlist">+ Wishlist</string>
+  <string name="compare_web_compare_added_to_wishlist">%1$s is on your wishlist.</string>
+  <string name="compare_web_compare_ask_for_swap">Ask for a swap</string>
+  <string name="compare_web_compare_change">Change</string>
+  <string name="compare_web_compare_copied_paste">Copied. Paste it in your message.</string>
+  <string name="compare_web_compare_copy">Copy</string>
+  <string name="compare_web_compare_error_empty">Paste a link or a list first.</string>
+  <string name="compare_web_compare_failed">Couldn\'t open that page right now. Try again in a bit.</string>
+  <string name="compare_web_compare_for_them">For them</string>
+  <string name="compare_web_compare_for_you">For you</string>
+  <string name="compare_web_compare_go">Compare</string>
+  <string name="compare_web_compare_gone">This page has been turned off.</string>
+  <string name="compare_web_compare_input_hint">Ask for the link to their Stikling page, or for the list they share from their wishlist or swap list.</string>
+  <string name="compare_web_compare_input_label">A link to their page, or a list they sent</string>
+  <string name="compare_web_compare_intro">See what your friend has from your wishlist, and what you have from theirs.</string>
+  <string name="compare_web_compare_loading">Loading their page…</string>
+  <string name="compare_web_compare_mark_label">Mark %1$s as up for swap</string>
+  <string name="compare_web_compare_marked_up_for_swap">%1$s is now up for swap.</string>
+  <string name="compare_web_compare_more">More of their plants (%1$s)</string>
+  <string name="compare_web_compare_no_wishlist_list">Their list doesn\'t include a wishlist.</string>
+  <string name="compare_web_compare_no_wishlist_page">Their page doesn\'t share a wishlist.</string>
+  <string name="compare_web_compare_none_for_them">None of your plants are on their wishlist.</string>
+  <string name="compare_web_compare_none_for_you">None of their plants are on your wishlist.</string>
+  <string name="compare_web_compare_not_found">There\'s no page at this address.</string>
+  <string name="compare_web_compare_nothing_body">None of their plants are on your wishlist, and none of yours are on theirs. Have a look at the rest of their plants.</string>
+  <string name="compare_web_compare_nothing_title">Nothing matches yet</string>
+  <string name="compare_web_compare_offline">Comparing with a page needs a connection. Pasting a list works offline.</string>
+  <string name="compare_web_compare_page_title">Compare with a friend · Stikling</string>
+  <string name="compare_web_compare_paste_instead">Paste a list instead</string>
+  <string name="compare_web_compare_plain_have">They have these</string>
+  <string name="compare_web_compare_plain_question">Is this what they have, or what they\'re looking for?</string>
+  <string name="compare_web_compare_plain_want">They\'re looking for these</string>
+  <string name="compare_web_compare_reply_label">Message</string>
+  <string name="compare_web_compare_reply_title">Your reply</string>
+  <string name="compare_web_compare_send_reply">Send a reply</string>
+  <string name="compare_web_compare_their_list">Their list</string>
+  <string name="compare_web_compare_they_have_it">They have it</string>
+  <string name="compare_web_compare_they_want">They\'re looking for %1$s</string>
+  <plurals name="compare_web_compare_unread">
+    <item quantity="one">Couldn\'t read %1$d line</item>
+    <item quantity="other">Couldn\'t read %1$d lines</item>
+  </plurals>
+  <string name="compare_web_crosses_compare_age">Age</string>
+  <string name="compare_web_crosses_compare_kind_seedling">Still in its propagation</string>
+  <string name="compare_web_crosses_compare_leaf">Latest leaf</string>
+  <string name="compare_web_crosses_compare_need_two">Pick two or more seedlings on the cross to compare them.</string>
+  <string name="compare_web_crosses_compare_nothing">nothing logged</string>
+  <string name="compare_web_crosses_compare_page_title">Compare seedlings · Stikling</string>
+  <string name="compare_web_crosses_compare_status">Status</string>
+  <string name="compare_web_crosses_compare_title">Comparing seedlings</string>
+  <plurals name="compare_web_crosses_pair_crosses">
+    <item quantity="one">%1$d cross</item>
+    <item quantity="other">%1$d crosses</item>
+  </plurals>
+  <string name="compare_web_crosses_pair_page_title">Every cross of these two · Stikling</string>
+  <plurals name="compare_web_crosses_pair_pods">
+    <item quantity="one">%1$d pod set</item>
+    <item quantity="other">%1$d pods set</item>
+  </plurals>
+  <string name="compare_web_crosses_pair_seed">Seed: %1$s</string>
+  <string name="compare_web_crosses_pair_title">Every cross of these two</string>
+  <string name="compare_web_crosses_pair_took">%1$s took</string>
+  <string name="compare_web_labels_age_day">day %1$s</string>
+  <string name="compare_web_labels_age_started_today">started today</string>
+</resources>

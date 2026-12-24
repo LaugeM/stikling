@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="soil_mixes_mix_no_amounts">Ingen mængder</string>
+  <string name="soil_mixes_mix_parts">Dele</string>
+  <string name="soil_mixes_mix_percent">Procent</string>
+  <string name="soil_mixes_percent_total">Det giver %1$s \u0025\u0025, ikke 100 \u0025\u0025. Du kan godt gemme det alligevel.</string>
+  <string name="soil_mixes_takeoff_amount_for">Mængde af %1$s der trækkes fra</string>
+  <string name="soil_mixes_takeoff_confirm">Træk fra lageret</string>
+  <string name="soil_mixes_takeoff_fill_in">Udfyld</string>
+  <string name="soil_mixes_takeoff_intro">Det her gik til blandingen fra de varer du har koblet til. Ret en mængde eller fjern et flueben. Intet bliver trukket fra før du bekræfter.</string>
+  <string name="soil_mixes_takeoff_not_worked_out">Det kan ikke regnes ud i den enhed. Skriv mængden, eller fjern fluebenet.</string>
+  <string name="soil_mixes_takeoff_skip">Lad lageret være</string>
+  <string name="soil_mixes_takeoff_title">Skal det trækkes fra lageret?</string>
+  <string name="soil_mixes_batch_day">Blandet den</string>
+  <string name="soil_mixes_batch_delete_confirm">Slet batchen fra %1$s? Planter og stiklinger i den står stadig i blandingen, men ikke længere i en bestemt batch. Det den trak fra lageret, bliver lagt tilbage.</string>
+  <string name="soil_mixes_batch_mark_used_up">Brugt op</string>
+  <string name="soil_mixes_batch_mix">Bland en batch</string>
+  <string name="soil_mixes_batch_needs_volume">Skriv hvor meget jord du blandede.</string>
+  <string name="soil_mixes_batch_save">Gem batchen</string>
+  <string name="soil_mixes_batch_top_up">Fyld på</string>
+  <string name="soil_mixes_batch_top_up_save">Gem påfyldningen</string>
+  <string name="soil_mixes_batch_use_again">Brug igen</string>
+  <string name="soil_mixes_batch_used_up_tag">brugt op</string>
+  <string name="soil_mixes_batch_volume">Mængde</string>
+  <string name="soil_mixes_batches_heading">Batches</string>
+  <string name="soil_mixes_link_action">Kobl til lager</string>
+  <string name="soil_mixes_link_hint">Vælg hvilken vare hver ingrediens kommer fra, så den kan trækkes fra lageret, når du blander en batch. Det ændrer ikke opskriften.</string>
+  <string name="soil_mixes_link_no_supplies">Du har ingen varer endnu. Tilføj dem først på siden Lager.</string>
+  <string name="soil_mixes_link_none">Ikke koblet</string>
+  <string name="soil_mixes_link_save">Gem koblinger</string>
+  <string name="soil_mixes_mix_amount_negative">En mængde kan ikke være under 0.</string>
+  <string name="soil_mixes_mix_needs_ingredient">Tilføj mindst en ingrediens.</string>
+  <string name="soil_mixes_mix_needs_name">Giv blandingen et navn.</string>
+  <string name="soil_mixes_mixes_add">Tilføj en blanding</string>
+  <string name="soil_mixes_mixes_add_button">+ Tilføj en blanding</string>
+  <string name="soil_mixes_mixes_amounts">Mængder</string>
+  <string name="soil_mixes_mixes_batch_placeholder">fx 5</string>
+  <plurals name="soil_mixes_mixes_copy_hint">
+    <item quantity="one">Gemmer du den som en ny blanding, bliver planten på den gamle som den var, og den nye kan du bruge til det du potter fra nu af.</item>
+    <item quantity="other">Gemmer du den som en ny blanding, bliver planterne på den gamle som den var, og den nye kan du bruge til det du potter fra nu af.</item>
+  </plurals>
+  <string name="soil_mixes_mixes_delete_confirm">Slet %1$s?</string>
+  <plurals name="soil_mixes_mixes_delete_in_use">
+    <item quantity="one">%1$d plante står i denne blanding. Sletter du blandingen, bliver den bare fjernet fra planten. Ellers ændres intet.</item>
+    <item quantity="other">%1$d planter står i denne blanding. Sletter du blandingen, bliver den bare fjernet fra dem. Ellers ændres intet.</item>
+  </plurals>
+  <plurals name="soil_mixes_mixes_delete_in_use_with_cuttings">
+    <item quantity="one">%1$d planter og stiklinger står i denne blanding. Sletter du blandingen, bliver den bare fjernet fra dem. Ellers ændres intet.</item>
+    <item quantity="other">%1$d planter og stiklinger står i denne blanding. Sletter du blandingen, bliver den bare fjernet fra dem. Ellers ændres intet.</item>
+  </plurals>
+  <string name="soil_mixes_mixes_edit">Rediger blanding</string>
+  <plurals name="soil_mixes_mixes_edit_warning">
+    <item quantity="one">%1$d plante står i denne blanding. Gemmer du, ændres det den viser, for planten peger på blandingen og har ikke sin egen kopi af opskriften.</item>
+    <item quantity="other">%1$d planter står i denne blanding. Gemmer du, ændres det de alle viser, for en plante peger på blandingen og har ikke sin egen kopi af opskriften.</item>
+  </plurals>
+  <plurals name="soil_mixes_mixes_edit_warning_with_cuttings">
+    <item quantity="one">%1$d planter og stiklinger står i denne blanding. Gemmer du, ændres det de alle viser, for de peger på blandingen og har ikke deres egen kopi af opskriften.</item>
+    <item quantity="other">%1$d planter og stiklinger står i denne blanding. Gemmer du, ændres det de alle viser, for de peger på blandingen og har ikke deres egen kopi af opskriften.</item>
+  </plurals>
+  <string name="soil_mixes_mixes_empty_hint">Start med den du bruger mest. Et navn og en liste over hvad der er i, er nok, med den ingrediens der er mest af først. Mængder er valgfrie, så en blanding du laver på øjemål, er også værd at gemme, og mængderne kan vente til du næste gang blander en batch. Med \"Bland en batch\" gemmer du en batch med dato, og kobler du ingredienserne til dine varer, bliver de trukket fra lageret.</string>
+  <string name="soil_mixes_mixes_empty_title">Ingen blandinger endnu.</string>
+  <string name="soil_mixes_mixes_first_is_most">Den der er mest af, skal stå først.</string>
+  <string name="soil_mixes_mixes_how_counted">Hvordan mængderne tælles</string>
+  <string name="soil_mixes_mixes_how_much">Hvor meget %1$s</string>
+  <string name="soil_mixes_mixes_ingredient_n">Ingrediens %1$d</string>
+  <string name="soil_mixes_mixes_ingredient_placeholder">fx perlit</string>
+  <string name="soil_mixes_mixes_ingredients_to_add">Ingredienser at tilføje</string>
+  <string name="soil_mixes_mixes_intro">De blandinger du selv laver, gemt under et navn.</string>
+  <string name="soil_mixes_mixes_last_mixed">Sidst blandet %1$s</string>
+  <string name="soil_mixes_mixes_measure_out">Mål op</string>
+  <string name="soil_mixes_mixes_mixing_again">Blander den igen</string>
+  <string name="soil_mixes_mixes_name_placeholder">fx Grov jord</string>
+  <string name="soil_mixes_mixes_no_longer_mixed">Blandes ikke længere</string>
+  <string name="soil_mixes_mixes_no_longer_mixing">Blander den ikke længere</string>
+  <string name="soil_mixes_mixes_no_plants_in_it">ingen planter i den</string>
+  <string name="soil_mixes_mixes_none_in_collection">Ingen af dem er i samlingen længere.</string>
+  <string name="soil_mixes_mixes_page_title">Jordblandinger · Stikling</string>
+  <string name="soil_mixes_mixes_save_as_new">Gem som en ny blanding</string>
+  <string name="soil_mixes_mixes_something_else">+ Noget andet</string>
+  <string name="soil_mixes_mixes_submit_add">Tilføj blanding</string>
+  <string name="soil_mixes_mixes_this_ingredient">denne ingrediens</string>
+  <string name="soil_mixes_mixes_title">Jordblandinger</string>
+  <string name="soil_mixes_mixes_your">Dine blandinger</string>
+  <string name="soil_mixes_plant_count_in_use">%1$s i den</string>
+  <string name="soil_mixes_whats_in_it">Indhold</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="room_readings_leaf_day_in_future">Dagen kan ikke ligge i fremtiden.</string>
+    <string name="room_readings_reading_add">Tilføj en måling</string>
+    <string name="room_readings_reading_correct">Ret en måling</string>
+    <string name="room_readings_reading_guess_bright_indirect">Svarer til lyst uden direkte sol</string>
+    <string name="room_readings_reading_guess_direct_sun">Svarer til direkte sol</string>
+    <string name="room_readings_reading_guess_low">Svarer til lidt lys</string>
+    <string name="room_readings_reading_guess_medium">Svarer til moderat lys</string>
+    <string name="room_readings_reading_remove_confirm">Vil du fjerne denne måling?</string>
+    <string name="room_readings_reading_time">Klokkeslæt</string>
+    <string name="room_readings_reading_time_hint">Lyset skifter meget i løbet af dagen, så klokkeslættet gør det lettere at sammenligne</string>
+    <string name="room_readings_reading_window">Hvilket vindue</string>
+    <string name="room_readings_reading_window_placeholder">Sydvendt vindue</string>
+    <string name="room_readings_readings_empty">Ingen målinger i %1$s endnu</string>
+    <string name="room_readings_readings_hint">Skriv målinger fra en lysmåler eller et hygrometer ind her, så kan du se hvad planterne i %1$s lever med.</string>
+    <string name="room_readings_readings_page_title">Målinger i %1$s</string>
+    <string name="room_readings_reading_future">En måling kan ikke være fra en dag der ikke er kommet endnu.</string>
+    <string name="room_readings_reading_humidity_range">Luftfugtigheden skal være mellem 0 og 100\u0025.</string>
+    <string name="room_readings_reading_lux_range">Lys skal være mellem 0 og 200.000 lux.</string>
+    <string name="room_readings_reading_needs_place">Vælg det rum eller den plads målingen er fra.</string>
+    <string name="room_readings_reading_needs_value">Skriv en værdi for lys, temperatur eller luftfugtighed.</string>
+    <string name="room_readings_reading_temperature_range">Temperaturen skal være mellem -50 og 60 °C.</string>
+</resources>

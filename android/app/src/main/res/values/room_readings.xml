@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="room_readings_leaf_day_in_future">The day can\'t be in the future.</string>
+    <string name="room_readings_reading_add">Add a reading</string>
+    <string name="room_readings_reading_correct">Correct a reading</string>
+    <string name="room_readings_reading_guess_bright_indirect">Looks like bright indirect light</string>
+    <string name="room_readings_reading_guess_direct_sun">Looks like direct sun</string>
+    <string name="room_readings_reading_guess_low">Looks like low light</string>
+    <string name="room_readings_reading_guess_medium">Looks like medium light</string>
+    <string name="room_readings_reading_remove_confirm">Remove this reading?</string>
+    <string name="room_readings_reading_time">Time</string>
+    <string name="room_readings_reading_time_hint">Light changes a lot over a day, so the time helps you compare</string>
+    <string name="room_readings_reading_window">Which window</string>
+    <string name="room_readings_reading_window_placeholder">South window</string>
+    <string name="room_readings_readings_empty">No readings in %1$s yet</string>
+    <string name="room_readings_readings_hint">Readings from a light meter or a hygrometer, typed in here, show what the plants in %1$s live in.</string>
+    <string name="room_readings_readings_page_title">Readings in %1$s</string>
+    <string name="room_readings_reading_future">A reading can\'t be from a day that hasn\'t come yet.</string>
+    <string name="room_readings_reading_humidity_range">Humidity has to be between 0 and 100\u0025.</string>
+    <string name="room_readings_reading_lux_range">Light has to be between 0 and 200,000 lux.</string>
+    <string name="room_readings_reading_needs_place">Pick the room or spot the reading is from.</string>
+    <string name="room_readings_reading_needs_value">Write at least one of light, temperature and humidity.</string>
+    <string name="room_readings_reading_temperature_range">Temperature has to be between -50 and 60 °C.</string>
+</resources>

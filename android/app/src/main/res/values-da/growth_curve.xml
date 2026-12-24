@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="growth_curve_title">Vækst</string>
+    <!-- Curves are drawn only from three measurements upwards. -->
+    <plurals name="growth_curve_description">
+        <item quantity="one">%1$s: %2$d måling fra %3$s til %4$s, den seneste er %5$s.</item>
+        <item quantity="other">%1$s: %2$d målinger fra %3$s til %4$s, den seneste er %5$s.</item>
+    </plurals>
+    <string name="growth_curve_point">%1$s, %2$s. Vis den i historikken.</string>
+    <string name="growth_curve_moved">Flyttet</string>
+    <string name="growth_curve_fed">Gødet</string>
+    <string name="growth_curve_markers_legend">▲ ompottet, flyttet, gødet eller behandlet</string>
+    <string name="growth_curve_markers_description">Markørerne viser hvornår den er ompottet, flyttet, gødet eller behandlet.</string>
+    <string name="growth_curve_day">dag %1$d</string>
+</resources>
