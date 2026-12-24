@@ -158,7 +158,9 @@ jobs:
           ram-size: 4096M
           emulator-boot-timeout: 300
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/phone/emulator_check.py apk/app-debug.apk --only ${{ matrix.parts }}
+          # The action waits until the emulator has closed its output, and now and then the emulator
+          # never ends after it is told to. So it is stopped here, and the check's result is kept.
+          script: python3 tools/phone/emulator_check.py apk/app-debug.apk --only ${{ matrix.parts }}; result=$?; pkill -KILL -f 'sdk/[e]mulator/'; exit $result
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -185,16 +187,47 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Maven Central now and then fails to answer, and this job has no Gradle cache to fall back on.
+      # Maven Central now and then turns a runner away for as long as the job lasts, and this job has no
+      # Gradle cache to fall back on. Google's copy of Maven Central is asked first, and Maven Central
+      # itself for what the copy lacks. This is only set here, so the app's own build names the same
+      # places as before.
+      - name: Ask Google's copy of Maven Central first
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-copy.init.gradle.kts <<'EOF'
+          fun RepositoryHandler.askTheCopyFirst() {
+              val central = getByName("MavenRepo")
+              remove(central)
+              maven {
+                  name = "MavenCentralCopy"
+                  url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+              }
+              add(central)
+          }
+
+          settingsEvaluated {
+              pluginManagement.repositories.askTheCopyFirst()
+              dependencyResolutionManagement.repositories.askTheCopyFirst()
+          }
+          EOF
       # Each try gets a process of its own, since a daemon that failed once fails again within a second.
+      # The full log says which address failed and how, which Gradle's own error message leaves out.
       - name: Fetch the Gradle plugins
         working-directory: android
         shell: bash
         run: |
+          log="$RUNNER_TEMP/fetch.log"
           for attempt in 1 2 3 4 5; do
-            ./gradlew --no-daemon --no-build-cache --refresh-dependencies -q help && exit 0
+            if ./gradlew --no-daemon --no-build-cache --refresh-dependencies --info help > "$log" 2>&1; then
+              echo "Fetched on try $attempt. Files from Google's copy: $(grep -c 'Downloading https://maven-central' "$log")"
+              exit 0
+            fi
+            echo "Try $attempt failed:"
+            grep -E "status code|Could not|went wrong|not found|timed out" "$log" | sort -u | head -40 || true
             if [ "$attempt" -lt 5 ]; then sleep $((attempt * 30)); fi
           done
+          tail -60 "$log"
           exit 1
       - name: Build the unsigned release APK
         working-directory: android
