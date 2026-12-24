@@ -956,7 +956,7 @@ else
     private bool PaneEnabled => !selecting && view != PlantView.Table;
     private bool HasPane => Open is not null && PaneEnabled;
     private bool filtersShown; // the Filters button beside an open plant brings the folded filter column back
-    private string OpenName => all?.FirstOrDefault(p => p.Id == Open)?.DisplayName ?? Strings.PlantDetail.PlantFallback;
+    private string OpenName => (all ?? []).Concat(livingElsewhere).FirstOrDefault(p => p.Id == Open)?.DisplayName ?? Strings.PlantDetail.PlantFallback;
 
     // The one the pane shows. It follows Open one render later: the page in the pane reads the address too, and
     // Blazor fails when something starts or stops listening to the address while a change of it is handed out.
@@ -1518,7 +1518,8 @@ else
         likes = filters.Likes;
         pickedTags.Clear();
         foreach (var tag in filters.Tags)
-            if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase)))
+            if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))
+                || PlantTags.LivingElsewhere(livingElsewhere, [tag]).Count > 0)
                 pickedTags.Add(tag);
         picks.Clear();
         foreach (var pick in filters.Picks)

@@ -197,6 +197,7 @@ public class PlantTagsTests
             new() { Nickname = "Only one of the tags", Tags = ["Rare"], LivesElsewhere = true },
             new() { Nickname = "At home", Tags = ["Rare", "Variegated"] },
             new() { Nickname = "Deleted", Tags = ["Rare", "Variegated"], LivesElsewhere = true, DeletedAt = Now },
+            new() { Nickname = "Died there", Tags = ["Rare", "Variegated"], LivesElsewhere = true, Status = PlantStatus.Died },
         ];
 
         Assert.Equal(["First", "Second"], PlantTags.LivingElsewhere(plants, ["Rare", "Variegated"]).Select(p => p.DisplayName));
