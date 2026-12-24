@@ -61,12 +61,14 @@ class MeasurementEntries(private val c: WriteContext, private val role: Collecti
 
 /**
  * True when [planned], the writes of a note from [day], is saved as [stored] already, because it went through and the
- * answer was lost. Also when it was deleted since, so it isn't brought back.
+ * answer was lost. A deleted entry is compared with what it held, so the same note isn't brought back and a changed one
+ * isn't lost.
  */
 fun isNoteSaved(
     stored: RawRecord, planned: List<RecordWrite>, measurements: List<RawRecord>, day: LocalDate, c: WriteContext,
 ): Boolean {
-    if (MeasurementForm.isDeleted(stored)) return true
+    // Its measurements were deleted with it
+    val held = if (MeasurementForm.isDeleted(stored)) measurements.map(::undeleted) else measurements
     val rows = planned.filterIsInstance<RecordWrite.New>().map { it.record }
     val entry = rows.first { it.key.kind == "timeline" }.data
     fun date(data: JsonObject, name: String) = timestamp(data.webField(name).string, c.zone)?.toLocalDateTime(c.zone)?.date
@@ -76,5 +78,8 @@ fun isNoteSaved(
     // A note of today that is sent again after midnight is still the one that was written
     val sameDay = on == day || day == c.now.toLocalDateTime(c.zone).date && on == date(stored.data, "createdAt")
     return sameDay && stored.data.webField("text").string == entry.webField("text").string &&
-        values(rows.filter { it.key.kind == "measurements" }) == values(measurements)
+        values(rows.filter { it.key.kind == "measurements" }) == values(held)
 }
+
+private fun undeleted(row: RawRecord) = RawRecord.read(row.key.space, row.key.kind,
+    JsonObject(row.data.filterKeys { !it.equals("deletedAt", ignoreCase = true) }).toString())

@@ -124,7 +124,7 @@ class PlantMeasureSessionTest {
     }
 
     @Test
-    fun whatWasChangedAfterALostAnswerIsAnEntryOfItsOwnAndADeletedOneStaysDeleted() = runBlocking {
+    fun whatWasChangedAfterALostAnswerIsAnEntryOfItsOwn() = runBlocking {
         store.put("plants", fern)
         val page = page()
         assertTrue(page.addNote("A note.", day(0), tall, id(700)))
@@ -135,11 +135,31 @@ class PlantMeasureSessionTest {
 
         assertEquals(2, rows("timeline").size)
         assertEquals(2, rows("measurements").size)
-        store.put("timeline", """{"id":"${id(701)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"Gone",
-            "deletedAt":"2026-12-17T08:00:00Z"}""")
-        assertTrue(page.addNote("Gone", day(0), tall, id(701)))
-        assertEquals(3, rows("timeline").size)
-        assertEquals(2, rows("measurements").size)
+    }
+
+    @Test
+    fun aNoteDeletedAfterALostAnswerStaysDeletedButAChangedOneIsSaved() = runBlocking {
+        val other = MeasureDraft(typed = mapOf("Height" to "13"))
+        for ((number, text) in listOf("A note." to tall, "" to tall, "Only words." to MeasureDraft()).withIndex()) {
+            val (words, draft) = text
+            val kept = MemoryRecordStore()
+            kept.put("plants", fern)
+            val entry = id(700 + number)
+            assertTrue(page(kept).addNote(words, day(0), draft, entry))
+            for (kind in listOf("timeline", "measurements")) for (row in kept.list(MainSpaces.collection, kind)) {
+                kept.put(kind, JsonObject(row.data + ("deletedAt" to JsonPrimitive("2026-12-17T08:00:00Z"))).toString())
+            }
+            suspend fun live(kind: String) = kept.list(MainSpaces.collection, kind).map { it.data }
+                .filter { (it["deletedAt"] ?: JsonNull) == JsonNull }
+
+            assertTrue(page(kept).addNote(words, day(0), draft, entry))
+            assertTrue(live("timeline").isEmpty())
+            assertTrue(live("measurements").isEmpty())
+
+            repeat(2) { assertTrue(page(kept).addNote(words, day(0), other, entry)) }
+            assertEquals(live("timeline").single().text("id"), live("measurements").single().text("entryId"))
+            assertEquals("13", live("measurements").single().text("value"))
+        }
     }
 
     @Test
