@@ -238,7 +238,7 @@
     <value>Du vælger selv om du vil beholde en kopi på denne enhed eller fjerne den. Det der er synkroniseret, bliver på din konto uanset hvad og kommer tilbage når du logger ind igen. Samlinger der er delt med dig, bliver fjernet fra denne enhed når du fjerner dataene, og kommer tilbage når du logger ind igen.</value>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
-    <value>Inden du logger ud, prøver Stikling at sende dine seneste ændringer. Under Konto kan du se hvilken samling der åbner. Du får besked hvis der er ændringer der ikke er sendt, også hvis du ikke har lov til at sende dem. Gem en sikkerhedskopi inden du fjerner dem hvis du vil beholde dem.</value>
+    <value>Inden du logger ud, prøver Stikling at sende dine seneste ændringer. Under Konto kan du se hvilken samling der åbner. Du får besked hvis der er ændringer der ikke er sendt, også hvis du ikke har lov til at sende dem. Advarslen omfatter også ændringer i andre samlinger der bliver fjernet. Åbn hver samling, og gem en sikkerhedskopi inden du fjerner ændringer du vil beholde.</value>
   </data>
   <data name="SeeServerHasAboutMeQ" xml:space="preserve">
     <value>Kan jeg se hvad serveren har om mig?</value>

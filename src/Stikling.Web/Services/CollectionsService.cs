@@ -23,6 +23,7 @@ public sealed class CollectionsService(
     private CollectionRegistry? registry;
     private Guid? openId;
     private bool loaded;
+    internal Guid? StoredMain { get; set; }
 
     /// <summary>The shared collection that is open, or null when the main database is. Read once at the start.</summary>
     public Guid? OpenId => openId;
@@ -46,7 +47,6 @@ public sealed class CollectionsService(
         // Each person has a registry of their own. The device remembers whose is in use, until someone else's sync takes over
         registry = await ReadRegistryAsync(await files.GetAsync(PersonKey));
         openId = await files.GetOpenCollectionAsync();
-        loaded = true;
 
         // Signed out, or a collection that isn't in this person's list, opens the main database
         if (openId is not null && (!await account.WasSignedInAsync() || registry?.Find(openId.Value) is null))
@@ -54,6 +54,9 @@ public sealed class CollectionsService(
             openId = null;
             await files.SetAsync(OpenCollection.Key, null);
         }
+
+        StoredMain = registry is null ? null : await store.MainCollectionIdAsync();
+        loaded = true;
     }
 
     /// <summary>The key in <see cref="DeviceFiles"/> for the id of the person whose registry is in use.</summary>
@@ -69,7 +72,7 @@ public sealed class CollectionsService(
     }
 
     /// <summary>The collection whose database is open: the shared one, or else the one the main database holds. Null before the first sync.</summary>
-    public RegisteredCollection? Current => (openId ?? registry?.MainCollectionId) is { } id ? registry?.Find(id) : null;
+    public RegisteredCollection? Current => (openId ?? StoredMain) is { } id ? registry?.Find(id) : null;
 
     /// <summary>
     /// Asks the server for the person's collections and name and brings the list up to date, so a collection
@@ -113,11 +116,11 @@ public sealed class CollectionsService(
             }
         }
 
-        var storedMain = await store.MainCollectionIdAsync();
+        StoredMain = await store.MainCollectionIdAsync();
         var mine = me.Collections
             .Select(c => new RegisteredCollection(c.Id, c.Name, CollectionRoles.Parse(c.Role), c.ManagesPeople, c.IsOwner, c.OwnerName))
             .ToList();
-        var updated = CollectionRegistry.Merge(registry, me.PersonId, me.Name, mine, storedMain);
+        var updated = CollectionRegistry.Merge(registry, me.PersonId, me.Name, mine, StoredMain);
 
         await SaveRegistryAsync(updated);
         return updated;
@@ -149,7 +152,7 @@ public sealed class CollectionsService(
         if (openId is { } id)
             return registry.Find(id)?.AccessFor(registry.PersonId) ?? new MemberAccess(registry.PersonId, CollectionRole.Viewer, false, false);
 
-        return registry.MainCollectionId is { } main && registry.Find(main) is { IsOwner: false } shared
+        return StoredMain is { } main && registry.Find(main) is { IsOwner: false } shared
             ? shared.AccessFor(registry.PersonId)
             : MemberAccess.Full(registry.PersonId);
     }
@@ -170,7 +173,7 @@ public sealed class CollectionsService(
         if (personId is not { } id || registry is null)
             return null;
 
-        var here = openId is { } open ? registry.Find(open) : registry.MainCollectionId is { } main ? registry.Find(main) : null;
+        var here = Current;
         if (here is not null && here.People.TryGetValue(id, out var name))
             return name;
         return id == registry.PersonId ? registry.PersonName : null;
@@ -190,7 +193,7 @@ public sealed class CollectionsService(
     public async Task SwitchToAsync(Guid? collectionId)
     {
         await LoadAsync();
-        if (collectionId is { } id && id == registry?.MainCollectionId)
+        if (collectionId is { } id && id == StoredMain)
             collectionId = null;
 
         await files.SetAsync(OpenCollection.Key, collectionId?.ToString("D"));
@@ -204,7 +207,7 @@ public sealed class CollectionsService(
     public async Task RemoveFromDeviceAsync(Guid collectionId)
     {
         await LoadAsync();
-        if (collectionId == registry?.MainCollectionId)
+        if (collectionId == StoredMain)
             return;
 
         var wasOpen = openId == collectionId;
@@ -250,6 +253,21 @@ public sealed class CollectionsService(
             nav.NavigateTo("/", forceLoad: true);
     }
 
+    private async Task<List<Guid>> SharedIdsAsync()
+    {
+        StoredMain = await store.MainCollectionIdAsync();
+        return (registry?.Collections ?? []).Where(c => c.Id != StoredMain).Select(c => c.Id).ToList();
+    }
+
+    internal async Task<(int Pending, int Photos)> CountSharedUnsentAsync()
+    {
+        var ids = await SharedIdsAsync();
+        if (ids.Count == 0)
+            return (0, 0);
+        var counts = await (await Module).InvokeAsync<int[]>("countSharedUnsent", ids);
+        return (counts[0], counts[1]);
+    }
+
     /// <summary>
     /// Deletes every shared collection's database and the list of collections, for removing the data from this
     /// device and for deleting the account. The main database is left to the caller. If a shared collection was
@@ -258,7 +276,7 @@ public sealed class CollectionsService(
     public async Task ForgetAllSharedAsync()
     {
         await LoadAsync();
-        var shared = (registry?.Collections ?? []).Where(c => c.Id != registry!.MainCollectionId).Select(c => c.Id).ToList();
+        var shared = await SharedIdsAsync();
         if (openId is { } open && !shared.Contains(open))
             shared.Add(open);
 

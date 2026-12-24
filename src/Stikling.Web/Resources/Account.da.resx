@@ -601,10 +601,10 @@
     <value>Serveren afviste {0} ændringer, og de bliver sendt igen. Sker det igen og igen, så tjek dato og klokkeslæt på denne enhed.</value>
   </data>
   <data name="AccountDropped_One" xml:space="preserve">
-    <value>{0} ændring kunne ikke sendes på grund af din rolle i samlingen. Den er stadig på denne enhed, men de andre får den ikke.</value>
+    <value>{0} ændring kunne ikke sendes på grund af din rolle i samlingen. Den bliver her og kan sendes hvis din rolle ændrer sig.</value>
   </data>
   <data name="AccountDropped_Other" xml:space="preserve">
-    <value>{0} ændringer kunne ikke sendes på grund af din rolle i samlingen. De er stadig på denne enhed, men de andre får dem ikke.</value>
+    <value>{0} ændringer kunne ikke sendes på grund af din rolle i samlingen. De bliver her og kan sendes hvis din rolle ændrer sig.</value>
   </data>
   <data name="AccountPhotosFull" xml:space="preserve">
     <value>Dine billeder har brugt al den plads de har på serveren, så nye bliver på denne enhed indtil videre. Sletter du billeder du ikke har brug for, bliver der plads.</value>
@@ -625,7 +625,7 @@
     <value>Din konto kunne ikke slettes. Tjek at du er online, og prøv igen.</value>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
-    <value>Det lykkedes ikke at logge ud. Tjek at du er online, og prøv igen.</value>
+    <value>Kunne ikke logge helt ud. Tjek forbindelsen og den ledige plads på enheden, og prøv igen.</value>
   </data>
   <data name="SignInPageTitle" xml:space="preserve">
     <value>Log ind · Stikling</value>
@@ -664,7 +664,7 @@
     <value>Ikke alt er synkroniseret endnu. Den næste synkronisering fortsætter herfra.</value>
   </data>
   <data name="SyncUnreachable" xml:space="preserve">
-    <value>Stikling-serveren kan ikke nås lige nu. Dine ændringer bliver gemt her og sendt når den er tilbage.</value>
+    <value>Stikling-serveren kan ikke nås lige nu. Dine ændringer er stadig på denne enhed.</value>
   </data>
   <data name="ShareEmptyAnswer" xml:space="preserve">
     <value>Serveren sendte et tomt svar.</value>
@@ -860,5 +860,11 @@
   </data>
   <data name="BackupRestoreSmall" xml:space="preserve">
     <value>Denne sikkerhedskopi er gemt uden billederne i fuld størrelse. Gendanner du den, får du kun de små udgaver tilbage.</value>
+  </data>
+  <data name="AccountStorageFailed" xml:space="preserve">
+    <value>Kunne ikke få adgang til lageret på enheden. Tjek at der er plads, og prøv igen.</value>
+  </data>
+  <data name="OpenSeparateCollection" xml:space="preserve">
+    <value>Synkronisering er sat på pause. Åbn »{0}« under Personer for at synkronisere den for sig. Planterne her bliver på enheden.</value>
   </data>
 </root>

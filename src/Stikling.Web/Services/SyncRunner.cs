@@ -80,6 +80,7 @@ public sealed class SyncRunner(
 
     /// <summary>Why the last sync didn't finish, in words for the person, or null when it did.</summary>
     public string? Problem { get; private set; }
+    public bool ShowingConfirmation { get; private set; }
 
     /// <summary>Changes the server wouldn't keep in the last sync. They are tried again next time.</summary>
     public int Refused { get; private set; }
@@ -316,8 +317,17 @@ public sealed class SyncRunner(
     }
 
     /// <summary>How much would be lost by removing the data from this device right now. Photos counts attached files too.</summary>
-    public async Task<(int Pending, int Photos)> CountUnsentAsync() =>
-        (await store.CountPendingAsync(), await store.CountPhotoUploadsAsync() + await store.CountFileUploadsAsync());
+    public async Task<(int Pending, int Photos)> CountUnsentAsync()
+    {
+        var pending = await store.CountPendingAsync();
+        var photos = await store.CountPhotoUploadsAsync() + await store.CountFileUploadsAsync();
+        if (collections.IsSharedOpen)
+            return (pending, photos);
+
+        // Removing the main database at sign out also removes the shared databases.
+        var shared = await collections.CountSharedUnsentAsync();
+        return (pending + shared.Pending, photos + shared.Photos);
+    }
 
     /// <summary>How many of these photos haven't been sent to the server yet. Nothing is waiting when nobody is signed in.</summary>
     public async Task<int> CountPhotosWaitingAsync(IReadOnlyCollection<Guid> ids) =>
@@ -445,16 +455,26 @@ public sealed class SyncRunner(
         signedIn = false;
         await HaltAsync();
 
+        // The sign out can navigate away before it returns. Reset the cursor first.
+        var attempt = Guid.NewGuid();
         try
         {
-            // The sign out can navigate away before it returns. Reset the cursor first.
-            // If sign out fails, the next sync can still resume with the same collection.
-            await store.ForgetStateAsync();
+            await store.ForgetStateAsync(attempt);
+        }
+        catch (JSException e)
+        {
+            signedIn = true;
+            throw new AccountUnavailableException(e, storageFailed: true);
+        }
+
+        try
+        {
             await account.SignOutAsync(redirectUrl);
         }
         catch (JSException)
         {
             signedIn = true;
+            await store.ResumeAfterFailedSignOutAsync(attempt);
             throw;
         }
 
@@ -586,20 +606,21 @@ public sealed class SyncRunner(
         try
         {
             Problem = null;
+            ShowingConfirmation = false;
             adoption.RunStarting();
             var approval = confirmed;
             confirmed = null;
-            AwaitingConfirmation = null;
             var session = await account.LoadAsync();
             if (!session.SignedIn)
             {
                 signedIn = false;
-                await ForgetAsync();
+                await ForgetAsync(clearInbox: false);
                 return;
             }
 
             account.SyncVerified = false;
             var me = await api.GetMeAsync();
+            AwaitingConfirmation = null;
             if (me.Collections.Count == 0)
                 return;
 
@@ -636,16 +657,29 @@ public sealed class SyncRunner(
             }
 
             token.ThrowIfCancellationRequested();
+            // A collection already kept separately must stay reachable there. Claiming
+            // the main database for it would hide the separate copy and its pending work.
+            if (openId is null && collections.StoredMain != collection.Id && await store.HasSeparateDatabaseAsync(collection.Id))
+            {
+                CollectionId = null;
+                LastSynced = null;
+                Problem = F(Strings.Account.OpenSeparateCollection, CollectionText.Name(collection));
+                return;
+            }
+
             var choice = new SyncChoice(me.PersonId, collection.Id, CollectionText.Name(collection), collection.IsOwner);
             if (!await store.PrepareSyncAsync(openId, me.PersonId, session.Subject, collection.Id, collection.IsOwner, approval == choice))
             {
                 AwaitingConfirmation = choice;
+                ShowingConfirmation = true;
                 Problem = F(Strings.Account.ConfirmSync, choice.Name);
                 CollectionId = null;
                 LastSynced = null;
                 return;
             }
 
+            if (openId is null)
+                collections.StoredMain = collection.Id;
             CollectionId = collection.Id;
             account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
@@ -723,6 +757,10 @@ public sealed class SyncRunner(
         {
             // More than the server takes from one account in a short time. The next sync picks up where this one stopped
             Problem = Strings.Account.SyncTooMany;
+        }
+        catch (AccountUnavailableException e) when (e.StorageFailed)
+        {
+            Problem = Strings.Account.AccountStorageFailed;
         }
         catch (Exception e) when (e is AccountUnavailableException or HttpRequestException or TaskCanceledException)
         {
@@ -838,7 +876,7 @@ public sealed class SyncRunner(
         }
     }
 
-    private async Task ForgetAsync(bool cursorReset = false)
+    private async Task ForgetAsync(bool cursorReset = false, bool clearInbox = true)
     {
         if (!cursorReset)
             await store.ForgetStateAsync();
@@ -846,6 +884,7 @@ public sealed class SyncRunner(
         LastSynced = null;
         adoption.Reset();
         AwaitingConfirmation = null;
+        ShowingConfirmation = false;
         confirmed = null;
         firstSyncFailed = false;
         Problem = null;
@@ -859,8 +898,8 @@ public sealed class SyncRunner(
         filesNotOnServer.Clear();
         shares.Clear();
         publicPage.Clear();
-        // Files shared to the app through the share target go with the sign-out
-        await IfLoadedAsync(m => m.InvokeVoidAsync("clearShareInbox"));
+        if (clearInbox)
+            await IfLoadedAsync(m => m.InvokeVoidAsync("clearShareInbox"));
         StatusChanged?.Invoke();
     }
 

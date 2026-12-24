@@ -104,10 +104,9 @@ public sealed record CollectionRegistry(
         }
 
         // Only a separate database can be opened as a former collection.
-        var mainWas = previous?.MainCollectionId;
         foreach (var before in previous?.Collections ?? [])
         {
-            if (mine.Any(c => c.Id == before.Id) || before.Id == mainWas || before.Id == storedMain)
+            if (mine.Any(c => c.Id == before.Id) || before.Id == storedMain)
                 continue;
             collections.Add(before with { Gone = true });
         }

@@ -560,17 +560,18 @@ export async function mainCollectionId() {
 // someone agrees to sync. Signing back in as the first person doesn't clear it.
 export async function noteSignIn(subject) {
     await changeMain(["syncState"], store => {
-        const request = store.get("destination");
-        request.onsuccess = () => {
-            if (request.result && request.result.subject !== subject)
-                store.put({ id: "differentSignIn" });
+        const destination = store.get("destination");
+        const first = store.get("firstSignIn");
+        first.onsuccess = () => {
+            const previous = destination.result ?? first.result;
+            if (!previous) store.put({ id: "firstSignIn", subject });
+            else if (previous.subject !== subject) store.put({ id: "differentSignIn" });
         };
     });
 }
 
-// Check and claim the database in one transaction before even the first pull. A missing
-// destination on older devices is safe only when there is nothing to send. Include deleted
-// records, settings and media, even when the change list is empty.
+// Check and claim the database in one transaction before even the first pull. Older
+// versions kept the collection id while signed in, but erased it on sign out.
 export async function prepareSync(openId, target, confirmed) {
     const db = await openDb();
     if (db.name !== (openId ? MAIN_DB + "-" + openId : MAIN_DB) || (openId && openId !== target.collectionId))
@@ -597,11 +598,15 @@ export async function prepareSync(openId, target, confirmed) {
                 if (!openId) {
                     store.put({ ...target, id: "destination" });
                     store.delete("differentSignIn");
+                    store.delete("firstSignIn");
                 }
                 // Returning to the same collection only needs a fresh pull. Requeuing every
                 // record would count even unchanged server copies as unsent for a viewer.
                 if (!sameCollection) store.delete("state");
-                else if (!state.result) store.put({ ...cursor, id: "state" });
+                else if (!state.result) {
+                    const { attempt, ...rest } = cursor;
+                    store.put({ ...rest, id: "state" });
+                }
                 store.delete("kept");
             }
 
@@ -610,14 +615,19 @@ export async function prepareSync(openId, target, confirmed) {
                 return;
             }
 
-            // Even the same person must agree before sending signed out work to a collection
-            // that belongs to someone else.
-            const check = samePerson && sameCollection
-                ? ["changes", "photoUploads", "fileUploads"]
-                : names.filter(name => name !== "syncState");
+            // A matching old cursor identifies the collection but not who made pending
+            // changes. Settings belong to the person and never go to the collection.
+            const legacy = !previous && !different.result && state.result && sameCollection;
+            const check = legacy || (samePerson && sameCollection)
+                ? ["photoUploads", "fileUploads"]
+                : names.filter(name => !["syncState", "settings", "changes"].includes(name));
             const counts = check.map(name => tx.objectStore(name).count());
-            counts.at(-1).onsuccess = () => {
-                if (counts.every(request => request.result === 0)) allow();
+            const changes = tx.objectStore("changes").openCursor();
+            changes.onsuccess = () => {
+                if (counts.some(request => request.result !== 0)) return;
+                const cursor = changes.result;
+                if (!cursor) allow();
+                else if (cursor.value.kind === "settings") cursor.continue();
             };
         };
         return () => allowed;
@@ -626,17 +636,34 @@ export async function prepareSync(openId, target, confirmed) {
 
 // Signed out the main database opens, even when a shared collection was open. Leave the
 // destination in place and put the reset cursor out of reach of signed out code and old apps.
-export async function forgetSyncState() {
+export async function forgetSyncState(attempt = null) {
     function forget(store) {
         const state = store.get("state");
         state.onsuccess = () => {
             if (state.result?.collectionId)
-                store.put({ ...state.result, cursor: 0, id: "kept" });
+                store.put({ ...state.result, cursor: 0, id: "kept", attempt });
             store.delete("state");
         };
     }
     await transact("syncState", "readwrite", tx => forget(tx.objectStore("syncState")));
     if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], forget);
+}
+
+// Only undo the move made by this failed attempt. A previous sign out, or one in
+// another tab, must still require consent for work done while signed out.
+export async function resumeAfterFailedSignOut(attempt) {
+    function resume(store) {
+        const state = store.get("state");
+        const kept = store.get("kept");
+        kept.onsuccess = () => {
+            if (!attempt || state.result || kept.result?.attempt !== attempt) return;
+            const { attempt: discarded, ...cursor } = kept.result;
+            store.put({ ...cursor, id: "state" });
+            store.delete("kept");
+        };
+    }
+    await transact("syncState", "readwrite", tx => resume(tx.objectStore("syncState")));
+    if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], resume);
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,
@@ -731,13 +758,15 @@ export async function saveFromServer(kind, copies) {
         : [kind, "changes"];
     await transact(stores, "readwrite", tx => {
         const store = tx.objectStore(kind);
-        for (const { data, replaces } of copies) {
+        for (const { data, replaces, acknowledged } of copies) {
             const request = store.get(data.id);
             request.onsuccess = () => {
                 if ((request.result?.updatedAt ?? null) !== replaces) return;
+                if (acknowledged && JSON.stringify(request.result) !== JSON.stringify(data)) return;
 
-                store.put(data);
                 tx.objectStore("changes").delete(`${kind}/${data.id}`);
+                if (acknowledged) return;
+                store.put(data);
                 if (photos && data.deletedAt) forgetPhoto(tx, data.id);
                 else if (photos) queueDownloadIfMissing(tx, data.id);
                 else if (files && data.deletedAt) forgetFile(tx, data.id);
@@ -867,6 +896,51 @@ async function changeMain(stores, change, mode = "readwrite") {
         // A database that isn't the one in use is closed again, also when the change failed
         if (!inUse) db.close();
     }
+}
+
+// Opening an absent database would create it. Abort that upgrade so an invitation
+// alone never makes a separate database or prevents the first sync of the main one.
+async function existingCollection(id) {
+    const name = MAIN_DB + "-" + id;
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onupgradeneeded = () => request.transaction.abort();
+        request.onerror = () => request.error.name === "AbortError" ? resolve(null) : reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    });
+}
+
+export async function hasSeparateDatabase(id) {
+    const db = await existingCollection(id);
+    db?.close();
+    return !!db;
+}
+
+export async function countSharedUnsent(ids) {
+    let pending = 0, photos = 0;
+    for (const id of ids) {
+        const db = await existingCollection(id);
+        if (!db) continue;
+        try {
+            const names = ["changes", "photoUploads", "fileUploads"].filter(n => db.objectStoreNames.contains(n));
+            if (!names.length) continue;
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction(names);
+                for (const name of names) {
+                    const count = tx.objectStore(name).count();
+                    count.onsuccess = () => {
+                        if (name === "changes") pending += count.result;
+                        else photos += count.result;
+                    };
+                }
+                tx.oncomplete = resolve;
+                tx.onabort = () => reject(tx.error);
+            });
+        } finally {
+            db.close();
+        }
+    }
+    return [pending, photos];
 }
 
 // Deletes the database of a collection, with everything in it. Never the main one. Rejects when

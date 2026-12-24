@@ -704,7 +704,8 @@ internal sealed class FakeSyncStore : ISyncStore
             if (here != copy.Replaces)
                 continue;
 
-            Records[key] = copy.Data;
+            if (!copy.Acknowledged)
+                Records[key] = copy.Data;
 
             // The change here lost to a newer one, so there's nothing left to send
             Pending.Remove(key);

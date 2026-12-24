@@ -27,6 +27,26 @@ public class SyncServiceTests
     private static JsonElement Json(Entity entity) =>
         JsonSerializer.SerializeToElement(entity, entity.GetType(), FakeSyncStore.Json);
 
+    [Theory]
+    [InlineData(CollectionRole.Viewer)]
+    [InlineData(CollectionRole.Helper)]
+    public async Task Starting_over_only_counts_changes_missing_on_the_server(CollectionRole role)
+    {
+        var same = Plant("Hoya", Monday);
+        var local = Plant("Fern", Monday);
+        computer.Keep(Plants, same);
+        await Sync(computer);
+        phone.Keep(Plants, same);
+        phone.Keep(Plants, local);
+
+        var result = await new SyncService(phone, server).SyncAsync(collectionId, new MemberAccess(Guid.NewGuid(), role, false, false));
+
+        Assert.Equal(1, result.Blocked);
+        Assert.Equal(0, result.Received);
+        Assert.Single(phone.Pending);
+        Assert.NotNull(phone.Get<Plant>(Plants, local.Id));
+    }
+
     [Fact]
     public async Task The_first_sync_sends_what_was_on_the_device_before_signing_in()
     {

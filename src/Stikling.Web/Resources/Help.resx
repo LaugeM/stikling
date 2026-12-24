@@ -313,7 +313,7 @@
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
-    <value>Before you sign out, Stikling tries to send your latest changes. Account tells you which collection will open and warns you about unsent changes, including ones your role prevents you from sending. Save a backup before removing them if you want to keep them.</value>
+    <value>Before you sign out, Stikling tries to send your latest changes. Account tells you which collection will open and warns you about unsent changes, including ones your role prevents you from sending. The warning includes changes in other collections that would also be removed. Open each collection and save a backup before removing changes you want to keep.</value>
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SeeServerHasAboutMeQ" xml:space="preserve">

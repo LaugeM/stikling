@@ -74,8 +74,11 @@ public sealed record PasskeyResult(IReadOnlyList<PasskeyInfo> Passkeys, string? 
 }
 
 /// <summary>Clerk's scripts couldn't be loaded, usually because there is no connection.</summary>
-public sealed class AccountUnavailableException(Exception inner)
-    : Exception(Strings.Account.SignInServiceUnreachable, inner);
+public sealed class AccountUnavailableException(Exception inner, bool storageFailed = false)
+    : Exception(storageFailed ? Strings.Account.AccountStorageFailed : Strings.Account.SignInServiceUnreachable, inner)
+{
+    public bool StorageFailed { get; } = storageFailed;
+}
 
 /// <summary>
 /// Signing in and out. Clerk has no Blazor library, so it is behind wwwroot/js/account.js, and this
@@ -255,7 +258,17 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
         if (!state.SignedIn || state.Subject != subject)
             SyncVerified = false;
         if (state.SignedIn && (subject is null || state.Subject != subject))
-            await (await Module).InvokeVoidAsync("noteSignIn", state.Subject);
+        {
+            try
+            {
+                await (await Module).InvokeVoidAsync("noteSignIn", state.Subject);
+            }
+            catch (JSException e)
+            {
+                subject = null;
+                throw new AccountUnavailableException(e, storageFailed: true);
+            }
+        }
         subject = state.Subject;
         await files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
     }

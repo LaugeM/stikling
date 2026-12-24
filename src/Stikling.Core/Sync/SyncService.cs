@@ -24,7 +24,8 @@ public sealed record PendingRecord(string Kind, Guid Id, JsonElement? Data, stri
 /// The updatedAt of the copy on the device it was compared with, exactly as stored, or null when
 /// there was none. It is only saved if that copy is still there unchanged.
 /// </param>
-public sealed record ServerCopy(JsonElement Data, string? Replaces);
+/// <param name="Acknowledged">Only clear the pending change. Keep the local record and its media.</param>
+public sealed record ServerCopy(JsonElement Data, string? Replaces, bool Acknowledged = false);
 
 /// <summary>The records on this device, and what sync needs to keep track of there.</summary>
 public interface ISyncStore
@@ -346,11 +347,11 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 .Select(g => g.Aggregate((a, b) => SyncRules.Replaces(b.Stamp, b.Json, a.Stamp, a.Json) ? b : a))
                 .ToList();
 
-            var here = new Dictionary<Guid, (RecordStamp Stamp, string Json, string UpdatedAt)>();
+            var here = new Dictionary<Guid, (RecordStamp Stamp, string Json, string UpdatedAt, JsonElement Data)>();
             foreach (var record in await store.GetAsync(kind.Key, incoming.Select(r => r.Stamp.Id).ToList()))
             {
                 if (RecordStamp.TryRead(record, out var stamp))
-                    here[stamp.Id] = (stamp, record.GetRawText(), record.GetProperty("updatedAt").GetString()!);
+                    here[stamp.Id] = (stamp, record.GetRawText(), record.GetProperty("updatedAt").GetString()!, record);
             }
 
             var copies = new List<ServerCopy>();
@@ -358,10 +359,11 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             {
                 if (!here.TryGetValue(stamp.Id, out var current))
                     copies.Add(new ServerCopy(data, null));
-                else if (IsOwnDeletionComingBack(stamp, current.Stamp))
+                else if (IsOwnDeletionComingBack(stamp, current.Stamp) || JsonElement.DeepEquals(data, current.Data))
                 {
-                    // The server hands back the stripped copy of what this device deleted, with the same
-                    // dates. The copy here still has everything, which Put back in Recently removed needs.
+                    // Starting over queued even matching records. Keep the full local copy
+                    // of a deletion so Recently removed can still put it back.
+                    copies.Add(new ServerCopy(current.Data, current.UpdatedAt, Acknowledged: true));
                 }
                 else if (SyncRules.Replaces(stamp, json, current.Stamp, current.Json))
                     copies.Add(new ServerCopy(data, current.UpdatedAt));
@@ -369,7 +371,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
             if (copies.Count > 0)
                 await store.SaveFromServerAsync(kind.Key, copies);
-            saved += copies.Count;
+            saved += copies.Count(c => !c.Acknowledged);
         }
 
         return saved;

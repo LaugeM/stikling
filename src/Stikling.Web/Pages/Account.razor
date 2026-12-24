@@ -35,7 +35,7 @@ else if (account is { SignedIn: true })
         @if (signOut is null && !deleting)
         {
             <div class="confirm-card">
-                <p role="alert">@Sync.Problem</p>
+                <p role="alert">@F(Strings.Account.ConfirmSync, choice.Name)</p>
                 <p class="settings-hint">@Strings.Account.ConfirmSyncHint</p>
                 <div class="settings-actions">
                     <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
@@ -44,7 +44,7 @@ else if (account is { SignedIn: true })
             </div>
         }
     }
-    else
+    else if (Accounts.SyncVerified && SyncProblem is null)
     {
         <p class="settings-hint">@Strings.Account.AccountKeptSame</p>
     }
@@ -52,7 +52,7 @@ else if (account is { SignedIn: true })
     {
         <p class="settings-hint">@F(Strings.Account.AccountPhotoUsage, Labels.Bytes(usage.UsedBytes), Labels.Bytes(usage.LimitBytes))</p>
     }
-    @if (Sync.AwaitingConfirmation is null && SyncProblem is { } problem)
+    @if (!Sync.ShowingConfirmation && SyncProblem is { } problem)
     {
         <p class="settings-message" role="alert">@problem</p>
     }
@@ -208,10 +208,10 @@ else if (accountChecking)
 {
     <p class="settings-hint" role="status">@Strings.Account.AccountChecking</p>
 }
-else if (accountUnreachable)
+else if (accountUnreachable is not null)
 {
     <p class="settings-hint" role="status">
-        @Strings.Account.AccountUnreachable
+        @accountUnreachable
     </p>
 }
 else
@@ -234,7 +234,7 @@ else
     private AccountState? account;
     private bool accountChecking;
     private bool accountLoadStarted;
-    private bool accountUnreachable;
+    private string? accountUnreachable;
     private bool accountBusy;
     private bool accountHintRead;
     private string? accountMessage;
@@ -275,9 +275,9 @@ else
         {
             account = await Accounts.LoadAsync();
         }
-        catch (AccountUnavailableException)
+        catch (AccountUnavailableException e)
         {
-            accountUnreachable = true;
+            accountUnreachable = e.StorageFailed ? e.Message : Strings.Account.AccountUnreachable;
         }
 
         accountChecking = false;
@@ -425,7 +425,7 @@ else
                 return;
 
             account = state;
-            accountUnreachable = false;
+            accountUnreachable = null;
             accountMessage = null;
             signOut = null;
             deleting = false;
@@ -504,10 +504,18 @@ else
         StateHasChanged();
 
         await Sync.SyncNowAsync();
-        var (pending, photos) = await Sync.CountUnsentAsync();
-        var mainName = await Sync.MainCollectionNameAsync();
-        if (signOut is not null)
-            signOut = new SignOutCheck(Checking: false, pending, photos, mainName);
+        try
+        {
+            var (pending, photos) = await Sync.CountUnsentAsync();
+            var mainName = await Sync.MainCollectionNameAsync();
+            if (signOut is not null)
+                signOut = new SignOutCheck(Checking: false, pending, photos, mainName);
+        }
+        catch (JSException)
+        {
+            signOut = null;
+            accountMessage = Strings.Account.AccountStorageFailed;
+        }
     }
 
     private async Task SignOutAsync(bool keepData)
@@ -526,6 +534,10 @@ else
 
             account = new AccountState(false, null);
             signOut = null;
+        }
+        catch (AccountUnavailableException e)
+        {
+            accountMessage = e.Message;
         }
         catch (JSException)
         {

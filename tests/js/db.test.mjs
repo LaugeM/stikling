@@ -514,3 +514,56 @@ test("returning to the previous sign-in cannot clear an intervening sign-in befo
     assert.equal(await db.prepareSync(null, target, false), true);
     assert.equal(await db.countPending(), 1);
 });
+
+test("an intervening sign-in before the first sync after an update still matters", async () => {
+    install();
+    const db = await importFresh(DB, "legacy-sign-in");
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9, kinds: "plants" });
+    await db.saveFromServer("plants", [{ data: { id: "old" }, replaces: null }]);
+    await db.noteSignIn("second");
+    await db.noteSignIn("first");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    assert.equal(await db.prepareSync(null, target, false), false);
+});
+
+test("a failed sign out resumes a non-owner but cannot undo an earlier sign out", async () => {
+    install();
+    const db = await importFresh(DB, "failed-sign-out");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: false };
+    await db.prepareSync(null, target, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9, kinds: "plants" });
+    await db.put("plants", { id: "pending" });
+    await db.forgetSyncState("failed");
+    await db.resumeAfterFailedSignOut("failed");
+    assert.equal(await db.prepareSync(null, target, false), true);
+    assert.equal(await db.countPending(), 1);
+    await db.forgetSyncState("finished");
+    await db.forgetSyncState("retry");
+    await db.resumeAfterFailedSignOut("retry");
+    assert.equal(await db.prepareSync(null, target, false), false);
+});
+
+test("an older cursor cannot authorize pending records from an unknown sign-in", async () => {
+    install();
+    const db = await importFresh(DB, "legacy-pending");
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9, kinds: "plants" });
+    await db.put("plants", { id: "local" });
+    await db.noteSignIn("first");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.countPending(), 1);
+});
+
+test("acknowledging a pulled copy leaves a concurrent edit with the same time pending", async () => {
+    install();
+    const db = await importFresh(DB, "acknowledge-equal");
+    const data = { id: "plant", updatedAt: "2026-01-01T00:00:00Z", nickname: "Hoya" };
+    await db.put("plants", data);
+    const copy = { data, replaces: data.updatedAt, acknowledged: true };
+    await db.saveFromServer("plants", [copy]);
+    assert.equal(await db.countPending(), 0);
+    await db.put("plants", { ...data, nickname: "Fern" });
+    await db.saveFromServer("plants", [copy]);
+    assert.equal(await db.countPending(), 1);
+    assert.equal((await db.get("plants", data.id)).nickname, "Fern");
+});

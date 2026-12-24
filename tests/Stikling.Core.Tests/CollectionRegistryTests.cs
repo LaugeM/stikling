@@ -98,6 +98,17 @@ public class CollectionRegistryTests
     }
 
     [Fact]
+    public void A_suggested_destination_is_still_separate_if_membership_changes_again()
+    {
+        var before = Merge(null, SharedId, Shared(), Own());
+        var suggested = Merge(before, SharedId, Own());
+        var after = Merge(suggested, SharedId, Shared());
+
+        Assert.True(after.Find(OwnId)?.Gone);
+        Assert.Equal(SharedId, after.MainCollectionId);
+    }
+
+    [Fact]
     public void Another_persons_registry_is_never_merged_and_gets_a_key_of_its_own()
     {
         var before = Merge(null, OwnId, Own(), Shared());

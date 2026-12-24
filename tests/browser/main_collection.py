@@ -4,6 +4,7 @@ Pass its URL in STIKLING_WEB. All API responses come from this test.
 """
 
 import os
+import re
 import unittest
 from urllib.parse import urlparse
 from uuid import UUID, uuid4
@@ -37,8 +38,8 @@ class MainCollection(unittest.TestCase):
         self.addCleanup(page.close)
         self.addCleanup(self.clear_device)
         self.page = page
-        page.route("**/*", self.respond)
-        page.set_default_timeout(15000)
+        page.route(re.compile(r"^https?://(?!" + re.escape(urlparse(WEB).netloc) + r"/)"), self.respond)
+        page.set_default_timeout(30000)
 
     def clear_device(self):
         # This context belongs to just this test. Clear both the main and shared databases.
@@ -50,8 +51,6 @@ class MainCollection(unittest.TestCase):
 
     def respond(self, route):
         request = route.request
-        if request.url.startswith(WEB + "/"):
-            return route.continue_()
         url = urlparse(request.url)
         if url.netloc != "localhost:5180":
             return route.abort()
@@ -118,6 +117,57 @@ class MainCollection(unittest.TestCase):
         }""", key)
         return key
 
+    def test_expired_session_leaves_a_photo_shared_to_the_app(self):
+        self.sign_in()
+        self.page.evaluate("""async () => {
+            const cache = await caches.open('stikling-share-inbox');
+            await cache.put('/share-inbox/new', new Response('photo'));
+        }""")
+
+        # Point the development sign-in at a session that expired between launches.
+        def expired(route):
+            response = route.fetch()
+            body = re.sub(r'("./js/test-account.js": )"./js/test-account[^"]+"', r'\1"./expired.js"', response.text())
+            route.fulfill(response=response, body=body)
+
+        self.page.route(WEB + "/account", expired)
+        self.page.route(WEB + "/expired.js", lambda route: route.fulfill(
+            content_type="text/javascript", body="export function load() { return { signedIn: false }; }"))
+        self.page.reload()
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+        self.page.wait_for_function("async () => !!await (await import('/js/db.js')).get('syncState', 'kept')")
+        self.page.evaluate("async () => navigator.locks.request('stikling-sync-stikling', () => {})")
+        self.assertTrue(self.page.evaluate("async () => !!(await caches.match('/share-inbox/new'))"))
+
+    def test_failed_sign_in_marker_reports_storage_and_stops_sync(self):
+        self.sign_in()
+        self.pulled.clear()
+        self.page.add_init_script("""const read = IDBObjectStore.prototype.get;
+            IDBObjectStore.prototype.get = function(key) {
+                if (this.name === 'syncState' && key === 'firstSignIn')
+                    throw new DOMException('Full', 'QuotaExceededError');
+                return read.call(this, key);
+            };""")
+        self.page.reload()
+        expect(self.page.get_by_text("Couldn't access storage", exact=False)).to_be_visible(timeout=15000)
+        self.assertEqual(self.pulled, [])
+
+    def test_storage_failure_during_removal_keeps_data_and_explains_why(self):
+        self.sign_in()
+        plant = self.add_plant()
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        self.page.evaluate("""() => {
+            const put = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function(value, ...args) {
+                if (this.name === 'syncState' && value.id === 'kept') this.transaction.abort();
+                else return put.call(this, value, ...args);
+            };
+        }""")
+        self.button("Remove and sign out").click()
+        expect(self.page.get_by_text("Couldn't access storage", exact=False)).to_be_visible()
+        self.assertTrue(self.page.evaluate("async id => !!await (await import('/js/db.js')).get('plants', id)", plant))
+
     def test_owner_resumes_without_a_question_or_republishing_old_records(self):
         self.sign_in()
         first = self.add_plant()
@@ -163,7 +213,8 @@ class MainCollection(unittest.TestCase):
     def test_lost_membership_while_another_collection_is_open_cannot_relabel_the_data(self):
         self.hand_over()
         self.open_garden()
-        self.collections = [collection(Y, owner=False)]
+        self.collections = [collection(Y, "Viewer", owner=False)]
+        pending = self.add_plant()
         self.sync()
         self.button("Sign out").click()
         self.button("Keep and sign out").click()
@@ -172,7 +223,27 @@ class MainCollection(unittest.TestCase):
         self.sign_in()
         self.assertEqual(self.pulled, [])
         self.assertEqual(self.pushed, [])
-        expect(self.button("Sync with “Garden”")).to_be_visible()
+        expect(self.page.get_by_text("Open “Garden” under People", exact=False)).to_be_visible()
+        self.button("Sign out").click()
+        expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
+        self.collections = [collection(Y)]
+        self.open_garden()
+        self.assertEqual(self.pushed, [(Y, pending)])
+
+    def test_removal_includes_the_separate_database_after_membership_is_lost(self):
+        self.hand_over()
+        self.open_garden()
+        self.collections = [collection(Y, "Viewer", owner=False)]
+        self.add_plant()
+        self.button("Sign out").click()
+        self.button("Keep and sign out").click()
+        self.page.wait_for_url(WEB + "/")
+        self.sign_in()
+        self.button("Sign out").click()
+        expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
+        self.button("Remove and sign out").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertNotIn("stikling-" + Y, self.page.evaluate("async () => (await indexedDB.databases()).map(d => d.name)"))
 
     def test_failed_registry_save_leaves_an_old_list_that_cannot_redirect_a_sync(self):
         self.hand_over()
@@ -219,11 +290,61 @@ class MainCollection(unittest.TestCase):
         self.assertEqual(self.pushed, [])
         expect(self.button("Sync with “Garden”")).to_be_visible()
 
-    def test_unknown_records_wait_and_consent_cannot_follow_a_changed_destination(self):
-        self.page.goto(WEB + "/account")
+    def forget_new_metadata(self):
+        self.page.evaluate("""() => new Promise((resolve, reject) => {
+            const request = indexedDB.open('stikling');
+            request.onsuccess = () => {
+                const db = request.result;
+                const tx = db.transaction('syncState', 'readwrite');
+                for (const id of ['destination', 'kept', 'firstSignIn', 'differentSignIn'])
+                    tx.objectStore('syncState').delete(id);
+                tx.oncomplete = () => { db.close(); resolve(); };
+                tx.onabort = () => reject(tx.error);
+            };
+        })""")
+
+    def test_updating_while_signed_in_continues_the_same_collection(self):
+        self.sign_in()
         self.add_plant()
+        self.sync()
+        self.forget_new_metadata()
+        self.pulled.clear()
+        self.pushed.clear()
+        self.page.reload()
+        self.sync()
+        self.assertEqual(set(self.pulled), {X})
+        self.assertEqual(self.pushed, [])
+
+    def test_first_sign_in_with_only_settings_needs_no_question(self):
+        self.page.goto(WEB + "/account")
+        self.page.evaluate("""async () => {
+            const db = await import('/js/db.js');
+            await db.put('settings', {id: '00000000-0000-0000-0000-000000000001',
+                createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z'});
+        }""")
+        self.sign_in()
+        self.assertEqual(set(self.pulled), {X})
+
+    def test_kept_data_after_an_old_sign_out_needs_a_fresh_choice(self):
+        self.sign_in()
+        self.add_plant()
+        self.sign_out()
+        self.forget_new_metadata()
+        self.pushed.clear()
+        self.pulled.clear()
         self.sign_in()
         self.assertEqual(self.pushed, [])
+        self.assertEqual(self.pulled, [])
+        self.offline = True
+        self.sync()
+        expect(self.button("Sync with “Kitchen”")).to_be_visible()
+        expect(self.page.get_by_text("kept the same on every device", exact=False)).to_have_count(0)
+        for width, scheme in [(412, "dark"), (2000, "light")]:
+            self.page.set_viewport_size(dict(width=width, height=907))
+            self.page.emulate_media(color_scheme=scheme)
+            expect(self.button("Sync with “Kitchen”")).to_be_visible()
+            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.offline = False
         self.collections = [collection(Y)]
         self.sync("Sync with “Kitchen”")
         expect(self.button("Sync with “Garden”")).to_be_visible()

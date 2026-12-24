@@ -25,8 +25,14 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         await (await Module).InvokeAsync<bool>("prepareSync", openId, new { personId, subject, collectionId, isOwner }, confirmed);
 
     /// <summary>Resets the cursor on sign out without losing which collection the main database holds.</summary>
-    public async Task ForgetStateAsync() =>
-        await (await Module).InvokeVoidAsync("forgetSyncState");
+    public async Task ForgetStateAsync(Guid? attempt = null) =>
+        await (await Module).InvokeVoidAsync("forgetSyncState", attempt);
+
+    public async Task ResumeAfterFailedSignOutAsync(Guid attempt) =>
+        await (await Module).InvokeVoidAsync("resumeAfterFailedSignOut", attempt);
+
+    public async Task<bool> HasSeparateDatabaseAsync(Guid id) =>
+        await (await Module).InvokeAsync<bool>("hasSeparateDatabase", id);
 
     public async Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
         await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after);
