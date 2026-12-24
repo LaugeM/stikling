@@ -151,8 +151,8 @@ internal fun SearchScreen(
             session.load(collection.space, query) {
                 val plants = DiaryText(resources, language, inches)
                 val propagations = PropagationText(resources, inches)
-                val names = app.names.forWishes(language)
-                SearchLoader(openStore(), collection.space, zone, everyday = names::everyday, written = { type, saved, lines, event ->
+                val names = app.names.everyday(language)
+                SearchLoader(openStore(), collection.space, zone, everyday = names::of, written = { type, saved, lines, event ->
                     if (type == SubjectType.Propagation) propagations.lines(saved, lines, event = event)
                     else plants.lines(saved, lines, event = event)
                 }, potTitle = PotsText(resources, language.startsWith("da"), inches)::title).load(language)

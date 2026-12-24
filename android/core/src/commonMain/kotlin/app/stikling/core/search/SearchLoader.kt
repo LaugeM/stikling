@@ -7,6 +7,9 @@ import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.names.PlantNames
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.plants.countedTags
+import app.stikling.core.plants.isDeletedForSearch
+import app.stikling.core.plants.normalizeTags
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -140,8 +143,7 @@ class SearchLoader(
     private suspend fun <T : Any> live(kind: String, read: (String, JsonObject) -> T?): List<T> =
         store.select(space, kind) { record ->
             val data = record.data
-            val deleted = data.webField("deletedAt")
-            if (deleted == null || deleted == JsonNull) read(record.key.id, data) else null
+            if (data.isDeletedForSearch()) null else read(record.key.id, data)
         }
 
     private fun readPlant(id: String, data: JsonObject): PlantData {
@@ -172,6 +174,7 @@ class SearchLoader(
             notes = data.rawText("notes"),
             ownFields = ownFields,
             coverPhotoId = guid(data.text("coverPhotoId")),
+            countedTags = countedTags(data),
         )
     }
 
@@ -295,7 +298,7 @@ class SearchLoader(
 
     /** One result per tag in use on any plant, also a gone one, written as it was first met. */
     private fun tagDocs(plants: List<PlantData>, language: String): List<SearchIndex.Doc> =
-        plants.flatMap { normalizeTags(it.plant.tags) }.groupBy { it.lowercase() }.values.map { uses ->
+        plants.flatMap { it.countedTags }.groupBy { it.lowercase() }.values.map { uses ->
             val name = uses.first()
             val count = SearchStrings.format(
                 language, if (uses.size == 1) "SearchTagPlants_One" else "SearchTagPlants_Other", uses.size,
@@ -544,6 +547,7 @@ private class PlantData(
     val notes: String?,
     val ownFields: Map<String, String>,
     val coverPhotoId: String?,
+    val countedTags: List<String>,
 )
 
 private class PropagationData(
@@ -644,20 +648,6 @@ private fun isBotanicalTitle(subject: Subject): Boolean {
     } != null
     return !subject.genus.isNullOrBlank() || hasSpecies
 }
-
-private fun normalizeTags(tags: List<String>): List<String> {
-    val seen = mutableSetOf<String>()
-    val result = mutableListOf<String>()
-    for (raw in tags) {
-        val cleaned = raw.trim().split(' ').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
-        if (cleaned.isEmpty()) continue
-        if (seen.add(cleaned.lowercase())) result += cleaned
-    }
-    return result
-}
-
-/** True when one of the plant's tags is [tag], however either is capitalised or spaced. */
-fun carriesTag(tags: List<String>, tag: String): Boolean = normalizeTags(tags).any { it.equals(tag, ignoreCase = true) }
 
 private fun normalizeCode(code: String?): String? {
     var text = (code ?: "").trim().lowercase()

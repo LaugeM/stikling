@@ -40,7 +40,6 @@ import app.stikling.StiklingApplication
 import app.stikling.largeText
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
-import app.stikling.core.search.carriesTag
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -210,8 +209,7 @@ internal fun TaggedPlants(
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
                 rows = withContext(Dispatchers.Default) {
-                    reader.load(language).filter(PlantQuery(status = PlantGroup.All))
-                        .filter { carriesTag(it.plant.tags, tag) }
+                    reader.loadTagged(tag, language)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -231,7 +229,9 @@ internal fun TaggedPlants(
                     Column {
                         TextButton(back, Modifier.heightIn(min = 48.dp)) { Text(stringResource(backLabel)) }
                         Text(tag, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                        Meta(pluralStringResource(R.plurals.today_plants, list.size, list.size.toString()))
+                        // The last plant can lose the tag while the page is open
+                        if (list.isEmpty()) Announced { Text(stringResource(R.string.plants_no_match)) }
+                        else Meta(pluralStringResource(R.plurals.today_plants, list.size, list.size.toString()))
                     }
                 }
                 items(list, key = { it.plant.id }) { row ->
@@ -352,12 +352,17 @@ private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
             fontStyle = if (name.italic) FontStyle.Italic else null,
             maxLines = if (largeText()) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
         names.botanicalUnderNickname(row.plant)?.let { Meta(it, italic = true) }
+        // Only a tag's page lists such a plant
+        if (row.plant.livesElsewhere) Meta(row.livesWith?.let { stringResource(R.string.plant_page_lives_with, it) }
+            ?: stringResource(R.string.plant_page_not_mine))
         val location = listOfNotNull(row.number?.let { stringResource(R.string.plants_number, it.removePrefix("#")) },
             row.location).joinToString(" · ")
         if (location.isNotEmpty()) Meta(location)
         val state = listOfNotNull(
             if (row.favourite) stringResource(R.string.plants_favourite) else null,
-            if (!row.active) stringResource(statusLabel(row.status)) else null,
+            // Living elsewhere isn't a status, and its own line already says it
+            if (!row.active && !(row.plant.livesElsewhere && row.status == PlantStatus.Active))
+                stringResource(statusLabel(row.status)) else null,
             if (row.plant.dormantSince != null) stringResource(R.string.plants_dormant) else null,
             if (row.plant.quarantinedSince != null) stringResource(R.string.plants_quarantine) else null,
             if (row.problem) stringResource(R.string.plants_problem) else null,

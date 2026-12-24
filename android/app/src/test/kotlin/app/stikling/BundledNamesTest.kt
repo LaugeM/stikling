@@ -42,6 +42,12 @@ class BundledNamesTest {
     }
 
     @Test
+    fun theEverydayNamesAreReadWithoutTheDictionary() = runBlocking {
+        assertSame(names.everyday("da"), names.everyday("da"))
+        assertEquals(listOf("everyday-names.da.json", "everyday-names.en.json"), opened)
+    }
+
+    @Test
     fun aFileThatCouldNotBeReadIsReadAgain() = runBlocking {
         for (file in listOf("plant-names.json", "everyday-names.da.json")) {
             names.clear()
