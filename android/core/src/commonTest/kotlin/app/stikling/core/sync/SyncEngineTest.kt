@@ -597,9 +597,33 @@ class SyncEngineTest {
     fun sellersAndContainersAreSentBeforeThePlantsThatNameThem() = runTest {
         phone.saveLocal(listOf("plants", "photos", "propagations", "sellers", "pots").map { record(kind = it) })
         assertEquals(SyncResult(0, 5, 0), sync())
-        assertEquals(listOf("pots", "sellers", "photos", "propagations", "plants"), server.batches.flatten().map { it.kind })
+        assertEquals(listOf("pots", "sellers", "photos", "propagations", "plants"), server.batches.single().map { it.kind })
         assertTrue(phone.marks.isEmpty())
         assertEquals(SyncKinds.collection.sorted(), SyncKinds.sendOrder.flatten().sorted())
+    }
+
+    @Test
+    fun aGroupLongerThanOneRequestIsSentBeforeTheNextGroupFillsItUp() = runTest {
+        val size = SyncRules.BATCH_SIZE
+        phone.saveLocal((1..size).map { record(it) } + (1..size + 5).map { record(it, kind = "sellers") })
+        assertEquals(SyncResult(0, 2 * size + 5, 0), sync())
+        assertEquals(listOf(size, size, 5), server.batches.map { it.size })
+        assertEquals(List(size + 5) { "sellers" } + List(size) { "plants" }, server.batches.flatten().map { it.kind })
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun aRepeatedPageInAnEarlierGroupIsSaidAndTheNextGroupsAreStillSent() = runTest {
+        val sellers = List(SyncRules.BATCH_SIZE) { PendingChange(record(kind = "sellers").key, "mark", null, unreadable = true) }
+        phone.saveLocal(listOf(record()))
+        val store = object : RecordStore by phone {
+            override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?) =
+                if ("sellers" in kinds) sellers else phone.pending(space, kinds, max, after)
+        }
+        val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
+        assertTrue(result.more)
+        assertEquals(1, result.sent)
+        assertEquals(SyncRules.BATCH_SIZE, result.refused)
     }
 
     @Test

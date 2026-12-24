@@ -448,13 +448,6 @@ class AppSyncTest {
         media.putPhoto(MainSpaces.collection, id(7), byteArrayOf(2), byteArrayOf(3))
     }
 
-    /** What [signedOutData] made is sent once: photo records before the rest, and never a kind the app doesn't know. */
-    private fun checkSentOnce() {
-        val kinds = pushes.map { push -> Regex("\"kind\":\"(\\w+)\"").findAll(push).map { it.groupValues[1] }.toList() }
-        assertEquals(listOf(listOf("photos"), listOf("files", "plants")), kinds)
-        assertTrue(pushes.all { it.contains(raw) })
-    }
-
     private suspend fun checkMoved() {
         val source = MainSpaces.collection
         assertEquals(raw, store.list(own, "plants").single().json)
@@ -470,7 +463,8 @@ class AppSyncTest {
         assertTrue(store.pending(source, setOf("files", "photos", "plants", "futureKind"), 10, null).isEmpty())
         assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
         assertTrue(store.list(source, "plants").isEmpty())
-        checkSentOnce()
+        assertTrue(pushes.single().contains(raw))
+        assertFalse(pushes.single().contains("futureKind"))
         assertTrue("first POST /collections/$home/records" in requests)
         assertTrue("first PUT /collections/$home/photos/${id(7)}/thumb" in requests)
         assertTrue("first PUT /collections/$home/photos/${id(7)}/full" in requests)
@@ -554,7 +548,7 @@ class AppSyncTest {
         assertEquals(raw, store.list(target, "plants").single().json)
         assertTrue(store.list(MainSpaces.collection, "plants").isEmpty())
         assertArrayEquals(byteArrayOf(1), media.file(target, id(7)))
-        checkSentOnce()
+        assertTrue(pushes.single().contains(raw))
     }
 
     @Test
@@ -892,7 +886,7 @@ class AppSyncTest {
         assertEquals(home, result.active?.collectionId)
         assertNull(tokens.saved?.mainCollectionId)
         assertTrue(store.list(MainSpaces.collection, "plants").isEmpty())
-        checkSentOnce()
+        assertEquals(1, pushes.size)
         assertNull(media.file(MainSpaces.collection, id(7)))
         assertTrue(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Full))
         assertTrue("first PUT /collections/$home/photos/${id(7)}/full" in requests)

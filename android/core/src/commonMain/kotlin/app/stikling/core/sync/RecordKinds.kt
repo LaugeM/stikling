@@ -136,7 +136,7 @@ object SyncKinds {
         .map { it.name }
 
     /**
-     * The collection's kinds in the order a device sends them, one group after the other. Other devices make the
+     * The collection's kinds in the order a device sends them, one group before the next. Other devices make the
      * sellers and containers they lack out of the text on plants and propagations, so those can't come last.
      */
     val sendOrder: List<Set<String>> = run {

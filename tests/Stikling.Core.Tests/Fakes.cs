@@ -737,6 +737,9 @@ internal sealed class FakeSyncServer : ISyncServer
 
     public List<SyncRecord> Pushed { get; } = [];
 
+    /// <summary>How many records each request held.</summary>
+    public List<int> PushSizes { get; } = [];
+
     /// <summary>The person who is syncing, who a new record is noted as added by.</summary>
     public Guid? Caller { get; set; }
 
@@ -788,6 +791,7 @@ internal sealed class FakeSyncServer : ISyncServer
     {
         BeforePush?.Invoke();
         BeforePush = null;
+        PushSizes.Add(sent.Count);
 
         var newer = new List<SyncRecord>();
         var refused = new List<RefusedRecord>();

@@ -483,6 +483,25 @@ public class SyncServiceTests
         await Sync(phone);
 
         Assert.Equal(["pots", "sellers", "photos", "propagations", "plants"], server.Pushed.Select(r => r.Kind));
+        // The server saves one request whole, so a small sync can't be left half done
+        Assert.Equal([5], server.PushSizes);
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_group_longer_than_one_request_is_sent_before_the_next_group_fills_it_up()
+    {
+        for (var i = 0; i < SyncRules.BatchSize + 5; i++)
+            phone.Keep("sellers", new Seller { Name = $"Seller {i}", CreatedAt = Monday, UpdatedAt = Monday });
+        for (var i = 0; i < SyncRules.BatchSize; i++)
+            phone.Keep(Plants, Plant($"Plant {i}", Monday));
+
+        var result = await Sync(phone);
+
+        Assert.Equal(2 * SyncRules.BatchSize + 5, result.Sent);
+        Assert.Equal([SyncRules.BatchSize, SyncRules.BatchSize, 5], server.PushSizes);
+        Assert.All(server.Pushed.Take(SyncRules.BatchSize + 5), r => Assert.Equal("sellers", r.Kind));
+        Assert.All(server.Pushed.Skip(SyncRules.BatchSize + 5), r => Assert.Equal(Plants, r.Kind));
         Assert.Empty(phone.Pending);
     }
 
