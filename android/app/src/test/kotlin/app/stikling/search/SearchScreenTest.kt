@@ -561,10 +561,13 @@ class SearchScreenTest {
             app.records.open().saveLocal((10..49).map { record("plants", """{"id":"${id(it)}","nickname":"Fern $it"}""") })
         }
         var gate = CompletableDeferred(Unit)
-        val openStore: suspend () -> RecordStore = { gate.await(); app.records.open() }
+        // Taken here, since the search reads on a thread that can't ask the rule for the activity
+        val records = app.records
+        val media = app.media
+        val openStore: suspend () -> RecordStore = { gate.await(); records.open() }
         val view = CollectionView(MainSpaces.collection)
         val restart = Restart(ui)
-        restart.show { SearchScreen(view, openStore, app.media, onClose = {}) { _, _ -> } }
+        restart.show { SearchScreen(view, openStore, media, onClose = {}) { _, _ -> } }
         await("Search everything")
         ui.onNode(hasSetTextAction()).performTextInput("fern")
         await("PLANTS · 40")
