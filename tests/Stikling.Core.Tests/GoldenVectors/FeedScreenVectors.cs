@@ -95,6 +95,22 @@ public partial class GoldenVectors
         changed.Name = "Ficta B";
         cases.Add(new Case("rename", new { original },new { changed.Name, id=(int)changed.Nutrients.Single().Nutrient,
             percent=changed.Nutrients.Single().Percent, errors=changed.Validate().Count }));
-        Check("feed-screen-review.json","Feed display spellings, localized stable sorting and an existing newer nutrient.",cases);
+        // Counted, used up and then bought without saying how much: what was said last decides the level
+        var bought = new Product { Id = Id(5), Name = "Ficta bought again" };
+        var bottle = new Supply { Id = Id(6), Name = "Ficta bottle", Unit = SupplyUnit.Litres, ProductId = bought.Id };
+        SupplyEntry Said(int n, SupplyEntryKind kind, decimal? amount) => new()
+            { Id = Id(n), SupplyId = bottle.Id, At = Now.AddHours(n), CreatedAt = Now.AddHours(n), Kind = kind, Amount = amount };
+        List<SupplyEntry> history = [Said(20, SupplyEntryKind.Counted, 1m), Said(21, SupplyEntryKind.Used, 1m), Said(22, SupplyEntryKind.Bought, null)];
+        foreach (var (name, entries) in new[]
+        {
+            ("bought without an amount", history),
+            ("running low after a purchase without an amount", [.. history, Said(23, SupplyEntryKind.RunningLow, null)])
+        })
+        {
+            var view = StockView.Build([bottle], entries, [], [bought], [], v => DateOnly.FromDateTime(v.UtcDateTime), Today);
+            cases.Add(new Case("stock " + name, new { products = new[] { bought }, supplies = new[] { bottle }, supplyEntries = entries },
+                new { stockLevel = view.ForProduct(bought.Id)!.Level.ToString() }));
+        }
+        Check("feed-screen-review.json","Feed display spellings, localized stable sorting, an existing newer nutrient and the stock level after a purchase without an amount.",cases);
     }
 }

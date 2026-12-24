@@ -47,6 +47,17 @@ class FeedScreenReviewTest {
     }
 
     @Test
+    fun aPurchaseWithoutAnAmountLeavesTheLevelToWhatWasSaidLast() {
+        val stock=cases.filter { it.text("name")!!.startsWith("stock ") }
+        assertEquals(2,stock.size)
+        for(c in stock) {
+            val rows=c.getValue("input").jsonObject.mapValues { (_,v)->v.jsonArray.map { it.jsonObject } }
+            val s=FeedScreenLoader.read(rows,TimeZone.UTC,"en",CollectionRole.Editor,labels)
+            assertEquals(c.getValue("expected").jsonObject.text("stockLevel"),s.products.single().level.name,c.text("name"))
+        }
+    }
+
+    @Test
     fun renamingAProductKeepsItsUnrecognisedNutrientNumber() {
         val c=cases.single {it.text("name")=="rename"};val expected=c.getValue("expected").jsonObject
         val raw=c.getValue("input").jsonObject.getValue("original").jsonObject

@@ -195,9 +195,8 @@ object FeedScreenRules {
         if(idx>=0 && mark(entries[idx])==StockMark.Counted) {
             val counted=storedDecimal(entries[idx].webField("amount"))
             if(counted!=null) {
-                val changes=entries.drop(idx+1).filter { mark(it)==StockMark.Bought || mark(it)==StockMark.Used }
-                    .map { (storedDecimal(it.webField("amount")) ?: "0") to (mark(it)==StockMark.Used) }
-                if(FeedScreenNumbers.zeroOrLess(listOf(counted to false)+changes))return FeedSupplyLevel.Out
+                val since=entries.drop(idx+1).map { mark(it) to storedDecimal(it.webField("amount")) }
+                if(leftAfterCount(counted,since)=="0")return FeedSupplyLevel.Out
             }
         }
         return when(latest?.let(::mark)) { StockMark.RunningLow -> FeedSupplyLevel.Low; StockMark.Out -> FeedSupplyLevel.Out

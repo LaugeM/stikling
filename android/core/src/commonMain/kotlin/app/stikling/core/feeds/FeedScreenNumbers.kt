@@ -25,14 +25,6 @@ internal object FeedScreenNumbers {
     }
     private fun scale(s: String) = s.substringAfter('.',"").length
     private fun digits(s: String,k: Int) = trim(s.removePrefix("-").replace(".","")+"0".repeat(k-scale(s)))
-    fun zeroOrLess(values: List<Pair<String,Boolean>>): Boolean {
-        val scale=values.maxOfOrNull { scale(it.first) } ?: 0
-        var plus="0";var minus="0"
-        for((value,negate) in values) {
-            if(value.startsWith("-") != negate) minus=add(minus,digits(value,scale)) else plus=add(plus,digits(value,scale))
-        }
-        return cmp(plus,minus)<=0
-    }
     private fun mul(a: String,b: String): String {
         var result="0"
         for(c in a) {
