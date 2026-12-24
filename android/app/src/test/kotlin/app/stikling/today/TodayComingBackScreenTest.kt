@@ -15,6 +15,7 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.care.TimelineKind
+import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.UserSettings
 import app.stikling.core.sync.CollectionRole
@@ -43,14 +44,16 @@ class TodayComingBackScreenTest {
     private val answered = mutableListOf<String>()
     private val opened = mutableListOf<String>()
 
+    private fun note(
+        number: Int, text: String, subjectType: SubjectType = SubjectType.Propagation,
+    ) = TimelineEntry(
+        id = id(number), subjectType = subjectType, subjectId = id(1), kind = TimelineKind.Note, text = text,
+        occurredAt = Instant.parse("2025-12-17T12:00:00Z"), comesBackOn = day(0), createdBy = id(3),
+    )
+
     private fun data(settings: UserSettings = UserSettings()) = TodayData(
         propagations = listOf(Propagation(id(1), nickname = "Basil")),
-        comingBack = listOf(
-            TimelineEntry(
-                id = id(2), subjectType = SubjectType.Propagation, subjectId = id(1), kind = TimelineKind.Note, text = "Repot in spring.",
-                occurredAt = Instant.parse("2025-12-17T12:00:00Z"), comesBackOn = day(0), createdBy = id(3),
-            ),
-        ),
+        comingBack = listOf(note(2, "Repot in spring.")),
         settings = settings,
     )
 
@@ -103,8 +106,49 @@ class TodayComingBackScreenTest {
         app.mainClock.advanceTimeBy(500)
 
         app.onNode(hasText("Repot in spring.") and hasText("Written 17 Dec 2025")).assertIsFocused()
-        app.onNodeWithContentDescription("Done, Basil, Written 17 Dec 2025").assertExists()
-        app.onNodeWithContentDescription("Again next year, Basil, Written 17 Dec 2025").assertExists()
+        app.onNodeWithContentDescription("Done, Basil, Repot in spring., Written 17 Dec 2025").assertExists()
+        app.onNodeWithContentDescription("Again next year, Basil, Repot in spring., Written 17 Dec 2025").assertExists()
+    }
+
+    @Test
+    fun twoNotesOnOnePlantFromTheSameDayHaveTheirOwnButtonNames() {
+        show(data().copy(
+            plants = listOf(Plant(id = id(1), nickname = "Basil")),
+            propagations = emptyList(),
+            comingBack = listOf(
+                note(2, "Smells of summer", SubjectType.Plant),
+                note(3, "New leaf", SubjectType.Plant),
+            ),
+        ))
+
+        scrollTo("Smells of summer")
+        app.onNodeWithContentDescription("Done, Basil, Smells of summer, Written 17 Dec 2025").assertExists()
+        app.onNodeWithContentDescription("Again next year, Basil, Smells of summer, Written 17 Dec 2025").assertExists()
+        scrollTo("New leaf")
+        app.onNodeWithContentDescription("Done, Basil, New leaf, Written 17 Dec 2025").assertExists()
+        app.onNodeWithContentDescription("Again next year, Basil, New leaf, Written 17 Dec 2025").assertExists()
+    }
+
+    @Test
+    fun aLongNoteOverTwoLinesIsFoldedAndCutForTheButtons() {
+        show(data().copy(comingBack = listOf(note(2,
+            "A long note with enough words to pass sixty characters\nand a second line that should not be read in full",
+        ))))
+        scrollTo("Done")
+
+        val spoken = "A long note with enough words to pass sixty characters and a…"
+        app.onNodeWithContentDescription("Done, Basil, $spoken, Written 17 Dec 2025").assertExists()
+        app.onNodeWithContentDescription("Again next year, Basil, $spoken, Written 17 Dec 2025").assertExists()
+    }
+
+    @Test
+    fun aCutDoesNotSplitAnEmoji() {
+        val text = "12345678901234567890123456789012345678901234567890123456789\uD83D\uDE00 after"
+        show(data().copy(comingBack = listOf(note(2, text))))
+        scrollTo("Done")
+
+        val spoken = "12345678901234567890123456789012345678901234567890123456789…"
+        app.onNodeWithContentDescription("Done, Basil, $spoken, Written 17 Dec 2025").assertExists()
     }
 
     @Test

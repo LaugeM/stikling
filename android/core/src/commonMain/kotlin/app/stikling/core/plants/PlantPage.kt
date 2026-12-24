@@ -101,6 +101,8 @@ data class DiaryNote(
     val comesBackOn: LocalDate?,
     override val canChange: Boolean,
     val measures: List<EntryMeasure> = emptyList(),
+    /** Whether it has come back and been ticked Done. */
+    val cameBack: Boolean = false,
 ) : DiaryEntry {
     val isMeasured get() = measuredEntry(kind, event)
     val canCorrect get() = canChange && correctableEntry(kind, event)
@@ -339,6 +341,8 @@ private fun readEntry(
         comesBackOn = data.day("comesBackOn").takeIf { kind == TimelineKind.Note },
         canChange = canChange,
         measures = measures,
+        cameBack = kind == TimelineKind.Note &&
+            data.day("comesBackOn") != null && data.day("cameBackDoneOn") != null,
     )
 }
 

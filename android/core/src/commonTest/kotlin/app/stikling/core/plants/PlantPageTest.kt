@@ -202,6 +202,18 @@ class PlantPageTest {
     }
 
     @Test
+    fun aNoteThatHasComeBackAndBeenDoneIsMarked() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        entry(10, "2025-12-17T08:00:00Z", """"kind":"Note","text":"Done","comesBackOn":"2026-12-17","cameBackDoneOn":"2026-12-17"""")
+        entry(11, "2025-12-16T08:00:00Z", """"kind":"Note","text":"Waiting","comesBackOn":"2026-12-17"""")
+
+        val notes = page()!!.diary.flatMap { it.entries }.filterIsInstance<DiaryNote>().associateBy { it.id }
+
+        assertTrue(notes.getValue(id(10)).cameBack)
+        assertFalse(notes.getValue(id(11)).cameBack)
+    }
+
+    @Test
     fun aPlantThatLivesWithSomeoneElseHasAPageWithoutBeingInTheList() = runTest {
         put("plants", 1, """"nickname":"Fern","livesElsewhere":true,"livesWith":" Grandma """")
         entry(10, "2026-12-12T08:00:00Z", """"kind":"Note","text":"New leaf"""")

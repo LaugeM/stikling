@@ -180,7 +180,10 @@ private fun Note(
             }
         }
     }
-    entry.comesBackOn?.let { Meta(stringResource(R.string.plant_page_comes_back, text.date(it, today))) }
+    entry.comesBackOn?.let {
+        val label = if (entry.cameBack) R.string.plant_page_came_back else R.string.plant_page_comes_back
+        Meta(stringResource(label, text.date(it, today)))
+    }
     if (entry.earlier.isNotEmpty()) {
         var open by rememberSaveable { mutableStateOf(false) }
         Row((if (largeText()) Modifier else Modifier.slim()).heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }.semantics {
