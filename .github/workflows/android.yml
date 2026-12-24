@@ -193,7 +193,7 @@ jobs:
         run: |
           for attempt in 1 2 3 4 5; do
             ./gradlew --no-daemon --no-build-cache --refresh-dependencies -q help && exit 0
-            sleep $((attempt * 30))
+            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 30)); fi
           done
           exit 1
       - name: Build the unsigned release APK

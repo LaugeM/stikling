@@ -622,7 +622,6 @@ private fun SellerDetail(
     }
 }
 
-/** A plant or propagation from the seller, with its note, opening its own page. */
 @Composable
 private fun OrderRow(order: OrderView, text: SellersText, today: LocalDate, open: () -> Unit) {
     val (state, count) = text.order(order, today)
@@ -642,6 +641,7 @@ private fun OrderRow(order: OrderView, text: SellersText, today: LocalDate, open
     }
 }
 
+/** A plant or propagation from the seller, with its note, opening its own page. */
 @Composable
 private fun ThingRow(thing: SellerThing, text: SellersText, open: () -> Unit) {
     val note = text.thingNote(thing)
