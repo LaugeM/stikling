@@ -449,7 +449,7 @@ public sealed class InMemoryTimeline : ITimelineRepository
             Live.Where(e => e.OccurredAt < before).GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt)));
 
     public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>([]);
+        Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(NotesComingBack.IsWaiting)]);
 
     public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since) =>
         Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.OccurredAt >= since)]);

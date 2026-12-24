@@ -156,7 +156,9 @@ else
                             }
                             @if (editId != entry.Id && entry.Kind == TimelineKind.Note && entry.ComesBackOn is { } comesBack)
                             {
-                                <p class="entry-comes-back">@F(Strings.Propagations.TlComesBack, Labels.Date(comesBack))</p>
+                                <p class="entry-comes-back">@(entry.CameBackDoneOn is not null
+                                    ? F(Strings.Propagations.TlCameBack, Labels.Date(comesBack))
+                                    : F(Strings.Propagations.TlComesBack, Labels.Date(comesBack)))</p>
                             }
 
                             @if (versionsId == entry.Id)
