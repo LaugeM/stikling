@@ -80,7 +80,7 @@ internal fun OpenPages(
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
     val back = { if (forms.hasUndrawn()) asking = top else close() }
     BackHandler(onBack = back)
-    if (asking == top) LeaveDialog(stay = { asking = null }) {
+    if (asking == top) LeaveDialog(forms.hasPhotos(), stay = { asking = null }) {
         asking = null
         close()
     }

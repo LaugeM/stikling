@@ -828,6 +828,7 @@ class UnsavedFormsTest {
         forms.guard = guard
         forms.top = "1|new:|form"
         assertTrue(forms.hasUndrawn())
+        assertTrue(forms.hasPhotos())
         // Once it is drawn it asks by itself
         guard.draw(form, unsaved = true) {}
         assertFalse(forms.hasUndrawn())
@@ -835,6 +836,7 @@ class UnsavedFormsTest {
         // It is not on the page that is on top of it
         forms.top = "2|plant:a"
         assertFalse(forms.hasUndrawn())
+        assertFalse(forms.hasPhotos())
         forms.close("2|plant:a")
         assertTrue(guard.knows("form"))
         forms.close("1|new:|form")
