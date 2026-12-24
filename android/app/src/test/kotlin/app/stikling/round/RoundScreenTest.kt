@@ -3,11 +3,15 @@ package app.stikling.round
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.stikling.MainActivity
+import app.stikling.Restart
 import app.stikling.StiklingTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -74,5 +78,26 @@ class RoundScreenTest {
         app.onNodeWithText("Watered").performClick()
         app.mainClock.advanceTimeBy(100)
         assertEquals(listOf("water", "water"), calls)
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h300dp")
+    fun thePageStaysWhereItWasWhenItStartsOver() {
+        val state = mutableStateOf<RoundUi>(going("a", 0))
+        val restart = Restart(app)
+        restart.show {
+            val now by state
+            RoundScreen(now, actions, onClose = {})
+        }
+        app.onNodeWithText("Watered").assertIsNotDisplayed()
+        app.onNodeWithText("Watered").performScrollTo().assertIsDisplayed()
+
+        restart.stop()
+        state.value = RoundUi.Loading
+        restart.start()
+        app.waitForIdle()
+        state.value = going("a", 0)
+
+        app.onNodeWithText("Watered").assertIsDisplayed()
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,6 +83,7 @@ import app.stikling.plants.OpenPages
 import app.stikling.pots.PotsText
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.propagations.PropagationText
+import app.stikling.rememberKeptListState
 import app.stikling.settings.LocalUnits
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -139,6 +141,8 @@ internal fun SearchScreen(
         val scope = rememberCoroutineScope()
         val session = remember(scope) { SearchSession(scope) }
         val state by session.state.collectAsStateWithLifecycle()
+        // Out here, so the list is also where it was after an opened hit. A loaded search stays loaded while typing.
+        val list = rememberKeptListState(collection.space.id, ready = state.load is SearchLoadState.Ready)
 
         val inches = LocalUnits.current.inches
         LaunchedEffect(collection, language, inches, retry) {
@@ -157,6 +161,7 @@ internal fun SearchScreen(
         if (pages.isEmpty()) {
             BackHandler(onBack = onClose)
             SearchBody(
+                list = list,
                 query = query,
                 // Not again after a hit was opened, when the keyboard would cover the results
                 focusField = !focused,
@@ -189,6 +194,7 @@ internal fun SearchScreen(
 
 @Composable
 private fun SearchBody(
+    list: LazyListState,
     query: String,
     focusField: Boolean,
     onFocused: () -> Unit,
@@ -217,6 +223,7 @@ private fun SearchBody(
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

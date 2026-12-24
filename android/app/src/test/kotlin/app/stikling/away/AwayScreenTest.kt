@@ -1,5 +1,10 @@
 package app.stikling.away
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
+import app.stikling.settle
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +39,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.UnsavedForms
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -711,5 +717,36 @@ class AwayScreenTest {
 
         waitFor("Away and quiet time")
         assertEquals(null, model.draft)
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val days = (10..28).map { "2027-01-$it" } + (10..28).map { "2027-02-$it" }
+        runBlocking {
+            application.records.open().saveLocal(days.mapIndexed { n, day -> away(n + 1, day, from = day) })
+        }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        app.waitUntil(10_000) { application.sync.state.value.active != null }
+        var model: AwayViewModel? = null
+        var gate = CompletableDeferred(Unit)
+        val prepare: (ViewModelStoreOwner) -> Unit = { owner ->
+            model = pinned(ViewModelProvider(owner, AwayViewModel.Factory)[AwayViewModel::class.java]).also {
+                it.openStore = { gate.await(); application.records.open() }
+            }
+        }
+        val restart = Restart(app)
+        restart.show(prepare) { AwayScreen(application, model!!, view, ActiveRecords(), {}) }
+        fun row(day: String) = hasText(day, substring = true)
+        app.awaitNode(row("10 Jan 2027") or row("28 Feb 2027"))
+        val far = app.scrollFar(row("10 Jan 2027"), row("28 Feb 2027"))
+
+        // The records are held back, so the page is drawn without them first
+        gate = CompletableDeferred()
+        restart.stop()
+        restart.start(prepare)
+        app.settle()
+        gate.complete(Unit)
+
+        app.assertKept(far)
     }
 }

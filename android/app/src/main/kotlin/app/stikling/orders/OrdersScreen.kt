@@ -33,6 +33,7 @@ import app.stikling.problems.Muted
 import app.stikling.problems.OpenRow
 import app.stikling.problems.PrimaryButton
 import app.stikling.problems.Title
+import app.stikling.rememberKeptGridState
 import kotlinx.datetime.LocalDate
 
 /** The words about an order. */
@@ -82,12 +83,13 @@ internal fun orderText(): OrderText {
 internal fun OrdersScreen(collection: CollectionView, active: ActiveRecords, onBack: () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val scroll = rememberLazyGridState()
+    val place = rememberLazyGridState()
     GuardFormPlace(FormPlace.More)
     if (pages.isEmpty()) {
         val model = ordersModel(app, active, collection.revision)
         val text = orderText()
         val data = model.data
+        val scroll = rememberKeptGridState(active.space.id, ready = data != null, kept = place)
         val whole: LazyGridScope.(@Composable () -> Unit) -> Unit = { content -> item(span = { GridItemSpan(maxLineSpan) }) { content() } }
         val list: LazyGridScope.(Int, List<Parcel>) -> Unit = { title, orders ->
             if (orders.isNotEmpty()) whole { Heading(stringResource(title), Modifier.padding(top = 8.dp)) }

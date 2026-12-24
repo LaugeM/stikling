@@ -1,5 +1,10 @@
 package app.stikling.search
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.settle
+import kotlinx.coroutines.CompletableDeferred
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -547,5 +553,33 @@ class SearchScreenTest {
         ui.onNodeWithText("Delt fra Timian").assertExists()
         ui.onNodeWithText("Delt fra Moderplanten").assertExists()
         ui.onNodeWithText("Delt fra Basilikum").assertExists()
+    }
+
+    @Test
+    fun theResultsStayWhereTheyWereWhenThePageStartsOver() {
+        runBlocking {
+            app.records.open().saveLocal((10..49).map { record("plants", """{"id":"${id(it)}","nickname":"Fern $it"}""") })
+        }
+        var gate = CompletableDeferred(Unit)
+        val openStore: suspend () -> RecordStore = { gate.await(); app.records.open() }
+        val view = CollectionView(MainSpaces.collection)
+        val restart = Restart(ui)
+        restart.show { SearchScreen(view, openStore, app.media, onClose = {}) { _, _ -> } }
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("fern")
+        await("PLANTS · 40")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Show all 40"))
+        ui.onNodeWithText("Show all 40").performClick()
+        ui.settle()
+        val far = ui.scrollFar(hasText("Fern 49"), hasText("Fern 10"))
+
+        // The records are held back, so the page is drawn without them first
+        gate = CompletableDeferred()
+        restart.stop()
+        restart.start()
+        ui.settle()
+        gate.complete(Unit)
+
+        ui.assertKept(far)
     }
 }
