@@ -38,7 +38,7 @@
     <string name="plants_missing">Planten er ikke længere i samlingen.</string>
     <string name="plants_favourite">Favorit</string>
     <string name="plants_number">#%1$s</string>
-    <string name="plants_photo">Foto af %1$s</string>
+    <string name="plants_photo">Billede af %1$s</string>
     <string name="plants_missing_photo">Fotoet mangler på denne enhed</string>
     <string name="plants_no_photo">Intet foto endnu</string>
     <string name="plants_care_other">Anden pleje</string>

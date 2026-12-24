@@ -163,7 +163,7 @@ internal fun WishFormRoute(
     // Before the photos are read, a form that came back doesn't know whether it has some
     val known = draft != null && photos.waiting != null
     GuardForm(formId, active.space.id, target.type, if (!state.saved && (unsaved || state.busy)) true else if (known || state.saved) false else null,
-        hasPhotos, leaveForm)
+        hasPhotos, leaveForm, saving = state.busy)
 
     WishFormScreen(
         state = state,

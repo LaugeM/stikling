@@ -37,6 +37,7 @@ MORE = [
     ("rooms", "rooms_title", ROOM),
     ("wishlist", "wishes_wishlist_title", WISH),
     ("supplies", "supplies_supplies_back_to_supplies", "supplies_stock_stock_none"),
+    ("orders", "orders_list_title", "orders_list_intro"),
     ("care-intervals", "ci_title", "ci_add"),
     ("away", "away_title", "away_empty"),
     ("settings", "settings", "appearance"),

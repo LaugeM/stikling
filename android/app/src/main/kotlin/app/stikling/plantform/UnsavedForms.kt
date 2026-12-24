@@ -44,6 +44,7 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     private val forms = restored.associateByTo(LinkedHashMap()) { it.id }
     /** How to leave each form that is on screen. */
     private val drawn = mutableMapOf<String, () -> Unit>()
+    private val saving = mutableSetOf<String>()
     private var headed: (() -> Unit)? = null
 
     /** The forms the person is being asked about. */
@@ -53,9 +54,13 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
     /** True when the question is about nothing but the form on screen. */
     val askedAboutDrawn get() = asked.size == 1 && asked.single().id in drawn
 
+    /** True while a form on screen is saving. It has to stay there to hear how that went. */
+    val isSaving get() = drawn.keys.any { it in saving }
+
     /** [unsaved] is null until the form has read what it needs to know it. What was known before then still holds. */
-    fun draw(form: UnsavedForm, unsaved: Boolean?, leave: () -> Unit) {
+    fun draw(form: UnsavedForm, unsaved: Boolean?, saving: Boolean = false, leave: () -> Unit) {
         drawn[form.id] = leave
+        if (saving) this.saving.add(form.id) else this.saving.remove(form.id)
         if (unsaved == true) forms[form.id] = form else if (unsaved == false) forms.remove(form.id)
     }
 
@@ -144,11 +149,13 @@ internal fun SaveableStateHolder.KeepPage(key: Any, content: @Composable () -> U
 
 /** Tells the guard about the form that is drawn here. */
 @Composable
-internal fun GuardForm(id: String, space: String, makes: SubjectType?, unsaved: Boolean?, photos: Boolean, leave: () -> Unit) {
+internal fun GuardForm(
+    id: String, space: String, makes: SubjectType?, unsaved: Boolean?, photos: Boolean, leave: () -> Unit, saving: Boolean = false,
+) {
     val guard = LocalUnsavedForms.current ?: return
     val place = LocalFormPlace.current ?: return
     val page = LocalKeptPage.current
-    SideEffect { guard.draw(UnsavedForm(id, place, space, makes, photos), unsaved, leave) }
+    SideEffect { guard.draw(UnsavedForm(id, place, space, makes, photos), unsaved, saving, leave) }
     DisposableEffect(guard, id, page) {
         // Without its page leaving too, as when the sign-in ends, what was typed is gone
         onDispose { if (page?.leaving == false) guard.forget(id) else guard.cover(id) }
