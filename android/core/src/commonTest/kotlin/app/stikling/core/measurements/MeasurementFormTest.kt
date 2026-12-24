@@ -84,7 +84,7 @@ class MeasurementFormTest {
         for (case in cases) {
             val input = case.getValue("input").jsonObject
             val entry = RawRecord.read(space, "timeline", input.getValue("entry").toString())
-            val c = WriteContext(space, Instant.parse(input.s("now")), UtcOffset(hours = 1).asTimeZone(), input.s("person"))
+            val c = WriteContext(space, Instant.parse(input.s("now")), UtcOffset(hours = 1).asTimeZone(), input.s("person")) { error("No id is needed.") }
             val writes = PlantLogWrites(c, CollectionRole.Editor)
                 .correctEntry(plant, entry, " ", LocalDate.parse(input.s("day")), emptyList(), keepsMeasurements = true)
             val write = writes.single() as RecordWrite.Edit
