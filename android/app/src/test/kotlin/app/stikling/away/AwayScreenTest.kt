@@ -41,6 +41,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -635,6 +636,32 @@ class AwayScreenTest {
         if (restored.draft != null) restored.save(view)
         app.waitUntil(10_000) { pump(); restored.draft == null }
         assertEquals(listOf(originalId), stretches().map { it.text("id") })
+    }
+
+    @Test
+    fun retryingAfterAStopKeepsWhatAnotherDeviceChangedOnTheTrip() {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        show(before, navId = 1)
+        arrived(before, 1)
+        before.openNew()
+        before.save(view)
+        // Android's last snapshot is from while the write was under way
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+        app.waitUntil(10_000) { pump(); before.draft == null }
+        val saved = runBlocking { application.records.open().list(space, "awayStretches") }.single()
+        val moved = JsonObject(saved.data + ("until" to JsonPrimitive("2025-06-30")))
+        val other = RawRecord.read(space, "awayStretches", moved.toString())
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        show(restored, other, navId = 1)
+        restored.update { it.withFrom(LocalDate(2025, 6, 16)).copy(until = it.until) }
+        restored.save(view)
+        app.waitUntil(10_000) { pump(); restored.draft == null }
+
+        val trip = stretches().single()
+        assertEquals("2025-06-16", trip.text("from"))
+        assertEquals("2025-06-30", trip.text("until"))
     }
 
     @Test

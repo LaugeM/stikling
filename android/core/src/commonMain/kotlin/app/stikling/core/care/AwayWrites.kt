@@ -5,8 +5,8 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_DAY
 import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
@@ -38,10 +38,6 @@ import kotlin.time.Instant
 object AwayWrites {
     private val kind = RecordKinds.awayStretches.name
 
-    // System.Text.Json uses the last matching field. Write to that spelling, not a second field.
-    private fun JsonObject.field(name: String) =
-        listOf<JsonStep>(JsonStep.Field(keys.lastOrNull { it.equals(name, ignoreCase = true) } ?: name))
-
     private fun JsonObject.isDeleted() = webField("deletedAt")?.let { it != JsonNull } == true
 
     /** Whether a stored stretch is deleted, also when it can't be read otherwise. */
@@ -55,11 +51,13 @@ object AwayWrites {
         }
     }
 
-    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
-    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
-        val previous = stored.data.text("updatedAt")
-            ?.let { timestamp(it, zone) } ?: Instant.parse("0001-01-01T00:00:00Z")
-        return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
+    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead.
+    // The pages read the last spelling and sync the exact name, so it has to be later than both.
+    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): JsonPrimitive {
+        val next = listOf(stored.data.text("updatedAt"), stored.data["updatedAt"].string).distinct()
+            .map { text -> text?.let { timestamp(it, zone) } ?: Instant.parse("0001-01-01T00:00:00Z") }
+            .maxOf { SyncRules.nextUpdatedAt(it, now) }
+        return JsonPrimitive(RecordStamp.text(next))
     }
 
     /** AwayEdit.SaveAsync for a new stretch: the record the repository validates, stamps and stores. */
@@ -105,18 +103,18 @@ object AwayWrites {
         val edits = mutableListOf<JsonEdit>()
         val storedFrom = data.text("from")?.let(LocalDate::parse) ?: MIN_DAY
         if (storedFrom != from)
-            edits.add(JsonEdit.Set(data.field("from"), JsonPrimitive(from.toString())))
+            edits += data.setEdits("from", JsonPrimitive(from.toString()))
         val storedUntil = data.text("until")?.let(LocalDate::parse) ?: MIN_DAY
         if (storedUntil != until)
-            edits.add(JsonEdit.Set(data.field("until"), JsonPrimitive(until.toString())))
+            edits += data.setEdits("until", JsonPrimitive(until.toString()))
         val storedKind = data.text("kind")?.let { text ->
             requireNotNull(DotNetEnum.parse(text, AwayKind.entries, ignoreCase = true)) {
                 "The stored stretch has an unknown kind."
             }
         } ?: AwayKind.Away
         if (storedKind != kind)
-            edits.add(JsonEdit.Set(data.field("kind"), JsonPrimitive(kind.name)))
-        edits.add(JsonEdit.Set(data.field("updatedAt"), JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))))
+            edits += data.setEdits("kind", JsonPrimitive(kind.name))
+        edits += data.setEdits("updatedAt", nextUpdatedAt(stored, context.now, context.zone))
         return RecordWrite.Edit(stored.key, edits)
     }
 
@@ -125,19 +123,18 @@ object AwayWrites {
         require(stored.key.space == context.space && stored.key.kind == kind)
         checkRole(context, role, stored.json)
         if (stored.data.isDeleted()) return emptyList()
-        val stamp = JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))
-        return listOf(RecordWrite.Edit(stored.key, listOf(
-            JsonEdit.Set(stored.data.field("updatedAt"), stamp),
-            JsonEdit.Set(stored.data.field("deletedAt"), stamp),
-        )))
+        val stamp = nextUpdatedAt(stored, context.now, context.zone)
+        return listOf(RecordWrite.Edit(
+            stored.key, stored.data.setEdits("updatedAt", stamp) + stored.data.setEdits("deletedAt", stamp),
+        ))
     }
 
     /**
      * AwayService.ImBackAsync for today. Ends every stretch in the current span that ends after
      * today, and deletes one that would be left with no days. Nothing is written when no span is
      * on today. A record the page and Today can't read is in no span there, so it has no part here
-     * either and is never written. Nothing is written either when a stretch in the span gives another
-     * id than the one it is stored under.
+     * either and is never written. It refuses when a stretch it would write gives another id than the
+     * one it is stored under.
      */
     fun imBack(
         stored: List<RawRecord>,
@@ -158,24 +155,15 @@ object AwayWrites {
         val writes = mutableListOf<RecordWrite>()
         for (stretch in span.stretches) {
             val raw = read.first { it.second === stretch }.first
+            if (stretch.until <= today) continue
             // A second spelling of id must not redirect an edit to another stored record
             require(stretch.id == raw.key.id) { "The stretch's id does not match its stored record." }
-            if (stretch.until <= today) continue
-            if (today <= stretch.from) {
-                // Left with no days: ImBackAsync sets until to today, then the repository's
-                // DeleteAsync sets deletedAt to the new updatedAt
-                val stamp = JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))
-                writes.add(RecordWrite.Edit(raw.key, listOf(
-                    JsonEdit.Set(raw.data.field("until"), JsonPrimitive(today.toString())),
-                    JsonEdit.Set(raw.data.field("updatedAt"), stamp),
-                    JsonEdit.Set(raw.data.field("deletedAt"), stamp),
-                )))
-            } else {
-                writes.add(RecordWrite.Edit(raw.key, listOf(
-                    JsonEdit.Set(raw.data.field("until"), JsonPrimitive(today.toString())),
-                    JsonEdit.Set(raw.data.field("updatedAt"), JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))),
-                )))
-            }
+            val stamp = nextUpdatedAt(raw, context.now, context.zone)
+            val edits = raw.data.setEdits("until", JsonPrimitive(today.toString())) + raw.data.setEdits("updatedAt", stamp)
+            // Left with no days: ImBackAsync sets until to today, then the repository's
+            // DeleteAsync sets deletedAt to the new updatedAt
+            val gone = if (today <= stretch.from) raw.data.setEdits("deletedAt", stamp) else emptyList()
+            writes.add(RecordWrite.Edit(raw.key, edits + gone))
         }
         return writes
     }

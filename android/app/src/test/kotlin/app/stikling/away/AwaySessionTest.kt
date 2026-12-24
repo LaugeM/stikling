@@ -153,6 +153,45 @@ class AwaySessionTest {
     }
 
     @Test
+    fun aSecondTryLeavesWhatAnotherDeviceChangedInTheMeantime() {
+        val session = session(clock = fixedClock)
+        fun tried(from: Int, until: Int) = AwayStretch(id(9), LocalDate(2025, 6, from), LocalDate(2025, 6, until))
+        fun save(from: Int, until: Int, vararg tries: AwayStretch) = runBlocking {
+            session.save(null, LocalDate(2025, 6, from), LocalDate(2025, 6, until), AwayKind.Away,
+                draftId = id(9), tried = tries.toList())
+        }
+        save(10, 20)
+        // Another device moves the day back, after which the first try is made again
+        runBlocking { memory.saveLocal(listOf(stretch(9, """"from":"2025-06-10","until":"2025-06-25","kind":"Away""""))) }
+        val writes = store.saves.get()
+        save(10, 20, tried(10, 20))
+        assertEquals(writes, store.saves.get())
+        assertEquals("2025-06-25", stretches().single().text("until"))
+
+        // Only the day of leaving is typed anew
+        save(12, 20, tried(10, 20))
+        assertEquals("2025-06-12", stretches().single().text("from"))
+        assertEquals("2025-06-25", stretches().single().text("until"))
+    }
+
+    @Test
+    fun aTryThatWasNeverStoredDoesNotHideWhatTheFormHolds() {
+        val session = session(clock = fixedClock)
+        fun tried(until: Int) = AwayStretch(id(9), LocalDate(2025, 6, 10), LocalDate(2025, 6, until))
+        fun save(until: Int, vararg tries: AwayStretch) = runBlocking {
+            session.save(null, LocalDate(2025, 6, 10), LocalDate(2025, 6, until), AwayKind.Away,
+                draftId = id(9), tried = tries.toList())
+        }
+        save(20)
+        store.fails = true
+        assertTrue(runCatching { save(28, tried(20)) }.isFailure)
+        store.fails = false
+        save(28, tried(20), tried(28))
+
+        assertEquals("2025-06-28", stretches().single().text("until"))
+    }
+
+    @Test
     fun aNewStretchDeletedElsewhereBeforeTheSecondTryIsNotBroughtBack() {
         val session = session(clock = fixedClock)
         val save = suspend {

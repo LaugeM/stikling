@@ -82,4 +82,19 @@ class PropagationSpellingTest {
                 it.record.data["subjectId"]?.jsonPrimitive?.content == id(2)
         })
     }
+
+    @Test
+    fun soilDeletedInAnotherSpellingIsNotOfferedOrCounted() {
+        val batches = listOf(
+            record("soilBatches", 2, """"soilMixId":"${id(9)}","mixedOn":"2026-12-01""""),
+            record("soilBatches", 3, """"soilMixId":"${id(9)}","mixedOn":"2026-12-10",$gone"""),
+        )
+        val mixings = listOf(
+            record("batchMixings", 4, """"batchId":"${id(2)}","litres":2"""),
+            record("batchMixings", 5, """"batchId":"${id(2)}","litres":3,$gone"""),
+        )
+        val offered = PotUpSheetRules.soilBatches(id(9), null, batches, mixings, TimeZone.UTC)
+        assertEquals(listOf(id(2) to 2.0), offered.map { it.id to it.litres })
+        assertEquals(id(2), PotUpSheetRules.newestBatch(id(9), batches, mixings, TimeZone.UTC))
+    }
 }

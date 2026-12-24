@@ -63,10 +63,10 @@ object PotUpSheetRules {
     private fun ofMix(
         mixId: String, batches: List<RawRecord>, mixings: List<RawRecord>, zone: TimeZone,
     ): List<SoilBatchChoice> {
-        val litres = mixings.map { it.data }.filterNot { it.hasValue("deletedAt") }
+        val litres = mixings.map { it.data }.filterNot { it.batchPresent("deletedAt") }
             .groupBy { it.id("batchId") }
             .mapValues { (_, rows) -> rows.sumOf { (it["litres"] as? JsonPrimitive)?.doubleOrNull ?: 0.0 } }
-        return batches.filter { !it.data.hasValue("deletedAt") && it.data.id("soilMixId") == mixId }
+        return batches.filter { !it.data.batchPresent("deletedAt") && it.data.id("soilMixId") == mixId }
             .sortedWith(
                 compareByDescending<RawRecord> { it.data.day("mixedOn") ?: MIN_DAY }
                     .thenByDescending { timestamp(it.data["createdAt"].string, zone) }

@@ -63,6 +63,8 @@ internal data class AwayDraft(
     val length: QuietLength = QuietLength.Week,
     /** Someone has picked the day back themselves, so it no longer follows the day of leaving. */
     val untilTouched: Boolean = false,
+    /** What each save of a new stretch has held so far, as a save can be stored without the app hearing of it. */
+    val tried: List<OpenedAway> = emptyList(),
 ) {
     /** The day back: picked for Away, and for quiet time worked out from the length unless a date is picked. */
     val end: LocalDate get() = if (kind == AwayKind.Away) until else quietEnd(from, length, until)
@@ -77,6 +79,16 @@ internal data class AwayDraft(
 
     /** The stretch as the form opened, for the session to leave another device's fields alone. */
     fun openedStretch(): AwayStretch? = id?.let { AwayStretch(it, opened.from, opened.until, opened.kind) }
+
+    /** The earlier saves of a new stretch, for the session to know its own fields from another device's. */
+    fun triedStretches(): List<AwayStretch> =
+        newId?.let { key -> tried.map { AwayStretch(key, it.from, it.until, it.kind) } }.orEmpty()
+
+    /** The form with this save remembered as the last one. An edit needs none, as it starts from [opened]. */
+    fun withTry(): AwayDraft {
+        val now = OpenedAway(kind, from, end, length)
+        return if (id != null) this else copy(tried = tried - now + now)
+    }
 }
 
 /** How a write ended, shown on the page that asked for it. */
@@ -267,10 +279,14 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         }
         busy = true
         problem = null
+        // Kept before the write, so a form Android brings back knows of it
+        draft = form.withTry()
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) {
-                    session.save(form.id, form.from, end, form.kind, form.openedStretch(), form.newId)
+                    session.save(
+                        form.id, form.from, end, form.kind, form.openedStretch(), form.newId, form.triedStretches(),
+                    )
                 }
                 draft = null
                 load(view)

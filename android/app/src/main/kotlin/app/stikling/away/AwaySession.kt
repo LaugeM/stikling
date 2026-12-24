@@ -101,14 +101,17 @@ internal class AwaySession(
 
     /**
      * Saves a new stretch, or an edit of one. A new one is stored as [draftId], so trying the same form
-     * again finds what the first try wrote. An edit starts from what is stored now and sets only
-     * the fields that differ from [opened], the stretch as the form opened, so a change another
-     * device made in the meantime is kept. A stretch deleted elsewhere is not brought back, and one
-     * that can't be read is not overwritten with what the form holds.
+     * again finds what the first try wrote. [tried] is what the earlier tries of it held, in order,
+     * which tells what the form wrote itself from what another device has changed since.
+     *
+     * An edit starts from what is stored now and sets only the fields that differ from [opened], the
+     * stretch as the form opened, so a change another device made in the meantime is kept. A stretch
+     * deleted elsewhere is not brought back, and one that can't be read is not overwritten with what
+     * the form holds.
      */
     suspend fun save(
         id: String?, from: LocalDate, until: LocalDate, kind: AwayKind, opened: AwayStretch? = null,
-        draftId: String? = null,
+        draftId: String? = null, tried: List<AwayStretch> = emptyList(),
     ) {
         write {
             val key = id ?: draftId ?: newId()
@@ -124,11 +127,18 @@ internal class AwaySession(
                 null
             }
             if (now == null) throw AwayUnreadableException()
-            // An earlier try of a new stretch wrote it, and the form may have changed since
-            if (id == null && now.from == from && now.until == until && now.kind == kind) return@write emptyList()
-            val effectiveFrom = if (opened != null && from == opened.from) now.from else from
-            val effectiveUntil = if (opened != null && until == opened.until) now.until else until
-            val effectiveKind = if (opened != null && kind == opened.kind) now.kind else kind
+            fun <V> effective(typed: V, field: (AwayStretch) -> V): V {
+                val current = field(now)
+                // What an earlier try of a new stretch wrote is the form's own, so the form may change it again
+                if (id == null && tried.any { field(it) == current }) return typed
+                val before = if (id == null) tried.lastOrNull() else opened
+                return if (before != null && typed == field(before)) current else typed
+            }
+            val effectiveFrom = effective(from) { it.from }
+            val effectiveUntil = effective(until) { it.until }
+            val effectiveKind = effective(kind) { it.kind }
+            if (id == null && now.from == effectiveFrom && now.until == effectiveUntil && now.kind == effectiveKind)
+                return@write emptyList()
             if (effectiveUntil <= effectiveFrom) throw AwayDaysApartException(effectiveKind)
             listOf(AwayWrites.edit(stored, effectiveFrom, effectiveUntil, effectiveKind, context(), role))
         }
