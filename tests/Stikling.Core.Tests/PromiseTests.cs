@@ -453,7 +453,7 @@ public class PromiseTests
         await service.HandOverAsync(first, sold: false, Label);
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.HandOverAsync(second, sold: false, Label));
 
-        Assert.Equal("Only a promise that isn't kept yet can be handed over.", error.Message);
+        Assert.Equal("Only a promise that is still open can be handed over.", error.Message);
         Assert.Equal(2, cutting.GivenAwayCount);
         Assert.Single(timeline.Entries, e => e.Event == TimelineEvent.GaveAway);
     }

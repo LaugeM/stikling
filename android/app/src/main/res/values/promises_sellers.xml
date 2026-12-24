@@ -35,7 +35,7 @@
     <string name="promises_sellers_promises_err_needs_subject">A promise has to be of a plant, a cutting, a seed lot or some pollen.</string>
     <string name="promises_sellers_promises_err_needs_to">Write who it is promised to.</string>
     <string name="promises_sellers_promises_err_not_found">What was promised is gone.</string>
-    <string name="promises_sellers_promises_err_not_open">Only a promise that isn\'t kept yet can be handed over.</string>
+    <string name="promises_sellers_promises_err_not_open">Only a promise that is still open can be handed over.</string>
     <plurals name="promises_sellers_promises_err_only_left">
         <item quantity="one">Only %1$d is left that isn\'t reserved for someone else.</item>
         <item quantity="other">Only %1$d are left that aren\'t reserved for someone else.</item>

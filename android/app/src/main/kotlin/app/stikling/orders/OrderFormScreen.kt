@@ -78,17 +78,21 @@ private val OrderProblem.message get() = when (this) {
 }
 
 /**
- * The form for an order, or for a new one when [orderId] is null. [formId] is new each time a form is opened. What is typed is
+ * The form for an order, or for a new one when [orderId] is null. A new one can start with the [seller] that has this id. [formId] is new each time a form is opened. What is typed is
  * kept with the screen, and a sync changes nothing in it.
  */
 @Composable
 internal fun OrderForm(
     model: OrdersViewModel, orderId: String?, formId: String, backLabel: Int, leave: () -> Unit, saved: (String) -> Unit, deleted: () -> Unit,
+    seller: String? = null,
 ) {
     val data = model.data
     var form by rememberSaveable(stateSaver = formSaver) { mutableStateOf(null) }
     LaunchedEffect(data) {
-        if (form == null && data?.canEdit == true) form = OrderPageRules.form(data, model.today, orderId, { Uuid.random().toString() })
+        if (form != null || data == null || !data.canEdit) return@LaunchedEffect
+        // The seller may have been renamed since the orders were read, and the old name would make a seller of its own
+        val from = if (seller == null) data else model.latest() ?: return@LaunchedEffect
+        form = OrderPageRules.form(from, model.today, orderId, { Uuid.random().toString() }, seller = seller)
     }
     val job = model.job?.takeIf { it.from == formId }
     val busy = job?.state == OrderWorkState.Busy

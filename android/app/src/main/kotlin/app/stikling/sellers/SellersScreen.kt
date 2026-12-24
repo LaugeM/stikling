@@ -64,6 +64,7 @@ import app.stikling.core.sellers.SellerEntry
 import app.stikling.core.sellers.SellerKind
 import app.stikling.core.sellers.SellerPages
 import app.stikling.core.sellers.SellerThing
+import app.stikling.core.today.OrderView
 import app.stikling.core.storage.RecordSpace
 import app.stikling.plantform.ChipLabel
 import app.stikling.plantform.FormPlace
@@ -73,7 +74,9 @@ import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plants.OpenPages
 import app.stikling.plants.Retry
+import app.stikling.plants.newOrderPage
 import app.stikling.problems.BackButton
+import app.stikling.problems.SecondaryButton
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
@@ -81,6 +84,7 @@ import app.stikling.rooms.PickChip
 import app.stikling.rooms.SectionLabel
 import app.stikling.supplies.wide
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 
@@ -208,7 +212,9 @@ internal fun SellersScreen(collection: CollectionView, onBack: () -> Unit) {
             else -> holder.KeepPage("seller|$openId") {
                 SellerDetail(pages, text, model, collection, openId, back,
                     openPlant = { openPages = listOf("plant:$it") },
-                    openPropagation = { openPages = listOf("propagation:$it") })
+                    openPropagation = { openPages = listOf("propagation:$it") },
+                    openOrder = { openPages = listOf("order:$it") },
+                    newOrder = { openPages = listOf(newOrderPage(openId)) })
             }
         }
     }
@@ -285,6 +291,8 @@ private fun SellerDetail(
     back: () -> Unit,
     openPlant: (String) -> Unit,
     openPropagation: (String) -> Unit,
+    openOrder: (String) -> Unit,
+    newOrder: () -> Unit,
 ) {
     val detail = pages.detail
     val entry = detail?.entry
@@ -445,18 +453,10 @@ private fun SellerDetail(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                // Plain rows without a tap, since the app has no orders page yet
-                for (order in detail.orders) item {
-                    val (state, count) = text.order(order, today)
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp)
-                        .semantics(mergeDescendants = true) {},
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(state, Modifier.weight(2f), style = MaterialTheme.typography.bodyMedium)
-                        Text(count, Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                for (order in detail.orders) item { OrderRow(order, text, today) { openOrder(order.order.id) } }
+            }
+            if (detail.editable) {
+                item { SecondaryButton(stringResource(R.string.orders_list_new), true, newOrder) }
             }
 
             // The form and the tidy up are only for the one who may edit
@@ -623,6 +623,25 @@ private fun SellerDetail(
 }
 
 /** A plant or propagation from the seller, with its note, opening its own page. */
+@Composable
+private fun OrderRow(order: OrderView, text: SellersText, today: LocalDate, open: () -> Unit) {
+    val (state, count) = text.order(order, today)
+    Surface(
+        onClick = open,
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(state, Modifier.weight(2f), style = MaterialTheme.typography.bodyMedium)
+            Text(count, Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun ThingRow(thing: SellerThing, text: SellersText, open: () -> Unit) {
     val note = text.thingNote(thing)

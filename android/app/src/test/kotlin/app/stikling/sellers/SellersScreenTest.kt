@@ -816,6 +816,63 @@ class SellersScreenTest {
         assertTrue(count.size.width > state.size.width)
     }
 
+    // Orders
+
+    private fun order(n: Int, seller: Int) = RawRecord.read(space, "orders",
+        """{"id":"${id(n)}","sellerId":"${id(seller)}","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")
+
+    private fun sellerBox(name: String) = app.waitUntil(10_000) {
+        app.onAllNodes(hasSetTextAction() and hasText("Seller") and hasText(name)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun anOrderRowOpensTheOrderAndBackLeadsToTheSeller() {
+        show(seller(1, "Plant shop"), order(31, 1))
+        openSeller("Plant shop")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("0 plants", substring = true))
+        app.onNodeWithText("0 plants", substring = true).performClick()
+        waitFor("Order from Plant shop")
+        pressBack()
+        waitForGone("Order from Plant shop")
+        waitFor("New order")
+    }
+
+    @Test
+    fun aNewOrderStartsWithTheSellerAndAsksBeforeItIsLeft() {
+        showGuarded(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        tap("New order")
+        sellerBox("Plant shop")
+        field("Shipping").performTextReplacement("5")
+        pressBack()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Stay").performClick()
+        app.onNodeWithText("Save").performClick()
+        await { rows("orders").size == 1 }
+        assertEquals(id(1), rows("orders").single().text("sellerId"))
+        // The order is shown where its form was, and Back leads to the seller
+        waitFor("Order from Plant shop")
+        pressBack()
+        waitForGone("Order from Plant shop")
+        waitFor("New order")
+    }
+
+    @Test
+    fun aNewOrderTakesTheNameTheSellerHasNow() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        tap("New order")
+        sellerBox("Plant shop")
+        pressBack()
+        waitFor("HOW THEY HAVE DONE")
+        field("Name").performTextReplacement("Garden centre")
+        tap("Save changes")
+        await { rows("sellers").single().text("name") == "Garden centre" }
+        waitFor("Garden centre")
+        tap("New order")
+        sellerBox("Garden centre")
+    }
+
     // Point 8: a viewer sees no form
 
     @Test
@@ -834,6 +891,7 @@ class SellersScreenTest {
         app.onNode(hasSetTextAction()).assertDoesNotExist()
         app.onNodeWithText("Save changes").assertDoesNotExist()
         app.onNodeWithText("Merge into…").assertDoesNotExist()
+        app.onNodeWithText("New order").assertDoesNotExist()
     }
 }
 

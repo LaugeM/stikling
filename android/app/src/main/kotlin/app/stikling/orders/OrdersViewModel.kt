@@ -79,6 +79,18 @@ internal class OrdersViewModel(
         }
     }
 
+    /** What is stored now, or null when it can't be read, and then the page says so. */
+    suspend fun latest(): OrderPageData? = try {
+        val session = session()
+        withContext(Dispatchers.Default) { session.load() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log(e)
+        failed = true
+        null
+    }
+
     fun save(from: String, form: OpenOrder) = run(from, OrderWork.Save) { it.save(form); 0 }
 
     fun delete(from: String, id: String) = run(from, OrderWork.Delete) { it.delete(id); 0 }

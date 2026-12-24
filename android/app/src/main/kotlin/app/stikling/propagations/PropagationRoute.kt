@@ -13,8 +13,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -305,10 +308,12 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             if (p.isActive) batch.days?.let { days ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val word = stringResource(if (days == 1) R.string.prop_thumb_day_one else R.string.prop_thumb_day_other)
+                // Read out as one, or the word can be said without the number
+                Row(Modifier.clearAndSetSemantics { this.text = AnnotatedString("$days $word") },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(days.toString(), style = if (compact) style.headlineMedium else style.headlineLarge, color = accent)
-                    Text(stringResource(if (days == 1) R.string.prop_thumb_day_one else R.string.prop_thumb_day_other),
-                        style = style.bodyMedium, color = accent)
+                    Text(word, style = style.bodyMedium, color = accent)
                 }
             }
             Text(text.stage(batch.stage, p.type == PropagationType.Seed), style = style.labelLarge, color = accent)
