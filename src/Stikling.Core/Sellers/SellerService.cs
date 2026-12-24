@@ -39,6 +39,9 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
 
     private async Task<Seller> AddAsync(SellerList all, string name, SellerKind kind)
     {
+        // A seller that can't be read may have the name or the id already
+        all = await EveryRecord.Of(sellers.GetSellersAsync);
+
         // The same id on every device, unless that id is taken by a seller that was renamed or deleted
         var id = SellerName.IdFor(name);
         var seller = new Seller { Id = all.Has(id) ? Guid.NewGuid() : id, Name = name, Kind = kind };
@@ -59,6 +62,7 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
         await gate.WaitAsync();
         try
         {
+            using var every = EveryRecord.Required();
             var plantList = (await plants.GetAllAsync()).Where(p => p.SellerId is null && SellerName.Clean(p.Source) is not null).ToList();
             var propagationList = (await propagations.GetAllAsync()).Where(p => p.SellerId is null && SellerName.Clean(p.Source) is not null).ToList();
             if (plantList.Count == 0 && propagationList.Count == 0)
@@ -106,6 +110,8 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
     /// <summary>Changes a seller. A new name goes into the Source text of everything from it.</summary>
     public async Task UpdateAsync(Guid id, string? name, SellerKind kind, string? notes)
     {
+        using var every = EveryRecord.Required();
+
         var all = await sellers.GetSellersAsync();
         if (all.Find(id) is not { } seller || seller.Id != id)
             throw new ArgumentException(Strings.Supplies.SellerGone, nameof(id));
@@ -133,6 +139,8 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
     /// </summary>
     public async Task MergeAsync(Guid fromId, Guid intoId)
     {
+        using var every = EveryRecord.Required();
+
         var all = await sellers.GetSellersAsync();
         if (all.Find(fromId) is not { } from || from.Id != fromId)
             throw new ArgumentException(Strings.Supplies.SellerGone, nameof(fromId));
@@ -153,16 +161,22 @@ public sealed class SellerService(ISellerRepository sellers, IPlantRepository pl
     /// <summary>Deletes a seller without a merge. Plants from it lose the link and keep their Source text.</summary>
     public async Task DeleteAsync(Guid id)
     {
+        using var every = EveryRecord.Required();
+
         var all = await sellers.GetSellersAsync();
         if (all.Find(id) is not { } seller || seller.Id != id)
             return;
 
-        foreach (var plant in (await plants.GetAllAsync()).Where(p => all.Find(p.SellerId)?.Id == id))
+        // Both are read before either is saved
+        var fromPlants = (await plants.GetAllAsync()).Where(p => all.Find(p.SellerId)?.Id == id).ToList();
+        var fromPropagations = (await propagations.GetAllAsync()).Where(p => all.Find(p.SellerId)?.Id == id).ToList();
+
+        foreach (var plant in fromPlants)
         {
             plant.SellerId = null;
             await TrySaveAsync(() => plants.SaveAsync(plant));
         }
-        foreach (var propagation in (await propagations.GetAllAsync()).Where(p => all.Find(p.SellerId)?.Id == id))
+        foreach (var propagation in fromPropagations)
         {
             propagation.SellerId = null;
             await TrySaveAsync(() => propagations.SaveAsync(propagation));

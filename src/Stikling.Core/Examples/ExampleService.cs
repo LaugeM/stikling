@@ -65,6 +65,9 @@ public sealed class ExampleService(
     /// </summary>
     public async Task RemoveAsync()
     {
+        // What belongs to the example is deleted with it, so none of it may be missed
+        using var every = EveryRecord.Required();
+
         var subjects = new List<Guid>([.. ExampleFamily.PlantIds, .. ExampleFamily.PropagationIds]);
 
         var photoIds = new HashSet<Guid>(ExampleFamily.PhotoIds);

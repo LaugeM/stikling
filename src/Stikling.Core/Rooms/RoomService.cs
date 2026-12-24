@@ -55,11 +55,11 @@ public sealed class RoomService(
         if (current is not null && all.IsFromBeforeMove(current) && all.Find(current) is { } kept
             && RoomName.Same(all.NameOf(kept.Id), place))
             return kept.Id;
-        var room = all.RoomNamed(roomName) ?? await AddAsync(new Place { Name = roomName });
+        var room = all.RoomNamed(roomName) ?? await AddNewAsync(new Place { Name = roomName });
         if (spotName is null)
             return room.Id;
 
-        var spot = all.SpotNamed(room.Id, spotName) ?? await AddAsync(new Place { Name = spotName, RoomId = room.Id });
+        var spot = all.SpotNamed(room.Id, spotName) ?? await AddNewAsync(new Place { Name = spotName, RoomId = room.Id });
         return spot.Id;
     }
 
@@ -87,7 +87,7 @@ public sealed class RoomService(
         else
             existing = all.RoomNamed(added.Name);
 
-        return existing is not null ? (existing, true) : (await AddAsync(added), false);
+        return existing is not null ? (existing, true) : (await AddNewAsync(added), false);
     }
 
     /// <summary>
@@ -96,7 +96,8 @@ public sealed class RoomService(
     /// </summary>
     public async Task<RoomRename> RenameAsync(Guid id, string? name)
     {
-        var all = await places.GetPlacesAsync();
+        // Two places of one name are put together, so none may be missing
+        var all = await EveryRecord.Of(places.GetPlacesAsync);
         if (all.Find(id) is not { } place)
             throw new ArgumentException(Strings.Shared.RoomGone, nameof(id));
 
@@ -196,6 +197,9 @@ public sealed class RoomService(
     /// </remarks>
     public async Task RemoveAsync(Guid id)
     {
+        // Something that can't be read may be standing there
+        using var every = EveryRecord.Required();
+
         var all = await places.GetPlacesAsync();
         if (all.Find(id) is not { } place)
             throw new ArgumentException(Strings.Shared.RoomGone, nameof(id));
@@ -504,8 +508,10 @@ public sealed class RoomService(
     private static bool SameMap(PlaceMap a, PlaceMap b) =>
         JsonSerializer.Serialize(a, MapJson) == JsonSerializer.Serialize(b, MapJson);
 
-    private async Task<Place> AddAsync(Place place)
+    private async Task<Place> AddNewAsync(Place place)
     {
+        // A place that can't be read may have the name already
+        await EveryRecord.Of(places.GetPlacesAsync);
         await places.SaveAsync(place);
         return place;
     }

@@ -41,6 +41,9 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
         if (all.Named(name) is { } named)
             return new ContainerChoice(named.Id, named.Name);
 
+        // A pot that can't be read may have the name or the id already
+        all = await EveryRecord.Of(pots.GetContainersAsync);
+
         // The same id on every device, unless that id is taken by a pot that was renamed or deleted
         var id = ContainerName.IdFor(name);
         var made = new Pot
@@ -70,6 +73,7 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
         await gate.WaitAsync();
         try
         {
+            using var every = EveryRecord.Required();
             var unlinked = (await propagations.GetAllAsync())
                 .Where(p => !p.IsDeleted && p.ContainerPotId is null && ContainerName.Clean(p.Container) is not null)
                 .ToList();
@@ -124,7 +128,7 @@ public sealed class PotService(IPotRepository pots, IPlantRepository plants, IPh
     /// </summary>
     public async Task<IReadOnlyList<Guid>> DeleteAsync(Guid potId)
     {
-        var own = await photos.GetForAsync(potId);
+        var own = await EveryRecord.Of(() => photos.GetForAsync(potId));
         foreach (var photo in own)
             await photos.DeleteAsync(photo.Id);
         await pots.DeleteAsync(potId);

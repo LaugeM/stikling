@@ -7,7 +7,7 @@ public sealed class CollectionNumberService(IPlantRepository plants, IPropagatio
 {
     /// <summary>What numbering would do now. Nothing is saved.</summary>
     public async Task<NumberAllPlan> PlanAsync() =>
-        CollectionNumbers.Plan(await plants.GetAllAsync(), await propagations.GetAllAsync());
+        CollectionNumbers.Plan(await EveryRecord.Of(plants.GetAllAsync), await EveryRecord.Of(propagations.GetAllAsync));
 
     /// <summary>Saves the plan through the repositories, so each record gets a new UpdatedAt.</summary>
     public async Task ApplyAsync(NumberAllPlan plan)

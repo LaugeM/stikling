@@ -1163,7 +1163,10 @@ else
         {
             <div class="form-text">
                 @Strings.PlantEdit.NumberHint
-                <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => plant!.CollectionNumber = nextNumber.ToString()">@F(Strings.PlantEdit.UseNumber, nextNumber)</button>
+                @if (form!.CanSuggestNumber)
+                {
+                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => plant!.CollectionNumber = nextNumber.ToString()">@F(Strings.PlantEdit.UseNumber, nextNumber)</button>
+                }
             </div>
         }
         else if (NumberClashes is { Count: > 0 } clashes)

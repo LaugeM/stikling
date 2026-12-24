@@ -109,7 +109,7 @@ public sealed class SoilBatchService(
     /// </summary>
     public async Task DeleteBatchAsync(Guid batchId)
     {
-        foreach (var mixing in (await mixings.GetAllAsync()).Where(m => m.BatchId == batchId))
+        foreach (var mixing in (await EveryRecord.Of(mixings.GetAllAsync)).Where(m => m.BatchId == batchId))
             await DeleteMixingAsync(mixing.Id);
         await batches.DeleteAsync(batchId);
     }

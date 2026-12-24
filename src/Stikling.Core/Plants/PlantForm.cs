@@ -87,6 +87,7 @@ public sealed class PlantForm
         ownFields = [.. data.OwnFields];
         wishes = data.Wishes;
         dictionary = data.Dictionary;
+        CanSuggestNumber = data.EveryPlant;
 
         Location = data.Places.NameOf(plant.PlaceId);
 
@@ -147,6 +148,9 @@ public sealed class PlantForm
     public string? Location { get; set; }
 
     public IReadOnlyList<Plant> Plants => plantList;
+
+    /// <summary>False when a plant couldn't be read. It might hold any number, so none is suggested then.</summary>
+    public bool CanSuggestNumber { get; }
 
     private readonly List<Plant> plantList;
 

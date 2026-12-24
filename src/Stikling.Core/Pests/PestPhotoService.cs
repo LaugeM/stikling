@@ -105,11 +105,10 @@ public sealed class PestPhotoService(
     /// </summary>
     public async Task RemoveTreatmentAsync(PestTreatment treatment)
     {
-        await treatments.DeleteAsync(treatment.Id);
-
-        var lines = (await timeline.GetPlantChangesAsync())
+        var lines = (await EveryRecord.Of(timeline.GetPlantChangesAsync))
             .Where(e => !e.IsDeleted && e.PestTreatmentId == treatment.Id)
             .ToList();
+        await treatments.DeleteAsync(treatment.Id);
 
         foreach (var entry in lines)
         {
@@ -136,7 +135,7 @@ public sealed class PestPhotoService(
     /// </summary>
     public async Task DeleteCaseAsync(PestCase item)
     {
-        foreach (var treatment in PestService.TreatmentsFor(await treatments.GetAllAsync(), item.Id))
+        foreach (var treatment in PestService.TreatmentsFor(await EveryRecord.Of(treatments.GetAllAsync), item.Id))
             await RemoveTreatmentAsync(treatment);
 
         await cases.DeleteAsync(item.Id);

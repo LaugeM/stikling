@@ -71,7 +71,7 @@ public sealed class NameNoteService(INameNoteRepository notes, PlantNameService 
         var id = NameNote.IdFor(level, key);
         var trimmed = (text ?? "").Trim();
 
-        var holder = (await notes.GetStoredAsync()).FirstOrDefault(n => n.Id == id);
+        var holder = (await EveryRecord.Of(notes.GetStoredAsync)).FirstOrDefault(n => n.Id == id);
         if (trimmed.Length == 0)
         {
             if (holder is { IsDeleted: false })

@@ -141,7 +141,7 @@ public sealed class OrderService(
     /// </summary>
     public async Task<OrderItem?> AddPlantAsync(Guid orderId, Guid plantId)
     {
-        if (await GetAsync(orderId) is not { } view || await plants.GetAsync(plantId) is not { } plant)
+        if (await EveryRecord.Of(() => GetAsync(orderId)) is not { } view || await plants.GetAsync(plantId) is not { } plant)
             return null;
         if (view.Items.FirstOrDefault(i => i.PlantId == plantId) is { } already)
             return already;
@@ -175,7 +175,7 @@ public sealed class OrderService(
     /// <summary>Adds a wish to an order, with its names and no price. A wish already on the order isn't added twice.</summary>
     public async Task<OrderItem?> AddWishAsync(Guid orderId, Guid wishId)
     {
-        if (await GetAsync(orderId) is not { } view || await wishes.GetAsync(wishId) is not { } wish)
+        if (await EveryRecord.Of(() => GetAsync(orderId)) is not { } view || await wishes.GetAsync(wishId) is not { } wish)
             return null;
         if (view.Items.FirstOrDefault(i => i.WishId == wishId) is { } already)
             return already;
@@ -322,7 +322,7 @@ public sealed class OrderService(
     /// </summary>
     public async Task DeleteAsync(Guid orderId)
     {
-        foreach (var item in (await items.GetAllAsync()).Where(i => i.OrderId == orderId))
+        foreach (var item in (await EveryRecord.Of(items.GetAllAsync)).Where(i => i.OrderId == orderId))
             await items.DeleteAsync(item.Id);
         await orders.DeleteAsync(orderId);
     }

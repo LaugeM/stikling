@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using Stikling.Core;
 using Stikling.Core.Backup;
 using Stikling.Core.Models;
 using Stikling.Core.Rooms;
@@ -62,6 +63,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// <param name="allowSmall">False for a backup that is a safety net, like the one before a restore, which is always whole.</param>
     public async Task<BackupExport> ExportAsync(string filePrefix = "stikling-backup", bool allowSmall = true)
     {
+        // A backup holds every record or isn't made
+        using var every = EveryRecord.Required();
+
         // Before anything slow: the browser only gives the permission to write to the folder back on a tap, and the
         // tap stops counting after a few seconds, which building the ZIP takes longer than
         var useFolder = false;
@@ -332,6 +336,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         try
         {
             await sync.PauseAsync();
+            // A record left out here would be taken as one the device doesn't have, and written over
+            using var every = EveryRecord.Required();
             return await ImportCoreAsync(zip, data);
         }
         finally
@@ -448,7 +454,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             await attachments.PutBytesAsync(file.Id, bytes);
         }
 
-        Restored?.Invoke();
+        // What the listeners read again is an ordinary read
+        using (EveryRecord.NotRequired())
+            Restored?.Invoke();
         return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restoredPhotos);
     }
 

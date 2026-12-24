@@ -86,7 +86,7 @@ public sealed class MovingService(
         if (plan.Day > time.Today())
             throw new ArgumentException(Strings.Moving.ErrDayFuture, nameof(plan));
 
-        var all = await places.GetPlacesAsync();
+        var all = await EveryRecord.Of(places.GetPlacesAsync);
         var current = all.CurrentRooms.ToDictionary(r => r.Id);
         var chosen = new Dictionary<Guid, RoomPlan>();
         foreach (var room in plan.Rooms)
@@ -115,6 +115,10 @@ public sealed class MovingService(
             targets[goes.RoomId] = target;
         }
 
+        // Everything that moves is read before anything is written, so none of it is left behind unseen
+        var movingPlants = (await EveryRecord.Of(plants.GetAllAsync)).Where(p => !p.IsDeleted && p.InCollection).ToList();
+        var movingPropagations = (await EveryRecord.Of(propagations.GetAllAsync)).Where(p => !p.IsDeleted && p.IsActive).ToList();
+
         foreach (var room in made)
             await places.SaveAsync(room);
 
@@ -134,7 +138,7 @@ public sealed class MovingService(
             all.RoomOf(placeId) is { } room && targets.TryGetValue(room.Id, out var target) ? target : null;
         int moved = 0, marked = 0;
 
-        foreach (var plant in (await plants.GetAllAsync()).Where(p => !p.IsDeleted && p.InCollection))
+        foreach (var plant in movingPlants)
         {
             var before = plant.PlaceId;
             if (Target(plant.PlaceId) is { } target)
@@ -150,7 +154,7 @@ public sealed class MovingService(
             marked++;
         }
 
-        foreach (var propagation in (await propagations.GetAllAsync()).Where(p => !p.IsDeleted && p.IsActive))
+        foreach (var propagation in movingPropagations)
         {
             var before = propagation.PlaceId;
             if (Target(propagation.PlaceId) is { } target)

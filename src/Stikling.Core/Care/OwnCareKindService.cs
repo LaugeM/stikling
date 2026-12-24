@@ -24,7 +24,7 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
         if (kind.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
 
-        var stored = await kinds.GetStoredAsync();
+        var stored = await EveryRecord.Of(kinds.GetStoredAsync);
         if (stored.FirstOrDefault(k => !k.IsDeleted && SameName(k.Name, trimmed)) is { } existing)
             return existing;
 
@@ -55,7 +55,7 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
             throw new InvalidOperationException(Strings.Care.KindNeedsName);
         if (kind.Name == trimmed)
             return;
-        if ((await kinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, trimmed)))
+        if ((await EveryRecord.Of(kinds.GetAllAsync)).Any(k => k.Id != id && SameName(k.Name, trimmed)))
             throw new InvalidOperationException(F(Strings.Care.KindNameTaken, trimmed));
 
         kind.Name = trimmed;
@@ -80,6 +80,8 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
     public async Task<int> SetCountsAsAsync(Guid id, CareKind? countsAs, bool alsoChangeEntries)
     {
         var kind = await kinds.GetAsync(id) ?? throw new InvalidOperationException(Strings.Care.KindGone);
+        // Read before anything is changed, so a kind isn't saved with only some of its entries
+        var all = alsoChangeEntries ? await EveryRecord.Of(logs.GetAllAsync) : [];
         var changedKind = kind.CountsAs != countsAs;
         kind.CountsAs = countsAs;
         if (kind.Validate().FirstOrDefault() is { } error)
@@ -91,7 +93,7 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
             return 0;
 
         var changed = 0;
-        foreach (var entry in (await logs.GetAllAsync()).Where(l => l.OwnKindId == id && l.Kind != kind.LogKind))
+        foreach (var entry in all.Where(l => l.OwnKindId == id && l.Kind != kind.LogKind))
         {
             var rewritten = entry.Copy();
             rewritten.Kind = kind.LogKind;

@@ -122,7 +122,7 @@ public sealed class GrowLightService(
     /// </summary>
     public async Task SetLitAsync(Guid placeId, bool lit)
     {
-        var here = (await lights.GetAllAsync()).Where(l => !l.IsDeleted && l.PlaceId == placeId).ToList();
+        var here = (await EveryRecord.Of(lights.GetAllAsync)).Where(l => !l.IsDeleted && l.PlaceId == placeId).ToList();
         if (lit)
         {
             if (here.Count > 0)

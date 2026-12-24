@@ -26,7 +26,8 @@ internal sealed record PlantFormData(
     IReadOnlyList<OwnField> OwnFields,
     UserSettings Settings,
     IReadOnlyList<Wish> Wishes,
-    PlantDictionary? Dictionary);
+    PlantDictionary? Dictionary,
+    bool EveryPlant);
 
 /// <summary>Makes the form for adding a plant or editing one.</summary>
 public sealed class PlantForms(
@@ -80,7 +81,8 @@ public sealed class PlantForms(
 
     private async Task<PlantFormData> LoadAsync(bool forNew)
     {
-        var all = await plants.GetAllAsync();
+        var every = await EveryRecord.OrNothing(plants.GetAllAsync);
+        var all = every ?? await plants.GetAllAsync();
         var places = await roomService.GetPlacesAsync();
         return new PlantFormData(
             all,
@@ -94,7 +96,8 @@ public sealed class PlantForms(
             await ownFieldService.GetAllAsync(),
             await settings.GetAsync(),
             forNew ? await wishService.GetAllAsync() : [],
-            forNew ? await names.GetDictionaryAsync() : null);
+            forNew ? await names.GetDictionaryAsync() : null,
+            every is not null);
     }
 
     /// <summary>

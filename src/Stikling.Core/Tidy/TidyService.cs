@@ -71,7 +71,7 @@ public sealed class TidyService(
     /// </summary>
     public async Task<bool> RemoveTagAsync(string tag)
     {
-        var all = await plants.GetAllAsync();
+        var all = await EveryRecord.Of(plants.GetAllAsync);
         if (all.Any(p => !p.IsDeleted && p.InCollection && PlantTags.Has(p, tag)))
             return false;
 
@@ -86,6 +86,9 @@ public sealed class TidyService(
     /// <summary>Deletes a product nothing points at. Read again first, so one used since the page loaded stays.</summary>
     public async Task<bool> RemoveProductAsync(Guid id)
     {
+        // Something that can't be read may point at it
+        using var every = EveryRecord.Required();
+
         // Only the stores the "in use" check reads are loaded, not all eleven
         var productsTask = products.GetAllAsync();
         var careLogsTask = careLogs.GetAllAsync();
@@ -104,6 +107,9 @@ public sealed class TidyService(
     /// <summary>Deletes a soil mix no plant or propagation is in. Read again first, like a product.</summary>
     public async Task<bool> RemoveMixAsync(Guid id)
     {
+        // Something that can't be read may be in it
+        using var every = EveryRecord.Required();
+
         // Only the stores the "unused mix" check reads are loaded, not all eleven
         var plantsTask = plants.GetAllAsync();
         var propagationsTask = propagations.GetAllAsync();

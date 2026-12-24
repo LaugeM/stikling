@@ -217,7 +217,7 @@ public sealed class PromiseService(
         if (capacity is not { } total)
             return;
 
-        var taken = (await promises.GetAllAsync())
+        var taken = (await EveryRecord.Of(promises.GetAllAsync))
             .Where(p => p.Id != promise.Id && p.IsReserved && p.Of == promise.Of && p.SubjectId == promise.SubjectId)
             .Sum(p => (long)(p.Count ?? 1));
         var left = (int)Math.Max(0, total - taken);

@@ -36,6 +36,19 @@ using Stikling.Core.Today;
 namespace Stikling.Core.Tests;
 
 /// <summary>
+/// A record that can't be read, the way a device's store has one. A fake with HasUnreadable set
+/// leaves it out of a list and fails a read inside <see cref="EveryRecord"/>.
+/// </summary>
+internal sealed class UnreadableRecordException() : Exception("A record can't be read");
+
+internal static class Unreadable
+{
+    public static Task<T> Read<T>(bool hasOne, Func<T> read) => hasOne && EveryRecord.IsRequired
+        ? Task.FromException<T>(new UnreadableRecordException())
+        : Task.FromResult(read());
+}
+
+/// <summary>
 /// The four methods every in-memory repository shares. A fake keeps its records in <see cref="Records"/>,
 /// and overrides <see cref="Check"/> to throw for a record that isn't valid.
 /// </summary>
@@ -57,8 +70,10 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
     {
     }
 
+    public bool HasUnreadable { get; set; }
+
     public Task<IReadOnlyList<T>> GetAllAsync() =>
-        Task.FromResult<IReadOnlyList<T>>(Records.Values.Where(r => !r.IsDeleted).ToList());
+        Unreadable.Read<IReadOnlyList<T>>(HasUnreadable, () => Records.Values.Where(r => !r.IsDeleted).ToList());
 
     public Task<T?> GetAsync(Guid id) =>
         Task.FromResult(Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
@@ -125,8 +140,10 @@ internal sealed class FakeCareLogRepository : ICareLogRepository
     /// <summary>In the order they were saved, which the multi-plant tests rely on.</summary>
     public List<CareLog> Logs { get; } = [];
 
+    public bool HasUnreadable { get; set; }
+
     public Task<IReadOnlyList<CareLog>> GetAllAsync() =>
-        Task.FromResult<IReadOnlyList<CareLog>>(Logs.Where(l => !l.IsDeleted).ToList());
+        Unreadable.Read<IReadOnlyList<CareLog>>(HasUnreadable, () => Logs.Where(l => !l.IsDeleted).ToList());
 
     public Task<CareLog?> GetAsync(Guid id) =>
         Task.FromResult(Logs.FirstOrDefault(l => l.Id == id && !l.IsDeleted));
@@ -154,7 +171,7 @@ internal sealed class FakeOwnCareKindRepository : FakeRepository<OwnCareKind>, I
     public Dictionary<Guid, OwnCareKind> Kinds => Records;
 
     public Task<IReadOnlyList<OwnCareKind>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<OwnCareKind>>(Kinds.Values.ToList());
+        Unreadable.Read<IReadOnlyList<OwnCareKind>>(HasUnreadable, () => Kinds.Values.ToList());
 
     protected override void Check(OwnCareKind kind)
     {
@@ -172,7 +189,7 @@ internal sealed class FakeMeasurementRepository : FakeRepository<Measurement>, I
     public Dictionary<Guid, Measurement> Measurements => Records;
 
     public Task<IReadOnlyList<Measurement>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<Measurement>>(Measurements.Values.ToList());
+        Unreadable.Read<IReadOnlyList<Measurement>>(HasUnreadable, () => Measurements.Values.ToList());
 
     protected override void Check(Measurement measurement)
     {
@@ -186,7 +203,7 @@ internal sealed class FakeOwnMeasureKindRepository : FakeRepository<OwnMeasureKi
     public Dictionary<Guid, OwnMeasureKind> Kinds => Records;
 
     public Task<IReadOnlyList<OwnMeasureKind>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<OwnMeasureKind>>(Kinds.Values.ToList());
+        Unreadable.Read<IReadOnlyList<OwnMeasureKind>>(HasUnreadable, () => Kinds.Values.ToList());
 
     protected override void Check(OwnMeasureKind kind)
     {
@@ -200,7 +217,7 @@ internal sealed class FakeOwnFieldRepository : FakeRepository<OwnField>, IOwnFie
     public Dictionary<Guid, OwnField> Fields => Records;
 
     public Task<IReadOnlyList<OwnField>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<OwnField>>(Fields.Values.ToList());
+        Unreadable.Read<IReadOnlyList<OwnField>>(HasUnreadable, () => Fields.Values.ToList());
 
     protected override void Check(OwnField field)
     {
@@ -254,8 +271,10 @@ internal sealed class FakeTimelineRepository : ITimelineRepository
         int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) =>
         Task.FromResult(TodayBoard.RecentActivity(Entries, subjectIds, since, count, referencePhotoIds));
 
+    public bool HasUnreadable { get; set; }
+
     public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() =>
-        Task.FromResult<IReadOnlyList<TimelineEntry>>(Entries
+        Unreadable.Read<IReadOnlyList<TimelineEntry>>(HasUnreadable, () => Entries
             .Where(e => !e.IsDeleted && e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant
                 && TimelineEvents.Of(e) is not (TimelineEvent.LookedOver or TimelineEvent.Measured)).ToList());
 
@@ -296,8 +315,10 @@ internal sealed class FakePhotoRepository : IPhotoRepository
 {
     public Dictionary<Guid, Photo> Photos { get; } = [];
 
+    public bool HasUnreadable { get; set; }
+
     public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) =>
-        Task.FromResult<IReadOnlyList<Photo>>(
+        Unreadable.Read<IReadOnlyList<Photo>>(HasUnreadable, () =>
             Photos.Values.Where(p => p.SubjectId == subjectId && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
 
     public Task<Photo?> GetAsync(Guid id) =>
@@ -356,7 +377,7 @@ internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
 {
     public Dictionary<Guid, Pot> Pots => Records;
 
-    public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Pots.Values));
+    public Task<ContainerList> GetContainersAsync() => Unreadable.Read(HasUnreadable, () => new ContainerList(Pots.Values));
 
     protected override void Check(Pot pot)
     {
@@ -372,8 +393,10 @@ internal sealed class FakePlaceRepository : IPlaceRepository
 
     public Dictionary<Guid, Place> Places { get; } = [];
 
+    public bool HasUnreadable { get; set; }
+
     public Task<Places> GetPlacesAsync() =>
-        Task.FromResult(new Places(Places.Values.Where(p => !p.IsDeleted || p.MergedIntoId is not null)));
+        Unreadable.Read(HasUnreadable, () => new Places(Places.Values.Where(p => !p.IsDeleted || p.MergedIntoId is not null)));
 
     public Task SaveAsync(Place place)
     {
@@ -426,7 +449,9 @@ internal sealed class FakeSellerRepository : ISellerRepository
 
     public Dictionary<Guid, Seller> Sellers { get; } = [];
 
-    public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));
+    public bool HasUnreadable { get; set; }
+
+    public Task<SellerList> GetSellersAsync() => Unreadable.Read(HasUnreadable, () => new SellerList(Sellers.Values));
 
     public Task SaveAsync(Seller seller)
     {
@@ -1413,7 +1438,7 @@ internal sealed class FakeNameNoteRepository() : FakeRepository<NameNote>(stamps
     public Dictionary<Guid, NameNote> Notes => Records;
 
     public Task<IReadOnlyList<NameNote>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<NameNote>>(Records.Values.ToList());
+        Unreadable.Read<IReadOnlyList<NameNote>>(HasUnreadable, () => Records.Values.ToList());
 
     protected override void Check(NameNote note)
     {

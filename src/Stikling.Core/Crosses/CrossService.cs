@@ -76,7 +76,7 @@ public sealed class CrossService(
     public async Task<SeedLot> LotFromCrossAsync(Cross cross)
     {
         var id = LotIdFor(cross.Id);
-        var all = await lots.GetAllAsync();
+        var all = await EveryRecord.Of(lots.GetAllAsync);
         if (all.FirstOrDefault(l => l.Id == id) is { } existing)
             return existing;
 

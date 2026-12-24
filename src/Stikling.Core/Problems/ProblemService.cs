@@ -157,7 +157,7 @@ public sealed class ProblemService(
     /// </summary>
     public async Task RemoveAsync(Problem problem)
     {
-        foreach (var update in await UpdatesForAsync(problem.Id))
+        foreach (var update in await EveryRecord.Of(() => UpdatesForAsync(problem.Id)))
             await RemoveUpdateAsync(update);
 
         await problems.DeleteAsync(problem.Id);

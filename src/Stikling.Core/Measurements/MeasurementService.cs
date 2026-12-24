@@ -150,7 +150,7 @@ public sealed class MeasurementService(
     /// <summary>Takes the entry's measurements off together with it (soft delete).</summary>
     public async Task RemoveForEntryAsync(Guid entryId)
     {
-        foreach (var m in (await measurements.GetAllAsync()).Where(m => m.EntryId == entryId))
+        foreach (var m in (await EveryRecord.Of(measurements.GetAllAsync)).Where(m => m.EntryId == entryId))
             await measurements.DeleteAsync(m.Id);
     }
 
@@ -175,7 +175,7 @@ public sealed class MeasurementService(
         if (IsBuiltInName(trimmed))
             throw new InvalidOperationException(F(Strings.Measures.KindNameBuiltIn, trimmed));
 
-        var stored = await ownKinds.GetStoredAsync();
+        var stored = await EveryRecord.Of(ownKinds.GetStoredAsync);
         if (stored.FirstOrDefault(k => !k.IsDeleted && SameName(k.Name, trimmed)) is { } existing)
             return existing;
 
@@ -207,7 +207,7 @@ public sealed class MeasurementService(
             return;
         if (IsBuiltInName(trimmed))
             throw new InvalidOperationException(F(Strings.Measures.KindNameBuiltIn, trimmed));
-        if ((await ownKinds.GetAllAsync()).Any(k => k.Id != id && SameName(k.Name, trimmed)))
+        if ((await EveryRecord.Of(ownKinds.GetAllAsync)).Any(k => k.Id != id && SameName(k.Name, trimmed)))
             throw new InvalidOperationException(F(Strings.Measures.KindNameTaken, trimmed));
 
         kind.Name = trimmed;
@@ -238,7 +238,7 @@ public sealed class MeasurementService(
         if (wanted.Count == 0 && MeasuredEntries.IsMeasured(entry))
             throw new InvalidOperationException(Strings.Measures.EntryNeedsValue);
 
-        var stored = (await measurements.GetAllAsync()).Where(m => m.EntryId == entry.Id && m.HasKind).ToList();
+        var stored = (await EveryRecord.Of(measurements.GetAllAsync)).Where(m => m.EntryId == entry.Id && m.HasKind).ToList();
         var kinds = (await ownKinds.GetStoredAsync()).ToDictionary(k => k.Id);
         var plan = new Plan(entry, [], [], []);
 

@@ -91,6 +91,8 @@ public sealed class TimelineService(
     /// <summary>Takes an entry off the history again (soft delete), e.g. a look over tapped by mistake. Its measurements go with it.</summary>
     public async Task RemoveAsync(Guid entryId)
     {
+        // Read first, so an entry isn't taken off while its measurements stay
+        await EveryRecord.Of(measurements.GetAllAsync);
         await timeline.DeleteAsync(entryId);
         await RemoveMeasurementsAsync(entryId);
     }
@@ -98,7 +100,7 @@ public sealed class TimelineService(
     /// <summary>Takes the measurements written with an entry off (soft delete), for when the entry has been deleted another way.</summary>
     public async Task RemoveMeasurementsAsync(Guid entryId)
     {
-        foreach (var m in (await measurements.GetAllAsync()).Where(m => m.EntryId == entryId))
+        foreach (var m in (await EveryRecord.Of(measurements.GetAllAsync)).Where(m => m.EntryId == entryId))
             await measurements.DeleteAsync(m.Id);
     }
 
@@ -151,6 +153,9 @@ public sealed class TimelineService(
         if (cleanText == entry.Text && occurredAt == entry.OccurredAt && Mentions.Same(keptMentions, entry.Mentions))
             return false;
 
+        // The measurements move with the day, all of them or the entry stays as it was
+        var moved = !sameDay && !asNotes ? await EveryRecord.Of(measurements.GetAllAsync) : [];
+
         // The measurements are not kept as versions, and neither is the line written for them
         if (!measured)
         {
@@ -181,7 +186,7 @@ public sealed class TimelineService(
 
         if (!sameDay && !asNotes)
         {
-            foreach (var m in (await measurements.GetAllAsync()).Where(m => m.EntryId == entry.Id))
+            foreach (var m in moved.Where(m => m.EntryId == entry.Id))
             {
                 m.MeasuredAt = occurredAt;
                 await measurements.SaveAsync(m);
@@ -257,7 +262,10 @@ public sealed class TimelineService(
             if (anyLeft)
                 continue;
 
-            var held = (await measurements.GetAllAsync()).Where(m => m.EntryId == entry.Id && m.HasKind).ToList();
+            // The entry stays as it is when one that can't be read may belong to it
+            if (await EveryRecord.OrNothing(measurements.GetAllAsync) is not { } all)
+                continue;
+            var held = all.Where(m => m.EntryId == entry.Id && m.HasKind).ToList();
             if (held.Count == 0)
             {
                 await timeline.DeleteAsync(entry.Id);

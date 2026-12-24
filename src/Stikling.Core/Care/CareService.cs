@@ -125,13 +125,13 @@ public sealed class CareService(
             .ToList();
 
         // A plant set to get a feed with the watering gets it as well, by its own setting
-        var all = IsWatering(kind) ? await logs.GetAllAsync() : null;
+        var all = IsWatering(kind) ? await EveryRecord.OrNothing(logs.GetAllAsync) : null;
         // The product and own-kind lists are read once for the whole batch, not once per entry
         var productsOnce = new Lazy<Task<IReadOnlyList<Product>>>(AllProductsAsync);
         var ownKindsOnce = new Lazy<Task<IReadOnlyList<OwnCareKind>>>(() => ownKinds.GetAllAsync());
         var extras = new List<CareLog>();
         foreach (var entry in entries)
-            if (await PlanFeedAsync(entry, all, productsOnce) is { } extra && extra.Validate(Today).Count == 0)
+            if (all is not null && await PlanFeedAsync(entry, all, productsOnce) is { } extra && extra.Validate(Today).Count == 0)
                 extras.Add(extra);
 
         // Check everything before saving anything, the way potting up does
@@ -356,7 +356,10 @@ public sealed class CareService(
         if (await feeds.GetAsync(feedId) is not { IsDeleted: false } feed || feed.Products.Count == 0)
             return null;
 
-        all ??= await logs.GetAllAsync();
+        // Without every entry a feed could count as due when it isn't, so none is added then
+        all ??= await EveryRecord.OrNothing(logs.GetAllAsync);
+        if (all is null)
+            return null;
 
         // Saving an entry that was already logged isn't a new watering
         if (all.Any(l => l.Id == entry.Id))

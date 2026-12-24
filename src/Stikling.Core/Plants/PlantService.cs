@@ -80,7 +80,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             return 0;
 
         var changed = 0;
-        foreach (var plant in await plants.GetAllAsync())
+        foreach (var plant in await EveryRecord.Of(plants.GetAllAsync))
         {
             if (plant.IsDeleted || !PlantTags.Has(plant, from))
                 continue;
@@ -256,7 +256,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     public async Task DeleteAsync(Plant plant, Func<Enum, string> label)
     {
         var today = time.Today();
-        foreach (var other in (await plants.GetAllAsync()).Where(p => p.PottedWithPlantId == plant.Id && p.Id != plant.Id).ToList())
+        foreach (var other in (await EveryRecord.Of(plants.GetAllAsync)).Where(p => p.PottedWithPlantId == plant.Id && p.Id != plant.Id).ToList())
             await TakeOutAsync(other, today, null, label);
         if (await plants.GetAsync(plant.Id) is { PottedWithPlantId: not null } mine)
             await TakeOutAsync(mine, today, null, label);
@@ -639,6 +639,9 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         if (!plant.InCollection)
             throw new InvalidOperationException(Strings.Plants.PotSourceNotInCollection);
 
+        // Read before anything is saved, so none of those potted with it is left behind
+        var stored = await EveryRecord.Of(plants.GetAllAsync);
+
         var before = plant.Copy();
         plant.PottedWithPlantId = into.Id;
         plant.PottedWithSince = date;
@@ -654,7 +657,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         await UpdateAsync(before, plant, label, potName, mixName, placeName);
 
         // Plants already potted with it are with the other plant now. Their count is inside its count.
-        foreach (var other in await plants.GetAllAsync())
+        foreach (var other in stored)
         {
             if (other.PottedWithPlantId != plant.Id || other.Id == plant.Id || other.Id == into.Id)
                 continue;

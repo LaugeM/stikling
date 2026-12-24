@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Stikling.Core;
 using Stikling.Core.Models;
 using Stikling.Core.Notifications;
 using Stikling.Core.Settings;
@@ -252,7 +253,8 @@ public sealed class NotificationService(
             var current = await settings.GetAsync();
             var notifyAt = SettingsService.NotificationTime(current);
 
-            var data = await today.LoadAsync(TodayNotice.DaysAhead);
+            // From every record, since a watering left out would ask for water too early
+            var data = await EveryRecord.Of(() => today.LoadAsync(TodayNotice.DaysAhead));
             var days = NoticeUpload.Days(TodayNotice.Days(data, time), current);
             var request = new DaysRequest(
                 await TimeZoneAsync(), notifyAt.ToString("HH:mm", CultureInfo.InvariantCulture), [.. days]);

@@ -396,6 +396,9 @@ public sealed class PropagationService(
     /// </summary>
     public async Task<int> CarryCoversAsync()
     {
+        // It runs once per device, so a plant left out would never get its cover
+        using var every = EveryRecord.Required();
+
         var changed = 0;
         foreach (var plant in await plants.GetAllAsync())
         {

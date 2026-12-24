@@ -25,7 +25,7 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         if (field.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
 
-        var stored = await fields.GetStoredAsync();
+        var stored = await EveryRecord.Of(fields.GetStoredAsync);
         if (stored.FirstOrDefault(f => !f.IsDeleted && SameName(f.Name, trimmed)) is { } existing)
             return existing;
 
@@ -66,7 +66,7 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         renamed.Name = trimmed;
         if (renamed.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
-        if ((await fields.GetAllAsync()).Any(f => f.Id != id && SameName(f.Name, trimmed)))
+        if ((await EveryRecord.Of(fields.GetAllAsync)).Any(f => f.Id != id && SameName(f.Name, trimmed)))
             throw new InvalidOperationException(F(Strings.Shared.FieldDuplicate, trimmed));
 
         await fields.SaveAsync(renamed);
@@ -86,7 +86,7 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         changed.Kind = kind;
         if (kind == OwnFieldKind.Choice && changed.Choices.Count == 0)
         {
-            changed.Choices = [.. (await plants.GetAllAsync())
+            changed.Choices = [.. (await EveryRecord.Of(plants.GetAllAsync))
                 .SelectMany(p => p.OwnFields.TryGetValue(id, out var value) ? OwnFieldValues.Picks(value) : [])
                 .Where(v => v.Length <= OwnField.MaxNameLength)
                 .Distinct(StringComparer.CurrentCultureIgnoreCase)
@@ -174,7 +174,7 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         // When the new name is already a choice, its own spelling is the one plants get
         var spelling = merge ? field.Choices[existing] : target;
         var rewrites = new List<Plant>();
-        foreach (var plant in await plants.GetAllAsync())
+        foreach (var plant in await EveryRecord.Of(plants.GetAllAsync))
         {
             if (!plant.OwnFields.TryGetValue(id, out var value))
                 continue;

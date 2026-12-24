@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Stikling.Core;
 using Stikling.Core.Calendar;
 using Stikling.Core.Models;
 using Stikling.Core.Settings;
@@ -116,7 +117,8 @@ public sealed class CalendarFeedService(
             if (!current.CalendarFeed || (await store.GetStateAsync())?.CollectionId is not { } collectionId)
                 return;
 
-            var data = await today.LoadAsync(TodayNotice.DaysAhead);
+            // From every record, since a watering left out would ask for water too early
+            var data = await EveryRecord.Of(() => today.LoadAsync(TodayNotice.DaysAhead));
             var days = CalendarFeed.Days(data, time, navigation.BaseUri, current.CalendarLeaveOut);
             var request = new CalendarDaysRequest([.. days]);
 

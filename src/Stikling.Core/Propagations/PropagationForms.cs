@@ -20,7 +20,8 @@ internal sealed record PropagationFormData(
     ContainerList ContainerList,
     SellerList Sellers,
     IReadOnlyList<Wish> Wishes,
-    PlantDictionary? Dictionary);
+    PlantDictionary? Dictionary,
+    bool EveryRecordWasRead);
 
 /// <summary>Makes the form for starting a propagation or editing one.</summary>
 public sealed class PropagationForms(
@@ -69,8 +70,10 @@ public sealed class PropagationForms(
 
     private async Task<PropagationFormData> LoadAsync(bool forNew)
     {
-        var allPlants = await plants.GetAllAsync();
-        var allPropagations = await propagations.GetAllAsync();
+        var everyPlant = await EveryRecord.OrNothing(plants.GetAllAsync);
+        var everyPropagation = await EveryRecord.OrNothing(propagations.GetAllAsync);
+        var allPlants = everyPlant ?? await plants.GetAllAsync();
+        var allPropagations = everyPropagation ?? await propagations.GetAllAsync();
         var potUses = await potService.GetAllAsync();
         return new PropagationFormData(
             [.. allPlants.OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)],
@@ -82,7 +85,8 @@ public sealed class PropagationForms(
             new ContainerList(potUses.Select(u => u.Pot)),
             await sellerService.GetSellersAsync(),
             forNew ? await wishService.GetAllAsync() : [],
-            forNew ? await names.GetDictionaryAsync() : null);
+            forNew ? await names.GetDictionaryAsync() : null,
+            everyPlant is not null && everyPropagation is not null);
     }
 
     /// <summary>

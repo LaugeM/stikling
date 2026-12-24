@@ -40,6 +40,8 @@ public sealed class PropagationForm
     private readonly Func<Propagation, Func<Enum, string>> label;
     private readonly IReadOnlyList<Wish> wishes;
     private readonly PlantDictionary? dictionary;
+    // False when a plant or propagation couldn't be read. It might hold any number, so none is suggested.
+    private readonly bool canSuggestNumber;
     private string? sellerTextStart;
     private string? containerTextStart;
 
@@ -76,6 +78,7 @@ public sealed class PropagationForm
         SellerList = data.Sellers;
         wishes = data.Wishes;
         dictionary = data.Dictionary;
+        canSuggestNumber = data.EveryRecordWasRead;
 
         Location = data.Places.NameOf(propagation.PlaceId);
 
@@ -173,7 +176,7 @@ public sealed class PropagationForm
         if (!untouched)
             return;
         var parent = Propagation.ParentPlantId is { } id ? Plants.FirstOrDefault(p => p.Id == id) : null;
-        numberSuggested = parent is null ? null : CollectionNumbers.NextLetter(parent, Propagations, Plants);
+        numberSuggested = parent is null || !canSuggestNumber ? null : CollectionNumbers.NextLetter(parent, Propagations, Plants);
         Propagation.CollectionNumber = numberSuggested;
     }
 

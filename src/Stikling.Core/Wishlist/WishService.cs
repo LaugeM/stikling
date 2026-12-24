@@ -16,7 +16,7 @@ public sealed class WishService(IWishRepository wishes, IPhotoRepository photos,
     /// </summary>
     public async Task<IReadOnlyList<Guid>> DeleteAsync(Guid id)
     {
-        var own = await photos.GetForAsync(id);
+        var own = await EveryRecord.Of(() => photos.GetForAsync(id));
         foreach (var photo in own)
             await photos.DeleteAsync(photo.Id);
         await wishes.DeleteAsync(id);

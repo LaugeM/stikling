@@ -77,7 +77,7 @@ public sealed class StockService(
     /// <summary>Takes back everything a mixing took off, so the levels go back up. The entries are soft deleted.</summary>
     public async Task ReturnAsync(Guid sourceId)
     {
-        foreach (var entry in (await entries.GetAllAsync()).Where(e => e.UsedForId == sourceId && !e.IsDeleted))
+        foreach (var entry in (await EveryRecord.Of(entries.GetAllAsync)).Where(e => e.UsedForId == sourceId && !e.IsDeleted))
             await entries.DeleteAsync(entry.Id);
     }
 
@@ -151,7 +151,7 @@ public sealed class StockService(
     /// </summary>
     public async Task DeleteSupplyAsync(Guid supplyId)
     {
-        foreach (var entry in (await entries.GetAllAsync()).Where(e => e.SupplyId == supplyId && !e.IsDeleted))
+        foreach (var entry in (await EveryRecord.Of(entries.GetAllAsync)).Where(e => e.SupplyId == supplyId && !e.IsDeleted))
             await entries.DeleteAsync(entry.Id);
         await supplies.DeleteAsync(supplyId);
     }
@@ -220,7 +220,7 @@ public sealed class StockService(
     /// </summary>
     public async Task<ShoppingItem?> AddPotAsync(Pot pot)
     {
-        if ((await items.GetAllAsync()).Any(i => i.PotId == pot.Id && i.BoughtAt is null))
+        if ((await EveryRecord.Of(items.GetAllAsync)).Any(i => i.PotId == pot.Id && i.BoughtAt is null))
             return null;
         var item = new ShoppingItem { Text = pot.StoredName, PotId = pot.Id };
         await items.SaveAsync(item);
