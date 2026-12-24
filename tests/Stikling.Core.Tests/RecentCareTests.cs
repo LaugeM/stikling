@@ -1,3 +1,4 @@
+using Stikling.Core.Care;
 using Stikling.Core.Mcp;
 using Stikling.Core.Models;
 
@@ -50,6 +51,20 @@ public class RecentCareTests
 
         Assert.Equal(RecentCare.MaxEntries, result.Entries.Count);
         Assert.Equal(40, result.Total);
+    }
+
+    [Fact]
+    public void Care_of_an_own_kind_goes_by_the_last_name_the_kind_had()
+    {
+        var renamed = new OwnCareKind { Name = "Wiped leaves" };
+        var removed = new OwnCareKind { Name = "Showered", DeletedAt = DateTimeOffset.UtcNow };
+        CareLog Own(int daysAgo, Guid kind) =>
+            new() { PlantId = PlantId, OccurredOn = Today.AddDays(-daysAgo), Kind = CareKind.Rotated, OwnKindId = kind, OwnKindName = "First name" };
+
+        var result = RecentCare.For([Own(0, renamed.Id), Own(1, removed.Id), Own(2, Guid.NewGuid())], PlantId, Today, 14,
+            CareLabels.Names([renamed, removed]));
+
+        Assert.Equal(["Wiped leaves", "Showered", "First name"], result.Entries.Select(e => e.Kind));
     }
 
     [Fact]

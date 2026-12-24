@@ -64,7 +64,8 @@ public sealed class StiklingTools
             return "There is no plant with that id in this collection. Use find_plant to look it up.";
 
         var shown = Math.Clamp(days, 1, RecentCare.MaxDays);
-        var result = RecentCare.For(await records.CareLogs.GetAllAsync(), plant.Id, caller.Time.Today(), shown);
+        var ownKinds = CareLabels.Names(await records.OwnCareKinds.GetStoredAsync());
+        var result = RecentCare.For(await records.CareLogs.GetAllAsync(), plant.Id, caller.Time.Today(), shown, ownKinds);
         return new
         {
             plant = plant.DisplayName,
