@@ -135,15 +135,17 @@ class BackupViewModelTest {
 
     @Test
     fun workLeftByAProcessThatDiedIsClearedAtTheNextStartAndNothingElseIs() {
-        val old = File(app.cacheDir, "backup-old").also { it.mkdirs() }
+        // A folder of its own, since the app clears its cache folder in the background when it starts
+        val cache = File(app.cacheDir, "earlier-process").also { it.mkdirs() }
+        val old = File(cache, "backup-old").also { it.mkdirs() }
         File(old, "0.zip").writeText("half a backup")
-        val image = File(app.cacheDir, "image").also { it.writeText("another cache") }
+        val image = File(cache, "image").also { it.writeText("another cache") }
         for (file in listOf(old, image)) assertTrue(file.setLastModified(System.currentTimeMillis() - 60_000))
 
         // What a new process does. A backup that has begun since then must be left alone.
         val started = System.currentTimeMillis() - 30_000
-        val running = File(app.cacheDir, "backup-running").also { it.mkdirs() }
-        clearOldBackupWork(app.cacheDir, started)
+        val running = File(cache, "backup-running").also { it.mkdirs() }
+        clearOldBackupWork(cache, started)
 
         assertFalse(old.exists())
         assertTrue(running.exists())
