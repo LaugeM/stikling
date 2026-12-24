@@ -81,7 +81,7 @@ class PhotoDestinations internal constructor(val all: List<PhotoDestination>) {
             suspend fun read(kind: RecordKind, decode: (JsonObject) -> Subject?) = store.list(space, kind.name).mapNotNull { raw ->
                 val subject = try { decode(raw.data) } catch (_: IllegalArgumentException) { null } ?: return@mapNotNull null
                 val chosen = guid(raw.data.webField("coverPhotoId").string)
-                PhotoDestination(subject, raw.data["collectionNumber"].string, chosen?.takeUnless { it in hidden })
+                PhotoDestination(subject, raw.data.webField("collectionNumber").string, chosen?.takeUnless { it in hidden })
             }
             val plants = read(RecordKinds.plants) { data -> reader.decode<Plant>(data)?.takeIf { it.inCollection } }
             val propagations = read(RecordKinds.propagations) { data -> reader.decode<Propagation>(data)?.takeIf { it.isActive } }

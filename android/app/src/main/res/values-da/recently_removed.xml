@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="recently_removed_title">Ryd op</string>
+    <string name="recently_removed_error">Det lykkedes ikke: %1$s</string>
+    <string name="recently_removed_removed_page_title">Fjernet for nylig · Stikling</string>
+    <string name="recently_removed_removed_title">Fjernet for nylig</string>
+    <string name="recently_removed_removed_intro">Planter, stiklinger, billeder og noter du har fjernet de seneste 30 dage. Sætter du noget tilbage, er det der igen med det hele.</string>
+    <string name="recently_removed_removed_empty">Der er ikke fjernet noget de seneste 30 dage.</string>
+    <string name="recently_removed_removed_when">Fjernet %1$s</string>
+    <string name="recently_removed_removed_note_on">På %1$s</string>
+    <string name="recently_removed_removed_note_no_text">Note med billeder</string>
+    <string name="recently_removed_removed_also_puts_back">Sætter også %1$s tilbage</string>
+    <string name="recently_removed_put_back">Sæt tilbage</string>
+    <string name="recently_removed_put_back_named">Sæt %1$s tilbage</string>
+    <string name="recently_removed_put_back_done_plant">%1$s er sat tilbage.</string>
+    <string name="recently_removed_put_back_done_photo">Billedet af %1$s er sat tilbage.</string>
+    <string name="recently_removed_put_back_done_note">Noten på %1$s er sat tilbage.</string>
+    <string name="recently_removed_put_back_open">Åbn</string>
+    <string name="recently_removed_put_back_failed">Det kunne ikke sættes tilbage, fordi det ikke længere er her i sin helhed.</string>
+    <string name="recently_removed_removed_older">Ting der er fjernet for mere end 30 dage siden, vises ikke længere, men de gemmes stadig, så en gendannelse af en sikkerhedskopi kan se at de er fjernet.</string>
+    <plurals name="recently_removed_elsewhere">
+        <item quantity="one">%1$d ting er fjernet på en anden enhed og kan kun sættes tilbage der.</item>
+        <item quantity="other">%1$d ting er fjernet på en anden enhed og kan kun sættes tilbage der.</item>
+    </plurals>
+</resources>

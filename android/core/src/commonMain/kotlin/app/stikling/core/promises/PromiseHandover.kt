@@ -1,5 +1,6 @@
 package app.stikling.core.promises
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.storage.setEdits
 import app.stikling.core.model.*
@@ -7,7 +8,6 @@ import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantLine
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formText
-import app.stikling.core.plantform.formUpdated
 import app.stikling.core.propagations.validateBatch
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.today.PlantLogMoment
@@ -78,7 +78,7 @@ internal object PromiseHandover {
         }
         if (data.stamp("createdAt", ctx) in listOf(null, MIN_INSTANT)) edits += data.setEdits("createdAt", JsonPrimitive(formStamp(ctx.now)))
         data.stamp("updatedAt", ctx)
-        edits += data.setEdits("updatedAt", JsonPrimitive(formUpdated(data.text("updatedAt"), ctx)))
+        edits += data.setEdits("updatedAt", JsonPrimitive(updatedPast(data, ctx)))
         val who = formText(promise.to)
         // The promise repository requires a recipient before the batch can be changed.
         requireNotNull(who)

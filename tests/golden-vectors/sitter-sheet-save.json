@@ -1,0 +1,84 @@
+{
+  "description": "The default is unsaved. A later choice updates the same collection sheet.",
+  "cases": [
+    {
+      "name": "Defaults, a future field, an unknown layout and a repeated unchecked id.",
+      "input": {
+        "before": {
+          "layout": 101,
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": true,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [
+            "abcdef00-1234-4567-89ab-000000000101",
+            "abcdef00-1234-4567-89ab-000000000102",
+            "abcdef00-1234-4567-89ab-000000000101"
+          ],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "futureLabel": "Example"
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000101"
+      },
+      "expected": {
+        "defaults": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "after": {
+          "layout": 101,
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": true,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": true,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [
+            "abcdef00-1234-4567-89ab-000000000102",
+            "abcdef00-1234-4567-89ab-000000000101",
+            "abcdef00-1234-4567-89ab-000000000101"
+          ],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null,
+          "futureLabel": "Example"
+        },
+        "count": 1
+      }
+    }
+  ]
+}

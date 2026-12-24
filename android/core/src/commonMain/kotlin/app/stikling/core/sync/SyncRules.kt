@@ -1,7 +1,11 @@
 package app.stikling.core.sync
 
+import app.stikling.core.model.DotNetText
+import app.stikling.core.storage.isWebField
+import app.stikling.core.storage.webField
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -18,6 +22,12 @@ object SyncRules {
     val maxAhead = 1.days
     val keptWhenDeleted = listOf("id", "createdAt", "updatedAt", "deletedAt")
     val mergeableKinds = listOf("places", "sellers")
+
+    /** The kinds that keep their name too when deleted, since what was logged with them goes by it. */
+    val namedWhenDeletedKinds = listOf("ownCareKinds", "ownMeasureKinds")
+
+    /** The longest name a deleted record keeps. A longer one is dropped, not cut. */
+    const val MAX_KEPT_NAME_LENGTH = 60
 
     /** A local edit advances one tick through small clock skew. A badly wrong clock can be corrected. */
     fun nextUpdatedAt(previous: Instant, now: Instant): Instant {
@@ -75,14 +85,37 @@ object SyncRules {
             for (name in keptWhenDeleted) {
                 if (record.data.hasValue(name)) put(name, record.data.getValue(name))
             }
+            if (kind in namedWhenDeletedKinds) keptName(record.data)?.let { put("name", JsonPrimitive(it)) }
         }
         return projectedJson(projection)
+    }
+
+    /** The name as the pages read it, or null when there is nothing to show or half a surrogate pair in it. */
+    private fun keptName(data: JsonObject): String? = data.webField("name").string?.takeIf { name ->
+        name.length <= MAX_KEPT_NAME_LENGTH && DotNetText.trim(name).isNotEmpty() &&
+            runCatching { name.encodeToByteArray(throwOnInvalidSequence = true) }.isSuccess
     }
 
     private fun String.elementText() = trim(' ', '\n', '\r', '\t')
 
     private fun version(raw: String, zone: TimeZone): SyncVersion? =
         raw.recordObject()?.let { SyncVersion.of(raw, it, zone) }
+}
+
+/**
+ * The updatedAt a new time has to be worked out from, among every spelling in [records]. Sync reads the exact name
+ * and the pages the last spelling, and a save writes them all, so the new time has to pass each of them. Each is
+ * corrected by itself, since one that is far ahead must not hide a small lead in another. Null when none can be read.
+ */
+internal fun updatedToPass(vararg records: JsonObject, now: Instant, zone: TimeZone): String? = records
+    .flatMap { data -> data.entries.filter { it.key.isWebField("updatedAt") }.map { it.value.string } }
+    .mapNotNull { text -> timestamp(text, zone)?.let { text to SyncRules.nextUpdatedAt(it, now) } }
+    .asReversed().maxByOrNull { it.second }?.first
+
+/** The new updatedAt for a change to [data], see [updatedToPass]. */
+internal fun nextUpdatedPast(data: JsonObject, now: Instant, zone: TimeZone): Instant {
+    val previous = timestamp(updatedToPass(data, now = now, zone = zone), zone) ?: Instant.parse("0001-01-01T00:00:00Z")
+    return SyncRules.nextUpdatedAt(previous, now)
 }
 
 /** One version of a record, parsed once. [data] is what [json] says. */

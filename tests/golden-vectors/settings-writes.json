@@ -5466,7 +5466,52 @@
           "errorReportsOff": true,
           "THEME": "Light",
           "Theme": "Dark",
-          "UpdatedAt": "2026-11-01T14:00:00.1234571+02:00"
+          "UpdatedAt": "2026-11-01T14:00:00.1234571+02:00",
+          "updatedAt": "2026-11-01T14:00:00.1234571+02:00"
+        }
+      }
+    },
+    {
+      "name": "A changed personal setting can be read by sync when two timestamp spellings are stored.",
+      "input": {
+        "field": "language",
+        "argument": "da",
+        "stored": {
+          "id": "5E7A1C40-3B2D-4F86-9A17-6D0C8E2B4F51",
+          "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+          "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              null,
+              "x"
+            ]
+          },
+          "lengths": "FutureUnit",
+          "recentChangesDays": "0014",
+          "errorReportsOff": true,
+          "UpdatedAt": "2026-11-01T12:00:00.123457+00:00"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "rejected": false,
+        "row": {
+          "id": "5E7A1C40-3B2D-4F86-9A17-6D0C8E2B4F51",
+          "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234571+00:00",
+          "future": {
+            "keep": [
+              1,
+              null,
+              "x"
+            ]
+          },
+          "lengths": "FutureUnit",
+          "recentChangesDays": "0014",
+          "errorReportsOff": true,
+          "UpdatedAt": "2026-11-01T12:00:00.1234571+00:00",
+          "language": "da"
         }
       }
     },

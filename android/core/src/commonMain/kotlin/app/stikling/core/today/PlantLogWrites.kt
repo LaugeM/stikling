@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.model.DotNetEnum
@@ -253,7 +254,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     private val offsetSuffix = Regex("([+-][0-9]{2}:[0-9]{2})$")
 
     private fun nextStamp(row: RawRecord): JsonPrimitive {
-        val old = row.dataAsRead()["updatedAt"]?.jsonPrimitive?.contentOrNull
+        val old = updatedToPass(row.data, now = context.now, zone = context.zone)
         val next = SyncRules.nextUpdatedAt(timestamp(old, context.zone) ?: minStamp, context.now)
         val offset = if (next > context.now && old != null) offsetSuffix.find(old)?.value?.let(UtcOffset::parse) else null
         return JsonPrimitive(PlantLogMoment(next, offset ?: UtcOffset.ZERO).wire())

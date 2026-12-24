@@ -24,7 +24,7 @@ Every record can arrive from another device, a backup or the server, in any orde
 - When two devices can change the same thing, add a record (a log entry) rather than change a total or a list inside another record, since the newest version of a record wins.
 - Expect what a merge produces: two pots with the same name, a record whose parent was deleted elsewhere, records arriving out of order. A uniqueness check on save isn't enough.
 - Anything the app creates on its own, like defaults or starter data, has a fixed id, or every device makes its own copy.
-- The server strips a deleted record to its id and dates, so the app never needs other fields of a deleted record.
+- The server strips a deleted record to its id and dates, so the app never needs other fields of a deleted record. The exceptions are the name of an own kind of care or measurement, which its entries go by, and a merged place or seller, which is kept whole.
 - Restoring a backup merges: a newer version wins, deletions in the backup carry over, and a record deleted here comes back if the backup still has it. A new kind of record follows every step in [docs/dev/new-record.md](docs/dev/new-record.md), or it is quietly left out of backups or sync.
 
 ## The API

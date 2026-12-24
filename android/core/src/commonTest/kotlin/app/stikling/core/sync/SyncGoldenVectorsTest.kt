@@ -46,6 +46,8 @@ class SyncGoldenVectorsTest {
         assertEquals(expected.getValue("maxRecordLength").jsonPrimitive.int, SyncRules.MAX_RECORD_LENGTH, name)
         assertEquals(expected.getValue("keptWhenDeleted").jsonArray.map { it.string }, SyncRules.keptWhenDeleted, name)
         assertEquals(expected.getValue("mergeableKinds").jsonArray.map { it.string }, SyncRules.mergeableKinds, name)
+        assertEquals(expected.getValue("namedWhenDeletedKinds").jsonArray.map { it.string }, SyncRules.namedWhenDeletedKinds, name)
+        assertEquals(expected.getValue("maxKeptNameLength").jsonPrimitive.int, SyncRules.MAX_KEPT_NAME_LENGTH, name)
     }
 
     @Test

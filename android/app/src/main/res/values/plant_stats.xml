@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="plant_stats_dried_day_or_more">Dried a day or more</string>
+    <string name="plant_stats_dried_under_day">Dried under a day</string>
+    <plurals name="plant_stats_list_batches">
+        <item quantity="one">%1$s batch</item>
+        <item quantity="other">%1$s batches</item>
+    </plurals>
+    <string name="plant_stats_lost_to_dried_out">dried out</string>
+    <string name="plant_stats_lost_to_rotted">rot</string>
+    <string name="plant_stats_not_dried">Not dried</string>
+    <string name="plant_stats_stats_aids_all_used">Every batch used it, so there\'s nothing to compare with yet.</string>
+    <string name="plant_stats_stats_aids_how">Each aid next to every batch that went without it, whatever the type or medium.</string>
+    <string name="plant_stats_stats_aids_none">Pick the rooting aids you used when editing a propagation, and each one is compared here with the batches that went without it.</string>
+    <string name="plant_stats_stats_all_heading">All propagations</string>
+    <string name="plant_stats_stats_bar_label">%1$s made it</string>
+    <string name="plant_stats_stats_by_medium">By medium</string>
+    <string name="plant_stats_stats_by_type">By type</string>
+    <string name="plant_stats_stats_drying_heading">Drying the cut end</string>
+    <string name="plant_stats_stats_drying_how">Batches grouped by how long the cut end dried before it went in, whatever the type or medium.</string>
+    <string name="plant_stats_stats_empty_how">Once you\'ve started some, this page shows how well each medium and each type does: how many made it, and how long they took to root.</string>
+    <string name="plant_stats_stats_empty_title">No propagations yet.</string>
+    <string name="plant_stats_stats_fair_aids">The batches with and without an aid mostly also differ in %1$s, so a difference here can\'t be put down to the aid alone.</string>
+    <string name="plant_stats_stats_fair_drying">These groups mostly also differ in %1$s, so a difference here can\'t be put down to the drying alone.</string>
+    <string name="plant_stats_stats_fair_medium">The batches in these mediums mostly also differ in %1$s, so a difference here can\'t be put down to the medium alone.</string>
+    <string name="plant_stats_stats_fair_water">The batches changed at different intervals mostly also differ in %1$s, so a difference here can\'t be put down to how often the water was changed alone.</string>
+    <string name="plant_stats_stats_hint">How each medium and each type has done.</string>
+    <string name="plant_stats_stats_how">The success rate counts units, so a batch of 5 corms where 4 made it counts as 4 of 5. A unit has made it once it\'s potted up or its batch has rooted, and units still on their way aren\'t counted either way. Below %1$s units the count is shown instead of a percentage, since 2 of 2 says more than 100\u0025\u0025. Days to root only uses batches that were marked as rooted, so one that went straight to potted up isn\'t in it.</string>
+    <string name="plant_stats_stats_how_title">How this is counted</string>
+    <string name="plant_stats_stats_lost">Lost to: %1$s</string>
+    <string name="plant_stats_stats_lost_after">Lost to: %1$s · mostly after rooting</string>
+    <string name="plant_stats_stats_lost_before">Lost to: %1$s · mostly before rooting</string>
+    <string name="plant_stats_stats_lost_while">Lost to: %1$s · mostly while rooting</string>
+    <string name="plant_stats_stats_made_it_percent">&lt;strong&gt;%1$s&lt;/strong&gt; made it · %2$s of %3$s</string>
+    <string name="plant_stats_stats_made_it_small">&lt;strong&gt;%1$s of %2$s&lt;/strong&gt; made it</string>
+    <string name="plant_stats_stats_no_root_dates">No rooted dates yet</string>
+    <string name="plant_stats_stats_no_sprout_dates">No sprouted dates yet</string>
+    <string name="plant_stats_stats_not_recorded">not recorded</string>
+    <string name="plant_stats_stats_nothing_yet">Nothing has made it or failed yet · %1$s still going</string>
+    <string name="plant_stats_stats_page_title">Results · Stikling</string>
+    <string name="plant_stats_stats_range">%1$s to %2$s days over %3$s batches</string>
+    <plurals name="plant_stats_stats_rooted_avg">
+        <item quantity="one">Rooted in %1$s day on average</item>
+        <item quantity="other">Rooted in %1$s days on average</item>
+    </plurals>
+    <plurals name="plant_stats_stats_rooted">
+        <item quantity="one">Rooted in %1$s day</item>
+        <item quantity="other">Rooted in %1$s days</item>
+    </plurals>
+    <plurals name="plant_stats_stats_sprouted_avg">
+        <item quantity="one">Sprouted in %1$s day on average</item>
+        <item quantity="other">Sprouted in %1$s days on average</item>
+    </plurals>
+    <plurals name="plant_stats_stats_sprouted">
+        <item quantity="one">Sprouted in %1$s day</item>
+        <item quantity="other">Sprouted in %1$s days</item>
+    </plurals>
+    <string name="plant_stats_stats_still_going">%1$s still going</string>
+    <string name="plant_stats_stats_title">Results</string>
+    <string name="plant_stats_stats_water_heading">How often the water was changed</string>
+    <string name="plant_stats_stats_water_how">Only batches with water changes logged are counted.</string>
+    <string name="plant_stats_stats_with">With</string>
+    <string name="plant_stats_stats_without">Without</string>
+    <string name="plant_stats_stats_year_link">Your year with your plants</string>
+    <string name="plant_stats_thing_drying">how long the cut end dried</string>
+    <string name="plant_stats_thing_medium">medium</string>
+    <string name="plant_stats_thing_place">where they stood</string>
+    <string name="plant_stats_thing_plant">plant</string>
+    <string name="plant_stats_thing_rooting_aids">rooting aids</string>
+    <string name="plant_stats_thing_start_month">month started</string>
+    <string name="plant_stats_thing_type">type of propagation</string>
+    <string name="plant_stats_thing_water_changes">how often the water was changed</string>
+    <string name="plant_stats_water_every_few_days">Every 1 to 3 days</string>
+    <string name="plant_stats_water_every_week">Every 4 to 7 days</string>
+    <string name="plant_stats_water_more_than_week">More than a week apart</string>
+    <string name="plant_stats_year_add_plant">Add a plant</string>
+    <string name="plant_stats_year_cards_label">Your %1$s cards</string>
+    <string name="plant_stats_year_collage_alt">A collage of photos from %1$s. %2$s.</string>
+    <string name="plant_stats_year_collage_kicker">%1$s in photos</string>
+    <plurals name="plant_stats_year_collage_line">
+        <item quantity="one">%1$s photo taken</item>
+        <item quantity="other">%1$s photos taken</item>
+    </plurals>
+    <string name="plant_stats_year_collage_title">My %1$s in photos</string>
+    <plurals name="plant_stats_year_figure_added">
+        <item quantity="one">plant added</item>
+        <item quantity="other">plants added</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_cutting">
+        <item quantity="one">cutting rooted</item>
+        <item quantity="other">cuttings rooted</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_day">
+        <item quantity="one">day to root</item>
+        <item quantity="other">days to root</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_photo">
+        <item quantity="one">photo</item>
+        <item quantity="other">photos</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_propagation">
+        <item quantity="one">propagation rooted</item>
+        <item quantity="other">propagations rooted</item>
+    </plurals>
+    <string name="plant_stats_year_grown_alt">%1$s: %2$s, %3$s and %4$s. %5$s.</string>
+    <string name="plant_stats_year_grown_day_format">d MMM</string>
+    <string name="plant_stats_year_grown_in">Grown in %1$s</string>
+    <string name="plant_stats_year_grown_line">%1$s days between these two photos</string>
+    <string name="plant_stats_year_grown_so_far">Grown this year</string>
+    <string name="plant_stats_year_heading">Your %1$s</string>
+    <string name="plant_stats_year_kicker_added">Plants added in %1$s</string>
+    <string name="plant_stats_year_kicker_best_medium">Best medium in %1$s</string>
+    <string name="plant_stats_year_kicker_cuttings">Cuttings in %1$s</string>
+    <string name="plant_stats_year_kicker_my_medium">My medium in %1$s</string>
+    <string name="plant_stats_year_kicker_propagations">Propagations in %1$s</string>
+    <string name="plant_stats_year_lost">Lost this year</string>
+    <string name="plant_stats_year_lost_note">Only shown here, never on the cards.</string>
+    <string name="plant_stats_year_made_it">of %1$s made it</string>
+    <string name="plant_stats_year_medium_average">Rooted in %1$s on average.</string>
+    <string name="plant_stats_year_medium_best">The best of the %1$s I tried.</string>
+    <string name="plant_stats_year_medium_made_it">of %1$s made it in %2$s</string>
+    <string name="plant_stats_year_most_alt">%1$s: %2$s, %3$s. Photo of %2$s.</string>
+    <plurals name="plant_stats_year_most_line">
+        <item quantity="one">%1$s photo in %2$s</item>
+        <item quantity="other">%1$s photos in %2$s</item>
+    </plurals>
+    <string name="plant_stats_year_most_photographed">Most photographed</string>
+    <string name="plant_stats_year_next">Next card</string>
+    <string name="plant_stats_year_nothing">Nothing to show for %1$s yet.</string>
+    <string name="plant_stats_year_nothing_hint">Your year fills up as you add plants, take photos and start propagations, which are cuttings and other ways of growing new plants.</string>
+    <string name="plant_stats_year_origin_bought">%1$s bought</string>
+    <plurals name="plant_stats_year_origin_gift">
+        <item quantity="one">%1$s gift</item>
+        <item quantity="other">%1$s gifts</item>
+    </plurals>
+    <string name="plant_stats_year_origin_other">%1$s other</string>
+    <string name="plant_stats_year_origin_propagated">%1$s propagated</string>
+    <string name="plant_stats_year_origin_seed">%1$s from seed</string>
+    <plurals name="plant_stats_year_origin_swap">
+        <item quantity="one">%1$s swap</item>
+        <item quantity="other">%1$s swaps</item>
+    </plurals>
+    <string name="plant_stats_year_page_title">Your year · Stikling</string>
+    <string name="plant_stats_year_previous">Previous card</string>
+    <string name="plant_stats_year_propagations_alt">%1$s: %2$s %3$s. %4$s started, %5$s rooted.</string>
+    <string name="plant_stats_year_quickest">Quickest to root</string>
+    <string name="plant_stats_year_quickest_alt_number">%1$s: %2$s, %3$s to root in %4$s.</string>
+    <string name="plant_stats_year_quickest_alt_photo">%1$s: %2$s. Rooted in %3$s in %4$s. Photo of %2$s.</string>
+    <string name="plant_stats_year_quickest_line">Rooted in %1$s in %2$s</string>
+    <string name="plant_stats_year_quickest_line_number">%1$s rooted in %2$s.</string>
+    <string name="plant_stats_year_so_far">%1$s so far</string>
+    <string name="plant_stats_year_started">started</string>
+    <string name="plant_stats_year_started_rooted">%1$s started · %2$s rooted</string>
+    <string name="plant_stats_year_title">My %1$s with my plants</string>
+</resources>

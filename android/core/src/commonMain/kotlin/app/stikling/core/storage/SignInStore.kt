@@ -1,5 +1,6 @@
 package app.stikling.core.storage
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRules
@@ -131,9 +132,10 @@ suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: 
     }
     if (edits.isNotEmpty()) {
         val newest = newer.maxOf { stamp(it, zone) }
-        val stampAt = maxOf(SyncRules.nextUpdatedAt(newest, now), newest + 100.nanoseconds)
+        val stampAt = maxOf(SyncRules.nextUpdatedAt(newest, now), newest + 100.nanoseconds,
+            nextUpdatedPast(own.data, now, zone))
         val updated = JsonPrimitive(RecordStamp.text(stampAt))
-        checkNotNull(edit(own.key, edits + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), updated)))
+        checkNotNull(edit(own.key, edits + base.setEdits("updatedAt", updated)))
     }
     return moveSignedOut(source, person, zone, discard = true)
 }

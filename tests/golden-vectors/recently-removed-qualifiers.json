@@ -1,0 +1,104 @@
+{
+  "description": "Read a removed subject's qualifier with the web converter.",
+  "cases": [
+    {
+      "name": "Read a removed subject with qualifier 3",
+      "input": {
+        "qualifier": 3
+      },
+      "expected": {
+        "plant": false,
+        "cutting": false,
+        "stripped": 2
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier \"3\"",
+      "input": {
+        "qualifier": "3"
+      },
+      "expected": {
+        "plant": true,
+        "cutting": true,
+        "stripped": 0
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier \"Unknown\"",
+      "input": {
+        "qualifier": "Unknown"
+      },
+      "expected": {
+        "plant": true,
+        "cutting": true,
+        "stripped": 0
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier \"unknown\"",
+      "input": {
+        "qualifier": "unknown"
+      },
+      "expected": {
+        "plant": false,
+        "cutting": false,
+        "stripped": 2
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier null",
+      "input": {
+        "qualifier": null
+      },
+      "expected": {
+        "plant": false,
+        "cutting": false,
+        "stripped": 2
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier true",
+      "input": {
+        "qualifier": true
+      },
+      "expected": {
+        "plant": false,
+        "cutting": false,
+        "stripped": 2
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier {}",
+      "input": {
+        "qualifier": {}
+      },
+      "expected": {
+        "plant": false,
+        "cutting": false,
+        "stripped": 2
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier []",
+      "input": {
+        "qualifier": []
+      },
+      "expected": {
+        "plant": false,
+        "cutting": false,
+        "stripped": 2
+      }
+    },
+    {
+      "name": "Read a removed subject with qualifier \" 3 \"",
+      "input": {
+        "qualifier": " 3 "
+      },
+      "expected": {
+        "plant": true,
+        "cutting": true,
+        "stripped": 0
+      }
+    }
+  ]
+}

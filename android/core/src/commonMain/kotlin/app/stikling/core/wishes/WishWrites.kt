@@ -1,5 +1,6 @@
 package app.stikling.core.wishes
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
@@ -13,7 +14,6 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
@@ -175,10 +175,8 @@ object WishWrites {
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead.
     private fun updatedAt(data: JsonObject, now: Instant, zone: TimeZone): String {
-        val raw = data.text("updatedAt")
-        val previous = if (raw == null) MIN_INSTANT
-        else requireNotNull(timestamp(raw, zone)) { "The record's updatedAt cannot be read." }
-        return stamp(SyncRules.nextUpdatedAt(previous, now))
+        data.text("updatedAt")?.let { requireNotNull(timestamp(it, zone)) { "The record's updatedAt cannot be read." } }
+        return stamp(nextUpdatedPast(data, now, zone))
     }
 
     private fun MutableList<JsonEdit>.set(key: String, value: JsonElement) {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 
 namespace Stikling.Core.Tests.GoldenVectors;
 
@@ -23,6 +24,22 @@ public partial class GoldenVectors
 
     private static JsonElement Json(object? value) => JsonSerializer.SerializeToElement(value, JsonSerializerOptions.Web);
     private static T Read<T>(JsonElement data) => data.Deserialize<T>(JsonSerializerOptions.Web)!;
+
+    // A typed service sees the last spelling, whereas RecordStamp.TryRead looks for the exact wire names.
+    private static bool PreserveSyncStamp(JsonObject record, string name, JsonNode? before, JsonNode? after)
+    {
+        if (name is not ("updatedAt" or "deletedAt")) return false;
+        var spellings = record.Select(p => p.Key).Where(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (JsonNode.DeepEquals(before, after))
+        {
+            // An unchanged live status can still have an older deletion shadowed by a later null.
+            if (name != "deletedAt" || spellings.Length == 0) return true;
+            after = record[spellings[^1]];
+            if (JsonNode.DeepEquals(record[name], after)) return true;
+        }
+        foreach (var spelling in spellings.Append(name).Distinct()) record[spelling] = after?.DeepClone();
+        return true;
+    }
 
     // The envelope also contains enums that Core never stores, such as WateringMode.
     private static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web)

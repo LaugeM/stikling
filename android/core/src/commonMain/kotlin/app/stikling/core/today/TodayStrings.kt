@@ -76,6 +76,10 @@ internal object TodayStrings {
         "KeptFridge" to ("fridge" to "køleskab"),
         "KeptRoom" to ("room temperature" to "stuetemperatur"),
         "ParentGone" to ("a plant you no longer have" to "en plante du ikke har mere"),
+        "TitleSelf" to ("{0} selfed" to "{0} selvbestøvet"),
+        "LotUnnamed" to ("Seed lot" to "Frøparti"),
+        // From Stikling.Core/Resources/Orders (.resx and .da.resx)
+        "OrderItemUnnamed" to ("Unnamed item" to "Ting uden navn"),
         // From Stikling.Web/Resources/Crosses (.resx and .da.resx), which only the web page uses
         "TodayPollenLine" to ("Pollen from {0}. {1}" to "Pollen fra {0}. {1}"),
         // From Stikling.Web/Resources/Promises (.resx and .da.resx), which only the web page uses

@@ -349,7 +349,9 @@ public static class ExportEndpoints
         collections/      One folder for each collection, named by its id.
           <kind>.json     The records of one kind, such as plants or timeline, as the app stores
                           them. Something you deleted is in there as only its id and dates, since
-                          the rest is removed from the server when it's deleted.
+                          the rest is removed from the server when it's deleted. A kind of care
+                          or measurement you added yourself also keeps its name, and a room, spot
+                          or seller you merged into another is kept as it was.
           shareLinks.json The pages shared with a link that are on now, and the ones you turned
                           on, with their settings. Left out if there are none.
           invites.json    The invites you made to the collection, and when they run out or were

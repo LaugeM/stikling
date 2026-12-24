@@ -60,6 +60,22 @@ private fun plusAmount(left: String, right: String): String {
     return storedDecimal(JsonPrimitive(signed + if (places == 0) coeff else coeff.dropLast(places) + "." + coeff.takeLast(places)))!!
 }
 
+/**
+ * What is there after a count, given what was bought and used [since], with a null amount where none was said.
+ * "0" means the count is used up. Null means nobody knows, because it ran out but something was bought since
+ * without saying how much, so what was said last stands.
+ */
+internal fun leftAfterCount(counted: String, since: List<Pair<StockMark?, String?>>): String? {
+    fun sum(mark: StockMark) = since.filter { it.first == mark }.fold("0") { s, e -> plusAmount(s, e.second ?: "0") }
+    val used = sum(StockMark.Used)
+    val left = plusAmount(plusAmount(counted, sum(StockMark.Bought)), if (used.startsWith('-')) used.drop(1) else "-$used")
+    return when {
+        left != "0" && !left.startsWith('-') -> left
+        since.any { it.first == StockMark.Bought && it.second == null } -> null
+        else -> "0"
+    }
+}
+
 object ShelfReader {
     /** Use the current language and unit setting to format a pot's DisplayName, never the shopping line's cached text if the pot is live. */
     fun build(supplies: List<RawRecord>, entries: List<RawRecord>, items: List<RawRecord>,
@@ -92,14 +108,10 @@ object ShelfReader {
             val count = known.getOrNull(i)?.takeIf { it.mark() == StockMark.Counted && it.amount() != null }
             var countedOn = count?.time("at", zone)?.toLocalDateTime(zone)?.date
             val amount = count?.let {
-                val after = known.drop(i + 1)
-                fun sum(mark: StockMark) = after.filter { e -> e.mark() == mark }.fold("0") { s, e -> plusAmount(s, e.amount() ?: "0") }
-                val used = sum(StockMark.Used)
-                val difference = plusAmount(plusAmount(it.amount()!!, sum(StockMark.Bought)), if (used.startsWith('-')) used.drop(1) else "-$used")
-                if (difference != "0" && !difference.startsWith('-')) difference
-                // Bought since without saying how much, so nobody knows what is there. What was said last stands.
-                else if (after.any { e -> e.mark() == StockMark.Bought && e.amount() == null }) { countedOn = null; null }
-                else { level = ShelfLevel.Out; "0" }
+                val left = leftAfterCount(it.amount()!!, known.drop(i + 1).map { e -> e.mark() to e.amount() })
+                if (left == null) countedOn = null
+                if (left == "0") level = ShelfLevel.Out
+                left
             }
             ShelfRow(supply, name, form, level, amount, countedOn,
                 known.lastOrNull { it.mark() == StockMark.Bought }, useBy(form.openedOn, form.keepsMonths))

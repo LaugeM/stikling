@@ -504,4 +504,7 @@
   <data name="Dec2026Unreadable" xml:space="preserve">
     <value>Hvis Stikling ikke kan læse en oplysning, kan du stadig se resten af dine planter og stiklinger. Du får besked når der mangler noget.</value>
   </data>
+  <data name="Dec2026RemovedKindName" xml:space="preserve">
+    <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, viser plejeloggen og dine målinger nu det nye navn på alle dine enheder.</value>
+  </data>
 </root>

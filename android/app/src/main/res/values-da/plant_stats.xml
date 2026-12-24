@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="plant_stats_dried_day_or_more">Tørret et døgn eller mere</string>
+    <string name="plant_stats_dried_under_day">Tørret under et døgn</string>
+    <plurals name="plant_stats_list_batches">
+        <item quantity="one">%1$s batch</item>
+        <item quantity="other">%1$s batches</item>
+    </plurals>
+    <string name="plant_stats_lost_to_dried_out">udtørring</string>
+    <string name="plant_stats_lost_to_rotted">råd</string>
+    <string name="plant_stats_not_dried">Ikke tørret</string>
+    <string name="plant_stats_stats_aids_all_used">Alle batches har fået det, så der er ikke noget at sammenligne med endnu.</string>
+    <string name="plant_stats_stats_aids_how">Hver slags rodhjælp sammenlignet med alle batches der var uden, uanset type eller vækstmedie.</string>
+    <string name="plant_stats_stats_aids_none">Vælg den rodhjælp du brugte, når du redigerer en stikling. Så bliver hver slags sammenlignet her med de batches der var uden.</string>
+    <string name="plant_stats_stats_all_heading">Alle stiklinger</string>
+    <string name="plant_stats_stats_bar_label">%1$s klarede den</string>
+    <string name="plant_stats_stats_by_medium">Efter vækstmedie</string>
+    <string name="plant_stats_stats_by_type">Efter type</string>
+    <string name="plant_stats_stats_drying_heading">Tørring af snitfladen</string>
+    <string name="plant_stats_stats_drying_how">Batches delt op efter hvor længe snitfladen tørrede før den blev sat i, uanset type eller vækstmedie.</string>
+    <string name="plant_stats_stats_empty_how">Når du har startet nogle, kan du se her hvor godt hvert vækstmedie og hver type klarer sig: hvor mange der klarede den, og hvor længe de var om at slå rødder.</string>
+    <string name="plant_stats_stats_empty_title">Ingen stiklinger endnu.</string>
+    <string name="plant_stats_stats_fair_aids">Batches med og uden en rodhjælp er for det meste også forskellige i %1$s, så en forskel her kan ikke tilskrives rodhjælpen alene.</string>
+    <string name="plant_stats_stats_fair_drying">Disse grupper er for det meste også forskellige i %1$s, så en forskel her kan ikke tilskrives tørringen alene.</string>
+    <string name="plant_stats_stats_fair_medium">Batches i disse vækstmedier er for det meste også forskellige i %1$s, så en forskel her kan ikke tilskrives vækstmediet alene.</string>
+    <string name="plant_stats_stats_fair_water">Batches med forskellige mellemrum er for det meste også forskellige i %1$s, så en forskel her kan ikke tilskrives hvor ofte vandet blev skiftet alene.</string>
+    <string name="plant_stats_stats_hint">Sådan er det gået med hvert vækstmedie og hver type.</string>
+    <string name="plant_stats_stats_how">Succesraten tæller enheder, så en batch med 5 knolde hvor 4 klarede den, tæller som 4 af 5. En enhed har klaret den når den er pottet op, eller når dens batch har slået rødder. Enheder der stadig er på vej, tæller hverken med eller imod. Under %1$s enheder vises antallet i stedet for en procent, fordi 2 af 2 siger mere end 100 \u0025\u0025. Dage til rødder bruger kun batches der er markeret som har slået rødder, så en batch der blev pottet op med det samme, er ikke med.</string>
+    <string name="plant_stats_stats_how_title">Sådan tælles der</string>
+    <string name="plant_stats_stats_lost">Gik tabt: %1$s</string>
+    <string name="plant_stats_stats_lost_after">Gik tabt: %1$s · mest efter de havde slået rødder</string>
+    <string name="plant_stats_stats_lost_before">Gik tabt: %1$s · mest før de slog rødder</string>
+    <string name="plant_stats_stats_lost_while">Gik tabt: %1$s · mest mens de slog rødder</string>
+    <string name="plant_stats_stats_made_it_percent">&lt;strong&gt;%1$s&lt;/strong&gt; klarede den · %2$s af %3$s</string>
+    <string name="plant_stats_stats_made_it_small">&lt;strong&gt;%1$s af %2$s&lt;/strong&gt; klarede den</string>
+    <string name="plant_stats_stats_no_root_dates">Ingen datoer for rødder endnu</string>
+    <string name="plant_stats_stats_no_sprout_dates">Ingen datoer for spiring endnu</string>
+    <string name="plant_stats_stats_not_recorded">ikke noteret</string>
+    <string name="plant_stats_stats_nothing_yet">Intet resultat endnu · %1$s er stadig i gang</string>
+    <string name="plant_stats_stats_page_title">Resultater · Stikling</string>
+    <string name="plant_stats_stats_range">%1$s til %2$s dage i %3$s batches</string>
+    <plurals name="plant_stats_stats_rooted_avg">
+        <item quantity="one">Slog rødder på %1$s dag i gennemsnit</item>
+        <item quantity="other">Slog rødder på %1$s dage i gennemsnit</item>
+    </plurals>
+    <plurals name="plant_stats_stats_rooted">
+        <item quantity="one">Slog rødder på %1$s dag</item>
+        <item quantity="other">Slog rødder på %1$s dage</item>
+    </plurals>
+    <plurals name="plant_stats_stats_sprouted_avg">
+        <item quantity="one">Spirede på %1$s dag i gennemsnit</item>
+        <item quantity="other">Spirede på %1$s dage i gennemsnit</item>
+    </plurals>
+    <plurals name="plant_stats_stats_sprouted">
+        <item quantity="one">Spirede på %1$s dag</item>
+        <item quantity="other">Spirede på %1$s dage</item>
+    </plurals>
+    <string name="plant_stats_stats_still_going">%1$s er stadig i gang</string>
+    <string name="plant_stats_stats_title">Resultater</string>
+    <string name="plant_stats_stats_water_heading">Hvor ofte vandet blev skiftet</string>
+    <string name="plant_stats_stats_water_how">Kun batches hvor du har logget vandskift, tæller med.</string>
+    <string name="plant_stats_stats_with">Med</string>
+    <string name="plant_stats_stats_without">Uden</string>
+    <string name="plant_stats_stats_year_link">Dit år med dine planter</string>
+    <string name="plant_stats_thing_drying">hvor længe snitfladen tørrede</string>
+    <string name="plant_stats_thing_medium">vækstmedie</string>
+    <string name="plant_stats_thing_place">hvor de stod</string>
+    <string name="plant_stats_thing_plant">plante</string>
+    <string name="plant_stats_thing_rooting_aids">rodhjælp</string>
+    <string name="plant_stats_thing_start_month">startmåned</string>
+    <string name="plant_stats_thing_type">type</string>
+    <string name="plant_stats_thing_water_changes">hvor ofte vandet blev skiftet</string>
+    <string name="plant_stats_water_every_few_days">Hver 1. til 3. dag</string>
+    <string name="plant_stats_water_every_week">Hver 4. til 7. dag</string>
+    <string name="plant_stats_water_more_than_week">Mere end en uge imellem</string>
+    <string name="plant_stats_year_add_plant">Tilføj en plante</string>
+    <string name="plant_stats_year_cards_label">Dine kort fra %1$s</string>
+    <string name="plant_stats_year_collage_alt">En collage af billeder fra %1$s. %2$s.</string>
+    <string name="plant_stats_year_collage_kicker">%1$s i billeder</string>
+    <plurals name="plant_stats_year_collage_line">
+        <item quantity="one">%1$s billede taget</item>
+        <item quantity="other">%1$s billeder taget</item>
+    </plurals>
+    <string name="plant_stats_year_collage_title">Mit %1$s i billeder</string>
+    <plurals name="plant_stats_year_figure_added">
+        <item quantity="one">plante tilføjet</item>
+        <item quantity="other">planter tilføjet</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_cutting">
+        <item quantity="one">stikling har slået rødder</item>
+        <item quantity="other">stiklinger har slået rødder</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_day">
+        <item quantity="one">dag om at slå rødder</item>
+        <item quantity="other">dage om at slå rødder</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_photo">
+        <item quantity="one">billede</item>
+        <item quantity="other">billeder</item>
+    </plurals>
+    <plurals name="plant_stats_year_figure_propagation">
+        <item quantity="one">stikling har slået rødder</item>
+        <item quantity="other">stiklinger har slået rødder</item>
+    </plurals>
+    <string name="plant_stats_year_grown_alt">%1$s: %2$s, %3$s og %4$s. %5$s.</string>
+    <string name="plant_stats_year_grown_day_format">d. MMM</string>
+    <string name="plant_stats_year_grown_in">Vokset i %1$s</string>
+    <string name="plant_stats_year_grown_line">%1$s dage mellem de to billeder</string>
+    <string name="plant_stats_year_grown_so_far">Vokset i år</string>
+    <string name="plant_stats_year_heading">%1$s med dine planter</string>
+    <string name="plant_stats_year_kicker_added">Planter tilføjet i %1$s</string>
+    <string name="plant_stats_year_kicker_best_medium">Bedste vækstmedie i %1$s</string>
+    <string name="plant_stats_year_kicker_cuttings">Stiklinger i %1$s</string>
+    <string name="plant_stats_year_kicker_my_medium">Mit vækstmedie i %1$s</string>
+    <string name="plant_stats_year_kicker_propagations">Stiklinger i %1$s</string>
+    <string name="plant_stats_year_lost">Mistet i år</string>
+    <string name="plant_stats_year_lost_note">Vises kun her, aldrig på kortene.</string>
+    <string name="plant_stats_year_made_it">af %1$s klarede den</string>
+    <string name="plant_stats_year_medium_average">Slog rødder på %1$s i gennemsnit.</string>
+    <string name="plant_stats_year_medium_best">Det bedste af de %1$s jeg prøvede.</string>
+    <string name="plant_stats_year_medium_made_it">af %1$s klarede den i %2$s</string>
+    <string name="plant_stats_year_most_alt">%1$s: %2$s, %3$s. Billede af %2$s.</string>
+    <plurals name="plant_stats_year_most_line">
+        <item quantity="one">%1$s billede i %2$s</item>
+        <item quantity="other">%1$s billeder i %2$s</item>
+    </plurals>
+    <string name="plant_stats_year_most_photographed">Mest fotograferet</string>
+    <string name="plant_stats_year_next">Næste kort</string>
+    <string name="plant_stats_year_nothing">Der er intet at vise for %1$s endnu.</string>
+    <string name="plant_stats_year_nothing_hint">Dit år fyldes op efterhånden som du tilføjer planter, tager billeder og starter stiklinger, frø og andre nye planter.</string>
+    <string name="plant_stats_year_origin_bought">%1$s købt</string>
+    <plurals name="plant_stats_year_origin_gift">
+        <item quantity="one">%1$s gave</item>
+        <item quantity="other">%1$s gaver</item>
+    </plurals>
+    <string name="plant_stats_year_origin_other">%1$s andre</string>
+    <string name="plant_stats_year_origin_propagated">%1$s formeret</string>
+    <string name="plant_stats_year_origin_seed">%1$s fra frø</string>
+    <plurals name="plant_stats_year_origin_swap">
+        <item quantity="one">%1$s bytte</item>
+        <item quantity="other">%1$s bytter</item>
+    </plurals>
+    <string name="plant_stats_year_page_title">Dit år · Stikling</string>
+    <string name="plant_stats_year_previous">Forrige kort</string>
+    <string name="plant_stats_year_propagations_alt">%1$s: %2$s %3$s. %4$s startet, %5$s har slået rødder.</string>
+    <string name="plant_stats_year_quickest">Hurtigst til at slå rødder</string>
+    <string name="plant_stats_year_quickest_alt_number">%1$s: %2$s, %3$s om at slå rødder i %4$s.</string>
+    <string name="plant_stats_year_quickest_alt_photo">%1$s: %2$s. Slog rødder på %3$s i %4$s. Billede af %2$s.</string>
+    <string name="plant_stats_year_quickest_line">Slog rødder på %1$s i %2$s</string>
+    <string name="plant_stats_year_quickest_line_number">%1$s slog rødder i %2$s.</string>
+    <string name="plant_stats_year_so_far">%1$s indtil nu</string>
+    <string name="plant_stats_year_started">startet</string>
+    <string name="plant_stats_year_started_rooted">%1$s startet · %2$s har slået rødder</string>
+    <string name="plant_stats_year_title">Mit %1$s med mine planter</string>
+</resources>

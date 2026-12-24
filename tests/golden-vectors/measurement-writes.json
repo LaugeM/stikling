@@ -3542,7 +3542,8 @@
               "SubjectId": "abcdef00-1234-4567-89ab-000000000050",
               "Kind": "Height",
               "Value": 1.1,
-              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00"
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
             }
           }
         ]
@@ -3630,7 +3631,98 @@
               "SubjectId": "abcdef00-1234-4567-89ab-000000000050",
               "Kind": "Height",
               "Value": 3,
-              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00"
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Correcting the measurement time leaves an unrelated field with a long s untouched.",
+      "input": {
+        "action": "set",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "language": "en",
+        "entry": {
+          "id": "abcdef00-1234-4567-89ab-000000000080",
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+          "occurredAt": "2026-12-14T08:15:42.1234567+01:00",
+          "kind": "Note",
+          "event": null,
+          "text": "Original note",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "future": {
+            "note": "keep"
+          }
+        },
+        "subject": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+        "entryId": "abcdef00-1234-4567-89ab-000000000080",
+        "values": [
+          {
+            "kind": "Height",
+            "ownKindId": null,
+            "value": 3
+          }
+        ],
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+            "entryId": "abcdef00-1234-4567-89ab-000000000080",
+            "measuredAt": "2026-12-12T07:15:42.1234567+00:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 1.1,
+            "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "note": "keep"
+            },
+            "meaſuredAt": "This is not a measurement field."
+          }
+        ],
+        "kinds": [],
+        "name": null,
+        "length": false,
+        "ownId": null,
+        "day": null,
+        "ids": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "measurements",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000050",
+              "entryId": "abcdef00-1234-4567-89ab-000000000080",
+              "measuredAt": "2026-12-14T08:15:42.1234567+01:00",
+              "kind": "Height",
+              "ownKindId": null,
+              "ownKindName": null,
+              "ownKindIsLength": null,
+              "value": 3,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "note": "keep"
+              },
+              "meaſuredAt": "This is not a measurement field."
             }
           }
         ]

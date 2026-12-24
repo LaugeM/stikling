@@ -1,0 +1,3188 @@
+{
+  "description": "Compare local label options, sizes, sticker choices, label text and scanned routes with Core, without printing or scanning.",
+  "cases": [
+    {
+      "name": "Content en-GB DayFirst 1",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "NickName": "First",
+          "NICKNAME": " Shelf ",
+          "GENUS": "hoya",
+          "species": "CARNOSA",
+          "collectionNumber": " # 7A ",
+          "ACQUIREDON": "2024-09-11",
+          "pricePaid": "2.50"
+        }
+      },
+      "expected": {
+        "number": "7a",
+        "name": "Shelf",
+        "botanical": "Hoya carnosa",
+        "dateLine": "Got 11 Sep 2024"
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 2",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "MONSTERA DELICIOSA",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "acquiredOn": "2024-05"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "MONSTERA DELICIOSA",
+        "botanical": null,
+        "dateLine": "Got May 2024"
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 3",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "genus": "Hoya",
+          "species": "no",
+          "cultivar": "'Gold'",
+          "nameQualifier": "Sp",
+          "nameNote": " Shelf ",
+          "acquiredOn": "0003"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Hoya sp. 'Gold' Shelf",
+        "botanical": null,
+        "dateLine": "Got 0003"
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 4",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "nameQualifier": "Unknown",
+          "acquiredOn": null
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Name unknown",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 5",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000005",
+          "genus": "Philodendron",
+          "species": "Micans",
+          "nameQualifier": "Cf",
+          "nickname": "Small",
+          "collectionNumber": "11C",
+          "StartedOn": "2024-02-29"
+        }
+      },
+      "expected": {
+        "number": "11c",
+        "name": "Small",
+        "botanical": "Philodendron cf. micans",
+        "dateLine": "Started 29 Feb 2024"
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 6",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000006",
+          "nameQualifier": 3,
+          "startedOn": "0001-01-01"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Unnamed propagation",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 7",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000007",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Name unknown",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB DayFirst 8",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000008",
+          "nickname": "Second",
+          "Nickname": "Last",
+          "genus": "ıSİK",
+          "species": "SİCER",
+          "collectionNumber": "# 9İ",
+          "nameQualifier": "205"
+        }
+      },
+      "expected": {
+        "number": "9İ",
+        "name": "Last",
+        "botanical": "ısİk sİcer",
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 1",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "NickName": "First",
+          "NICKNAME": " Shelf ",
+          "GENUS": "hoya",
+          "species": "CARNOSA",
+          "collectionNumber": " # 7A ",
+          "ACQUIREDON": "2024-09-11",
+          "pricePaid": "2.50"
+        }
+      },
+      "expected": {
+        "number": "7a",
+        "name": "Shelf",
+        "botanical": "Hoya carnosa",
+        "dateLine": "Got Sep 11, 2024"
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 2",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "MONSTERA DELICIOSA",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "acquiredOn": "2024-05"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "MONSTERA DELICIOSA",
+        "botanical": null,
+        "dateLine": "Got May 2024"
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 3",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "genus": "Hoya",
+          "species": "no",
+          "cultivar": "'Gold'",
+          "nameQualifier": "Sp",
+          "nameNote": " Shelf ",
+          "acquiredOn": "0003"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Hoya sp. 'Gold' Shelf",
+        "botanical": null,
+        "dateLine": "Got 0003"
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 4",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "nameQualifier": "Unknown",
+          "acquiredOn": null
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Name unknown",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 5",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000005",
+          "genus": "Philodendron",
+          "species": "Micans",
+          "nameQualifier": "Cf",
+          "nickname": "Small",
+          "collectionNumber": "11C",
+          "StartedOn": "2024-02-29"
+        }
+      },
+      "expected": {
+        "number": "11c",
+        "name": "Small",
+        "botanical": "Philodendron cf. micans",
+        "dateLine": "Started Feb 29, 2024"
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 6",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000006",
+          "nameQualifier": 3,
+          "startedOn": "0001-01-01"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Unnamed propagation",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 7",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000007",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Name unknown",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB MonthFirst 8",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000008",
+          "nickname": "Second",
+          "Nickname": "Last",
+          "genus": "ıSİK",
+          "species": "SİCER",
+          "collectionNumber": "# 9İ",
+          "nameQualifier": "205"
+        }
+      },
+      "expected": {
+        "number": "9İ",
+        "name": "Last",
+        "botanical": "ısİk sİcer",
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 1",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "NickName": "First",
+          "NICKNAME": " Shelf ",
+          "GENUS": "hoya",
+          "species": "CARNOSA",
+          "collectionNumber": " # 7A ",
+          "ACQUIREDON": "2024-09-11",
+          "pricePaid": "2.50"
+        }
+      },
+      "expected": {
+        "number": "7a",
+        "name": "Shelf",
+        "botanical": "Hoya carnosa",
+        "dateLine": "Got 2024-09-11"
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 2",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "MONSTERA DELICIOSA",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "acquiredOn": "2024-05"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "MONSTERA DELICIOSA",
+        "botanical": null,
+        "dateLine": "Got May 2024"
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 3",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "genus": "Hoya",
+          "species": "no",
+          "cultivar": "'Gold'",
+          "nameQualifier": "Sp",
+          "nameNote": " Shelf ",
+          "acquiredOn": "0003"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Hoya sp. 'Gold' Shelf",
+        "botanical": null,
+        "dateLine": "Got 0003"
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 4",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "nameQualifier": "Unknown",
+          "acquiredOn": null
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Name unknown",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 5",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000005",
+          "genus": "Philodendron",
+          "species": "Micans",
+          "nameQualifier": "Cf",
+          "nickname": "Small",
+          "collectionNumber": "11C",
+          "StartedOn": "2024-02-29"
+        }
+      },
+      "expected": {
+        "number": "11c",
+        "name": "Small",
+        "botanical": "Philodendron cf. micans",
+        "dateLine": "Started 2024-02-29"
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 6",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000006",
+          "nameQualifier": 3,
+          "startedOn": "0001-01-01"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Unnamed propagation",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 7",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000007",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Name unknown",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content en-GB YearFirst 8",
+      "input": {
+        "action": "content",
+        "language": "en-GB",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000008",
+          "nickname": "Second",
+          "Nickname": "Last",
+          "genus": "ıSİK",
+          "species": "SİCER",
+          "collectionNumber": "# 9İ",
+          "nameQualifier": "205"
+        }
+      },
+      "expected": {
+        "number": "9İ",
+        "name": "Last",
+        "botanical": "ısİk sİcer",
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 1",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "NickName": "First",
+          "NICKNAME": " Shelf ",
+          "GENUS": "hoya",
+          "species": "CARNOSA",
+          "collectionNumber": " # 7A ",
+          "ACQUIREDON": "2024-09-11",
+          "pricePaid": "2.50"
+        }
+      },
+      "expected": {
+        "number": "7a",
+        "name": "Shelf",
+        "botanical": "Hoya carnosa",
+        "dateLine": "Fået 11. sep. 2024"
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 2",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "MONSTERA DELICIOSA",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "acquiredOn": "2024-05"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "MONSTERA DELICIOSA",
+        "botanical": null,
+        "dateLine": "Fået maj 2024"
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 3",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "genus": "Hoya",
+          "species": "no",
+          "cultivar": "'Gold'",
+          "nameQualifier": "Sp",
+          "nameNote": " Shelf ",
+          "acquiredOn": "0003"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Hoya sp. 'Gold' Shelf",
+        "botanical": null,
+        "dateLine": "Fået 0003"
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 4",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "nameQualifier": "Unknown",
+          "acquiredOn": null
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Navn ukendt",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 5",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000005",
+          "genus": "Philodendron",
+          "species": "Micans",
+          "nameQualifier": "Cf",
+          "nickname": "Small",
+          "collectionNumber": "11C",
+          "StartedOn": "2024-02-29"
+        }
+      },
+      "expected": {
+        "number": "11c",
+        "name": "Small",
+        "botanical": "Philodendron cf. micans",
+        "dateLine": "Startet 29. feb. 2024"
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 6",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000006",
+          "nameQualifier": 3,
+          "startedOn": "0001-01-01"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Stikling uden navn",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 7",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000007",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Navn ukendt",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK DayFirst 8",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "DayFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000008",
+          "nickname": "Second",
+          "Nickname": "Last",
+          "genus": "ıSİK",
+          "species": "SİCER",
+          "collectionNumber": "# 9İ",
+          "nameQualifier": "205"
+        }
+      },
+      "expected": {
+        "number": "9İ",
+        "name": "Last",
+        "botanical": "ısİk sİcer",
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 1",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "NickName": "First",
+          "NICKNAME": " Shelf ",
+          "GENUS": "hoya",
+          "species": "CARNOSA",
+          "collectionNumber": " # 7A ",
+          "ACQUIREDON": "2024-09-11",
+          "pricePaid": "2.50"
+        }
+      },
+      "expected": {
+        "number": "7a",
+        "name": "Shelf",
+        "botanical": "Hoya carnosa",
+        "dateLine": "Fået sep. 11, 2024"
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 2",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "MONSTERA DELICIOSA",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "acquiredOn": "2024-05"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "MONSTERA DELICIOSA",
+        "botanical": null,
+        "dateLine": "Fået maj 2024"
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 3",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "genus": "Hoya",
+          "species": "no",
+          "cultivar": "'Gold'",
+          "nameQualifier": "Sp",
+          "nameNote": " Shelf ",
+          "acquiredOn": "0003"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Hoya sp. 'Gold' Shelf",
+        "botanical": null,
+        "dateLine": "Fået 0003"
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 4",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "nameQualifier": "Unknown",
+          "acquiredOn": null
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Navn ukendt",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 5",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000005",
+          "genus": "Philodendron",
+          "species": "Micans",
+          "nameQualifier": "Cf",
+          "nickname": "Small",
+          "collectionNumber": "11C",
+          "StartedOn": "2024-02-29"
+        }
+      },
+      "expected": {
+        "number": "11c",
+        "name": "Small",
+        "botanical": "Philodendron cf. micans",
+        "dateLine": "Startet feb. 29, 2024"
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 6",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000006",
+          "nameQualifier": 3,
+          "startedOn": "0001-01-01"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Stikling uden navn",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 7",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000007",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Navn ukendt",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK MonthFirst 8",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "MonthFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000008",
+          "nickname": "Second",
+          "Nickname": "Last",
+          "genus": "ıSİK",
+          "species": "SİCER",
+          "collectionNumber": "# 9İ",
+          "nameQualifier": "205"
+        }
+      },
+      "expected": {
+        "number": "9İ",
+        "name": "Last",
+        "botanical": "ısİk sİcer",
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 1",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "NickName": "First",
+          "NICKNAME": " Shelf ",
+          "GENUS": "hoya",
+          "species": "CARNOSA",
+          "collectionNumber": " # 7A ",
+          "ACQUIREDON": "2024-09-11",
+          "pricePaid": "2.50"
+        }
+      },
+      "expected": {
+        "number": "7a",
+        "name": "Shelf",
+        "botanical": "Hoya carnosa",
+        "dateLine": "Fået 2024-09-11"
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 2",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nickname": "MONSTERA DELICIOSA",
+          "genus": "Monstera",
+          "species": "deliciosa",
+          "acquiredOn": "2024-05"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "MONSTERA DELICIOSA",
+        "botanical": null,
+        "dateLine": "Fået maj 2024"
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 3",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "genus": "Hoya",
+          "species": "no",
+          "cultivar": "'Gold'",
+          "nameQualifier": "Sp",
+          "nameNote": " Shelf ",
+          "acquiredOn": "0003"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Hoya sp. 'Gold' Shelf",
+        "botanical": null,
+        "dateLine": "Fået 0003"
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 4",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": true,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "nameQualifier": "Unknown",
+          "acquiredOn": null
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Navn ukendt",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 5",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000005",
+          "genus": "Philodendron",
+          "species": "Micans",
+          "nameQualifier": "Cf",
+          "nickname": "Small",
+          "collectionNumber": "11C",
+          "StartedOn": "2024-02-29"
+        }
+      },
+      "expected": {
+        "number": "11c",
+        "name": "Small",
+        "botanical": "Philodendron cf. micans",
+        "dateLine": "Startet 2024-02-29"
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 6",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000006",
+          "nameQualifier": 3,
+          "startedOn": "0001-01-01"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Stikling uden navn",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 7",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000007",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "number": null,
+        "name": "Navn ukendt",
+        "botanical": null,
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Content da-DK YearFirst 8",
+      "input": {
+        "action": "content",
+        "language": "da-DK",
+        "style": "YearFirst",
+        "plant": false,
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000008",
+          "nickname": "Second",
+          "Nickname": "Last",
+          "genus": "ıSİK",
+          "species": "SİCER",
+          "collectionNumber": "# 9İ",
+          "nameQualifier": "205"
+        }
+      },
+      "expected": {
+        "number": "9İ",
+        "name": "Last",
+        "botanical": "ısİk sİcer",
+        "dateLine": null
+      }
+    },
+    {
+      "name": "Size 0",
+      "input": {
+        "action": "size",
+        "raw": null
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 1",
+      "input": {
+        "action": "size",
+        "raw": "bad json"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 2",
+      "input": {
+        "action": "size",
+        "raw": "{\"parts\":null}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 3",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"parts\":{\"date\":true}}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": true,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 4",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Unknown\",\"customWidthMm\":29}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 5",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":12,\"customWidthMm\":29}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 29,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 6",
+      "input": {
+        "action": "size",
+        "raw": "{\"Tab\":\"Tape\",\"type\":\"unknown\"}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 7",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":\"18\",\"customWidthMm\":22}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 8",
+      "input": {
+        "action": "size",
+        "raw": "{\"parts\":{\"qr\":1},\"customWidthMm\":20}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 9",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"Letter\",\"layout\":\"Stickers\",\"parts\":{\"number\":false,\"botanical\":true,\"qr\":true}}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "Letter",
+        "layout": "Stickers",
+        "parts": {
+          "number": false,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": true
+        },
+        "widthMm": 66.675,
+        "heightMm": 25.4,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 99,
+            "row": 10,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 10",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"custom\",\"customWidthMm\":1,\"customLengthMm\":500}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "custom",
+        "customWidthMm": 10,
+        "customLengthMm": 100,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 10,
+        "heightMm": 100,
+        "cut": "none",
+        "stake": true,
+        "oneLine": false,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 11",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"custom\",\"customWidthMm\":10,\"customLengthMm\":25}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "custom",
+        "customWidthMm": 10,
+        "customLengthMm": 25,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 10,
+        "heightMm": 25,
+        "cut": "none",
+        "stake": true,
+        "oneLine": false,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 12",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"unknown\",\"tapeMm\":15,\"tapeLengthMm\":99}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 13",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"12x40\"}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 14",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"14x30\"}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "14x30",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 30,
+        "heightMm": 14,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 15",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"40x30\"}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "40x30",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 30,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 16",
+      "input": {
+        "action": "size",
+        "raw": "{\"appSize\":\"50x30\"}"
+      },
+      "expected": {
+        "tab": "App",
+        "appSize": "50x30",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 30,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 17",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":9,\"tapeLengthMm\":30}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 9,
+        "tapeLengthMm": 30,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 30,
+        "heightMm": 9,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 18",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":9,\"tapeLengthMm\":40}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 9,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 9,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 19",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":9,\"tapeLengthMm\":50}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 9,
+        "tapeLengthMm": 50,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 9,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 20",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":9,\"tapeLengthMm\":60}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 9,
+        "tapeLengthMm": 60,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 60,
+        "heightMm": 9,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 21",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":12,\"tapeLengthMm\":30}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 30,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 30,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 22",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":12,\"tapeLengthMm\":40}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 23",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":12,\"tapeLengthMm\":50}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 50,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 24",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":12,\"tapeLengthMm\":60}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 60,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 60,
+        "heightMm": 12,
+        "cut": "none",
+        "stake": false,
+        "oneLine": true,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 25",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":18,\"tapeLengthMm\":30}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 18,
+        "tapeLengthMm": 30,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 30,
+        "heightMm": 18,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 26",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":18,\"tapeLengthMm\":40}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 18,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 18,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 27",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":18,\"tapeLengthMm\":50}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 18,
+        "tapeLengthMm": 50,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 18,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 28",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":18,\"tapeLengthMm\":60}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 18,
+        "tapeLengthMm": 60,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 60,
+        "heightMm": 18,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 29",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":24,\"tapeLengthMm\":30}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 24,
+        "tapeLengthMm": 30,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 30,
+        "heightMm": 24,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": false,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 30",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":24,\"tapeLengthMm\":40}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 24,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 40,
+        "heightMm": 24,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 31",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":24,\"tapeLengthMm\":50}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 24,
+        "tapeLengthMm": 50,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 24,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 32",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Tape\",\"tapeMm\":24,\"tapeLengthMm\":60}"
+      },
+      "expected": {
+        "tab": "Tape",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 24,
+        "tapeLengthMm": 60,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 60,
+        "heightMm": 24,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 33",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"A4\",\"layout\":\"Pots\"}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 25,
+        "cut": "box",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 34",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"Letter\",\"layout\":\"Pots\"}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "Letter",
+        "layout": "Pots",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 50,
+        "heightMm": 25,
+        "cut": "box",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 99,
+            "row": 10,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 35",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"A4\",\"layout\":\"Stakes\"}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Stakes",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 15,
+        "heightMm": 120,
+        "cut": "point",
+        "stake": true,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 36",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"Letter\",\"layout\":\"Stakes\"}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "Letter",
+        "layout": "Stakes",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 15,
+        "heightMm": 120,
+        "cut": "point",
+        "stake": true,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 99,
+            "row": 10,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 37",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"A4\",\"layout\":\"Stickers\"}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "A4",
+        "layout": "Stickers",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 63.5,
+        "heightMm": 38.1,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 2
+          },
+          {
+            "start": 99,
+            "row": 7,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Size 38",
+      "input": {
+        "action": "size",
+        "raw": "{\"tab\":\"Sheet\",\"paper\":\"Letter\",\"layout\":\"Stickers\"}"
+      },
+      "expected": {
+        "tab": "Sheet",
+        "appSize": "12x40",
+        "customWidthMm": 40,
+        "customLengthMm": 30,
+        "tapeMm": 12,
+        "tapeLengthMm": 40,
+        "paper": "Letter",
+        "layout": "Stickers",
+        "parts": {
+          "number": true,
+          "name": true,
+          "botanical": true,
+          "date": false,
+          "qr": false
+        },
+        "widthMm": 66.675,
+        "heightMm": 25.4,
+        "cut": "none",
+        "stake": false,
+        "oneLine": false,
+        "qrFits": true,
+        "cells": [
+          {
+            "start": 0,
+            "row": 1,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 4,
+            "row": 2,
+            "column": 1,
+            "sheets": 1
+          },
+          {
+            "start": 99,
+            "row": 10,
+            "column": 3,
+            "sheets": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Links https://stikling.app/",
+      "input": {
+        "action": "links",
+        "baseUri": "https://stikling.app/",
+        "id": "abcdef00-1234-4567-89ab-000000000022",
+        "scans": [
+          "HTTPS://STIKLING.APP/L/ABCDEF001234456789AB000000000022",
+          " HTTPS://STIKLING.APP/L/ABCDEF001234456789AB000000000022?x=1#where ",
+          "https://stikling.app/PLANTS/abcdef001234456789ab000000000022/",
+          "https://stikling.app/propagations/abcdef00-1234-4567-89ab-000000000022",
+          "https://example.test/Collection/L/abcdef00-1234-4567-89ab-000000000022",
+          "https://example.test/L/abcdef00-1234-4567-89ab-000000000022",
+          "not a link",
+          "https://unrelated.test/L/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/l/00000000000000000000000000000000",
+          "https://stikling.app/l/{abcdef00-1234-4567-89ab-000000000022}",
+          "https://stikling.app/settings",
+          "https://stikling.app/plants/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/plants/abcdef00%2D1234%2D4567%2D89ab%2D000000000022",
+          "https://stikling.app/%70lants/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/%50LANTS/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/l/%61bcdef001234456789ab000000000022",
+          "https://stikling.app/plants%2Fabcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/plants/abcdef00%252D1234%252D4567%252D89ab%252D000000000022",
+          "https://stikling.app/other/%70lants/abcdef00-1234-4567-89ab-000000000022",
+          "https://unrelated.test/%70lants/abcdef00-1234-4567-89ab-000000000022"
+        ]
+      },
+      "expected": {
+        "built": "HTTPS://STIKLING.APP/L/ABCDEF001234456789AB000000000022",
+        "paths": [
+          "l/abcdef001234456789ab000000000022",
+          "l/abcdef001234456789ab000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "propagations/abcdef00-1234-4567-89ab-000000000022",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "l/abcdef001234456789ab000000000022",
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "Links http://localhost:5000/demo",
+      "input": {
+        "action": "links",
+        "baseUri": "http://localhost:5000/demo",
+        "id": "abcdef00-1234-4567-89ab-000000000022",
+        "scans": [
+          "HTTP://LOCALHOST:5000/demo/L/ABCDEF001234456789AB000000000022",
+          " HTTP://LOCALHOST:5000/demo/L/ABCDEF001234456789AB000000000022?x=1#where ",
+          "https://stikling.app/PLANTS/abcdef001234456789ab000000000022/",
+          "https://stikling.app/propagations/abcdef00-1234-4567-89ab-000000000022",
+          "https://example.test/Collection/L/abcdef00-1234-4567-89ab-000000000022",
+          "https://example.test/L/abcdef00-1234-4567-89ab-000000000022",
+          "not a link",
+          "https://unrelated.test/L/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/l/00000000000000000000000000000000",
+          "https://stikling.app/l/{abcdef00-1234-4567-89ab-000000000022}",
+          "https://stikling.app/settings",
+          "https://stikling.app/plants/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/plants/abcdef00%2D1234%2D4567%2D89ab%2D000000000022",
+          "https://stikling.app/%70lants/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/%50LANTS/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/l/%61bcdef001234456789ab000000000022",
+          "https://stikling.app/plants%2Fabcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/plants/abcdef00%252D1234%252D4567%252D89ab%252D000000000022",
+          "https://stikling.app/other/%70lants/abcdef00-1234-4567-89ab-000000000022",
+          "https://unrelated.test/%70lants/abcdef00-1234-4567-89ab-000000000022"
+        ]
+      },
+      "expected": {
+        "built": "HTTP://LOCALHOST:5000/demo/L/ABCDEF001234456789AB000000000022",
+        "paths": [
+          "l/abcdef001234456789ab000000000022",
+          "l/abcdef001234456789ab000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "propagations/abcdef00-1234-4567-89ab-000000000022",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "l/abcdef001234456789ab000000000022",
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "Links https://example.test/Collection/",
+      "input": {
+        "action": "links",
+        "baseUri": "https://example.test/Collection/",
+        "id": "abcdef00-1234-4567-89ab-000000000022",
+        "scans": [
+          "HTTPS://EXAMPLE.TEST/Collection/L/ABCDEF001234456789AB000000000022",
+          " HTTPS://EXAMPLE.TEST/Collection/L/ABCDEF001234456789AB000000000022?x=1#where ",
+          "https://stikling.app/PLANTS/abcdef001234456789ab000000000022/",
+          "https://stikling.app/propagations/abcdef00-1234-4567-89ab-000000000022",
+          "https://example.test/Collection/L/abcdef00-1234-4567-89ab-000000000022",
+          "https://example.test/L/abcdef00-1234-4567-89ab-000000000022",
+          "not a link",
+          "https://unrelated.test/L/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/l/00000000000000000000000000000000",
+          "https://stikling.app/l/{abcdef00-1234-4567-89ab-000000000022}",
+          "https://stikling.app/settings",
+          "https://stikling.app/plants/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/plants/abcdef00%2D1234%2D4567%2D89ab%2D000000000022",
+          "https://stikling.app/%70lants/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/%50LANTS/abcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/l/%61bcdef001234456789ab000000000022",
+          "https://stikling.app/plants%2Fabcdef00-1234-4567-89ab-000000000022",
+          "https://stikling.app/plants/abcdef00%252D1234%252D4567%252D89ab%252D000000000022",
+          "https://stikling.app/other/%70lants/abcdef00-1234-4567-89ab-000000000022",
+          "https://unrelated.test/%70lants/abcdef00-1234-4567-89ab-000000000022"
+        ]
+      },
+      "expected": {
+        "built": "HTTPS://EXAMPLE.TEST/Collection/L/ABCDEF001234456789AB000000000022",
+        "paths": [
+          "l/abcdef001234456789ab000000000022",
+          "l/abcdef001234456789ab000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "propagations/abcdef00-1234-4567-89ab-000000000022",
+          "l/abcdef001234456789ab000000000022",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "plants/abcdef00-1234-4567-89ab-000000000022",
+          "l/abcdef001234456789ab000000000022",
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    }
+  ]
+}

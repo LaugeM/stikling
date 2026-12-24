@@ -1,0 +1,3158 @@
+{
+  "description": "Compare the page's own readings and window suggestions, then light and temperature in each unit.",
+  "cases": [
+    {
+      "name": "Rows of abcdef00-1234-4567-89ab-000000000101",
+      "input": {
+        "kind": "rows",
+        "places": [
+          {
+            "name": "Room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Window",
+            "roomId": "abcdef00-1234-4567-89ab-000000000101",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "readings": [
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 0,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "North",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000102",
+            "day": "2026-11-01",
+            "time": "08:00:00.0120000",
+            "lux": 2153,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " North ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 5382,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "north",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 10764,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "VEST",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-11-01T12:00:01.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": null,
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000104",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Gone",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000103",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Side",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": null,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "No values",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Removed",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " A-B ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ab",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ı",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "I",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "placeId": "abcdef00-1234-4567-89ab-000000000101"
+      },
+      "expected": {
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011",
+          "abcdef00-1234-4567-89ab-000000000004",
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002",
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000005",
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000013"
+        ],
+        "windows": [
+          "A-B",
+          "ab",
+          "VEST",
+          "north",
+          "ı",
+          "I"
+        ]
+      }
+    },
+    {
+      "name": "Rows of abcdef00-1234-4567-89ab-000000000102",
+      "input": {
+        "kind": "rows",
+        "places": [
+          {
+            "name": "Room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Window",
+            "roomId": "abcdef00-1234-4567-89ab-000000000101",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "readings": [
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 0,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "North",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000102",
+            "day": "2026-11-01",
+            "time": "08:00:00.0120000",
+            "lux": 2153,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " North ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 5382,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "north",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 10764,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "VEST",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-11-01T12:00:01.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": null,
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000104",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Gone",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000103",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Side",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": null,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "No values",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Removed",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " A-B ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ab",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ı",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "I",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "placeId": "abcdef00-1234-4567-89ab-000000000102"
+      },
+      "expected": {
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000010",
+          "abcdef00-1234-4567-89ab-000000000011",
+          "abcdef00-1234-4567-89ab-000000000004",
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002",
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000005",
+          "abcdef00-1234-4567-89ab-000000000012",
+          "abcdef00-1234-4567-89ab-000000000013"
+        ],
+        "windows": [
+          "A-B",
+          "ab",
+          "VEST",
+          "north",
+          "ı",
+          "I"
+        ]
+      }
+    },
+    {
+      "name": "Rows of abcdef00-1234-4567-89ab-000000000103",
+      "input": {
+        "kind": "rows",
+        "places": [
+          {
+            "name": "Room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Window",
+            "roomId": "abcdef00-1234-4567-89ab-000000000101",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "readings": [
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 0,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "North",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000102",
+            "day": "2026-11-01",
+            "time": "08:00:00.0120000",
+            "lux": 2153,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " North ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 5382,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "north",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 10764,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "VEST",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-11-01T12:00:01.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": null,
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000104",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Gone",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000103",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Side",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": null,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "No values",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Removed",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " A-B ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ab",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ı",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "I",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "placeId": "abcdef00-1234-4567-89ab-000000000103"
+      },
+      "expected": {
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000007"
+        ],
+        "windows": [
+          "Side"
+        ]
+      }
+    },
+    {
+      "name": "Rows of abcdef00-1234-4567-89ab-000000000104",
+      "input": {
+        "kind": "rows",
+        "places": [
+          {
+            "name": "Room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Window",
+            "roomId": "abcdef00-1234-4567-89ab-000000000101",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "readings": [
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 0,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "North",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000102",
+            "day": "2026-11-01",
+            "time": "08:00:00.0120000",
+            "lux": 2153,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " North ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 5382,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "north",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": "08:00:00.0130000",
+            "lux": 10764,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "VEST",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-11-01T12:00:01.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": null,
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000104",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Gone",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000103",
+            "day": "2026-11-03",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Side",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": null,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "No values",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-01",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "Removed",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": " A-B ",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-11-02",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ab",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "ı",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "placeId": "abcdef00-1234-4567-89ab-000000000101",
+            "day": "2026-10-31",
+            "time": null,
+            "lux": 1,
+            "temperatureC": null,
+            "humidityPercent": null,
+            "window": "I",
+            "notes": null,
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "placeId": "abcdef00-1234-4567-89ab-000000000104"
+      },
+      "expected": {
+        "ids": [],
+        "windows": []
+      }
+    },
+    {
+      "name": "Units False False False 0",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 lux",
+        "temperature": "0 °C",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "0",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units False False False 1",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "1 lux",
+        "temperature": "-17.9 °C",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "1",
+        "inputTemperature": "-17.9",
+        "backLux": 1,
+        "backC": -17.9
+      }
+    },
+    {
+      "name": "Units False False False 107",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "107 lux",
+        "temperature": "0.1 °C",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "107",
+        "inputTemperature": "0.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units False False False 108",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "108 lux",
+        "temperature": "-0.1 °C",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "108",
+        "inputTemperature": "-0.1",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units False False False 2152",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "2,152 lux",
+        "temperature": "19.5 °C",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "2152",
+        "inputTemperature": "19.5",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units False False False 2153",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "2,153 lux",
+        "temperature": "20 °C",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "2153",
+        "inputTemperature": "20",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units False False False 5381",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "5,381 lux",
+        "temperature": "2.3 °C",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "5381",
+        "inputTemperature": "2.3",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units False False False 5382",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "5,382 lux",
+        "temperature": "-40 °C",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "5382",
+        "inputTemperature": "-40",
+        "backLux": 5382,
+        "backC": -40.0
+      }
+    },
+    {
+      "name": "Units False False False 10763",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "10,763 lux",
+        "temperature": "-40 °C",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "10763",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units False False False 10764",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "10,764 lux",
+        "temperature": "60 °C",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "10764",
+        "inputTemperature": "60",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units False False False 200000",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "200,000 lux",
+        "temperature": "60 °C",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "200000",
+        "inputTemperature": "60",
+        "backLux": 200000,
+        "backC": 60.0
+      }
+    },
+    {
+      "name": "Units False False True 0",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 lux",
+        "temperature": "32 °F",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "32",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units False False True 1",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "1 lux",
+        "temperature": "-0.1 °F",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "1",
+        "inputTemperature": "-0.1",
+        "backLux": 1,
+        "backC": -17.8
+      }
+    },
+    {
+      "name": "Units False False True 107",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "107 lux",
+        "temperature": "32.1 °F",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "107",
+        "inputTemperature": "32.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units False False True 108",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "108 lux",
+        "temperature": "31.9 °F",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "108",
+        "inputTemperature": "31.9",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units False False True 2152",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "2,152 lux",
+        "temperature": "67.1 °F",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "2152",
+        "inputTemperature": "67.1",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units False False True 2153",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "2,153 lux",
+        "temperature": "68 °F",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "2153",
+        "inputTemperature": "68",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units False False True 5381",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "5,381 lux",
+        "temperature": "36.1 °F",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "5381",
+        "inputTemperature": "36.1",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units False False True 5382",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "5,382 lux",
+        "temperature": "-39.9 °F",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "5382",
+        "inputTemperature": "-39.9",
+        "backLux": 5382,
+        "backC": -39.9
+      }
+    },
+    {
+      "name": "Units False False True 10763",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "10,763 lux",
+        "temperature": "-40 °F",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "10763",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units False False True 10764",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "10,764 lux",
+        "temperature": "140 °F",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "10764",
+        "inputTemperature": "140",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units False False True 200000",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "200,000 lux",
+        "temperature": "139.9 °F",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "200000",
+        "inputTemperature": "139.9",
+        "backLux": 200000,
+        "backC": 59.9
+      }
+    },
+    {
+      "name": "Units False True False 0",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 fc",
+        "temperature": "0 °C",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "0",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units False True False 1",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "0.1 fc",
+        "temperature": "-17.9 °C",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "0.09",
+        "inputTemperature": "-17.9",
+        "backLux": 1,
+        "backC": -17.9
+      }
+    },
+    {
+      "name": "Units False True False 107",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "9.9 fc",
+        "temperature": "0.1 °C",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "9.94",
+        "inputTemperature": "0.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units False True False 108",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "10 fc",
+        "temperature": "-0.1 °C",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "10.03",
+        "inputTemperature": "-0.1",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units False True False 2152",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "19.5 °C",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "199.93",
+        "inputTemperature": "19.5",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units False True False 2153",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "20 °C",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "200.02",
+        "inputTemperature": "20",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units False True False 5381",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "2.3 °C",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "499.91",
+        "inputTemperature": "2.3",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units False True False 5382",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "-40 °C",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "500",
+        "inputTemperature": "-40",
+        "backLux": 5382,
+        "backC": -40.0
+      }
+    },
+    {
+      "name": "Units False True False 10763",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "1,000 fc",
+        "temperature": "-40 °C",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "999.91",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units False True False 10764",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "1,000 fc",
+        "temperature": "60 °C",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "1000",
+        "inputTemperature": "60",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units False True False 200000",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "18,580 fc",
+        "temperature": "60 °C",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "18580.45",
+        "inputTemperature": "60",
+        "backLux": 200000,
+        "backC": 60.0
+      }
+    },
+    {
+      "name": "Units False True True 0",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 fc",
+        "temperature": "32 °F",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "32",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units False True True 1",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "0.1 fc",
+        "temperature": "-0.1 °F",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "0.09",
+        "inputTemperature": "-0.1",
+        "backLux": 1,
+        "backC": -17.8
+      }
+    },
+    {
+      "name": "Units False True True 107",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "9.9 fc",
+        "temperature": "32.1 °F",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "9.94",
+        "inputTemperature": "32.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units False True True 108",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "10 fc",
+        "temperature": "31.9 °F",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "10.03",
+        "inputTemperature": "31.9",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units False True True 2152",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "67.1 °F",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "199.93",
+        "inputTemperature": "67.1",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units False True True 2153",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "68 °F",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "200.02",
+        "inputTemperature": "68",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units False True True 5381",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "36.1 °F",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "499.91",
+        "inputTemperature": "36.1",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units False True True 5382",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "-39.9 °F",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "500",
+        "inputTemperature": "-39.9",
+        "backLux": 5382,
+        "backC": -39.9
+      }
+    },
+    {
+      "name": "Units False True True 10763",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "1,000 fc",
+        "temperature": "-40 °F",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "999.91",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units False True True 10764",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "1,000 fc",
+        "temperature": "140 °F",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "1000",
+        "inputTemperature": "140",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units False True True 200000",
+      "input": {
+        "kind": "units",
+        "da": false,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "18,580 fc",
+        "temperature": "139.9 °F",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "18580.45",
+        "inputTemperature": "139.9",
+        "backLux": 200000,
+        "backC": 59.9
+      }
+    },
+    {
+      "name": "Units True False False 0",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 lux",
+        "temperature": "0 °C",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "0",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units True False False 1",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "1 lux",
+        "temperature": "-17,9 °C",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "1",
+        "inputTemperature": "-17.9",
+        "backLux": 1,
+        "backC": -17.9
+      }
+    },
+    {
+      "name": "Units True False False 107",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "107 lux",
+        "temperature": "0,1 °C",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "107",
+        "inputTemperature": "0.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units True False False 108",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "108 lux",
+        "temperature": "-0,1 °C",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "108",
+        "inputTemperature": "-0.1",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units True False False 2152",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "2.152 lux",
+        "temperature": "19,5 °C",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "2152",
+        "inputTemperature": "19.5",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units True False False 2153",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "2.153 lux",
+        "temperature": "20 °C",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "2153",
+        "inputTemperature": "20",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units True False False 5381",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "5.381 lux",
+        "temperature": "2,3 °C",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "5381",
+        "inputTemperature": "2.3",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units True False False 5382",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "5.382 lux",
+        "temperature": "-40 °C",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "5382",
+        "inputTemperature": "-40",
+        "backLux": 5382,
+        "backC": -40.0
+      }
+    },
+    {
+      "name": "Units True False False 10763",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "10.763 lux",
+        "temperature": "-40 °C",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "10763",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units True False False 10764",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "10.764 lux",
+        "temperature": "60 °C",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "10764",
+        "inputTemperature": "60",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units True False False 200000",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": false,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "200.000 lux",
+        "temperature": "60 °C",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "200000",
+        "inputTemperature": "60",
+        "backLux": 200000,
+        "backC": 60.0
+      }
+    },
+    {
+      "name": "Units True False True 0",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 lux",
+        "temperature": "32 °F",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "32",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units True False True 1",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "1 lux",
+        "temperature": "-0,1 °F",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "1",
+        "inputTemperature": "-0.1",
+        "backLux": 1,
+        "backC": -17.8
+      }
+    },
+    {
+      "name": "Units True False True 107",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "107 lux",
+        "temperature": "32,1 °F",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "107",
+        "inputTemperature": "32.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units True False True 108",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "108 lux",
+        "temperature": "31,9 °F",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "108",
+        "inputTemperature": "31.9",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units True False True 2152",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "2.152 lux",
+        "temperature": "67,1 °F",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "2152",
+        "inputTemperature": "67.1",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units True False True 2153",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "2.153 lux",
+        "temperature": "68 °F",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "2153",
+        "inputTemperature": "68",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units True False True 5381",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "5.381 lux",
+        "temperature": "36,1 °F",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "5381",
+        "inputTemperature": "36.1",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units True False True 5382",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "5.382 lux",
+        "temperature": "-39,9 °F",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "5382",
+        "inputTemperature": "-39.9",
+        "backLux": 5382,
+        "backC": -39.9
+      }
+    },
+    {
+      "name": "Units True False True 10763",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "10.763 lux",
+        "temperature": "-40 °F",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "10763",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units True False True 10764",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "10.764 lux",
+        "temperature": "140 °F",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "10764",
+        "inputTemperature": "140",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units True False True 200000",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": false,
+        "fahrenheit": true,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "200.000 lux",
+        "temperature": "139,9 °F",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "200000",
+        "inputTemperature": "139.9",
+        "backLux": 200000,
+        "backC": 59.9
+      }
+    },
+    {
+      "name": "Units True True False 0",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 fc",
+        "temperature": "0 °C",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "0",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units True True False 1",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "0,1 fc",
+        "temperature": "-17,9 °C",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "0.09",
+        "inputTemperature": "-17.9",
+        "backLux": 1,
+        "backC": -17.9
+      }
+    },
+    {
+      "name": "Units True True False 107",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "9,9 fc",
+        "temperature": "0,1 °C",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "9.94",
+        "inputTemperature": "0.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units True True False 108",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "10 fc",
+        "temperature": "-0,1 °C",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "10.03",
+        "inputTemperature": "-0.1",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units True True False 2152",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "19,5 °C",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "199.93",
+        "inputTemperature": "19.5",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units True True False 2153",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "20 °C",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "200.02",
+        "inputTemperature": "20",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units True True False 5381",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "2,3 °C",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "499.91",
+        "inputTemperature": "2.3",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units True True False 5382",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "-40 °C",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "500",
+        "inputTemperature": "-40",
+        "backLux": 5382,
+        "backC": -40.0
+      }
+    },
+    {
+      "name": "Units True True False 10763",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "1.000 fc",
+        "temperature": "-40 °C",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "999.91",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units True True False 10764",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "1.000 fc",
+        "temperature": "60 °C",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "1000",
+        "inputTemperature": "60",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units True True False 200000",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": false,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "18.580 fc",
+        "temperature": "60 °C",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "18580.45",
+        "inputTemperature": "60",
+        "backLux": 200000,
+        "backC": 60.0
+      }
+    },
+    {
+      "name": "Units True True True 0",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 0,
+        "c": 0,
+        "h": 0
+      },
+      "expected": {
+        "light": "0 fc",
+        "temperature": "32 °F",
+        "humidity": "0%",
+        "guess": "Low",
+        "inputLight": "0",
+        "inputTemperature": "32",
+        "backLux": 0,
+        "backC": 0
+      }
+    },
+    {
+      "name": "Units True True True 1",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 1,
+        "c": -17.85,
+        "h": 99
+      },
+      "expected": {
+        "light": "0,1 fc",
+        "temperature": "-0,1 °F",
+        "humidity": "99%",
+        "guess": "Low",
+        "inputLight": "0.09",
+        "inputTemperature": "-0.1",
+        "backLux": 1,
+        "backC": -17.8
+      }
+    },
+    {
+      "name": "Units True True True 107",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 107,
+        "c": 0.05,
+        "h": 1
+      },
+      "expected": {
+        "light": "9,9 fc",
+        "temperature": "32,1 °F",
+        "humidity": "1%",
+        "guess": "Low",
+        "inputLight": "9.94",
+        "inputTemperature": "32.1",
+        "backLux": 107,
+        "backC": 0.1
+      }
+    },
+    {
+      "name": "Units True True True 108",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 108,
+        "c": -0.05,
+        "h": 10
+      },
+      "expected": {
+        "light": "10 fc",
+        "temperature": "31,9 °F",
+        "humidity": "10%",
+        "guess": "Low",
+        "inputLight": "10.03",
+        "inputTemperature": "31.9",
+        "backLux": 108,
+        "backC": -0.1
+      }
+    },
+    {
+      "name": "Units True True True 2152",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 2152,
+        "c": 19.5,
+        "h": 40
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "67,1 °F",
+        "humidity": "40%",
+        "guess": "Low",
+        "inputLight": "199.93",
+        "inputTemperature": "67.1",
+        "backLux": 2152,
+        "backC": 19.5
+      }
+    },
+    {
+      "name": "Units True True True 2153",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 2153,
+        "c": 20,
+        "h": 60
+      },
+      "expected": {
+        "light": "200 fc",
+        "temperature": "68 °F",
+        "humidity": "60%",
+        "guess": "Medium",
+        "inputLight": "200.02",
+        "inputTemperature": "68",
+        "backLux": 2153,
+        "backC": 20
+      }
+    },
+    {
+      "name": "Units True True True 5381",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 5381,
+        "c": 2.25,
+        "h": 50
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "36,1 °F",
+        "humidity": "50%",
+        "guess": "Medium",
+        "inputLight": "499.91",
+        "inputTemperature": "36.1",
+        "backLux": 5381,
+        "backC": 2.3
+      }
+    },
+    {
+      "name": "Units True True True 5382",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 5382,
+        "c": -39.95,
+        "h": 55
+      },
+      "expected": {
+        "light": "500 fc",
+        "temperature": "-39,9 °F",
+        "humidity": "55%",
+        "guess": "BrightIndirect",
+        "inputLight": "500",
+        "inputTemperature": "-39.9",
+        "backLux": 5382,
+        "backC": -39.9
+      }
+    },
+    {
+      "name": "Units True True True 10763",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 10763,
+        "c": -40,
+        "h": 80
+      },
+      "expected": {
+        "light": "1.000 fc",
+        "temperature": "-40 °F",
+        "humidity": "80%",
+        "guess": "BrightIndirect",
+        "inputLight": "999.91",
+        "inputTemperature": "-40",
+        "backLux": 10763,
+        "backC": -40
+      }
+    },
+    {
+      "name": "Units True True True 10764",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 10764,
+        "c": 60,
+        "h": 100
+      },
+      "expected": {
+        "light": "1.000 fc",
+        "temperature": "140 °F",
+        "humidity": "100%",
+        "guess": "DirectSun",
+        "inputLight": "1000",
+        "inputTemperature": "140",
+        "backLux": 10764,
+        "backC": 60
+      }
+    },
+    {
+      "name": "Units True True True 200000",
+      "input": {
+        "kind": "units",
+        "da": true,
+        "inches": true,
+        "fahrenheit": true,
+        "lux": 200000,
+        "c": 59.95,
+        "h": 1
+      },
+      "expected": {
+        "light": "18.580 fc",
+        "temperature": "139,9 °F",
+        "humidity": "1%",
+        "guess": "DirectSun",
+        "inputLight": "18580.45",
+        "inputTemperature": "139.9",
+        "backLux": 200000,
+        "backC": 59.9
+      }
+    },
+    {
+      "name": "Validation 1",
+      "input": {
+        "kind": "validation",
+        "placeId": "00000000-0000-0000-0000-000000000000",
+        "day": "2026-11-02",
+        "today": "2026-11-01",
+        "lux": null,
+        "temperatureC": null,
+        "humidityPercent": null
+      },
+      "expected": {
+        "problems": [
+          "NeedsPlace",
+          "NeedsValue",
+          "Future"
+        ]
+      }
+    },
+    {
+      "name": "Validation 2",
+      "input": {
+        "kind": "validation",
+        "placeId": "abcdef00-1234-4567-89ab-000000000101",
+        "day": "2026-11-01",
+        "today": "2026-11-01",
+        "lux": -1,
+        "temperatureC": -50.1,
+        "humidityPercent": 101
+      },
+      "expected": {
+        "problems": [
+          "LuxRange",
+          "TemperatureRange",
+          "HumidityRange"
+        ]
+      }
+    },
+    {
+      "name": "Validation 3",
+      "input": {
+        "kind": "validation",
+        "placeId": "abcdef00-1234-4567-89ab-000000000101",
+        "day": "2026-11-01",
+        "today": "2026-11-01",
+        "lux": 200001,
+        "temperatureC": 60.1,
+        "humidityPercent": -1
+      },
+      "expected": {
+        "problems": [
+          "LuxRange",
+          "TemperatureRange",
+          "HumidityRange"
+        ]
+      }
+    },
+    {
+      "name": "Validation 4",
+      "input": {
+        "kind": "validation",
+        "placeId": "abcdef00-1234-4567-89ab-000000000101",
+        "day": "2026-11-01",
+        "today": "2026-11-01",
+        "lux": 0,
+        "temperatureC": -50,
+        "humidityPercent": 0
+      },
+      "expected": {
+        "problems": []
+      }
+    },
+    {
+      "name": "Validation 5",
+      "input": {
+        "kind": "validation",
+        "placeId": "abcdef00-1234-4567-89ab-000000000101",
+        "day": "2026-11-01",
+        "today": "2026-11-01",
+        "lux": 200000,
+        "temperatureC": 60,
+        "humidityPercent": 100
+      },
+      "expected": {
+        "problems": []
+      }
+    }
+  ]
+}

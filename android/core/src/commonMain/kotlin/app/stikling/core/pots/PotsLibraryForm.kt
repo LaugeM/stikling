@@ -100,10 +100,10 @@ data class LibraryPot(
 class PotGoneException : Exception()
 
 /**
- * A change from another device and this form each held, but not together. [keys] are as from
- * [PotsLibraryForm.errors], and [latest] is the record the form has to be read together with.
+ * The form conflicts with a change from another device. [latest] is the record to show before saving again.
+ * [keys] lists the validation messages for a bad merge; a retried creation has no opening copy to merge.
  */
-class PotMergeException(val keys: List<String>, val latest: RawRecord) : IllegalArgumentException("The pot would be invalid after the merge.")
+class PotMergeException(val keys: List<String>, val latest: RawRecord) : IllegalArgumentException("The saved pot conflicts with this form.")
 
 /** Form actions for the library; photos added in a form are already saved before its pot. */
 object PotsLibraryForm {
@@ -150,6 +150,16 @@ object PotsLibraryForm {
         }
         if (latest == null || !latest.live(context)) throw PotGoneException()
         val cover = latest.data.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
+        if (original == null) {
+            // A retry has no opening copy to merge with a second device's edit.
+            val changedSinceCreation = latest.data.instant("updatedAt", context) != latest.data.instant("createdAt", context)
+            val sameForm = LibraryPot.from(latest.data).fields(null) == pot.fields(null)
+            // A successful retry must leave the first save's timestamp alone: a newer offline count still wins.
+            if (sameForm && cover == latest.data.idAt("coverPhotoId"))
+                return RecordWrite.Edit(latest.key, emptyList())
+            if (!sameForm && changedSinceCreation)
+                throw PotMergeException(emptyList(), latest)
+        }
         val old = LibraryPot.from((original ?: latest).data)
         require(pot.kind in kinds(old.kind))
         val before = original?.let { old.fields(it.data.idAt("coverPhotoId")) }

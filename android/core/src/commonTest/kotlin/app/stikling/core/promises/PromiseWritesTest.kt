@@ -297,4 +297,27 @@ class PromiseWritesTest {
         val action = PromiseWrites(context(), CollectionRole.Editor, PromiseRecords(listOf(malformed), listOf(lot)))
         assertFailsWith<IllegalArgumentException> { action.create(form()) }
     }
+    @Test
+    fun droppingAPromiseKeepsAnUnquotedPriceThatRoundsToAWebDecimal() {
+        val price = "2.50000000000000000000000000000001"
+        val promise = storedPromise("Plant", """"state":"Reserved","price":$price""")
+        val result = writer(listOf(promise), emptyList()).setState(opened(promise), PromiseState.Dropped)
+        val row = after(promise, result)
+        assertEquals(JsonPrimitive("Dropped"), row["state"])
+        assertEquals(promise.data["price"], row["price"])
+        assertEquals(price, row.getValue("price").jsonPrimitive.content)
+        assertFalse(row.getValue("price").jsonPrimitive.isString)
+    }
+
+    @Test
+    fun aStoredWebDecimalCannotKeepAPromiseFromBeingDropped() {
+        for (price in listOf("+2.50", ".75", "2.50000000000000000000000000000001")) {
+            val promise = storedPromise("Plant", """"state":"Reserved","price":"$price"""")
+            val result = writer(listOf(promise), emptyList()).setState(opened(promise), PromiseState.Dropped)
+            val row = after(promise, result)
+            assertEquals(JsonPrimitive("Dropped"), row["state"])
+            assertEquals(JsonPrimitive(price), row["price"])
+        }
+    }
+
 }

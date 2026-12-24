@@ -1,0 +1,659 @@
+{
+  "description": "Read counts with missing or unusual enum and boolean fields using the real Core models.",
+  "cases": [
+    {
+      "name": "plants status missing",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "plants livesElsewhere ",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "livesElsewhere": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "plants livesElsewhere False",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "livesElsewhere": false
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "plants livesElsewhere True",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "livesElsewhere": true
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 0,
+        "plants": [],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "plants livesElsewhere false",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "livesElsewhere": "false"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "plants status ٠",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "status": "٠"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "plants status ",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "status": null
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "plants status 100",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "status": 100
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "plants status 2147483647",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "status": "2147483647"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "plants status 2147483648",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "status": "2147483648"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "plants status active",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "status": "active"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "propagations stage missing",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "propagations stage ",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": null
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "propagations stage ٠",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": "٠"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "propagations stage 2147483647",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": "2147483647"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "propagations stage 2147483648",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": "2147483648"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true
+      }
+    },
+    {
+      "name": "propagations stage Rooting, Failed",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": "Rooting, Failed"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 1
+      }
+    },
+    {
+      "name": "propagations stage done",
+      "input": {
+        "mixes": [
+          {
+            "name": "Bark",
+            "notes": null,
+            "unit": "None",
+            "ingredients": [],
+            "retiredOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": "done"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "count": 1,
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000060"
+        ],
+        "cuttings": 0
+      }
+    }
+  ]
+}

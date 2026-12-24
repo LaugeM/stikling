@@ -3,6 +3,8 @@ package app.stikling.core.moving
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.*
@@ -60,6 +62,79 @@ class MovingAndFilesTest {
                 assertEquals(data,row.data,title)
                 if (write is RecordWrite.New) assertEquals(data.keys.toList(),row.data.keys.toList(),title)
                 saved[row.key] = row
+            }
+        }
+    }
+
+    @Test
+    fun deletingAnAttachmentLeavesTheSyncStampAndThePageInAgreement() {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val owner = "abcdef00-1234-4567-89ab-000000000002"
+        val now = Instant.parse("2026-03-03T10:00:00Z")
+        val c = WriteContext(space, now, TimeZone.UTC, null) { error("Unexpected id.") }
+        val row = RawRecord.read(space, "files", """{"id":"$id","subjectId":"$owner","name":"Note",
+            "updatedAt":"2026-03-01T10:00:00Z","UpdatedAt":"2026-03-02T10:00:00Z",
+            "deletedAt":null,"DeletedAt":null,"future":{"unit":"raw"}}""")
+        val edit = FileMetadataWrites(c, CollectionRole.Editor).delete(listOf(row), id).single() as RecordWrite.Edit
+        val saved = row.edit(edit.edits)
+        val stamp = assertNotNull(RecordStamp.read(saved.json, TimeZone.UTC))
+        assertEquals(now, stamp.updatedAt)
+        assertEquals(now, stamp.deletedAt)
+        assertEquals(saved.data["updatedAt"], saved.data["UpdatedAt"])
+        assertEquals(saved.data["deletedAt"], saved.data["DeletedAt"])
+        assertEquals(row.data["future"], saved.data["future"])
+    }
+
+    @Test
+    fun renamingALiveAttachmentDoesNotSendADeletionToSync() {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val owner = "abcdef00-1234-4567-89ab-000000000002"
+        val c = WriteContext(space, Instant.parse("2026-03-03T10:00:00Z"), TimeZone.UTC, null) { error("Unexpected id.") }
+        val row = RawRecord.read(space, "files", """{"id":"$id","subjectId":"$owner","name":"Note",
+            "updatedAt":"2026-03-01T10:00:00Z","deletedAt":"2026-03-02T10:00:00Z","DeletedAt":null}""")
+        val edit = FileMetadataWrites(c, CollectionRole.Editor).rename(listOf(row), id, "Revised").writes.single() as RecordWrite.Edit
+        val saved = row.edit(edit.edits)
+        val stamp = assertNotNull(RecordStamp.read(saved.json, TimeZone.UTC))
+        assertNull(stamp.deletedAt)
+        assertEquals(JsonNull, saved.data["DeletedAt"])
+    }
+
+    @Test
+    fun aFileEditAdvancesPastBothUsableStampsButDiscardsABadlyWrongClock() {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val owner = "abcdef00-1234-4567-89ab-000000000002"
+        val now = Instant.parse("2026-03-03T10:00:00Z")
+        val c = WriteContext(space, now, TimeZone.UTC, null) { error("Unexpected id.") }
+        val service = FileMetadataWrites(c, CollectionRole.Editor)
+        val earlier = "2026-03-02T10:00:00Z"
+        val close = "2026-03-03T10:00:05Z"
+        val later = "2026-03-08T10:00:00Z"
+        val advanced = Instant.parse("2026-03-03T10:00:05.0000001Z")
+        for ((exact, last, expected) in listOf(
+            Triple(close, earlier, advanced),
+            Triple(earlier, close, advanced),
+            Triple(close, later, advanced),
+            Triple(later, close, advanced),
+            Triple(later, earlier, now),
+            Triple(later, later, now),
+        )) {
+            for (deleting in listOf(false, true)) {
+                val row = RawRecord.read(space, "files", """{"id":"$id","subjectId":"$owner","name":"Old",
+                    "updatedAt":"$exact","UpdatedAt":"$last","deletedAt":null,"DeletedAt":null,"future":{"unit":"raw"}}""")
+                val write = if (deleting) service.delete(listOf(row), id).single()
+                    else service.rename(listOf(row), id, "New").writes.single()
+                val saved = row.edit((write as RecordWrite.Edit).edits)
+                val stamp = assertNotNull(RecordStamp.read(saved.json, TimeZone.UTC))
+                val label = "$exact / $last / delete=$deleting"
+                val canAdvance = exact != later
+                assertEquals(canAdvance, SyncRules.replaces(saved.json, row.json, TimeZone.UTC), label)
+                assertEquals(!canAdvance, SyncRules.shouldApplyPull(row.json, saved.json, TimeZone.UTC), label)
+                assertEquals(expected, stamp.updatedAt, label)
+                assertEquals(if (deleting) expected else null, stamp.deletedAt, label)
+                assertEquals(saved.data["updatedAt"], saved.data["UpdatedAt"], label)
+                assertEquals(saved.data["deletedAt"], saved.data["DeletedAt"], label)
+                assertEquals(if (deleting) "Old" else "New", saved.data["name"]?.jsonPrimitive?.content, label)
+                assertEquals(row.data["future"], saved.data["future"], label)
             }
         }
     }

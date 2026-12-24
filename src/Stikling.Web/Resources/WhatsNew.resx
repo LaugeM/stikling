@@ -640,4 +640,8 @@
   <data name="Dec2026Unreadable" xml:space="preserve">
     <value>If Stikling can’t read a record, you can still see the rest of your plants and cuttings. A message tells you when something is missing.</value>
   </data>
+  <data name="Dec2026RemovedKindName" xml:space="preserve">
+    <value>If you rename a kind of care or measurement you added and remove it later, the care log and your measurements now show the new name on all your devices.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

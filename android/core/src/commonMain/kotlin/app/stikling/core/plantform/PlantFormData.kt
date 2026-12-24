@@ -1,5 +1,7 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.storage.webField
+import app.stikling.core.plants.isDeleted
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.fields.FieldNames
 import app.stikling.core.fields.FieldValues
@@ -80,10 +82,15 @@ class PlantFormRecords internal constructor(
     private val settingsRecord: RawRecord?,
 ) {
     private val reader = RecordReader(zone)
-    internal fun raw(kind: RecordKind) = all.getValue(kind.name)
+    private val readPlants by lazy { all[RecordKinds.plants.name]?.map(::plantAsRead) }
+    /** The records as the forms and the actions read them. A plant has its last spellings, see [plantAsRead]. */
+    internal fun raw(kind: RecordKind) = requireNotNull(read(kind.name)) { kind.name }
     /** The same by name, and nothing for a kind that wasn't read. */
-    internal fun rows(kind: String) = all[kind].orEmpty()
-    private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.hasValue("deletedAt") }?.let { row.key.id to it } }
+    internal fun rows(kind: String) = read(kind).orEmpty()
+    private fun read(kind: String) = if (kind == RecordKinds.plants.name) readPlants else all[kind]
+    /** A plant's record as it is stored, which is what a change is saved on. */
+    internal fun storedPlant(id: String) = all.getValue(RecordKinds.plants.name).firstOrNull { it.key.id == id }
+    private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.isDeleted() }?.let { row.key.id to it } }
     private inline fun <reified T : Any> read(rows: List<RawRecord>, keepMerges: Boolean = false): List<T> = rows.mapNotNull {
         try { reader.decode<T>(it.data, keepMerges) } catch (_: IllegalArgumentException) { null }
     }
@@ -93,7 +100,7 @@ class PlantFormRecords internal constructor(
     val places by lazy { Places(readPlaces(raw(RecordKinds.places))) }
     internal val pots by lazy {
         live(RecordKinds.pots).map { (id, data) ->
-            fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
+            fun flag(name: String) = (data.webField(name) as? JsonPrimitive)?.booleanOrNull == true
             flag("forPropagation") to potChoice(id, data)
         }
     }
@@ -105,9 +112,9 @@ class PlantFormRecords internal constructor(
     }
     val fields by lazy {
         live(RecordKinds.ownFields).map { (id, data) ->
-            fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
-            FormField(id, data["name"].string.orEmpty(), data["kind"].string?.let { DotNetEnum.parse(it, FieldKind.entries) } ?: FieldKind.Text,
-                (data["choices"] as? JsonArray).orEmpty().mapNotNull { it.string }, flag("isLink"), flag("severalPicks"))
+            fun flag(name: String) = (data.webField(name) as? JsonPrimitive)?.booleanOrNull == true
+            FormField(id, data.webField("name").string.orEmpty(), data.webField("kind").string?.let { DotNetEnum.parse(it, FieldKind.entries) } ?: FieldKind.Text,
+                (data.webField("choices") as? JsonArray).orEmpty().mapNotNull { it.string }, flag("isLink"), flag("severalPicks"))
         }
     }
     val settings by lazy {
@@ -125,14 +132,14 @@ class PlantFormRecords internal constructor(
     internal fun lookups(made: List<RawRecord>, potName: (PotChoice) -> String) = PlantLookups(
         Places(readPlaces(raw(RecordKinds.places) + made)), read<GrowLight>(RecordKinds.growLights),
         potName = { id -> pots.firstOrNull { it.second.id == id }?.second?.let(potName) },
-        mixName = { id -> live(RecordKinds.soilMixes).firstOrNull { it.first == id }?.second?.get("name").string },
-        feedName = { id -> live(RecordKinds.feeds).firstOrNull { it.first == id }?.second?.get("name").string },
+        mixName = { id -> live(RecordKinds.soilMixes).firstOrNull { it.first == id }?.second?.webField("name").string },
+        feedName = { id -> live(RecordKinds.feeds).firstOrNull { it.first == id }?.second?.webField("name").string },
         selfWatering = ::selfWatering)
 
     /** Whether one pot is wider across the top than another by more than the person's limit: `PotSizeChange.Warn`. */
     fun muchWider(potId: String, thanId: String): Boolean {
         fun top(id: String) = raw(RecordKinds.pots).firstOrNull { it.key.id == id }?.data
-            ?.let { data -> runCatching { storedDecimal(data["topCm"]) }.getOrNull() }
+            ?.let { data -> runCatching { storedDecimal(data.webField("topCm")) }.getOrNull() }
         return isMuchWider(top(thanId) ?: return false, top(potId) ?: return false, settings.potUpWarnCm)
     }
 
@@ -145,17 +152,17 @@ class PlantFormRecords internal constructor(
         fun words(key: String) = (plants.mapNotNull { plant -> raw(RecordKinds.plants).firstOrNull { it.key.id == plant.plant.id }?.data } +
             if (key == "traits") batches.map { it.second } else emptyList()).flatMap { PlantRecordRules.labels(PlantRow(it).texts(key)) }
             .distinctBy(DotNetText::ignoreCaseKey).sortedWith(compareBy { it.sortName(language) })
-        val rows = live(RecordKinds.sellers).mapNotNull { (id, data) -> formText(data["name"].string)?.let { id to it } }
+        val rows = live(RecordKinds.sellers).mapNotNull { (id, data) -> formText(data.webField("name").string)?.let { id to it } }
         val uses = (raw(RecordKinds.plants).map { it.data } + raw(RecordKinds.propagations).map { it.data })
-            .filterNot { it.hasValue("deletedAt") }.mapNotNull { sellerOf(it) }.groupingBy { it }.eachCount()
+            .filterNot { it.isDeleted() }.mapNotNull { sellerOf(it) }.groupingBy { it }.eachCount()
         return PlantFormChoices(
             rooms = Room.list(places, plants.map { it.plant }, standing, language),
             pots = pots.filterNot { it.first }.map { it.second },
             containers = pots.filter { it.first }.map { it.second },
-            mixes = live(RecordKinds.soilMixes).map { (id, data) -> MixChoice(id, data["name"].string.orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) }
+            mixes = live(RecordKinds.soilMixes).map { (id, data) -> MixChoice(id, data.webField("name").string.orEmpty(), soilMixRecipe(data), data.webField("retiredOn").let { it != null && it != JsonNull }) }
                 .sortedWith(compareBy { it.name.sortName(language) }),
             soilBatches = raw(RecordKinds.soilBatches), mixings = raw(RecordKinds.batchMixings),
-            feeds = live(RecordKinds.feeds).map { (id, data) -> FeedChoice(id, data["name"].string.orEmpty()) }
+            feeds = live(RecordKinds.feeds).map { (id, data) -> FeedChoice(id, data.webField("name").string.orEmpty()) }
                 .sortedWith(compareBy { it.name.sortName(language) }),
             sellers = rows.sortedWith(compareBy({ -(uses[it.first] ?: 0) }, { it.second.sortName(language) })).map { it.second },
             fields = fields.sortedWith(compareBy { it.name.sortName(language) }),
@@ -174,12 +181,12 @@ class PlantFormRecords internal constructor(
         SellerWrites(raw(RecordKinds.sellers), WriteContext(space, Instant.DISTANT_PAST, zone, null) { error("Nothing is written.") }, CollectionRole.Editor)
     }
     private fun sellerOf(data: JsonObject): String? = try {
-        sellerNames.sellerId(guid(data["sellerId"].string), data["source"].string)
+        sellerNames.sellerId(guid(data.webField("sellerId").string), data.webField("source").string)
     } catch (_: IllegalArgumentException) { null }
 
     /** The form for a new plant, or for a young plant of [parentId]. A parent that is gone gives an empty form. */
     fun new(id: String, parentId: String?, now: Instant): PlantFormDraft {
-        val parent = raw(RecordKinds.plants).firstOrNull { it.key.id == parentId }?.data?.takeUnless { it.hasValue("deletedAt") }?.let(::PlantRow)
+        val parent = raw(RecordKinds.plants).firstOrNull { it.key.id == parentId }?.data?.takeUnless { it.isDeleted() }?.let(::PlantRow)
         return PlantFormDraft.new(id, today(now), settings.quarantineNew, settings.quarantineDays, parent, parentId,
             parent?.id("placeId")?.let { places.find(it)?.id })
     }
@@ -189,7 +196,7 @@ class PlantFormRecords internal constructor(
 
     /** The form for a stored plant. Null when it is gone. Throws when it holds something this version can't read. */
     fun edit(id: String): PlantFormDraft? {
-        val data = raw(RecordKinds.plants).firstOrNull { it.key.id == id }?.data?.takeUnless { it.hasValue("deletedAt") } ?: return null
+        val data = raw(RecordKinds.plants).firstOrNull { it.key.id == id }?.data?.takeUnless { it.isDeleted() } ?: return null
         require(PlantRecordRules.readable(data)) { "record" }
         val row = PlantRow(data)
         val seller = try { sellerNames.nameFor(row.id("sellerId"), row.text("source")) } catch (_: IllegalArgumentException) { null }

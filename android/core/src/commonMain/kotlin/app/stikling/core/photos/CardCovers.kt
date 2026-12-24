@@ -6,6 +6,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.mentioning
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.timestamp
@@ -31,8 +32,8 @@ suspend fun RecordStore.covers(
     val photos = stored.mapNotNull { record ->
         val data = record.data
         val owner = guid(data.text("subjectId"))
-        val shown = owner in wanted && (data["deletedAt"] ?: JsonNull) == JsonNull &&
-            (data["isReference"] as? JsonPrimitive)?.booleanOrNull != true
+        val shown = owner in wanted && (data.webField("deletedAt") ?: JsonNull) == JsonNull &&
+            (data.webField("isReference") as? JsonPrimitive)?.booleanOrNull != true
         if (owner == null || !shown) null
         else Cover(owner, record.key.id, timestamp(data.text("takenAt"), zone) ?: Instant.DISTANT_PAST)
     }.groupBy { it.owner }
@@ -53,4 +54,4 @@ suspend fun RecordStore.covers(
 
 private class Cover(val owner: String, val id: String, val taken: Instant)
 
-private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull
+private fun JsonObject.text(name: String) = (webField(name) as? JsonPrimitive)?.contentOrNull

@@ -1,0 +1,2769 @@
+{
+  "description": "Read the eight lists for Tidy up in screen order. Each pair includes the room shown on the page.",
+  "cases": [
+    {
+      "name": "Nothing is reported in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": []
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": true
+      }
+    },
+    {
+      "name": "A complete plant has no issues in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "photos",
+            "row": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": true
+      }
+    },
+    {
+      "name": "Pairs use the room and their own name source in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Old shelf",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": " Fern ",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "FERN",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "Carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": " hoya ",
+              "species": "carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": "Mint",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Hoya carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Unnamed plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Unnamed plant"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Hoya carnosa 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Unnamed plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Unnamed plant"
+          }
+        ],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "name": "Fern"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "name": "FERN"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "name": "Fern"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "name": "FERN"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "name": "Hoya carnosa"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "name": "Hoya carnosa"
+            },
+            "room": "Window"
+          }
+        ],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Only live permanent dismissals count in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Old shelf",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": " Fern ",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "FERN",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "Carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": " hoya ",
+              "species": "carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": "Mint",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Hoya carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "putOffs",
+            "row": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000010:abcdef00-1234-4567-89ab-000000000011",
+              "until": "9999-12-31",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "putOffs",
+            "row": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000011:abcdef00-1234-4567-89ab-000000000012",
+              "until": "2026-03-01",
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "putOffs",
+            "row": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000010:abcdef00-1234-4567-89ab-000000000012",
+              "until": "9999-12-31",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Unnamed plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Unnamed plant"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Hoya carnosa 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Unnamed plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Unnamed plant"
+          }
+        ],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "name": "Fern"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "name": "FERN"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "name": "Hoya carnosa"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "name": "Hoya carnosa"
+            },
+            "room": "Window"
+          }
+        ],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Only live parents, plant photos and tags in the collection count in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "A",
+              "tags": [
+                "kept"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "status": "Sold",
+              "tags": [
+                "  Old   pot ",
+                "OLD POT",
+                "Kept"
+              ],
+              "soilMixId": "abcdef00-1234-4567-89ab-000000000039",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "livesElsewhere": true,
+              "tags": [
+                "Spare"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000011",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "tags": [
+                "Lost"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "abcdef00-1234-4567-89ab-000000000015",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "nickname": "Pink",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "abcdef00-1234-4567-89ab-000000000012",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "stage": "Done",
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "stage": "Failed",
+              "soilMixId": "abcdef00-1234-4567-89ab-000000000038",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "photos",
+            "row": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "photos",
+            "row": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Plant",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "soilMixes",
+            "row": {
+              "name": "Free",
+              "id": "abcdef00-1234-4567-89ab-000000000037",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "soilMixes",
+            "row": {
+              "name": "Used by finished batch",
+              "id": "abcdef00-1234-4567-89ab-000000000038",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "soilMixes",
+            "row": {
+              "name": "Used by gone plant",
+              "id": "abcdef00-1234-4567-89ab-000000000039",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "A"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "A"
+          }
+        ],
+        "noRoom": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "A"
+          }
+        ],
+        "parentMissing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Pink"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Unnamed propagation"
+          }
+        ],
+        "maybeSame": [],
+        "unusedTags": [
+          "Old pot",
+          "Spare"
+        ],
+        "unusedProducts": [],
+        "unusedMixes": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "name": "Free"
+          }
+        ],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Every dose and the supplies protect products in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "products",
+            "row": {
+              "name": "P40",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P41",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P42",
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P43",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P44",
+              "id": "abcdef00-1234-4567-89ab-000000000044",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P45",
+              "id": "abcdef00-1234-4567-89ab-000000000045",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P46",
+              "id": "abcdef00-1234-4567-89ab-000000000046",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000040",
+                  "amount": "0.5"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000041",
+                  "amount": "0.5"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000042",
+                  "amount": "0.5"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "supplies",
+            "row": {
+              "productId": "abcdef00-1234-4567-89ab-000000000043",
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "supplies",
+            "row": {
+              "productId": "abcdef00-1234-4567-89ab-000000000044",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000045"
+                }
+              ],
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000044",
+            "name": "P44"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000045",
+            "name": "P45"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000046",
+            "name": "P46"
+          }
+        ],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "The page orders names in its own language and follows the last field in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Ål",
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Aal",
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Able",
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "nickname": "Wrong",
+              "NICKNAME": "Zed"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Aal"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Able"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Zed"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Aal"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Able"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Hoya sp."
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Zed"
+          }
+        ],
+        "noRoom": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Aal"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Able"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Hoya sp."
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Zed"
+          }
+        ],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Botanical names use invariant character casing in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "HOYA",
+              "species": "İZMİR",
+              "cultivar": "Mint",
+              "nameQualifier": "Cf",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "ΜΟΣ",
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "ıLEX",
+              "species": "ΜΟΣ",
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "genus": "HOYA",
+              "species": "İZMİR",
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "genus": "ΜΟΣ",
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "name": "Hoya cf. İzmİr 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "name": "ılex μοσ"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "name": "Μοσ"
+          }
+        ],
+        "noRoom": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "name": "Hoya cf. İzmİr 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "name": "ılex μοσ"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "name": "Μοσ"
+          }
+        ],
+        "parentMissing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "name": "Hoya İzmİr"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000064",
+            "name": "Μοσ"
+          }
+        ],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Valid future integer dose and water units protect products in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "products",
+            "row": {
+              "name": "Future dose",
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "Future water",
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "Known units",
+              "id": "abcdef00-1234-4567-89ab-000000000067",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000065",
+                  "amount": 1,
+                  "unit": 51,
+                  "perUnit": 71
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000068",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000066",
+                  "amount": 1,
+                  "unit": "52",
+                  "perUnit": "72"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000069",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000067",
+                  "amount": 1,
+                  "unit": "Grams, Drops",
+                  "perUnit": "Litres"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": true
+      }
+    },
+    {
+      "name": "Unreadable unit in careLogs is rejected in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "unit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable perUnit in careLogs is rejected in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "perUnit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable unit in propagationCareLogs is rejected in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "unit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable perUnit in propagationCareLogs is rejected in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "perUnit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable unit in feeds is rejected in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "unit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable perUnit in feeds is rejected in en-GB",
+      "input": {
+        "language": "en-GB",
+        "rows": [
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "perUnit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Nothing is reported in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": []
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": true
+      }
+    },
+    {
+      "name": "A complete plant has no issues in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "photos",
+            "row": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": true
+      }
+    },
+    {
+      "name": "Pairs use the room and their own name source in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Old shelf",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": " Fern ",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "FERN",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "Carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": " hoya ",
+              "species": "carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": "Mint",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Hoya carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Plante uden navn"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Plante uden navn"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Hoya carnosa 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Plante uden navn"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Plante uden navn"
+          }
+        ],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "name": "Fern"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "name": "FERN"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "name": "Fern"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "name": "FERN"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "name": "Hoya carnosa"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "name": "Hoya carnosa"
+            },
+            "room": "Window"
+          }
+        ],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Only live permanent dismissals count in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "places",
+            "row": {
+              "name": "Old shelf",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": " Fern ",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "FERN",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "Carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": " hoya ",
+              "species": "carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": "Mint",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002",
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Hoya carnosa",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "placeId": "abcdef00-1234-4567-89ab-000000000001",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "putOffs",
+            "row": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000010:abcdef00-1234-4567-89ab-000000000011",
+              "until": "9999-12-31",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "putOffs",
+            "row": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000011:abcdef00-1234-4567-89ab-000000000012",
+              "until": "2026-03-01",
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "putOffs",
+            "row": {
+              "key": "tidy:same:abcdef00-1234-4567-89ab-000000000010:abcdef00-1234-4567-89ab-000000000012",
+              "until": "9999-12-31",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Plante uden navn"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Plante uden navn"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "FERN"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "fern"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Hoya carnosa 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Plante uden navn"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "name": "Plante uden navn"
+          }
+        ],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "name": "Fern"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "name": "FERN"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "name": "fern"
+            },
+            "room": "Window"
+          },
+          {
+            "first": {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "name": "Hoya carnosa"
+            },
+            "second": {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "name": "Hoya carnosa"
+            },
+            "room": "Window"
+          }
+        ],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Only live parents, plant photos and tags in the collection count in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "places",
+            "row": {
+              "name": "Window",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "A",
+              "tags": [
+                "kept"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "status": "Sold",
+              "tags": [
+                "  Old   pot ",
+                "OLD POT",
+                "Kept"
+              ],
+              "soilMixId": "abcdef00-1234-4567-89ab-000000000039",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "livesElsewhere": true,
+              "tags": [
+                "Spare"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000011",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "tags": [
+                "Lost"
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "abcdef00-1234-4567-89ab-000000000015",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "nickname": "Pink",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "abcdef00-1234-4567-89ab-000000000012",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "stage": "Done",
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "stage": "Failed",
+              "soilMixId": "abcdef00-1234-4567-89ab-000000000038",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "photos",
+            "row": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "photos",
+            "row": {
+              "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectType": "Plant",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "soilMixes",
+            "row": {
+              "name": "Free",
+              "id": "abcdef00-1234-4567-89ab-000000000037",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "soilMixes",
+            "row": {
+              "name": "Used by finished batch",
+              "id": "abcdef00-1234-4567-89ab-000000000038",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "soilMixes",
+            "row": {
+              "name": "Used by gone plant",
+              "id": "abcdef00-1234-4567-89ab-000000000039",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "A"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "A"
+          }
+        ],
+        "noRoom": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "A"
+          }
+        ],
+        "parentMissing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Pink"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Stikling uden navn"
+          }
+        ],
+        "maybeSame": [],
+        "unusedTags": [
+          "Old pot",
+          "Spare"
+        ],
+        "unusedProducts": [],
+        "unusedMixes": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "name": "Free"
+          }
+        ],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Every dose and the supplies protect products in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "products",
+            "row": {
+              "name": "P40",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P41",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P42",
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P43",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P44",
+              "id": "abcdef00-1234-4567-89ab-000000000044",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P45",
+              "id": "abcdef00-1234-4567-89ab-000000000045",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "P46",
+              "id": "abcdef00-1234-4567-89ab-000000000046",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000040",
+                  "amount": "0.5"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000041",
+                  "amount": "0.5"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "ABCDEF00-1234-4567-89AB-000000000042",
+                  "amount": "0.5"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "supplies",
+            "row": {
+              "productId": "abcdef00-1234-4567-89ab-000000000043",
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "supplies",
+            "row": {
+              "productId": "abcdef00-1234-4567-89ab-000000000044",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000054",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000045"
+                }
+              ],
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "id": "abcdef00-1234-4567-89ab-000000000055",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000044",
+            "name": "P44"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000045",
+            "name": "P45"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000046",
+            "name": "P46"
+          }
+        ],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "The page orders names in its own language and follows the last field in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Ål",
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Aal",
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "nickname": "Able",
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "nickname": "Wrong",
+              "NICKNAME": "Zed"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Sp",
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Able"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Zed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Aal"
+          }
+        ],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Able"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Hoya sp."
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Zed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Aal"
+          }
+        ],
+        "noRoom": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Able"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Hoya sp."
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Zed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Aal"
+          }
+        ],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Botanical names use invariant character casing in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "HOYA",
+              "species": "İZMİR",
+              "cultivar": "Mint",
+              "nameQualifier": "Cf",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "ΜΟΣ",
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "plants",
+            "row": {
+              "genus": "ıLEX",
+              "species": "ΜΟΣ",
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "genus": "HOYA",
+              "species": "İZMİR",
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagations",
+            "row": {
+              "genus": "ΜΟΣ",
+              "parentPlantId": "ABCDEF00-1234-4567-89AB-000000000098",
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "name": "Hoya cf. İzmİr 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "name": "ılex μοσ"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "name": "Μοσ"
+          }
+        ],
+        "noRoom": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "name": "Hoya cf. İzmİr 'Mint'"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "name": "ılex μοσ"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "name": "Μοσ"
+          }
+        ],
+        "parentMissing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "name": "Hoya İzmİr"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000064",
+            "name": "Μοσ"
+          }
+        ],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": false
+      }
+    },
+    {
+      "name": "Valid future integer dose and water units protect products in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "products",
+            "row": {
+              "name": "Future dose",
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "Future water",
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "products",
+            "row": {
+              "name": "Known units",
+              "id": "abcdef00-1234-4567-89ab-000000000067",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000065",
+                  "amount": 1,
+                  "unit": 51,
+                  "perUnit": 71
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000068",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000066",
+                  "amount": 1,
+                  "unit": "52",
+                  "perUnit": "72"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000069",
+              "futureDetail": "untouched"
+            }
+          },
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000067",
+                  "amount": 1,
+                  "unit": "Grams, Drops",
+                  "perUnit": "Litres"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "noGenus": [],
+        "noPhoto": [],
+        "noRoom": [],
+        "parentMissing": [],
+        "maybeSame": [],
+        "unusedTags": [],
+        "unusedProducts": [],
+        "unusedMixes": [],
+        "isEmpty": true
+      }
+    },
+    {
+      "name": "Unreadable unit in careLogs is rejected in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "unit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable perUnit in careLogs is rejected in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "careLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "perUnit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable unit in propagationCareLogs is rejected in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "unit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable perUnit in propagationCareLogs is rejected in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "propagationCareLogs",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "perUnit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable unit in feeds is rejected in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "unit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "Unreadable perUnit in feeds is rejected in da-DK",
+      "input": {
+        "language": "da-DK",
+        "rows": [
+          {
+            "kind": "feeds",
+            "row": {
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000080",
+                  "amount": 1,
+                  "name": "Example",
+                  "perUnit": "FutureDose"
+                }
+              ],
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "futureDetail": "untouched"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true
+      }
+    }
+  ]
+}
