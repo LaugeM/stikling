@@ -1079,7 +1079,7 @@ class PlantActionsScreenTest {
         put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","photoIds":["${id(41)}"],
             "occurredAt":"${day(-9)}T10:00:00Z","comesBackOn":"${day(9)}"}""")
         show()
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Note. More about this entry"))
+        ui.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasContentDescription("Note. More about this entry"))
         ui.onNodeWithContentDescription("Note. More about this entry").performClick()
         ui.onNodeWithText("Correct entry").performClick()
         ui.waitForIdle()
