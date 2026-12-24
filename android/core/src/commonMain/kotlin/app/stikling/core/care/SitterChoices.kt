@@ -5,6 +5,7 @@ import app.stikling.core.model.*
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantLookups
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid

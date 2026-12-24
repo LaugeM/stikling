@@ -96,7 +96,7 @@ public partial class GoldenVectors
                     plants = mine.Select(p => Json(p)), propagations = new[] { Json(batch) } }, new {
                     forYou = comparison.ForYou.Select(m => new { m.Theirs.Name, wish = m.Mine.Id, m.Kind, m.Difference }),
                     forThem = comparison.ForThem.Select(m => new { m.Id, m.Name, m.Kind, m.Difference, m.IsSpare, m.CanMarkUpForSwap }),
-                    more = comparison.More.Select(p => p.Name), reply = SwapReplyText.Write(comparison, null), counts = ListComparison.CountsLine(comparison) }));
+                    more = comparison.More.Select(p => p.Name), reply = SwapReplyText.Write(comparison, null).ReplaceLineEndings("\n"), counts = ListComparison.CountsLine(comparison) }));
                 var c1 = new Cross { Id = Id(401), PodParentName = "Leaf", PollenParentName = "Bud", Name = "Test A", PollinatedOn = Today };
                 var c2 = new Cross { Id = Id(402), PodParentName = "BUD", PollenParentName = "Leaf", PollinatedOn = Today.AddDays(-2), Outcome = CrossOutcome.Took, PodsSet = 0 };
                 var c3 = new Cross { Id = Id(403), PodParentName = "Other", PollenParentName = "Leaf", PollinatedOn = Today };

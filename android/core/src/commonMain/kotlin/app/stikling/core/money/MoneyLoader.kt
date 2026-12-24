@@ -10,6 +10,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.MergeLink
 import app.stikling.core.sync.MergeTargets
 import app.stikling.core.sync.guid
