@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coming_back_label">Vis den igen</string>
+    <string name="coming_back_same_day">Samme dag næste år</string>
+    <string name="coming_back_on_a_day">En bestemt dag…</string>
+    <string name="coming_back_day">Dagen den vises igen</string>
+    <string name="coming_back_no">Vis den ikke igen</string>
+    <string name="coming_back_pick">Vælg en dag efter i dag.</string>
+    <string name="today_coming_back">Noter der dukker op igen</string>
+    <string name="today_coming_back_written">Skrevet %1$s</string>
+    <string name="today_coming_back_done">Færdig</string>
+    <string name="today_coming_back_again">Igen næste år</string>
+</resources>

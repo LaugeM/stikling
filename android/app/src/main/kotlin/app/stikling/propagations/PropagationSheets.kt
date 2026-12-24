@@ -28,10 +28,13 @@ import app.stikling.FormSheet
 import app.stikling.LeaveDialog
 import app.stikling.OutlineButton
 import app.stikling.R
+import app.stikling.comingback.BringItBack
+import app.stikling.comingback.staysNote
 import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.measures.MeasureFields
 import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
@@ -198,10 +201,7 @@ internal fun Problem(model: PropagationActionsViewModel, open: SheetState) {
 @Composable
 private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, entry: BatchEntry, text: PropagationText) {
     val input = open.correct
-    val resources = LocalResources.current
-    val language = stringResource(R.string.today_language)
-    val inches = LocalUnits.current.inches
-    val words = remember(resources, language, inches) { DiaryText(resources, language, inches) }
+    val words = diaryWords()
     val shownText = input.text ?: entry.text.orEmpty()
     val shownDay = input.day ?: entry.day ?: return
     // Measurements are records of their own, which only an editor can send
@@ -215,7 +215,21 @@ private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, e
             input.text = typed.takeIf { it != entry.text.orEmpty() }
             input.day = day.takeIf { it != entry.day }
         },
-        input.isChanged, model::close, measures, open.owner.space, model::correctEntry)
+        input.isChanged, model::close, measures, open.owner.space,
+        bringBack = (input.bringBack ?: BringBackChoice.of(entry.comesBackOn)).takeIf {
+            staysNote(entry.kind, shownText, input.text != null || input.day != null, open.owner.canEdit)
+        },
+        stored = entry.comesBackOn,
+        changeBringBack = { now -> input.bringBack = now.takeIf { it != BringBackChoice.of(entry.comesBackOn) } },
+        submit = model::correctEntry)
+}
+
+@Composable
+private fun diaryWords(): DiaryText {
+    val resources = LocalResources.current
+    val language = stringResource(R.string.today_language)
+    val inches = LocalUnits.current.inches
+    return remember(resources, language, inches) { DiaryText(resources, language, inches) }
 }
 
 /** The plant page's question before an entry is deleted, with the dates that go along with it. */
@@ -272,6 +286,12 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
         open.data?.ownMeasureKinds.orEmpty(), emptyList(), input.measure) { input.measure = it }
     measures?.let { MeasureFields(it, open.owner.space, !model.busy) }
     val measured = measures?.draft?.hasInput == true
+    val noteDay = input.day.takeIf { input.earlier } ?: model.today()
+    if (input.text.isNotBlank()) {
+        BringItBack(input.bringBack, noteDay, null, model.today(), diaryWords(), !model.busy) { input.bringBack = it }
+    }
+    // Only a note with words can come back, so the choice doesn't hold up an entry of measurements
+    val dayPicked = input.text.isBlank() || input.bringBack.isValid(noteDay, model.today())
     Actions {
         TextButton(onClick = model::close, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.cancel))
@@ -280,7 +300,7 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
             shape = ControlShape,
             onClick = { if (measures?.check() != false) model.addNote() },
             // Your own kinds are needed before their boxes can be checked
-            enabled = !model.busy && (input.text.isNotBlank() || measured) && open.session != null &&
+            enabled = !model.busy && (input.text.isNotBlank() || measured) && dayPicked && open.session != null &&
                 (!measured || open.data != null),
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(if (measured && input.text.isBlank()) R.string.measure_add_entry else R.string.act_note_add)) }

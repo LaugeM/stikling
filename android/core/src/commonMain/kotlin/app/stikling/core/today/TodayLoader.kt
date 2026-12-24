@@ -1,6 +1,7 @@
 package app.stikling.core.today
 
 import app.stikling.core.care.*
+import app.stikling.core.timeline.isWaiting
 import app.stikling.core.model.*
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*
@@ -67,9 +68,7 @@ class TodayLoader(
             newestPhotos = photos,
             stretches = stretches,
             lastActivity = activity,
-            comingBack = timeline.filter {
-                it.kind == TimelineKind.Note && it.comesBackOn != null && it.cameBackDoneOn == null
-            },
+            comingBack = timeline.filter { it.isWaiting },
             plantChanges = changes,
             lights = reader.read(space, kinds.growLights),
             potsById = reader.read<Pot>(space, kinds.pots).associateBy { it.id },

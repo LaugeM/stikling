@@ -335,7 +335,8 @@ private fun readEntry(
         earlier = (data["edits"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
             DiaryVersion(timestamp(it.text("occurredAt"), zone)?.toLocalDateTime(zone)?.date, it.text("text"))
         },
-        comesBackOn = data.day("comesBackOn").takeUnless { data.hasValue("cameBackDoneOn") },
+        // As Timeline.razor: also after it is ticked Done
+        comesBackOn = data.day("comesBackOn").takeIf { kind == TimelineKind.Note },
         canChange = canChange,
         measures = measures,
     )

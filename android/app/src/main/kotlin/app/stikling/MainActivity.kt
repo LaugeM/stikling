@@ -112,9 +112,12 @@ import app.stikling.settings.PersonalSetting
 import app.stikling.settings.PersonalSettings
 import app.stikling.settings.PersonalSettingsViewModel
 import app.stikling.settings.unitsOf
+import app.stikling.today.ComingBackUi
 import app.stikling.today.EasyDay
 import app.stikling.today.TodayAwayActions
 import app.stikling.today.TodayAwayState
+import app.stikling.today.TodayComingBackActions
+import app.stikling.today.TodayComingBackState
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
@@ -159,6 +162,7 @@ class MainActivity : ComponentActivity() {
             val todayState by key(scope) { today.state.collectAsStateWithLifecycle() }
             val todayCareState by key(scope) { today.careState.collectAsStateWithLifecycle() }
             val todayAwayState by key(scope) { today.awayState.collectAsStateWithLifecycle() }
+            val todayComingBackState by key(scope) { today.comingBackState.collectAsStateWithLifecycle() }
             val todayCareActions = active?.let { owner ->
                 object : TodayCareActions {
                     override val canLog = owner.canLog
@@ -264,6 +268,8 @@ class MainActivity : ComponentActivity() {
                         careActions = todayCareActions,
                         awayState = todayAwayState,
                         onImBack = { owner -> today.imBack(owner) },
+                        comingBackState = todayComingBackState,
+                        onAnswerNote = { owner, note, again -> today.answerComingBack(owner, note, again) },
                         photos = { AddPhotosRow(app, active) { addPhotos = true } },
                         missingPhotos = { open -> MissingPhotosCard(app, active, open) { addPhotos = true } },
                         systemColours = systemColours,
@@ -375,6 +381,9 @@ internal fun StiklingApp(
     careActions: TodayCareActions? = null,
     awayState: TodayAwayState = TodayAwayState(),
     onImBack: ((ActiveRecords) -> Unit)? = null,
+    comingBackState: TodayComingBackState = TodayComingBackState(),
+    /** Done or "Again next year" on a note that came back. */
+    onAnswerNote: ((ActiveRecords, ComingBackUi, Boolean) -> Unit)? = null,
     removal: RemoveFromPhone? = null,
     photos: @Composable () -> Unit = {},
     /** Gets what opens a plant or a propagation on top of Today. */
@@ -614,6 +623,18 @@ internal fun StiklingApp(
                                         }
                                     }
                                 }
+                                val comingBackActions = sync.active?.let { owner ->
+                                    onAnswerNote?.let { answerNote ->
+                                        object : TodayComingBackActions {
+                                            override val state = comingBackState
+                                            override fun answer(note: ComingBackUi, again: Boolean) = answerNote(owner, note, again)
+                                            override fun open(page: String) {
+                                                todayPagesIn = collection.space.id
+                                                todayPages = listOf(page)
+                                            }
+                                        }
+                                    }
+                                }
                                 val easyDay = personalSettings?.let { settings ->
                                     EasyDay(settings.ui.troubles[PersonalSetting.EasyDay]) { on ->
                                         settings.choose(PersonalSetting.EasyDay) { today -> setEasyDay(today.takeIf { on }) }
@@ -626,7 +647,8 @@ internal fun StiklingApp(
                                         if (sync.active == null) CollectionUnavailable(sync)
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
-                                            missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id)
+                                            missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id,
+                                            comingBack = comingBackActions)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -635,7 +657,7 @@ internal fun StiklingApp(
                                     backupOpen = true
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
-                                    collection = sync.active?.space?.id)
+                                    collection = sync.active?.space?.id, comingBack = comingBackActions)
                             }
                             sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || potsOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
                                 awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)

@@ -41,6 +41,8 @@ import app.stikling.ActiveRecords
 import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.comingback.staysNote
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.largeText
 import app.stikling.core.care.CareKind
@@ -303,10 +305,11 @@ private fun Ready(
                 { words, day -> drafts.note = drafts.note.copy(text = words, day = day?.toString()) }, close,
                 measures = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, emptyList(), drafts.note.measure) {
                     drafts.note = drafts.note.copy(measure = it)
-                }, space = space) {
+                }, space = space, bringBack = drafts.note.bringBack,
+                changeBringBack = { drafts.note = drafts.note.copy(bringBack = it) }) {
                 send {
                     actions.addNote(drafts.note.text, drafts.note.date ?: today,
-                        if (canMeasure) drafts.note.measure else MeasureDraft(), drafts.note.id)
+                        if (canMeasure) drafts.note.measure else MeasureDraft(), drafts.note.id, drafts.note.bringBack)
                 }
             }
         }
@@ -333,9 +336,14 @@ private fun Ready(
                 state.problem,
                 { words, day -> keep(note.copy(text = words, day = day.toString())) },
                 // Opening the boxes changes nothing
-                note.copy(measure = note.measure.copy(open = null)) != stored, close, boxes, space) {
+                note.copy(measure = note.measure.copy(open = null)) != stored, close, boxes, space,
+                note.bringBack.takeIf {
+                    staysNote(entry.kind, note.text, note.text != stored.text || note.date != stored.date, canMeasure)
+                }, entry.comesBackOn,
+                { keep(note.copy(bringBack = it)) }) {
                 send {
-                    actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft()) { now, day ->
+                    actions.correctNote(entry.id, if (canMeasure) note.measure else MeasureDraft(),
+                        { now -> changes.over(NoteDraft.of(now, null), NoteDraft.serializer()).bringBack }) { now, day ->
                         changes.over(NoteDraft.of(now, day), NoteDraft.serializer()).let { it.text to (it.date ?: today) }
                     }
                 }
@@ -388,12 +396,14 @@ private data class NoteDraft(
     val text: String = "", val day: String? = null, val measure: MeasureDraft = MeasureDraft(),
     /** The id the entry of a new note gets. Empty in a correction. */
     val id: String = "",
+    val bringBack: BringBackChoice = BringBackChoice(),
 ) {
     /** Null is today, also when midnight passes while the note is written. */
     val date get() = day?.let(LocalDate::parse)
 
     companion object {
-        fun of(entry: DiaryNote, day: LocalDate?) = NoteDraft(entry.text.orEmpty(), day?.toString())
+        fun of(entry: DiaryNote, day: LocalDate?) =
+            NoteDraft(entry.text.orEmpty(), day?.toString(), bringBack = BringBackChoice.of(entry.comesBackOn))
     }
 }
 

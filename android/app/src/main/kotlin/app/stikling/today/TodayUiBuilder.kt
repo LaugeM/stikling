@@ -21,9 +21,12 @@ import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.Subject
+import app.stikling.core.propagations.PropagationCareWrites
 import app.stikling.core.settings.personalUnits
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.timeline.notesComingBack
 import app.stikling.core.today.BackReason
 import app.stikling.core.today.BackRow
 import app.stikling.core.today.DailyRound
@@ -92,11 +95,15 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         currentCoroutineContext().ensureActive()
         val sections = TodaySections.forDay(data, today, zone, now, language).shown()
         val fahrenheit = store.personalUnits(owner.person, zone).fahrenheit
-        return build(data, sections, lastBackup, owner.login != null, fahrenheit)
+        // As AwaySession has it: signed out there is only the owner
+        val role = if (owner.canEdit) CollectionRole.Editor else owner.role ?: CollectionRole.Viewer
+        return build(data, sections, lastBackup, owner.login != null, fahrenheit, role, owner.personId, zone)
     }
 
     fun build(
         data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false, fahrenheit: Boolean = false,
+        role: CollectionRole = CollectionRole.Editor, personId: String? = null,
+        zone: TimeZone = TimeZone.currentSystemDefault(),
     ): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
@@ -132,6 +139,26 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
             easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
+            comingBack = if (sections.isEasyDay) emptyList() else comingBack(data, day, role, personId, zone),
+        )
+    }
+
+    private fun comingBack(
+        data: TodayData, day: LocalDate, role: CollectionRole, personId: String?, zone: TimeZone,
+    ): List<ComingBackUi> = data.notesComingBack(day, language).map { (entry, subject) ->
+        val name = if (subject is Plant) names.plant(subject) else names.propagation(subject as Propagation)
+        ComingBackUi(
+            id = entry.id,
+            name = name.text,
+            italicName = name.italic,
+            page = (if (subject is Plant) "plant:" else "propagation:") + entry.subjectId,
+            note = entry.text.orEmpty(),
+            written = text(
+                R.string.today_coming_back_written,
+                format(entry.occurredAt.toLocalDateTime(zone).date, R.string.today_format_date),
+            ),
+            comesBackOn = checkNotNull(entry.comesBackOn),
+            canChange = PropagationCareWrites.mayRemove(entry.createdBy, role, personId),
         )
     }
 

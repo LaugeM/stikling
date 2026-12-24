@@ -629,4 +629,8 @@
     <value>If you rename a seller and delete it later, your orders from it now show the new name, on the device you deleted it on.</value>
     <comment>A line in What's new, December 2026. Links to the Orders page.</comment>
   </data>
+  <data name="Dec2026AndroidBringItBack" xml:space="preserve">
+    <value>In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

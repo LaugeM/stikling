@@ -47,13 +47,14 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
         require(context.space.owner == RecordOwner.Collection)
     }
 
-    fun addNote(batch: RawRecord, text: String, day: LocalDate? = null): RecordWrite.New {
+    fun addNote(batch: RawRecord, text: String, day: LocalDate? = null, comesBackOn: LocalDate? = null): RecordWrite.New {
         require(!row(batch, "propagations").batchPresent("deletedAt"))
         val note = requireNotNull(formText(text))
         require(day == null || day in MIN_DAY..today)
+        require(comesBackOn == null || comesBackOn > today)
         val fields = buildJsonObject { put("kind", "Note"); put("createdBy", JsonPrimitive(context.createdBy)) }
         require(HelperSync.maySend("timeline", fields.toString(), context.createdBy.orEmpty(), role))
-        return history.note(batch.key.id, note, day)
+        return history.note(batch.key.id, note, day, comesBackOn)
     }
 
     /** Supply the same plant ids and their current history when retrying an interrupted save. */

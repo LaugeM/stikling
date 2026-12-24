@@ -77,7 +77,11 @@ fun isNoteSaved(
     val on = date(stored.data, "occurredAt")
     // A note of today that is sent again after midnight is still the one that was written
     val sameDay = on == day || day == c.now.toLocalDateTime(c.zone).date && on == date(stored.data, "createdAt")
-    return sameDay && stored.data.webField("text").string == entry.webField("text").string &&
+    // A day to come back is counted from the note's day, so past midnight only whether there is one is compared
+    val back = entry.webField("comesBackOn").string
+    val had = stored.data.webField("comesBackOn").string
+    val sameBack = if (on == day) had == back else (had == null) == (back == null)
+    return sameDay && sameBack && stored.data.webField("text").string == entry.webField("text").string &&
         values(rows.filter { it.key.kind == "measurements" }) == values(held)
 }
 

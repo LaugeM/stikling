@@ -24,6 +24,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.stikling.FormSheet
 import app.stikling.R
+import app.stikling.comingback.BringItBack
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.plants.*
@@ -99,18 +101,22 @@ internal fun NoteSheet(
     text: String, day: LocalDate?, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
     change: (String, LocalDate?) -> Unit, close: () -> Unit,
     /** The measurement boxes, or null for someone who can't measure. */
-    measures: MeasureBoxes? = null, space: RecordSpace? = null, submit: () -> Unit,
+    measures: MeasureBoxes? = null, space: RecordSpace? = null,
+    bringBack: BringBackChoice, changeBringBack: (BringBackChoice) -> Unit, submit: () -> Unit,
 ) {
     val measured = measures?.draft?.hasInput == true
     val alone = measured && text.isBlank()
+    // Only a note with words can come back, so the choice doesn't hold up an entry of measurements
+    val ready = if (text.isNotBlank()) bringBack.isValid(day ?: today, today) else measured
     Sheet(stringResource(R.string.plant_page_note_title),
-        stringResource(if (alone) R.string.measure_add_entry else R.string.plant_page_note_save), text.isNotBlank() || measured,
+        stringResource(if (alone) R.string.measure_add_entry else R.string.plant_page_note_save), ready,
         busy, problem, close, { if (measures?.check() != false) submit() }) {
         // The keyboard only comes up by itself for a note that is being started
         WordsField(text, { change(it, day) }, R.string.plant_page_note_text, R.string.plant_page_note_hint,
             focused = measures == null || measures.tries == 0)
         DayField(R.string.plant_page_when, day ?: today, today, words) { change(text, it.takeIf { it != today }) }
         measures?.let { MeasureFields(it, space, !busy) }
+        if (text.isNotBlank()) BringItBack(bringBack, day ?: today, null, today, words, !busy, changeBringBack)
     }
 }
 
@@ -121,11 +127,17 @@ internal fun CorrectNoteSheet(
     line: String?,
     text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
     change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit,
-    measures: MeasureBoxes? = null, space: RecordSpace? = null, submit: () -> Unit,
+    measures: MeasureBoxes? = null, space: RecordSpace? = null,
+    /** Null for an entry that isn't a note when it is saved. [stored] is the day it already comes back. */
+    bringBack: BringBackChoice? = null, stored: LocalDate? = null, changeBringBack: (BringBackChoice) -> Unit = {},
+    submit: () -> Unit,
 ) {
     // An entry of measurements keeps at least one
-    val ready = if (isMeasured) measures?.any ?: true
-        else text.isNotBlank() || hasPhotos || measures?.any == true
+    val ready = when {
+        isMeasured -> measures?.any ?: true
+        text.isNotBlank() || hasPhotos -> bringBack?.isValid(day, today, stored) != false
+        else -> measures?.any == true
+    }
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
         ready, busy, problem, close, { if (measures?.check() != false) submit() }, changed) {
         // The line of an entry of measurements is written from them
@@ -134,6 +146,7 @@ internal fun CorrectNoteSheet(
         else if (measures == null) line?.let { Text(it) }
         measures?.let { MeasureFields(it, space, !busy) }
         DayField(R.string.plant_page_happened_on, day, today, words) { change(text, it) }
+        bringBack?.let { BringItBack(it, day, stored, today, words, !busy, changeBringBack) }
     }
 }
 

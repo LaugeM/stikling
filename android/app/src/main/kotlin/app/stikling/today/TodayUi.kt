@@ -40,7 +40,44 @@ sealed interface TodayUi {
         val unreadable: String? = null,
         /** Closes the page on an easy day, where [todo] only has what can't wait. Null on any other day. */
         val easyEnd: String? = null,
+        /** The notes whose day has come round. Empty on an easy day. */
+        val comingBack: List<ComingBackUi> = emptyList(),
     ) : TodayUi
+}
+
+@Immutable
+data class ComingBackUi(
+    val id: String,
+    val name: String,
+    val italicName: Boolean,
+    /** "plant:{id}" or "propagation:{id}". */
+    val page: String,
+    val note: String,
+    /** "Written 17 Dec 2025". */
+    val written: String,
+    /** The day it came back for, which Done and "Again next year" answer. */
+    val comesBackOn: LocalDate,
+    /** Done and "Again next year" are for someone who may change the note. */
+    val canChange: Boolean,
+)
+
+@Immutable
+internal data class TodayComingBackState(
+    /** The note being saved. The other buttons wait for it. */
+    val busy: String? = null,
+    /** The note whose answer couldn't be saved. */
+    val failed: String? = null,
+    /** An answered note turned out to be deleted somewhere else. */
+    val gone: Boolean = false,
+    /** A note was answered a moment ago, so the screen reader moves on to the one that is first now. */
+    val answered: Boolean = false,
+)
+
+/** Done and "Again next year" on a note that came back, and the way to the page it is about. */
+internal interface TodayComingBackActions {
+    val state: TodayComingBackState
+    fun answer(note: ComingBackUi, again: Boolean)
+    fun open(page: String)
 }
 
 @Immutable

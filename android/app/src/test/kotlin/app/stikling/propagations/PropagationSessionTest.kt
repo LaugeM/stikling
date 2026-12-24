@@ -18,6 +18,8 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.timeline.BringBack
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -541,6 +543,18 @@ class PropagationSessionTest {
         session().deleteEntry(id(1), id(70))
         assertNull(session().entry(id(1), id(70)))
         assertTrue(values().isEmpty())
+    }
+
+    @Test
+    fun aNoteOnAPropagationIsSetToComeBackAndTakenBackAgain() = runBlocking {
+        batch()
+        val day = LocalDate(2026, 12, 5)
+        session().addNote(id(1), "Check the roots", day, id = id(70), bringBack = BringBackChoice(BringBack.SameDayNextYear))
+        assertEquals("2027-12-05", text(storedEntry(70).data["comesBackOn"]))
+        assertEquals(LocalDate(2027, 12, 5), session().entry(id(1), id(70))!!.comesBackOn)
+
+        session().correctEntry(id(1), id(70), bringBack = { BringBackChoice() }) { it.text to day }
+        assertNull(text(storedEntry(70).data["comesBackOn"]))
     }
 
     @Test

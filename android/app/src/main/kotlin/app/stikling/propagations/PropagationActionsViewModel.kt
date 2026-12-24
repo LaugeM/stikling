@@ -24,6 +24,7 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.rooms.PlaceEntry
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -66,6 +67,7 @@ internal class NoteInput {
     var earlier by mutableStateOf(false)
     var day by mutableStateOf<LocalDate?>(null)
     var measure by mutableStateOf(MeasureDraft())
+    var bringBack by mutableStateOf(BringBackChoice())
     /** The id the entry gets, kept with the text so a note sent twice is saved once. */
     var id = Uuid.random().toString()
 }
@@ -75,9 +77,10 @@ internal class CorrectInput {
     var text by mutableStateOf<String?>(null)
     var day by mutableStateOf<LocalDate?>(null)
     var measure by mutableStateOf(MeasureDraft())
+    var bringBack by mutableStateOf<BringBackChoice?>(null)
 
     /** Opening the measurement boxes changes nothing. */
-    val isChanged get() = text != null || day != null || measure.isChanged
+    val isChanged get() = text != null || day != null || measure.isChanged || bringBack != null
 }
 
 /** A note or a correction that isn't saved, for when Android stops the app. */
@@ -87,6 +90,7 @@ private data class SavedInput(
     val day: LocalDate? = null, val measure: MeasureDraft = MeasureDraft(), val id: String = "",
     /** The entry being corrected, or null for a new note. */
     val entryId: String? = null,
+    val bringBack: BringBackChoice? = null,
 )
 
 internal class StageInput {
@@ -246,9 +250,10 @@ internal class PropagationActionsViewModel(
         val space = it.owner.space.id
         val person = it.owner.personId
         when (it.kind) {
-            SheetKind.Note -> SavedInput(it.batchId, space, person, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id)
+            SheetKind.Note -> SavedInput(it.batchId, space, person, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id,
+                bringBack = it.note.bringBack)
             SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
-                measure = it.correct.measure, entryId = it.entryId)
+                measure = it.correct.measure, entryId = it.entryId, bringBack = it.correct.bringBack)
             else -> null
         }
     }
@@ -271,6 +276,7 @@ internal class PropagationActionsViewModel(
                         it.text = saved.text
                         it.day = saved.day
                         it.measure = saved.measure
+                        it.bringBack = saved.bringBack
                     }
                     return@collect
                 }
@@ -280,6 +286,7 @@ internal class PropagationActionsViewModel(
                     it.earlier = saved.earlier
                     it.day = saved.day
                     it.measure = saved.measure
+                    it.bringBack = saved.bringBack ?: BringBackChoice()
                     if (saved.id.isNotEmpty()) it.id = saved.id
                 }
             }
@@ -395,6 +402,7 @@ internal class PropagationActionsViewModel(
         open.correct.text = null
         open.correct.day = null
         open.correct.measure = MeasureDraft()
+        open.correct.bringBack = null
         open.error = ActionError.EntryGone
     }
 
@@ -453,7 +461,8 @@ internal class PropagationActionsViewModel(
         if (text.isBlank() && !measure.hasInput) return
         val day = input.day.takeIf { input.earlier }
         val id = input.id
-        act({ addNote(it, text, day, measure, id) }) { _, _ -> sheet = null }
+        val bringBack = input.bringBack
+        act({ addNote(it, text, day, measure, id, bringBack) }) { _, _ -> sheet = null }
     }
 
     fun logCare(kind: PropagationCareKind, moisture: Int? = null) {
@@ -472,9 +481,12 @@ internal class PropagationActionsViewModel(
         val text = open.correct.text
         val day = open.correct.day
         val measure = if (open.owner.canEdit) open.correct.measure else MeasureDraft()
-        act({ correctEntry(it, entryId, measure) { now -> (text ?: now.text) to (day ?: checkNotNull(now.day)) } }) { _, _ ->
-            sheet = null
-        }
+        val bringBack = open.correct.bringBack
+        act({
+            correctEntry(it, entryId, measure, { now -> bringBack ?: BringBackChoice.of(now.comesBackOn) }) { now ->
+                (text ?: now.text) to (day ?: checkNotNull(now.day))
+            }
+        }) { _, _ -> sheet = null }
     }
 
     fun deleteEntry() {

@@ -90,6 +90,7 @@ import app.stikling.rooms.Message
 import app.stikling.round.RoundRequest
 import app.stikling.settings.SettingNotSaved
 import app.stikling.settings.SettingTrouble
+import app.stikling.takesFocus
 
 /** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
 private val RowGap = 10.dp
@@ -140,6 +141,7 @@ internal fun TodayScreen(
     easyDay: EasyDay? = null,
     /** The collection [state] was read from, or null while that isn't known. */
     collection: String? = null,
+    comingBack: TodayComingBackActions? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -219,7 +221,7 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld, careActions, awayActions, missingPhotos, easyDay, comingBack)
             }
         }
     }
@@ -244,6 +246,7 @@ private fun LazyListScope.ready(
     awayActions: TodayAwayActions?,
     missingPhotos: @Composable () -> Unit,
     easyDay: EasyDay?,
+    comingBack: TodayComingBackActions?,
 ) {
     item(key = "heading") { Heading(state.date) }
     notice(signInEnded, tooOld, missingPhotos)
@@ -273,6 +276,8 @@ private fun LazyListScope.ready(
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded, careActions)
     state.worthALook?.let { section(it, onStartRound, expanded, careActions) }
+    // An easy day has no such section, also not for what was said about an answer before it was chosen
+    if (state.easyEnd == null) comingBack(state.comingBack, comingBack)
     state.easyEnd?.let { line ->
         item(key = "easy-end") {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -282,6 +287,83 @@ private fun LazyListScope.ready(
                         Modifier.padding(top = 8.dp))
                     SettingNotSaved(easyDay.trouble)
                 }
+            }
+        }
+    }
+}
+
+/** The notes whose day has come round again. A note deleted elsewhere leaves, and the line says why. */
+private fun LazyListScope.comingBack(notes: List<ComingBackUi>, actions: TodayComingBackActions?) {
+    val gone = actions?.state?.gone == true
+    if (notes.isEmpty() && !gone) return
+    item(key = "coming-back:head") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            Text(
+                stringResource(R.string.today_coming_back).uppercase(),
+                Modifier.semantics { heading() },
+                style = labelStyle(),
+            )
+            if (gone) Message(stringResource(R.string.plant_page_problem_gone), error = true)
+        }
+    }
+    items(notes, key = { "coming-back:${it.id}" }, contentType = { "coming-back" }) { note ->
+        ComingBackCard(note, actions, first = note == notes.first(), Modifier.padding(bottom = RowGap))
+    }
+    item(key = "coming-back:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
+}
+
+/** One note: whose it is, which opens that page, what was written and when, and the two answers. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ComingBackCard(
+    note: ComingBackUi, actions: TodayComingBackActions?, first: Boolean, modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(colors.surface)
+            .border(1.dp, colors.outlineVariant, shape).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .then(
+                    if (actions == null) Modifier
+                    else Modifier.clickable(role = Role.Button) { actions.open(note.page) },
+                ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                note.name,
+                style = if (note.italicName) {
+                    MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic, fontSize = 16.sp,
+                    )
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
+                color = colors.primary,
+            )
+        }
+        Column(
+            Modifier.fillMaxWidth().then(if (first) Modifier.takesFocus(actions?.state?.answered == true) else Modifier)
+                .semantics(mergeDescendants = true) {},
+        ) {
+            Text(note.note, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            Text(note.written, Modifier.padding(top = 4.dp, bottom = 6.dp), style = metaStyle())
+        }
+        if (note.canChange && actions != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val idle = actions.state.busy == null
+                val done = stringResource(R.string.today_coming_back_done)
+                val again = stringResource(R.string.today_coming_back_again)
+                // Several notes have the same two buttons, so a screen reader also hears which note it is
+                OutlineButton(done, { actions.answer(note, again = false) },
+                    Modifier.semantics { contentDescription = "$done, ${note.name}, ${note.written}" }, idle)
+                OutlineButton(again, { actions.answer(note, again = true) },
+                    Modifier.semantics { contentDescription = "$again, ${note.name}, ${note.written}" }, idle)
+            }
+            if (actions.state.failed == note.id) {
+                Message(stringResource(R.string.plant_page_problem_failed_tap), error = true)
             }
         }
     }
