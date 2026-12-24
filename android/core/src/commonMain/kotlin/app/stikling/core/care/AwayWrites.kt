@@ -1,5 +1,6 @@
 package app.stikling.core.care
 
+import app.stikling.core.measurements.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.MIN_DAY
 import app.stikling.core.model.RecordReader
@@ -12,7 +13,6 @@ import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
@@ -38,9 +38,15 @@ import kotlin.time.Instant
 object AwayWrites {
     private val kind = RecordKinds.awayStretches.name
 
-    private fun field(name: String) = listOf<JsonStep>(JsonStep.Field(name))
+    // System.Text.Json uses the last matching field. Write to that spelling, not a second field.
+    private fun JsonObject.field(name: String) =
+        listOf<JsonStep>(JsonStep.Field(keys.lastOrNull { it.equals(name, ignoreCase = true) } ?: name))
 
-    private fun JsonObject.text(key: String) = this[key].string
+    private val stretchFields = listOf("id", "from", "until", "kind", "deletedAt")
+
+    private fun JsonObject.isDeleted() = webField("deletedAt")?.let { it != JsonNull } == true
+
+    private fun JsonObject.text(key: String) = webField(key).string
 
     private fun checkRole(context: WriteContext, role: CollectionRole, raw: String = "{}") {
         require(HelperSync.maySend(kind, raw, context.createdBy.orEmpty(), role)) {
@@ -50,7 +56,7 @@ object AwayWrites {
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
     private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
-        val previous = stored.data["updatedAt"].string
+        val previous = stored.data.text("updatedAt")
             ?.let { timestamp(it, zone) } ?: Instant.parse("0001-01-01T00:00:00Z")
         return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
     }
@@ -92,24 +98,24 @@ object AwayWrites {
     ): RecordWrite.Edit {
         require(stored.key.space == context.space && stored.key.kind == AwayWrites.kind)
         checkRole(context, role, stored.json)
-        require(!stored.data.hasValue("deletedAt")) { "A deleted stretch cannot be changed." }
+        require(!stored.data.isDeleted()) { "A deleted stretch cannot be changed." }
         require(until > from) { "The day back must be after the first day." }
         val data = stored.data
         val edits = mutableListOf<JsonEdit>()
         val storedFrom = data.text("from")?.let(LocalDate::parse) ?: MIN_DAY
         if (storedFrom != from)
-            edits.add(JsonEdit.Set(field("from"), JsonPrimitive(from.toString())))
+            edits.add(JsonEdit.Set(data.field("from"), JsonPrimitive(from.toString())))
         val storedUntil = data.text("until")?.let(LocalDate::parse) ?: MIN_DAY
         if (storedUntil != until)
-            edits.add(JsonEdit.Set(field("until"), JsonPrimitive(until.toString())))
+            edits.add(JsonEdit.Set(data.field("until"), JsonPrimitive(until.toString())))
         val storedKind = data.text("kind")?.let { text ->
             requireNotNull(DotNetEnum.parse(text, AwayKind.entries, ignoreCase = true)) {
                 "The stored stretch has an unknown kind."
             }
         } ?: AwayKind.Away
         if (storedKind != kind)
-            edits.add(JsonEdit.Set(field("kind"), JsonPrimitive(kind.name)))
-        edits.add(JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))))
+            edits.add(JsonEdit.Set(data.field("kind"), JsonPrimitive(kind.name)))
+        edits.add(JsonEdit.Set(data.field("updatedAt"), JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))))
         return RecordWrite.Edit(stored.key, edits)
     }
 
@@ -117,11 +123,11 @@ object AwayWrites {
     fun delete(stored: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
         require(stored.key.space == context.space && stored.key.kind == kind)
         checkRole(context, role, stored.json)
-        if (stored.data.hasValue("deletedAt")) return emptyList()
+        if (stored.data.isDeleted()) return emptyList()
         val stamp = JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))
         return listOf(RecordWrite.Edit(stored.key, listOf(
-            JsonEdit.Set(field("updatedAt"), stamp),
-            JsonEdit.Set(field("deletedAt"), stamp),
+            JsonEdit.Set(stored.data.field("updatedAt"), stamp),
+            JsonEdit.Set(stored.data.field("deletedAt"), stamp),
         )))
     }
 
@@ -141,7 +147,11 @@ object AwayWrites {
         val reader = RecordReader(context.zone)
         val stretches = stored.mapNotNull { raw ->
             try {
-                reader.decode<AwayStretch>(raw.data)
+                val data = raw.data
+                val fields = buildMap {
+                    for (name in stretchFields) data.webField(name)?.let { put(name, it) }
+                }
+                reader.decode<AwayStretch>(JsonObject(fields))
             } catch (_: IllegalArgumentException) {
                 null
             }
@@ -157,14 +167,14 @@ object AwayWrites {
                 // DeleteAsync sets deletedAt to the new updatedAt
                 val stamp = JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))
                 writes.add(RecordWrite.Edit(raw.key, listOf(
-                    JsonEdit.Set(field("until"), JsonPrimitive(today.toString())),
-                    JsonEdit.Set(field("updatedAt"), stamp),
-                    JsonEdit.Set(field("deletedAt"), stamp),
+                    JsonEdit.Set(raw.data.field("until"), JsonPrimitive(today.toString())),
+                    JsonEdit.Set(raw.data.field("updatedAt"), stamp),
+                    JsonEdit.Set(raw.data.field("deletedAt"), stamp),
                 )))
             } else {
                 writes.add(RecordWrite.Edit(raw.key, listOf(
-                    JsonEdit.Set(field("until"), JsonPrimitive(today.toString())),
-                    JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))),
+                    JsonEdit.Set(raw.data.field("until"), JsonPrimitive(today.toString())),
+                    JsonEdit.Set(raw.data.field("updatedAt"), JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))),
                 )))
             }
         }

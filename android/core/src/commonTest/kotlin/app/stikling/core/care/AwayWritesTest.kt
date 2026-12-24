@@ -36,6 +36,23 @@ class AwayWritesTest {
     private fun JsonObject.value(key: String) = getValue(key).jsonPrimitive.contentOrNull
 
     @Test
+    fun comingBackDoesNotShortenATripAlreadyDeletedOnAnotherDevice() {
+        val trip = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"Away","deletedAt":null,"DeletedAt":"2026-12-17T10:00:00Z"""")
+        assertTrue(AwayWrites.imBack(listOf(trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor).isEmpty())
+        assertTrue(AwayWrites.delete(trip, today(), CollectionRole.Editor).isEmpty())
+    }
+
+    @Test
+    fun comingBackShortensTheLatestSpellingOfTheEndDate() {
+        val trip = away(31, """"from":"2026-12-16","until":"2026-12-17","Until":"2026-12-21","kind":"Away","other":7""")
+        val change = AwayWrites.imBack(listOf(trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        val result = trip.edit((change.single() as RecordWrite.Edit).edits).data
+        assertEquals(JsonPrimitive("2026-12-17"), result["until"])
+        assertEquals(JsonPrimitive("2026-12-18"), result["Until"])
+        assertEquals(JsonPrimitive(7), result["other"])
+    }
+
+    @Test
     fun everyCaseWritesWhatCoreWrites() {
         val vectors = wireJson.parseToJsonElement(goldenVectors("away-writes"))
             .jsonObject.getValue("cases").jsonArray
