@@ -147,6 +147,19 @@ class PlantPageTest {
     }
 
     @Test
+    fun anOwnKindIsCalledWhatItIsCalledNowUntilItIsRemoved() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        put("ownCareKinds", 60, """"name":"Showered"""")
+        put("ownCareKinds", 61, """"name":"Polished","deletedAt":"2026-12-14T09:00:00Z"""")
+        care(2, "2026-12-12", """"kind":"Rotated","ownKindId":"${id(60)}","ownKindName":"Misted"""")
+        care(3, "2026-12-11", """"kind":"Rotated","ownKindId":"${id(61)}","ownKindName":"Dusted"""")
+
+        val logged = page()!!.diary.flatMap { it.entries }.filterIsInstance<DiaryCare>()
+        assertEquals(listOf("Showered", null), logged.map { it.currentName })
+        assertEquals(listOf<String?>("Misted", "Dusted"), logged.map { it.ownName })
+    }
+
+    @Test
     fun aHarvestWithoutAUnitDoesNotChooseTheNextOne() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         care(2, "2026-12-10", """"kind":"Harvested","harvestAmount":2,"harvestUnit":"Pieces"""")
