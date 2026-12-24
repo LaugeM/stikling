@@ -77,7 +77,8 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         val columns = if (largeText()) 1 else 2
         // An odd last box has the whole row, which a longer name of one's own has use for
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = columns) {
+        // The space between the lines is for the label of a long name, which reaches above its box when it takes two lines
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(8.dp), maxItemsInEachRow = columns) {
             for (field in fields) key(field.key) {
                 val name = fieldName(field)
                 val unit = if (boxes.draft.typed.isEmpty()) boxes.inches else boxes.draft.inches
