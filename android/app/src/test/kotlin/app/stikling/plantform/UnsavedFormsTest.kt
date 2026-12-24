@@ -44,6 +44,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -814,5 +816,41 @@ class UnsavedFormsTest {
         }
         // Only the one on the page that was closed. The page under it still has its own.
         ui.runOnIdle { assertEquals(listOf(true, false), listOf("form-a", "form-b").map(guard::knows)) }
+    }
+
+    /** As after Android stopped the app, while the page is still being read. */
+    @Test
+    fun aFormThatIsNotDrawnYetIsKnownToItsPageAndTakesItsPhotosWithIt() {
+        val dropped = mutableListOf<String>()
+        val form = UnsavedForm("form", FormPlace.Plants, "space", SubjectType.Plant, photos = true)
+        val guard = UnsavedForms({ dropped += it.id }, listOf(form))
+        val forms = OpenForms(mutableMapOf("form" to "1|new:|form"))
+        forms.guard = guard
+        forms.top = "1|new:|form"
+        assertTrue(forms.hasUndrawn())
+        // Once it is drawn it asks by itself
+        guard.draw(form, unsaved = true) {}
+        assertFalse(forms.hasUndrawn())
+        guard.cover("form")
+        // It is not on the page that is on top of it
+        forms.top = "2|plant:a"
+        assertFalse(forms.hasUndrawn())
+        forms.close("2|plant:a")
+        assertTrue(guard.knows("form"))
+        forms.close("1|new:|form")
+        assertFalse(guard.knows("form"))
+        assertEquals(listOf("form"), dropped)
+    }
+
+    @Test
+    fun aSavedFormKeepsItsPhotosWhenItsPageCloses() {
+        val dropped = mutableListOf<String>()
+        val form = UnsavedForm("form", FormPlace.Plants, "space", SubjectType.Plant, photos = true)
+        val guard = UnsavedForms({ dropped += it.id }, listOf(form))
+        val forms = OpenForms(mutableMapOf("form" to "1|new:|form"))
+        forms.guard = guard
+        guard.forget("form")
+        forms.close("1|new:|form")
+        assertEquals(emptyList<String>(), dropped)
     }
 }

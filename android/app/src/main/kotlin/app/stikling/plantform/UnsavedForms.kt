@@ -78,6 +78,16 @@ internal class UnsavedForms(private val dropPhotos: (PhotoTarget) -> Unit, resto
 
     fun knows(id: String) = id in forms
 
+    /** It has something unsaved, but its page is covered or still being read. */
+    fun knowsUndrawn(id: String) = id in forms && id !in drawn
+
+    /** The page of the form is closed, so the photos that waited for it go too, unless it was saved or left by then. */
+    fun close(id: String) {
+        val waiting = forms[id]?.waiting
+        forget(id)
+        waiting?.let(dropPhotos)
+    }
+
     fun forget(place: FormPlace) = forms.values.filter { it.place == place }.forEach { forget(it.id) }
 
     /** Does [go] at once when it drops no unsaved form, and else asks once about all of them. */
@@ -180,12 +190,15 @@ internal class OpenForms(val pages: MutableMap<String, String> = mutableMapOf())
     }
 
     /**
-     * Forgets the forms on [page], which is closed for good. One that hadn't been drawn yet can't tell by itself, as
-     * when the page is left while it is being read after Android stopped the app.
+     * True when the page on top has something unsaved that isn't drawn yet, as while the page is being read after Android
+     * stopped the app. The form can't ask by itself then.
      */
+    fun hasUndrawn() = guard?.let { known -> pages.any { (id, page) -> page == top && known.knowsUndrawn(id) } } == true
+
+    /** Forgets the forms on [page], which is closed for good. One that wasn't drawn again can't tell by itself. */
     fun close(page: String) = pages.filterValues { it == page }.keys.forEach {
         pages.remove(it)
-        guard?.forget(it)
+        guard?.close(it)
     }
 }
 
