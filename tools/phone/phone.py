@@ -13,8 +13,9 @@ usage:
   python tools/phone/phone.py tabs               page tabs and whether each is visible
   python tools/phone/phone.py shot [NAME]        a 360 px wide screenshot over adb
 
-Set PHONE_SERIAL when more than one phone is connected. Needs adb on PATH and
-pip install websocket-client pillow.
+Set PHONE_SERIAL when more than one phone is connected. Needs adb on PATH, and
+websocket-client and Pillow in the Python that runs it: pip install websocket-client pillow, or
+Debian's python3-websocket and python3-pil, which need no virtual environment.
 """
 import io
 import json
