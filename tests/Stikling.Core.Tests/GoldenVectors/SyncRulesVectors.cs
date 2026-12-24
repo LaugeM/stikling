@@ -66,7 +66,7 @@ public partial class GoldenVectors
             Compare("half a surrogate pair in a nested name",
                 Record(@"""data"":{""\ud800"":2}"), Record(@"""data"":{""\ufffd"":1}")),
             Compare("names that are the same once repaired count once, with the last value",
-                Record(@"""\ud800"":1,""\ud801"":2"), Record(@"""\ufffd"":2")),
+                Record(@"""\ud800"":1,""\ud801"":2"), Record(@"""\ufffd"":1")),
             Compare("a whole surrogate pair is kept", Record(@"""name"":""\ud83c\udf31"""), Record(@"""name"":""\ufffd""")),
             Compare("escaped non-ASCII sorts before lowercase", Record("\"name\":\"ø\""), Record("\"name\":\"z\""))
         ]);

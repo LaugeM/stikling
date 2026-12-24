@@ -288,6 +288,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     {
         if (JsonText.IsWhole(data.GetRawText()))
             return data;
+        // Settings are never stripped, since that would take the person's own away
+        if (kind == SyncKinds.Settings)
+            return null;
         var stored = SyncRules.AsStored(kind, data);
         return SyncRules.StoredProblem(stored) is null ? JsonElement.Parse(stored) : null;
     }
@@ -347,7 +350,10 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (!RecordStamp.TryRead(theirs, out var there) || !RecordStamp.TryRead(local, out var here))
             return null;
 
-        var merged = JsonNode.Parse(theirs.GetRawText())!.AsObject();
+        // One field at a time, since a parsed object can't hold the same name twice. The last one counts
+        var merged = new JsonObject();
+        foreach (var field in theirs.EnumerateObject())
+            merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
         foreach (var field in local.EnumerateObject())
         {
             if (field.Name is "createdAt" or "updatedAt" or "deletedAt")

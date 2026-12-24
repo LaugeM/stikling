@@ -19,7 +19,8 @@ private fun StringBuilder.writeValue(value: JsonElement, sortKeys: Boolean) {
     when (value) {
         is JsonObject -> {
             append('{')
-            // Two names can be the same once repaired, and then the last one counts
+            // Two names can be the same once repaired, and then the last one counts.
+            // An exact name that comes again further on counts from where it first stood
             val fields = value.entries.associate { it.key.repaired() to it.value }
             val keys = if (sortKeys) fields.keys.sorted() else fields.keys
             for ((index, key) in keys.withIndex()) {

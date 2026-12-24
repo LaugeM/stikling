@@ -165,9 +165,9 @@
       "name": "names that are the same once repaired count once, with the last value",
       "input": {
         "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ud800\":1,\"\\ud801\":2}",
-        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ufffd\":2}"
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"\\ufffd\":1}"
       },
-      "expected": false
+      "expected": true
     },
     {
       "name": "a whole surrogate pair is kept",

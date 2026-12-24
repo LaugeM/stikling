@@ -585,6 +585,19 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task Settings_with_text_that_cant_be_written_are_refused_whole_when_they_say_deleted()
+    {
+        var id = Guid.NewGuid();
+        Change(SyncKinds.Settings, id, Raw(id, $$""" "deletedAt":"{{Monday:O}}","future":"\ud800" """));
+
+        var result = await Sync(phone);
+
+        Assert.Equal(1, result.Refused);
+        Assert.Null(await server.GetSettingsAsync());
+        Assert.Single(phone.Pending);
+    }
+
+    [Fact]
     public async Task A_deletion_is_sent_without_the_text_that_cant_be_written()
     {
         var id = Guid.NewGuid();
@@ -652,6 +665,25 @@ public class SyncServiceTests
 
         Assert.Equal(0, result.Refused);
         Assert.NotNull(server.Find(collectionId, Plants, plant.Id));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task First_settings_merge_with_ones_that_name_a_field_twice()
+    {
+        var id = UserSettings.SettingsId;
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            server.PutSettingsAsync(Raw(id, """ "future":1,"future":2 """)).GetAwaiter().GetResult();
+        };
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday });
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal(2, kept.GetProperty("future").GetInt32());
+        Assert.Equal("da", kept.GetProperty("language").GetString());
         Assert.Empty(phone.Pending);
     }
 
