@@ -1,6 +1,7 @@
 package app.stikling.core.care
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -23,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Instant
@@ -61,6 +63,29 @@ class AwayWritesTest {
         assertFailsWith<IllegalArgumentException> {
             AwayWrites.imBack(listOf(trip, unrelatedTrip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
         }
+    }
+
+    @Test
+    fun comingBackLeavesAConflictingIdentityAloneWhenThatStretchIsNotOnNow() {
+        val trip = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"Away"""")
+        val other = away(32, """"Id":"abcdef00-1234-4567-89ab-000000000031","from":"2027-01-03","until":"2027-01-10","kind":"Away"""")
+
+        val writes = AwayWrites.imBack(listOf(trip, other), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+
+        assertEquals(listOf(trip.key), writes.map { (it as RecordWrite.Edit).key })
+    }
+
+    @Test
+    fun aStretchIsReadByTheLastSpellingOfItsFields() {
+        val reader = RecordReader(zone)
+        val moved = away(31, """"from":"2026-12-16","From":"2026-12-17","until":"2026-12-20","Until":"2026-12-21","Kind":"Quiet"""")
+        val gone = away(32, """"from":"2026-12-16","until":"2026-12-21","deletedAt":null,"DeletedAt":"2026-12-17T10:00:00Z"""")
+
+        val read = reader.decode<AwayStretch>(moved.data)!!
+        assertEquals(LocalDate(2026, 12, 17), read.from)
+        assertEquals(LocalDate(2026, 12, 21), read.until)
+        assertEquals(AwayKind.Quiet, read.kind)
+        assertNull(reader.decode<AwayStretch>(gone.data))
     }
 
     @Test

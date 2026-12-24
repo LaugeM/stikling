@@ -638,6 +638,40 @@ class AwayScreenTest {
     }
 
     @Test
+    fun aFormKeptByAnOlderVersionStillOpensAndSavesItsNewTrip() {
+        val older = """{"from":"2025-06-18","until":"2025-06-25",""" +
+            """"opened":{"kind":"Away","from":"2025-06-15","until":"2025-06-22","length":"Week"}}"""
+        val kept = Bundle().apply {
+            putString("draft", older)
+            putInt("handled", 1)
+        }
+        val model = pinned(AwayViewModel(application, SavedStateHandle(mapOf("away" to kept))))
+        show(model, navId = 1)
+
+        assertEquals(LocalDate(2025, 6, 18), model.draft?.from)
+        val given = model.draft?.newId
+        model.save(view)
+        app.waitUntil(10_000) { pump(); model.draft == null }
+        assertEquals(listOf(given), stretches().map { it.text("id") })
+    }
+
+    @Test
+    fun twoNewTripsAfterEachOtherAreTwoTrips() {
+        val model = model()
+        show(model)
+        val given = List(2) {
+            model.openNew()
+            val id = model.draft?.newId
+            model.save(view)
+            app.waitUntil(10_000) { pump(); model.draft == null }
+            id
+        }
+
+        assertEquals(2, given.toSet().size)
+        assertEquals(given.toSet(), stretches().map { it.text("id") }.toSet())
+    }
+
+    @Test
     fun aStopBringsBackTheFormThatWasTypedIn() {
         val saved = SavedStateHandle()
         val before = pinned(AwayViewModel(application, saved))

@@ -42,9 +42,10 @@ object AwayWrites {
     private fun JsonObject.field(name: String) =
         listOf<JsonStep>(JsonStep.Field(keys.lastOrNull { it.equals(name, ignoreCase = true) } ?: name))
 
-    private val stretchFields = listOf("id", "from", "until", "kind", "deletedAt")
-
     private fun JsonObject.isDeleted() = webField("deletedAt")?.let { it != JsonNull } == true
+
+    /** Whether a stored stretch is deleted, also when it can't be read otherwise. */
+    fun isDeleted(stored: RawRecord): Boolean = stored.data.isDeleted()
 
     private fun JsonObject.text(key: String) = webField(key).string
 
@@ -135,7 +136,8 @@ object AwayWrites {
      * AwayService.ImBackAsync for today. Ends every stretch in the current span that ends after
      * today, and deletes one that would be left with no days. Nothing is written when no span is
      * on today. A record the page and Today can't read is in no span there, so it has no part here
-     * either and is never written.
+     * either and is never written. Nothing is written either when a stretch in the span gives another
+     * id than the one it is stored under.
      */
     fun imBack(
         stored: List<RawRecord>,
@@ -145,28 +147,20 @@ object AwayWrites {
     ): List<RecordWrite> {
         checkRole(context, role)
         val reader = RecordReader(context.zone)
-        val stretches = stored.mapNotNull { raw ->
-            val stretch = try {
-                val data = raw.data
-                val fields = buildMap {
-                    for (name in stretchFields) data.webField(name)?.let { put(name, it) }
-                }
-                reader.decode<AwayStretch>(JsonObject(fields))
+        val read = stored.mapNotNull { raw ->
+            try {
+                reader.decode<AwayStretch>(raw.data)?.let { raw to it }
             } catch (_: IllegalArgumentException) {
                 null
             }
-            // A second spelling of id must not redirect an edit to another stored record.
-            require(stretch == null || stretch.id == raw.key.id) {
-                "The stretch's id does not match its stored record."
-            }
-            stretch
         }
-        val span = AwayTime.current(stretches, today) ?: return emptyList()
-        val byId = stored.associateBy { it.key.id }
+        val span = AwayTime.current(read.map { it.second }, today) ?: return emptyList()
         val writes = mutableListOf<RecordWrite>()
         for (stretch in span.stretches) {
+            val raw = read.first { it.second === stretch }.first
+            // A second spelling of id must not redirect an edit to another stored record
+            require(stretch.id == raw.key.id) { "The stretch's id does not match its stored record." }
             if (stretch.until <= today) continue
-            val raw = requireNotNull(byId[stretch.id]) { "The span holds a stretch that is not stored." }
             if (today <= stretch.from) {
                 // Left with no days: ImBackAsync sets until to today, then the repository's
                 // DeleteAsync sets deletedAt to the new updatedAt

@@ -24,6 +24,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -56,6 +57,8 @@ internal data class AwayDraft(
     val opened: OpenedAway,
     /** Null while the stretch is new. */
     val id: String? = null,
+    /** What a new stretch is stored as, so a second save of the form doesn't add another. */
+    val newId: String? = null,
     val kind: AwayKind = AwayKind.Away,
     val length: QuietLength = QuietLength.Week,
     /** Someone has picked the day back themselves, so it no longer follows the day of leaving. */
@@ -135,6 +138,8 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     init {
         val saved = savedState.get<Bundle>(SAVED)
         draft = saved?.getString(DRAFT)?.let { runCatching { Json.decodeFromString<AwayDraft>(it) }.getOrNull() }
+            // A form kept by an older version has no id for its new stretch
+            ?.let { if (it.id == null && it.newId == null) it.copy(newId = Uuid.random().toString()) else it }
         handledNavId = saved?.getInt(HANDLED, -1) ?: -1
         formFromToday = saved?.getBoolean(FROM_TODAY) == true
         savedState.setSavedStateProvider(SAVED) {
@@ -217,7 +222,10 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         formFromToday = false
         val today = today()
         val until = today.plus(7, DateTimeUnit.DAY)
-        draft = AwayDraft(from = today, until = until, opened = OpenedAway(AwayKind.Away, today, until, QuietLength.Week))
+        draft = AwayDraft(
+            from = today, until = until, opened = OpenedAway(AwayKind.Away, today, until, QuietLength.Week),
+            newId = Uuid.random().toString(),
+        )
         problem = null
     }
 
@@ -262,7 +270,7 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) {
-                    session.save(form.id, form.from, end, form.kind, form.openedStretch())
+                    session.save(form.id, form.from, end, form.kind, form.openedStretch(), form.newId)
                 }
                 draft = null
                 load(view)
