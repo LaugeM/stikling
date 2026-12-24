@@ -259,7 +259,7 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
 
     private fun edit(id: String, changes: List<Pair<String, JsonElement>>) {
         val record = working.getValue(id)
-        working[id] = record.edit(changes.flatMap { (field, value) -> record.data.setEdits(field, value) })
+        working[id] = record.editToSave(changes.flatMap { (field, value) -> record.data.setEdits(field, value) })
         written += id
     }
 

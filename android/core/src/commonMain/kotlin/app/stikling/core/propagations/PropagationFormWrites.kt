@@ -67,7 +67,7 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
         val ext = PropagationFormRow.unknown(fields)
         return buildList {
             if (stored != null && existing == null) {
-                add(edit(stored, restored(JsonObject(emptyMap()), body + ext + ("inPlantMedium" to JsonPrimitive(inPlant(body)))), ctx).keepingSyncNames())
+                add(edit(stored, restored(JsonObject(emptyMap()), body + ext + ("inPlantMedium" to JsonPrimitive(inPlant(body)))), ctx))
             } else if (existing == null) {
                 val row = buildJsonObject {
                     for ((k,v) in body) put(k,v)
@@ -77,7 +77,7 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
                 add(RecordWrite.New(RawRecord.read(ctx.space,"propagations",row.toString())))
             } else {
                 val before = PropagationFormRow.read(JsonObject(emptyMap()), existing.data, key, today, original = true)
-                add(edit(existing, JsonObject((body.filter { (k,v) -> !PropagationFormRow.equal(k,v,before[k]) } + ext + derived(before,body))), ctx).keepingSyncNames())
+                add(edit(existing, JsonObject((body.filter { (k,v) -> !PropagationFormRow.equal(k,v,before[k]) } + ext + derived(before,body))), ctx))
             }
             if (!created) add(historyEntry(key,start,"Created",batchLine(body,true)))
             val writer = PlantLogWrites(ctx, role)
@@ -118,7 +118,7 @@ class PropagationFormWrites(private val ctx: WriteContext, private val role: Col
         val writes = buildList {
             val changed = after.filter { (k,v) -> !PropagationFormRow.equal(k,before[k],v) } + PropagationFormRow.unknown(fields) + derived(before,after) +
                 PropagationFormRow.arrivalKept(fields,base,before,after)
-            add(edit(existing,if (restoring) restored(base,changed) else JsonObject(changed),ctx).keepingSyncNames())
+            add(edit(existing,if (restoring) restored(base,changed) else JsonObject(changed),ctx))
             fun addEntry(lines: List<PlantLine>, event: String? = null) {
                 val new = FullPlantFormWrites.entry(key,PlantLogMoment(ctx.now),"Change",lines,ctx,event=event).record
                 add(RecordWrite.New(RawRecord.read(ctx.space,"timeline",

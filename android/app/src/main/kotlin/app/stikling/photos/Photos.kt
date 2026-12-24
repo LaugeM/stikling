@@ -682,7 +682,7 @@ internal class Photos(
                 is RecordWrite.New -> it.record
                 is RecordWrite.Edit -> {
                     check(it.key == subject.key)
-                    subject.edit(it.edits)
+                    subject.editToSave(it.edits)
                 }
             }
         }

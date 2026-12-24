@@ -107,7 +107,7 @@ class PropagationSpellingTest {
     /** Every spelling of [field] after the write to [record], as one value when they agree. */
     private fun spellings(record: RawRecord, writes: List<RecordWrite>, field: String): Map<String, String?> {
         val edits = writes.filterIsInstance<RecordWrite.Edit>().filter { it.key == record.key }.flatMap { it.edits }
-        return record.edit(edits).data.filterKeys { it.equals(field, ignoreCase = true) }
+        return record.editToSave(edits).data.filterKeys { it.equals(field, ignoreCase = true) }
             .mapValues { it.value.jsonPrimitive.contentOrNull }
     }
 

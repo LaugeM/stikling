@@ -439,6 +439,20 @@ abstract class RecordStoreContract {
     }
 
     @Test
+    fun editGivesSyncTheDatesThatThePagesRead() = runTest {
+        val store = newStore()
+        val key = record(collection).key
+        store.saveLocal(listOf(RawRecord.read(collection, "plants",
+            """{"id":"${key.id}","deletedAt":"2026-12-01T08:00:00Z","DeletedAt":null,"UpdatedAt":"2026-12-02T08:00:00Z"}""")))
+
+        store.edit(key, listOf(set("nickname", "Fern"), set("UpdatedAt", "2026-12-03T08:00:00Z")))
+
+        val data = checkNotNull(store.find(key)).data
+        assertEquals("null", data["deletedAt"].toString())
+        assertEquals("2026-12-03T08:00:00Z", data["updatedAt"]?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun editThatThrowsKeepsTheRecordAndTheChangeList() = runTest {
         val store = newStore()
         val original = record(collection)

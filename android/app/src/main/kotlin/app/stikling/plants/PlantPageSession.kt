@@ -351,7 +351,7 @@ internal class PlantPageSession(
         val changed = linkedMapOf<RecordKey, RawRecord>()
         for (write in writes) when (write) {
             is RecordWrite.New -> changed[write.record.key] = write.record
-            is RecordWrite.Edit -> changed[write.key] = (changed[write.key] ?: store.find(write.key) ?: throw RecordGoneException()).edit(write.edits)
+            is RecordWrite.Edit -> changed[write.key] = (changed[write.key] ?: store.find(write.key) ?: throw RecordGoneException()).editToSave(write.edits)
         }
         val records = changed.values.toList()
         check(active.canLog && isCurrent())

@@ -65,6 +65,25 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
         return if (before == after) this else read(key.space, key.kind, after.toString())
     }
 
+    /**
+     * [edit] for a record that is about to be saved. Sync reads when it was changed and deleted by the exact names,
+     * and the pages read the last spelling. So when one of them has another spelling, every spelling and the
+     * exact name get the value that was set, or else the one the pages read.
+     */
+    fun editToSave(edits: List<JsonEdit>): RawRecord {
+        val edited = edit(edits)
+        if (edited === this) return this
+        val fields = edited.data
+        return edited.edit(listOf("updatedAt", "deletedAt").flatMap { field ->
+            val spellings = fields.keys.filter { it.equals(field, ignoreCase = true) }
+            if (spellings.all { it == field }) return@flatMap emptyList()
+            val set = edits.lastOrNull { edit ->
+                edit is JsonEdit.Set && (edit.path.singleOrNull() as? JsonStep.Field)?.name.equals(field, ignoreCase = true)
+            } as JsonEdit.Set?
+            fields.setEdits(field, set?.value ?: fields.getValue(spellings.last()))
+        })
+    }
+
     companion object {
         fun read(space: RecordSpace, kind: String, json: String): RawRecord {
             val data = Json.parseToJsonElement(json)

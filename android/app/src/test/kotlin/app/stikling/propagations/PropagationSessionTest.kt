@@ -544,6 +544,20 @@ class PropagationSessionTest {
     }
 
     @Test
+    fun anEntryWithoutTheExactNameIsDeletedForSyncToo() = runBlocking {
+        batch(""","deletedAt":"2026-12-20T08:00:00Z","DeletedAt":null,"coverPhotoId":"${id(80)}"""")
+        entry(70, ""","DeletedAt":null,"photoIds":["${id(80)}"]""")
+        put("photos", """{"id":"${id(80)}","subjectType":"Propagation","subjectId":"${id(1)}","DeletedAt":null}""")
+
+        session().deleteEntry(id(1), id(70))
+
+        assertTrue(text(storedEntry(70).data["deletedAt"])!!.startsWith("2026-12-22"))
+        assertTrue(text(list("photos").single()["deletedAt"])!!.startsWith("2026-12-22"))
+        // The batch lost its cover and is still there, for sync as well
+        assertEquals(listOf(JsonNull, JsonNull), listOf(stored().data["coverPhotoId"], stored().data["deletedAt"]))
+    }
+
+    @Test
     fun anEntryDeletedElsewhereIsGoneAndIsNotBroughtBack() = runBlocking {
         batch()
         entry(70, ""","deletedAt":null,"DeletedAt":"2026-12-20T08:00:00Z"""")

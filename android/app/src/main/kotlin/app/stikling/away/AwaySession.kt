@@ -189,7 +189,7 @@ internal class AwaySession(
                 is RecordWrite.New -> changed[write.record.key] = write.record
                 is RecordWrite.Edit -> {
                     val base = changed[write.key] ?: store.find(write.key) ?: throw AwayGoneException()
-                    changed[write.key] = base.edit(write.edits)
+                    changed[write.key] = base.editToSave(write.edits)
                 }
             }
             check(isCurrent()) { "The collection was closed." }

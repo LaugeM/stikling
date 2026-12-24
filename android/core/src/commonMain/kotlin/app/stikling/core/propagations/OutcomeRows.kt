@@ -109,7 +109,7 @@ internal class OutcomeBatch(val raw: RawRecord, role: CollectionRole, val ctx: W
         val view = JsonObject(d + app.stikling.core.sellers.sellerValidationView(enums,plant=false))
         val p = requireNotNull(RecordReader(ctx.zone).decode<Propagation>(view))
         validateBatch(JsonObject(d - "cormSizeMm"), p, false, today)
-        return edit(raw,JsonObject(fields),ctx).keepingSyncNames()
+        return edit(raw,JsonObject(fields),ctx)
     }
     fun date(day:LocalDate?) = (day ?: today).also { require(it in started..today) }
 }

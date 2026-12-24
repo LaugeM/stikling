@@ -85,7 +85,7 @@ class MemoryRecordStore : SignInStore {
 
     override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = mutex.withLock {
         val original = records[key] ?: return@withLock null
-        val changed = original.edit(edits)
+        val changed = original.editToSave(edits)
         if (changed !== original) {
             records = records + (changed.key to changed)
             marks = marks + (changed.key to newMark())

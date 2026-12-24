@@ -115,7 +115,7 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
         val plan = plan(e, values, measurements, kinds)
         val history = if (e.measured) {
             val (text, lines) = line(plan.rows)
-            listOf(edit(entry, buildJsonObject { put("text", text); put("lines", lines) }, c, firstSave = false).keepingSyncNames())
+            listOf(edit(entry, buildJsonObject { put("text", text); put("lines", lines) }, c, firstSave = false))
         } else emptyList()
         return history + save(e, plan)
     }
@@ -143,7 +143,7 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
     fun removeForEntry(entryId: String, measurements: List<RawRecord>): List<RecordWrite> {
         authorize(c, role, store)
         val entry = id(entryId)
-        return measurements.scoped(c, store).filter { it.live(c) && it.data.idAt("entryId") == entry }.map { remove(it, c).keepingSyncNames() }
+        return measurements.scoped(c, store).filter { it.live(c) && it.data.idAt("entryId") == entry }.map { remove(it, c) }
     }
 
     private fun save(e: Entry, plan: Plan): List<RecordWrite> {
@@ -166,10 +166,10 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
                     if (MeasurementAmount.readStored(old as JsonPrimitive).display != d.amount.display) put("value", d.amount.json)
                     if (d.kind != null && row.data.idAt("ownKindId") != null) put("ownKindId", JsonNull)
                 }
-                edit(row, changes, c).keepingSyncNames()
+                edit(row, changes, c)
             }
         }
-        return writes + plan.deleted.map { remove(it, c).keepingSyncNames() }
+        return writes + plan.deleted.map { remove(it, c) }
     }
 
     private fun line(rows: List<Draft>): Pair<String, JsonArray> {

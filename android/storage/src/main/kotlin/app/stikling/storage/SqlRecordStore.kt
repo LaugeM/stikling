@@ -90,7 +90,7 @@ class SqlRecordStore(
 
     override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = transactions.write {
         find(key)?.let { original ->
-            original.edit(edits).also { changed ->
+            original.editToSave(edits).also { changed ->
                 if (changed !== original) {
                     put(changed)
                     putMark(changed.key, newMark())

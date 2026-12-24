@@ -80,15 +80,4 @@ internal fun restored(opened: JsonObject, changed: Map<String, JsonElement>): Js
     return JsonObject(opened.filterKeys { it.lowercase() !in replaced } + changed + ("deletedAt" to JsonNull))
 }
 
-/** [edit] drops older spellings of a field. Sync reads two by their exact names, so those stay. */
-internal fun RecordWrite.Edit.keepingSyncNames(): RecordWrite.Edit {
-    val sets = edits.filterIsInstance<JsonEdit.Set>()
-    return RecordWrite.Edit(key, edits.map { change ->
-        val name = (change.path.single() as JsonStep.Field).name
-        if (change !is JsonEdit.Remove || (name != "updatedAt" && name != "deletedAt")) change
-        else JsonEdit.Set(change.path,
-            sets.first { (it.path.single() as JsonStep.Field).name.equals(name, ignoreCase = true) }.value)
-    })
-}
-
 internal fun remove(row: RawRecord, c: WriteContext) = edit(row, JsonObject(emptyMap()), c, firstSave = false, deleting = true)
