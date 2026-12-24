@@ -15,7 +15,7 @@ internal fun JsonObject.isDeletedForSearch(): Boolean = webField("deletedAt").le
  */
 internal fun countedTags(plant: JsonObject): List<String> =
     if (plant.isDeletedForSearch()) emptyList()
-    else normalizeTags((plant["tags"] as? JsonArray)?.mapNotNull { it.string }.orEmpty())
+    else normalizeTags((plant.webField("tags") as? JsonArray)?.mapNotNull { it.string }.orEmpty())
 
 /** `PlantTags.Normalize`: trimmed, single spaces, each tag once however it is capitalised. */
 internal fun normalizeTags(tags: List<String>): List<String> {

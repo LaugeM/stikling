@@ -357,7 +357,7 @@ class AwayWritesTest {
             val delete = AwayWrites.delete(raw, context, CollectionRole.Editor).single() as RecordWrite.Edit
             val after = raw.edit(delete.edits)
             assertEquals(Instant.parse("2026-12-18T07:15:45.0000001Z"), RecordStamp.read(after.json, zone)?.updatedAt)
-            val removed = RawRecord.read(space, kind, """{$fields,"deletedAt":"2026-12-17T10:00:00Z","DeletedAt":null}""")
+            val removed = RawRecord.read(space, kind, """{$fields,"deletedAt":null,"DeletedAt":"2026-12-17T10:00:00Z"}""")
             assertTrue(AwayWrites.delete(removed, context, CollectionRole.Editor).isEmpty())
             assertTrue(AwayWrites.imBack(listOf(removed), LocalDate(2026, 12, 18), context, CollectionRole.Editor).isEmpty())
             assertFailsWith<IllegalArgumentException> {

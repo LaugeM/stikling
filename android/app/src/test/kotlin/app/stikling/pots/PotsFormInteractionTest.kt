@@ -19,6 +19,8 @@ import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.pots.LibraryPot
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -28,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -121,6 +124,8 @@ class PotsFormInteractionTest {
         /** Holds a save after it is stored, before the app is told so. */
         var stored: CompletableDeferred<Unit>? = null
         var fails = false
+        /** The save is stored, and then the screen is told that it failed. */
+        var failsAfter = false
 
         override suspend fun <T> withPullLock(block: suspend () -> T): T {
             saves.incrementAndGet()
@@ -131,6 +136,7 @@ class PotsFormInteractionTest {
         override suspend fun saveLocal(records: List<RawRecord>) {
             if (fails) error("The database failed")
             inner.saveLocal(records)
+            if (failsAfter) error("The database failed after storing")
         }
     }
 
@@ -237,6 +243,51 @@ class PotsFormInteractionTest {
         app.onNodeWithText("Leave").performClick()
         openRow()
         app.onNodeWithText("Couldn't save that. Try again.").assertDoesNotExist()
+    }
+
+    private fun saveNewPotThatFailsAfterStoring() {
+        val store = testStore()
+        openNew()
+        type("Name (optional)", "Green pot")
+        type("How many", "2")
+        store.failsAfter = true
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+        waitFor("Couldn't save that. Try again.")
+        store.failsAfter = false
+        assertEquals(1, pots().size)
+    }
+
+    @Test
+    fun aNewPotThatWasStoredAlreadyIsSavedWhenItIsSentAgain() {
+        saveNewPotThatFailsAfterStoring()
+        val stored = pots().single()
+
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+
+        waitForGone("Add a pot")
+        assertEquals(stored, pots().single())
+    }
+
+    @Test
+    fun aNewPotChangedElsewhereSinceItWasStoredSaysSoAndKeepsWhatWasTyped() {
+        saveNewPotThatFailsAfterStoring()
+        runBlocking {
+            val records = application.records.open()
+            records.saveLocal(listOf(records.list(space, "pots").single().edit(listOf(
+                JsonEdit.Set(listOf(JsonStep.Field("owned")), JsonPrimitive(6)),
+                JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive("2030-01-01T00:00:00Z")),
+            ))))
+        }
+
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+
+        waitFor("This pot was already saved and has since been changed on another device.")
+        box("Name (optional)").assertTextContains("Green pot")
+        box("How many").assertTextContains("2")
+        assertEquals("6", pots().single().text("owned"))
+        app.onNodeWithText("Add pot").performScrollTo().performClick()
+        waitForGone("Add a pot")
+        assertEquals("2", pots().single().text("owned"))
     }
 
     @Test

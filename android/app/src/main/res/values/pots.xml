@@ -128,4 +128,5 @@
     <string name="pots_container_deleted">The container was deleted on another device, so it can\'t be saved.</string>
     <string name="pots_gone">That pot isn\'t there any more.</string>
     <string name="pots_changed_elsewhere">This pot was changed on another device, so it can\'t be saved like this. %1$s</string>
+    <string name="pots_saved_then_changed">This pot was already saved and has since been changed on another device. What you filled in is still here. If you save again, it replaces what the other device changed in the same fields.</string>
 </resources>

@@ -67,6 +67,12 @@ class PlantFieldNamesTest {
     }
 
     @Test
+    fun aTagPageReadsTheSameSpellingsAsTheList() = runTest {
+        val first = expected.getValue("pages").jsonArray.first().jsonObject
+        assertEquals(listOf(first.text("id")), reader.loadTagged(first.ids("tags").single(), "en").map { it.plant.id })
+    }
+
+    @Test
     fun aLinkCanOpenTheSamePlantRegardlessOfGuidLetterCase() = runTest {
         val id = expected.ids("listed").first()
         val today = LocalDate(2026, 11, 1)

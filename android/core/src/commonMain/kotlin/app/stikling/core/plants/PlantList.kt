@@ -114,7 +114,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
     }
 
     suspend fun load(language: String): PlantList = PlantList(
-        rows(language) { !it.hasValue("deletedAt") && !it.flag("livesElsewhere") }, language,
+        rows(language) { !it.isDeleted() && !it.flag("livesElsewhere") }, language,
     )
 
     /** The plants the search counts under [tag], for the tag's page, in the list's order. */

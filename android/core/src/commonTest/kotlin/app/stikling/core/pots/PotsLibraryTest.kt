@@ -308,7 +308,7 @@ class PotsLibraryTest {
         val draft = LibraryPot(name = "Seed tray", owned = 2)
         val first = PotsLibraryForm.save(id(1), draft, null, null, emptySet(), ctx, editor) as RecordWrite.New
         val gone = row("pots",1, """"createdAt":"2026-03-05T05:10:00Z","updatedAt":"2026-03-06T09:00:00Z","deletedAt":"2026-03-06T09:00:00Z"""")
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<PotGoneException> {
             PotsLibraryForm.save(first.record.key.id, draft, null, gone, emptySet(), ctx, editor)
         }
     }
