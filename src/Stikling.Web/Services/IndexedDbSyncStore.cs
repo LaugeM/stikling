@@ -18,7 +18,7 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task SaveStateAsync(SyncState state) =>
         await (await Module).InvokeVoidAsync("saveSyncState", state);
 
-    /// <summary>Forgets how far this device got, so the next sign-in starts over and merges.</summary>
+    /// <summary>Forgets how far this device got, in the main collection too, so the next sign-in starts over and merges.</summary>
     public async Task ForgetStateAsync() =>
         await (await Module).InvokeVoidAsync("forgetSyncState");
 

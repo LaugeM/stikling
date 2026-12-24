@@ -101,6 +101,38 @@ test("deleteCollectionDatabase ignores anything that isn't a collection id", asy
     await db.deleteCollectionDatabase(null);
 });
 
+test("forgetSyncState forgets the open database and nothing else in it", async () => {
+    install();
+    const db = await importFresh(DB, "forgetmain");
+
+    await db.put("plants", { id: "p1" });
+    await db.put("syncState", { id: "state", cursor: 5 });
+
+    await db.forgetSyncState();
+
+    assert.equal(await db.get("syncState", "state"), null);
+    assert.equal((await db.getAll("plants")).length, 1);
+});
+
+test("forgetSyncState while a collection is open forgets the main database too and closes it again", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "forgetother");
+
+    await db.put("plants", { id: "p1" });
+    await db.put("syncState", { id: "state", cursor: 5 });
+    const main = fake.indexedDB.dbs.get("stikling");
+
+    await db.openCollection(COLLECTION);
+    await db.put("syncState", { id: "state", cursor: 7 });
+    const closesBefore = main.closeCount;
+    await db.forgetSyncState();
+
+    assert.equal(await db.get("syncState", "state"), null);
+    assert.equal(fake.storeData("stikling", "syncState").size, 0);
+    assert.equal(fake.storeData("stikling", "plants").size, 1);
+    assert.equal(main.closeCount, closesBefore + 1);
+});
+
 test("clearAll empties every store of the main database", async () => {
     const fake = install();
     const db = await importFresh(DB, "clearmain");
