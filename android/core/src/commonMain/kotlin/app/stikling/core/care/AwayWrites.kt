@@ -146,7 +146,7 @@ object AwayWrites {
         checkRole(context, role)
         val reader = RecordReader(context.zone)
         val stretches = stored.mapNotNull { raw ->
-            try {
+            val stretch = try {
                 val data = raw.data
                 val fields = buildMap {
                     for (name in stretchFields) data.webField(name)?.let { put(name, it) }
@@ -155,6 +155,11 @@ object AwayWrites {
             } catch (_: IllegalArgumentException) {
                 null
             }
+            // A second spelling of id must not redirect an edit to another stored record.
+            require(stretch == null || stretch.id == raw.key.id) {
+                "The stretch's id does not match its stored record."
+            }
+            stretch
         }
         val span = AwayTime.current(stretches, today) ?: return emptyList()
         val byId = stored.associateBy { it.key.id }

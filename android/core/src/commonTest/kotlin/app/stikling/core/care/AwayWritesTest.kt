@@ -53,6 +53,32 @@ class AwayWritesTest {
     }
 
     @Test
+    fun comingBackRefusesAStretchWithAConflictingIdentity() {
+        val trip = away(31, """"Id":"abcdef00-1234-4567-89ab-000000000032","from":"2026-12-16","until":"2026-12-21","kind":"Away","deletedAt":null""")
+        val unrelatedTrip = away(32, """"from":"2027-01-03","until":"2027-01-10","kind":"Away","deletedAt":null""")
+
+        // The last matching Id describes a different record; a trip in January must not be changed.
+        assertFailsWith<IllegalArgumentException> {
+            AwayWrites.imBack(listOf(trip, unrelatedTrip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        }
+    }
+
+    @Test
+    fun comingBackAcceptsTwoSpellingsOfTheSameGuid() {
+        val trip = away(31, """"Id":"ABCDEF00-1234-4567-89AB-000000000031","from":"2026-12-16","until":"2026-12-17","Until":"2026-12-21","kind":"Away","other":7""")
+        val change = AwayWrites.imBack(listOf(trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        val edit = change.single() as RecordWrite.Edit
+
+        assertEquals(trip.key, edit.key)
+        val result = trip.edit(edit.edits).data
+        assertEquals(JsonPrimitive("abcdef00-1234-4567-89ab-000000000031"), result["id"])
+        assertEquals(JsonPrimitive("ABCDEF00-1234-4567-89AB-000000000031"), result["Id"])
+        assertEquals(JsonPrimitive("2026-12-17"), result["until"])
+        assertEquals(JsonPrimitive("2026-12-18"), result["Until"])
+        assertEquals(JsonPrimitive(7), result["other"])
+    }
+
+    @Test
     fun everyCaseWritesWhatCoreWrites() {
         val vectors = wireJson.parseToJsonElement(goldenVectors("away-writes"))
             .jsonObject.getValue("cases").jsonArray
