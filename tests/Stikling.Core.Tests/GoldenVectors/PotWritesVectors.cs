@@ -181,7 +181,7 @@ public partial class GoldenVectors
                             Assert.Equal(0, await service.AdoptContainersAsync());
                             break;
                         case "cover":
-                            await service.SetCoverAsync(repository.Load(potId)!, Read<Photo>(photos!.First()));
+                            refused = !await service.TrySetCoverAsync(potId, Read<Photo>(photos!.First()));
                             break;
                         case "delete":
                             result = await service.DeleteAsync(potId);
@@ -234,6 +234,8 @@ public partial class GoldenVectors
             await Example("A future edit preserves its original offset when it advances a tick.", "cover",
                 [Json(new { id = potId, createdAt = earlier, updatedAt = Now.AddMinutes(2).ToOffset(TimeSpan.FromHours(-4)) })],
                 [Photo(201, potId, -1)]);
+            await Example("A cover cannot bring back a deleted pot.", "cover",
+                [PotRow(potId, "Box", deleted: true)], [Photo(201, potId, -1)]);
             await Example("A helper cannot set the cover.", "cover", [PotRow(potId, "Box")], [Photo(201, potId, -1)],
                 role: CollectionRole.Helper);
             await Example("Delete writes the newest live photos first and leaves unrelated photos alone.", "delete",

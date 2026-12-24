@@ -96,6 +96,9 @@ data class LibraryPot(
     }
 }
 
+/** A pot the screen was going to change is not stored any more. */
+class PotGoneException : Exception()
+
 /**
  * A change from another device and this form each held, but not together. [keys] are as from
  * [PotsLibraryForm.errors], and [latest] is the record the form has to be read together with.
@@ -142,20 +145,14 @@ object PotsLibraryForm {
         val id = requireNotNull(guid(potId))
         listOfNotNull(original, latest).forEach { listOf(it).scoped(context, kind); require(it.key.id == id) }
         require(errors(pot).isEmpty()) { "The pot form is invalid." }
-        val cover = latest?.takeIf { it.live(context) }?.data?.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
         if (original == null && latest == null) {
             return makeRecord(kind, { pot.fields(null).forEach { (k,v) -> put(k,v) } }, id, context)
         }
-        val baseline = requireNotNull(original ?: latest)
-        val old = LibraryPot.from(baseline.data)
+        if (latest == null || !latest.live(context)) throw PotGoneException()
+        val cover = latest.data.idAt("coverPhotoId")?.takeUnless { chosen -> removedPhotos.any { guid(it) == chosen } }
+        val old = LibraryPot.from((original ?: latest).data)
         require(pot.kind in kinds(old.kind))
-        // SaveAsync uses the copy made when the form opened; a missing latest row only clears its cover.
-        val current = requireNotNull(latest ?: original)
-        val tombstone = !current.live(context)
-        // Only a field changed since the form opened is written over the newest record. A remote
-        // delete has no fields left to compare, so the whole form is written to bring the pot back.
-        val before = if (original == null || tombstone) null
-        else LibraryPot.from(original.data).fields(original.data.idAt("coverPhotoId"))
+        val before = original?.let { old.fields(it.data.idAt("coverPhotoId")) }
         // Keep unknown members and the spelling of untouched numbers, even when they were quoted.
         val formFields = buildJsonObject {
             pot.fields(cover).forEach { (k,v) -> if (k == "coverPhotoId" || before?.get(k) != v) put(k,v) }
@@ -163,29 +160,20 @@ object PotsLibraryForm {
         val creation = when {
             original != null && original.data.instant("createdAt",context) != formEpoch ->
                 original.data.webField("createdAt")!!
-            original == null && latest != null ->
+            original == null ->
                 latest.data.webField("createdAt") ?: JsonPrimitive(formStamp(context.now))
             else -> JsonPrimitive(formStamp(context.now))
         }
-        // A pot deleted elsewhere comes back with every field the opened record had, as the web
-        // saves its whole copy, so a field this version doesn't know isn't lost.
-        val changed = if (tombstone && original != null) {
-            restored(original.data, formFields + ("createdAt" to creation))
-        } else {
-            buildJsonObject {
-                formFields.forEach { (k,v) -> put(k,v) }
-                if (tombstone || latest == null) put("deletedAt",JsonNull)
-                put("createdAt",creation)
-            }
+        val changed = buildJsonObject {
+            formFields.forEach { (k,v) -> put(k,v) }
+            put("createdAt",creation)
         }
-        val save = edit(current, changed, context, firstSave = false)
+        val save = edit(latest, changed, context, firstSave = false)
         // The merge with a change from another device must still hold by the same rules as the form.
-        if (latest != null) {
-            val merged = LibraryPot.from(current.edit(save.edits).data)
-            val problems = errors(merged)
-            if (problems.isNotEmpty()) throw PotMergeException(problems, latest)
-        }
-        return if (latest == null) RecordWrite.New(requireNotNull(original).editToSave(save.edits)) else save
+        val merged = LibraryPot.from(latest.edit(save.edits).data)
+        val problems = errors(merged)
+        if (problems.isNotEmpty()) throw PotMergeException(problems, latest)
+        return save
     }
 
     fun addToShopping(pot: RawRecord, shopping: List<RawRecord>, family: (RawRecord) -> String, c: WriteContext, role: CollectionRole) =

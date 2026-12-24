@@ -435,6 +435,12 @@
   <data name="PotsEditContainer" xml:space="preserve">
     <value>Rediger beholder</value>
   </data>
+  <data name="PotsPotGone" xml:space="preserve">
+    <value>Potten er slettet på en anden enhed, så den kan ikke gemmes.</value>
+  </data>
+  <data name="PotsContainerGone" xml:space="preserve">
+    <value>Beholderen er slettet på en anden enhed, så den kan ikke gemmes.</value>
+  </data>
   <data name="PotsEditPot" xml:space="preserve">
     <value>Rediger potte</value>
   </data>

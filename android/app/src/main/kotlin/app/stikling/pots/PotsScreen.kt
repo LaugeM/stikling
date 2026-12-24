@@ -393,7 +393,11 @@ internal fun PotsScreen(
     // What the form says when its save didn't get through
     val formFailure = model.mergeProblem(collection.space)?.let { keys ->
         resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
-    } ?: if (saveFailed) stringResource(R.string.act_save_failed) else null
+    } ?: when {
+        gone -> stringResource(if (draft?.isContainer == true) R.string.pots_container_deleted else R.string.pots_pot_deleted)
+        saveFailed -> stringResource(R.string.act_save_failed)
+        else -> null
+    }
 
     // Saved, so a turn of the phone doesn't move the reader back to the pot
     var found by rememberSaveable { mutableStateOf(false) }

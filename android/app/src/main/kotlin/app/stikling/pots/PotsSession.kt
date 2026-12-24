@@ -2,6 +2,7 @@ package app.stikling.pots
 
 import app.stikling.ActiveRecords
 import app.stikling.core.pots.LibraryPot
+import app.stikling.core.pots.PotGoneException
 import app.stikling.core.pots.PotsLibrary
 import app.stikling.core.pots.PotsLibraryForm
 import app.stikling.core.pots.PotsLibraryLoader
@@ -17,9 +18,6 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
-
-/** A pot the screen was going to change is not stored any more. */
-internal class PotGoneException : Exception()
 
 /**
  * The reads and writes of the pot library for one collection. Every write reads the records again,

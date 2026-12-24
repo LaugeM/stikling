@@ -104,15 +104,13 @@ class PotsLibraryTest {
         }
     }
 
-    @Test fun savingAnOpenFormReconstructsThePotAfterAnotherDeviceDeletesIt() {
-        val old = row("pots",1,""""name":"Box","owned":4,"topCm":"14.00","material":"Glass"""")
-        val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z","futureFlag":true""")
+    @Test fun anOpenFormCannotBringBackADeletedPot() {
+        val old = savedOriginal()
+        val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z"""")
         val draft = LibraryPot.from(old.data).copy(notes="Edited")
-        val edit = PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor) as RecordWrite.Edit
-        val saved = removed.edit(edit.edits).data
-        assertEquals(JsonNull,saved.webField("deletedAt"))
-        assertEquals(draft,LibraryPot.from(saved))
-        assertEquals(JsonPrimitive(true),saved["futureFlag"])
+        assertFailsWith<PotGoneException> {
+            PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor)
+        }
     }
 
     private fun savedOriginal() = row("pots",1,
@@ -120,26 +118,13 @@ class PotsLibraryTest {
 
     @Test fun aRestoredPotKeepsTheCreationDateOfTheOpenForm() {
         val old = savedOriginal()
-        val latest = row("pots",1,""""deletedAt":"2025-01-01T00:00:00Z","futureColour":15""")
+        val latest = row("pots",1,""""name":"Jar","owned":4,"deletedAt":null,"futureColour":15""")
         val edited = LibraryPot.from(old.data).copy(notes="Restored")
         val write = PotsLibraryForm.save(id(1),edited,old,latest,emptySet(),ctx,editor) as RecordWrite.Edit
         val saved = latest.edit(write.edits).data
         assertEquals(old.data["createdAt"],saved["createdAt"])
         assertEquals(JsonPrimitive(15),saved["futureColour"])
         assertEquals(edited,LibraryPot.from(saved))
-    }
-
-    @Test fun aRevivedPotBringsBackUnknownFieldsFromTheOpenedRecord() {
-        val old = row("pots",1,""""name":"Box","owned":4,"topCm":"14.00","futureField":"keep me","futureNum":42""")
-        // Another device deletes the pot, stripping it to its id and dates.
-        val removed = row("pots",1,""""deletedAt":"2025-01-03T00:00:00Z","updatedAt":"2025-01-03T00:00:00Z"""")
-        val draft = LibraryPot.from(old.data).copy(notes="Edited")
-        val edit = PotsLibraryForm.save(id(1),draft,old,removed,emptySet(),ctx,editor) as RecordWrite.Edit
-        val saved = removed.edit(edit.edits).data
-        assertEquals(JsonNull,saved.webField("deletedAt"))
-        assertEquals(JsonPrimitive("keep me"),saved["futureField"])
-        assertEquals(JsonPrimitive(42),saved["futureNum"])
-        assertEquals(JsonPrimitive("Edited"),saved["notes"])
     }
 
     @Test fun aMergeThatBreaksTheRulesSavesNothing() {
@@ -180,15 +165,11 @@ class PotsLibraryTest {
         assertEquals("12",saved.webField("bottomCm")?.jsonPrimitive?.content)
     }
 
-    @Test fun savingAnOpenFormUpsertsAMissingPot() {
+    @Test fun anOpenFormCannotRecreateAMissingPot() {
         val old = savedOriginal()
-        val edited = LibraryPot.from(old.data).copy(notes="Recovered")
-        val saved = (PotsLibraryForm.save(id(1),edited,old,null,emptySet(),ctx,editor) as RecordWrite.New).record
-        assertEquals(id(1),saved.key.id)
-        assertEquals(old.data["createdAt"],saved.data["createdAt"])
-        assertEquals(JsonPrimitive(true),saved.data["future"])
-        assertEquals(JsonNull,saved.data["coverPhotoId"])
-        assertEquals(edited,LibraryPot.from(saved.data))
+        assertFailsWith<PotGoneException> {
+            PotsLibraryForm.save(id(1),LibraryPot.from(old.data),old,null,emptySet(),ctx,editor)
+        }
     }
 
     @Test fun futurePotEnumsDoNotHideTheLibraryOrChangeOnANoteEdit() {
