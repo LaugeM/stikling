@@ -631,11 +631,10 @@ private fun OrderRow(order: OrderView, text: SellersText, today: LocalDate, open
         shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(state, Modifier.weight(2f), style = MaterialTheme.typography.bodyMedium)
-            Text(count, Modifier.weight(3f), style = MaterialTheme.typography.bodyMedium,
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(state, style = MaterialTheme.typography.titleMedium)
+            Text(count, style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
