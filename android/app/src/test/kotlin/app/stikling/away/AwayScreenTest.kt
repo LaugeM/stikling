@@ -616,6 +616,28 @@ class AwayScreenTest {
     }
 
     @Test
+    fun retryingACommittedTripAfterTheSystemStopsTheAppDoesNotAddItAgain() {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        show(before, navId = 1)
+        arrived(before, 1)
+        before.openNew()
+        before.update { it.withFrom(LocalDate(2025, 6, 18)) }
+
+        // Android kept the form in its last snapshot. The database write finished afterwards.
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+        before.save(view)
+        app.waitUntil(10_000) { pump(); before.draft == null }
+        val originalId = stretches().single().text("id")
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        show(restored, navId = 1)
+        if (restored.draft != null) restored.save(view)
+        app.waitUntil(10_000) { pump(); restored.draft == null }
+        assertEquals(listOf(originalId), stretches().map { it.text("id") })
+    }
+
+    @Test
     fun aStopBringsBackTheFormThatWasTypedIn() {
         val saved = SavedStateHandle()
         val before = pinned(AwayViewModel(application, saved))
