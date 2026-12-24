@@ -149,7 +149,7 @@ object ImportPreview {
             }
         }
         val existing=if(batch) data.propagations else data.plants
-        val byId=existing.map { it.key.id }.toSet()
+        val byId=existing.associateBy { it.key.id }
         val known=existing.filter { it.live(ctx) }.map { r->(if(batch) r.data.text("startedOn")?:"0001-01-01" else r.data.text("acquiredOn")) to names(r.data,batch,data.danish) }
         val parents=if(batch) data.plants.filter { it.live(ctx) && status(it.data)=="Active" }.map { it to names(it.data,false,data.danish) } else emptyList()
         return sheet.rows.mapIndexed { index,cells->
@@ -170,9 +170,10 @@ object ImportPreview {
             val alternate=name!=null && if(get(Column.Genus)!=null) !same.equal(name,names(JsonObject(f),batch,data.danish).botanical.orEmpty()) else "nickname" in f
             if (nick!=null) {set("nickname",nick);if(alternate && name!=null && !same.equal(nick,name)) unread+=typed.getValue(Column.Name)}
             else if(get(Column.Genus)!=null && alternate) set("nickname",name)
+            // The problems are listed in the order the columns are read here, which is the web's
+            get(Column.Number)?.let { val n=PlantRecordRules.collectionNumber(it);if(n==null || !PlantRecordRules.validNumber(n)) issue(Column.Number,"ProblemNumber") else set("collectionNumber",n) }
             val care=mutableListOf<Pair<CareKind,LocalDate>>()
-            for ((c,ck) in listOf(Column.GotOn to null,Column.StartedOn to null,Column.LastWatered to CareKind.Watered,
-                Column.LastFed to CareKind.Fertilised,Column.LastRepotted to CareKind.Repotted)) get(c)?.let { v->
+            fun day(c:Column,ck:CareKind?=null) = get(c)?.let { v->
                 val d=ImportCells.date(v,order,today)
                 when {
                     d==null->issue(c,"ProblemDate")
@@ -182,16 +183,17 @@ object ImportPreview {
                     else->set(if(batch)"startedOn" else "acquiredOn",d)
                 }
             }
+            day(Column.GotOn);day(Column.StartedOn)
             if(batch && "startedOn" !in f) set("startedOn",today.toString())
-            for((c,key,table) in listOf(Triple(Column.Medium,"medium",ImportWords.medium),Triple(Column.Method,"type",ImportWords.method),
-                Triple(Column.Origin,"origin",ImportWords.origin),Triple(Column.Raised,"raisedAs",ImportWords.raised),Triple(Column.Status,"status",ImportWords.status))) {
+            for((c,key,table) in listOf(Triple(Column.Method,"type",ImportWords.method),Triple(Column.Origin,"origin",ImportWords.origin),
+                Triple(Column.Raised,"raisedAs",ImportWords.raised),Triple(Column.Medium,"medium",ImportWords.medium),Triple(Column.Status,"status",ImportWords.status))) {
                 val v=get(c)?:continue;val word=ImportCells.value(table,v);if(word==null) issue(c,"Problem"+c.name) else set(key,word)
             }
             set("source",get(Column.Source))
             get(Column.Price)?.let { val n=ImportCells.price(it);if(n==null) issue(Column.Price,"ProblemPrice") else f["pricePaid"]=Json.parseToJsonElement(n) }
             get(Column.HowMany)?.let { val n=it.takeIf { v->v.all { c->c in '0'..'9' } }?.toIntOrNull()
                 if(n==null||n<1) issue(Column.HowMany,"ProblemHowMany") else if(batch||n!=1) f[if(batch)"initialCount" else "count"]=JsonPrimitive(n) }
-            get(Column.Number)?.let { val n=PlantRecordRules.collectionNumber(it);if(n==null || !PlantRecordRules.validNumber(n)) issue(Column.Number,"ProblemNumber") else set("collectionNumber",n) }
+            day(Column.LastWatered,CareKind.Watered);day(Column.LastFed,CareKind.Fertilised);day(Column.LastRepotted,CareKind.Repotted)
             get(Column.Tags)?.let { v-> f["tags"]=JsonArray(v.split(';',',','|').map { tag->tag.split(' ').map(DotNetText::trim).filter(String::isNotEmpty).joinToString(" ") }.filter(String::isNotEmpty).distinctBy(DotNetText::ignoreCaseKey).map(::JsonPrimitive)) }
             var parent=ParentMatch.NotGiven;var parentName:String?=null
             get(Column.Parent)?.let { v->
@@ -226,7 +228,10 @@ object ImportPreview {
             val lines=listOfNotNull(get(Column.AboutIt),tail,get(Column.PottedWith)?.let { "Potted with "+it })+
                 (about+unread.sorted()).mapNotNull { i->cells[i].takeIf(String::isNotEmpty)?.let { sheet.headings[i]+": "+it } }
             set("notes",lines.joinToString("\n").ifEmpty { null })
-            val fields=JsonObject(f);val n=names(fields,batch,data.danish);val id=sheet.rowId(data.kind,index)
+            val fields=JsonObject(f);val n=names(fields,batch,data.danish);
+            // A row whose record was removed, as after Undo, is added as a new record, as on the web
+            var removed=0;var id=sheet.rowId(data.kind,index)
+            while(byId[id]?.live(ctx)==false) id=sheet.rowId(data.kind,index,++removed)
             val date=fields.text(if(batch)"startedOn" else "acquiredOn")
             val dup=known.any { (whenAdded,prior)->whenAdded==date && if(batch) same.equal(n.display,prior.display) else n.similar(prior) }
             val cant=when {

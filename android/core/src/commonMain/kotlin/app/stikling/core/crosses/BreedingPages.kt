@@ -1,5 +1,6 @@
 package app.stikling.core.crosses
 
+import app.stikling.core.today.TodayStrings
 import app.stikling.core.stock.storedDecimal
 import app.stikling.core.fields.FieldNames
 import app.stikling.core.model.*
@@ -71,7 +72,7 @@ class BreedingPages(
     private fun parent(row: RawRecord, id: String, name: String): BreedingParent {
         val p = plants[row.ref(id)]
         val label = p?.let(::plantName) ?: row.word(name).clean()
-        return BreedingParent(p, label ?: if (da) "en plante du ikke har mere" else "a plant you no longer have", label != null)
+        return BreedingParent(p, label ?: TodayStrings.format(language, "ParentGone"), label != null)
     }
     private fun same(a: RawRecord, af: String, b: RawRecord, bf: String): Boolean {
         val x = a.ref(af + "PlantId"); val y = b.ref(bf + "PlantId")
@@ -83,7 +84,7 @@ class BreedingPages(
         val a = parent(row, "podParentPlantId", "podParentName")
         val b = parent(row, "pollenParentPlantId", "pollenParentName")
         val self = same(row, "podParent", row, "pollenParent")
-        val title = if (self) a.label + if (da) " selvbestøvet" else " selfed" else a.label + " × " + b.label
+        val title = if (self) TodayStrings.format(language, "TitleSelf", a.label) else a.label + " × " + b.label
         val name = row.word("name").clean()
         val outcome = row.data.seedField("outcome").string?.let { DotNetEnum.parse(it,PageOutcome.entries)?.name }
         return BreedingCross(row, a, b, self, title, name ?: title, name?.let { "$it ($title)" } ?: title, outcome)
@@ -109,7 +110,7 @@ class BreedingPages(
         val c = crosses.firstOrNull { it.raw.key.id == lot.ref("crossId") }
         val botanical = listOfNotNull(lot.word("genus").clean()?.lowercase()?.replaceFirstChar { it.uppercaseChar() },
             lot.word("species").clean()?.lowercase(), lot.word("cultivar").clean()?.trim('\'', '"')?.ifEmpty { null }?.let { "'$it'" }).joinToString(" ")
-        val title = botanical.ifEmpty { c?.name ?: lot.word("source").clean() ?: if (da) "Frøparti" else "Seed lot" }
+        val title = botanical.ifEmpty { c?.name ?: lot.word("source").clean() ?: TodayStrings.format(language, "LotUnnamed") }
         val sowings = seedBatches.filter { it.ref("seedLotId") == lot.key.id }
         BreedingLot(lot, title, c, sowings, testsByLot[lot.key.id].orEmpty(), originalRows(sowings).sumOf { it.number("initialCount", 1) })
     }

@@ -1526,6 +1526,250 @@
       "expected": null
     },
     {
+      "name": "An order goes by its seller, a removed one's last name, or the name kept on it en-GB",
+      "input": {
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Old  shop",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000403",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Merged shop",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000401"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000405",
+              "name": "Merged into the old one",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000402"
+            }
+          ],
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000411",
+              "orderedOn": "2025-09-01",
+              "shipping": 1,
+              "sellerName": "Typed one"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000412",
+              "orderedOn": "2025-09-02",
+              "shipping": 2,
+              "sellerName": "  Only   typed "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000413",
+              "orderedOn": "2025-09-03",
+              "shipping": 3,
+              "sellerName": "shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000414",
+              "orderedOn": "2025-09-04",
+              "shipping": 4,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000401",
+              "sellerName": "Typed four"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000415",
+              "orderedOn": "2025-09-05",
+              "shipping": 5,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000402",
+              "sellerName": "Typed five"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000416",
+              "orderedOn": "2025-09-06",
+              "shipping": 6,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000403",
+              "sellerName": "Typed six"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000417",
+              "orderedOn": "2025-09-07",
+              "shipping": 7,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000499",
+              "sellerName": "Typed seven"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000418",
+              "orderedOn": "2025-09-08",
+              "shipping": 8,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000404",
+              "sellerName": "Typed eight"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000419",
+              "orderedOn": "2025-09-09",
+              "shipping": 9,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000405",
+              "sellerName": "Typed nine"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000420",
+              "orderedOn": "2025-09-10",
+              "shipping": 10
+            }
+          ]
+        },
+        "culture": "en-GB",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-09-10",
+              "name": null,
+              "amount": {
+                "exact": "10",
+                "shown": "10"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000420"
+            },
+            {
+              "date": "2025-09-09",
+              "name": "Old shop",
+              "amount": {
+                "exact": "9",
+                "shown": "9"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000419"
+            },
+            {
+              "date": "2025-09-08",
+              "name": "Shop",
+              "amount": {
+                "exact": "8",
+                "shown": "8"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000418"
+            },
+            {
+              "date": "2025-09-07",
+              "name": "Typed seven",
+              "amount": {
+                "exact": "7",
+                "shown": "7"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000417"
+            },
+            {
+              "date": "2025-09-06",
+              "name": "Typed six",
+              "amount": {
+                "exact": "6",
+                "shown": "6"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000416"
+            },
+            {
+              "date": "2025-09-05",
+              "name": "Old shop",
+              "amount": {
+                "exact": "5",
+                "shown": "5"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000415"
+            },
+            {
+              "date": "2025-09-04",
+              "name": "Shop",
+              "amount": {
+                "exact": "4",
+                "shown": "4"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000414"
+            },
+            {
+              "date": "2025-09-03",
+              "name": "Shop",
+              "amount": {
+                "exact": "3",
+                "shown": "3"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000413"
+            },
+            {
+              "date": "2025-09-02",
+              "name": "Only typed",
+              "amount": {
+                "exact": "2",
+                "shown": "2"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000412"
+            },
+            {
+              "date": "2025-09-01",
+              "name": "Typed one",
+              "amount": {
+                "exact": "1",
+                "shown": "1"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000411"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Significant digits aren't lost near the decimal limit en-GB",
       "input": {
         "stored": {
@@ -3125,6 +3369,250 @@
         "offsetHours": 0
       },
       "expected": null
+    },
+    {
+      "name": "An order goes by its seller, a removed one's last name, or the name kept on it da-DK",
+      "input": {
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Old  shop",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000403",
+              "deletedAt": "2025-12-31T23:30:00Z"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Merged shop",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000401"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000405",
+              "name": "Merged into the old one",
+              "deletedAt": "2025-12-31T23:30:00Z",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000402"
+            }
+          ],
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000411",
+              "orderedOn": "2025-09-01",
+              "shipping": 1,
+              "sellerName": "Typed one"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000412",
+              "orderedOn": "2025-09-02",
+              "shipping": 2,
+              "sellerName": "  Only   typed "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000413",
+              "orderedOn": "2025-09-03",
+              "shipping": 3,
+              "sellerName": "shop"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000414",
+              "orderedOn": "2025-09-04",
+              "shipping": 4,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000401",
+              "sellerName": "Typed four"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000415",
+              "orderedOn": "2025-09-05",
+              "shipping": 5,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000402",
+              "sellerName": "Typed five"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000416",
+              "orderedOn": "2025-09-06",
+              "shipping": 6,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000403",
+              "sellerName": "Typed six"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000417",
+              "orderedOn": "2025-09-07",
+              "shipping": 7,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000499",
+              "sellerName": "Typed seven"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000418",
+              "orderedOn": "2025-09-08",
+              "shipping": 8,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000404",
+              "sellerName": "Typed eight"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000419",
+              "orderedOn": "2025-09-09",
+              "shipping": 9,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000405",
+              "sellerName": "Typed nine"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000420",
+              "orderedOn": "2025-09-10",
+              "shipping": 10
+            }
+          ]
+        },
+        "culture": "da-DK",
+        "offsetHours": 0
+      },
+      "expected": [
+        {
+          "year": 2025,
+          "spent": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "plants": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "shipping": {
+            "exact": "55",
+            "shown": "55"
+          },
+          "supplies": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "other": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "broughtIn": {
+            "exact": "0",
+            "shown": "0"
+          },
+          "lines": [
+            {
+              "date": "2025-09-10",
+              "name": null,
+              "amount": {
+                "exact": "10",
+                "shown": "10"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000420"
+            },
+            {
+              "date": "2025-09-09",
+              "name": "Old shop",
+              "amount": {
+                "exact": "9",
+                "shown": "9"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000419"
+            },
+            {
+              "date": "2025-09-08",
+              "name": "Shop",
+              "amount": {
+                "exact": "8",
+                "shown": "8"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000418"
+            },
+            {
+              "date": "2025-09-07",
+              "name": "Typed seven",
+              "amount": {
+                "exact": "7",
+                "shown": "7"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000417"
+            },
+            {
+              "date": "2025-09-06",
+              "name": "Typed six",
+              "amount": {
+                "exact": "6",
+                "shown": "6"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000416"
+            },
+            {
+              "date": "2025-09-05",
+              "name": "Old shop",
+              "amount": {
+                "exact": "5",
+                "shown": "5"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000415"
+            },
+            {
+              "date": "2025-09-04",
+              "name": "Shop",
+              "amount": {
+                "exact": "4",
+                "shown": "4"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000414"
+            },
+            {
+              "date": "2025-09-03",
+              "name": "Shop",
+              "amount": {
+                "exact": "3",
+                "shown": "3"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000413"
+            },
+            {
+              "date": "2025-09-02",
+              "name": "Only typed",
+              "amount": {
+                "exact": "2",
+                "shown": "2"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000412"
+            },
+            {
+              "date": "2025-09-01",
+              "name": "Typed one",
+              "amount": {
+                "exact": "1",
+                "shown": "1"
+              },
+              "part": "Shipping",
+              "link": "Order",
+              "linkId": "abcdef00-1234-4567-89ab-000000000411"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "Significant digits aren't lost near the decimal limit da-DK",

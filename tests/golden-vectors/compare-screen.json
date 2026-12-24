@@ -2212,6 +2212,261 @@
         "kept": 0,
         "passed": 0
       }
+    },
+    {
+      "name": "Own measurement kinds on a card",
+      "input": {
+        "action": "columns",
+        "crossId": "abcdef00-1234-4567-89ab-000000000601",
+        "ids": "abcdef00-1234-4567-89ab-000000000603",
+        "crosses": [
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": "Leaf",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Bud",
+            "pollinatedOn": "2026-11-01",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000601",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "seedLots": [
+          {
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "crossId": "abcdef00-1234-4567-89ab-000000000601",
+            "source": null,
+            "sellerId": null,
+            "collectedOn": null,
+            "sowBy": null,
+            "amount": null,
+            "amountUnit": null,
+            "amountIsAbout": false,
+            "note": null,
+            "usedUpOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000602",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000602",
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-11-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000603",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000603",
+            "occurredAt": "2026-11-01T12:00:00.1234567+00:00",
+            "kind": "Created",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000604",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "measurements": [
+          {
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000603",
+            "entryId": "abcdef00-1234-4567-89ab-000000000604",
+            "measuredAt": "2026-11-01T12:00:00.1234567+00:00",
+            "kind": null,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000611",
+            "ownKindName": "Span",
+            "ownKindIsLength": null,
+            "value": 12,
+            "id": "abcdef00-1234-4567-89ab-000000000621",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000603",
+            "entryId": "abcdef00-1234-4567-89ab-000000000604",
+            "measuredAt": "2026-11-01T12:00:00.1234567+00:00",
+            "kind": null,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000612",
+            "ownKindName": "Width then",
+            "ownKindIsLength": null,
+            "value": 4,
+            "id": "abcdef00-1234-4567-89ab-000000000622",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000603",
+            "entryId": "abcdef00-1234-4567-89ab-000000000604",
+            "measuredAt": "2026-11-01T12:00:00.1234567+00:00",
+            "kind": null,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000613",
+            "ownKindName": "Knots",
+            "ownKindIsLength": null,
+            "value": 7,
+            "id": "abcdef00-1234-4567-89ab-000000000623",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000603",
+            "entryId": "abcdef00-1234-4567-89ab-000000000604",
+            "measuredAt": "2026-11-01T12:00:00.1234567+00:00",
+            "kind": "Height",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": null,
+            "value": 17,
+            "id": "abcdef00-1234-4567-89ab-000000000624",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "ownMeasureKinds": [
+          {
+            "name": "Leaf span",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000611",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000612",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Nodes",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000613",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "ownId": "abcdef00-1234-4567-89ab-000000000611",
+          "ownName": "Leaf span",
+          "value": "12"
+        },
+        {
+          "ownId": "abcdef00-1234-4567-89ab-000000000612",
+          "ownName": "Width then",
+          "value": "4"
+        },
+        {
+          "ownId": "abcdef00-1234-4567-89ab-000000000613",
+          "ownName": "Nodes",
+          "value": "7"
+        },
+        {
+          "ownId": null,
+          "ownName": null,
+          "value": "17"
+        }
+      ]
     }
   ]
 }

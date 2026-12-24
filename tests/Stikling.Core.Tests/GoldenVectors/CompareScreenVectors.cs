@@ -108,7 +108,37 @@ public partial class GoldenVectors
                     seedLots = new[] { Json(lot) }, propagations = new[] { Json(seedling) } }, new { rows = pair.Rows.Select(r => r.View.Cross.Id),
                     pair.Count, pair.Took, pair.Sown, pair.CameUp, pair.Alive, pair.Kept, pair.Passed }));
             }
+            result.Add(Columns());
             return result;
+        }
+
+        // The measurements on a seedling's card: a renamed own kind, a removed one that has a name and one without
+        private static Case Columns()
+        {
+            var cross = new Cross { Id = Id(601), PodParentName = "Leaf", PollenParentName = "Bud", PollinatedOn = Today };
+            var lot = new SeedLot { Id = Id(602), CrossId = cross.Id };
+            var batch = new Propagation { Id = Id(603), SeedLotId = lot.Id, StartedOn = Today };
+            var entry = new TimelineEntry { Id = Id(604), SubjectId = batch.Id, SubjectType = SubjectType.Propagation, OccurredAt = Now };
+            Measurement Reading(int id, MeasureKind? kind, OwnMeasureKind? own, string? then, decimal value) => new()
+                { Id = Id(id), EntryId = entry.Id, SubjectId = batch.Id, Kind = kind, OwnKindId = own?.Id, OwnKindName = then,
+                  MeasuredAt = Now, Value = value };
+            var renamed = new OwnMeasureKind { Id = Id(611), Name = "Leaf span" };
+            var nameless = new OwnMeasureKind { Id = Id(612), Name = "", DeletedAt = Now };
+            var removed = new OwnMeasureKind { Id = Id(613), Name = "Nodes", DeletedAt = Now };
+            var readings = new[] { Reading(621, null, renamed, "Span", 12), Reading(622, null, nameless, "Width then", 4),
+                Reading(623, null, removed, "Knots", 7), Reading(624, MeasureKind.Height, null, null, 17) };
+            var timeline = new FakeTimelineRepository();
+            timeline.Entries.Add(entry);
+            var measures = new FakeMeasurementRepository();
+            foreach (var reading in readings) measures.Measurements[reading.Id] = reading;
+            var kinds = new FakeOwnMeasureKindRepository();
+            foreach (var kind in new[] { renamed, nameless, removed }) kinds.Kinds[kind.Id] = kind;
+            var shown = new MeasurementService(measures, kinds, timeline, Time).ForSubjectAsync(batch.Id).GetAwaiter().GetResult();
+            return new("Own measurement kinds on a card", new { action = "columns", crossId = cross.Id, ids = batch.Id,
+                crosses = new[] { Json(cross) }, seedLots = new[] { Json(lot) }, propagations = new[] { Json(batch) },
+                timeline = new[] { Json(entry) }, measurements = readings.Select(r => Json(r)), ownMeasureKinds = new[] { Json(renamed), Json(nameless), Json(removed) } },
+                shown.OrderBy(m => m.Id).Select(m => new { ownId = m.OwnKindId, ownName = m.OwnKindName,
+                    value = m.Value.ToString(CultureInfo.InvariantCulture) }).ToArray());
         }
     }
 }

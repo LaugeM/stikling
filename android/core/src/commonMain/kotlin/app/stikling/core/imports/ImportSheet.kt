@@ -16,9 +16,12 @@ data class ImportSheet(
 ) {
     fun samples(column: Int) = rows.asSequence().mapNotNull { it.getOrNull(column)?.takeIf(String::isNotEmpty) }.take(2).toList()
 
-    /** The same sheet retains the same row identities across retries, filenames, encodings and restarts. */
-    fun rowId(kind: ImportKind, row: Int): String =
-        nameBasedRecordId(Uuid.parse(fileId), kind.name + ":" + rowNumbers[row])
+    /**
+     * The same sheet retains the same row identities across retries, filenames, encodings and restarts. [removed]
+     * counts the records of this row that have been removed since, and each of those keeps its identity.
+     */
+    fun rowId(kind: ImportKind, row: Int, removed: Int = 0): String =
+        nameBasedRecordId(Uuid.parse(fileId), kind.name + ":" + rowNumbers[row] + if (removed == 0) "" else ":$removed")
 
     companion object {
         const val maxBytes = 5 * 1024 * 1024

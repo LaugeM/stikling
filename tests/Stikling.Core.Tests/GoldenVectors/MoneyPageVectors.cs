@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Stikling.Core.Models;
+using Stikling.Core.Sellers;
 using Stikling.Core.Spending;
 
 namespace Stikling.Core.Tests.GoldenVectors;
@@ -83,6 +84,24 @@ public partial class GoldenVectors
                 {
                     ["promises"] = [new { id=Id(121), state="Sold", of="SeedLot", subjectId=lot, price=12, madeOn=(string?)null }]
                 }, reject:true);
+                Add("An order goes by its seller, a removed one's last name, or the name kept on it " + culture, culture, 0, new()
+                {
+                    ["sellers"] = [new { id=Id(401), name="Shop" },
+                        new { id=Id(402), name="Old  shop", deletedAt=instant },
+                        new { id=Id(403), deletedAt=instant },
+                        new { id=Id(404), name="Merged shop", deletedAt=instant, mergedIntoId=Id(401) },
+                        new { id=Id(405), name="Merged into the old one", deletedAt=instant, mergedIntoId=Id(402) }],
+                    ["orders"] = [new { id=Id(411), orderedOn="2025-09-01", shipping=1, sellerName="Typed one" },
+                        new { id=Id(412), orderedOn="2025-09-02", shipping=2, sellerName="  Only   typed " },
+                        new { id=Id(413), orderedOn="2025-09-03", shipping=3, sellerName="shop" },
+                        new { id=Id(414), orderedOn="2025-09-04", shipping=4, sellerId=Id(401), sellerName="Typed four" },
+                        new { id=Id(415), orderedOn="2025-09-05", shipping=5, sellerId=Id(402), sellerName="Typed five" },
+                        new { id=Id(416), orderedOn="2025-09-06", shipping=6, sellerId=Id(403), sellerName="Typed six" },
+                        new { id=Id(417), orderedOn="2025-09-07", shipping=7, sellerId=Id(499), sellerName="Typed seven" },
+                        new { id=Id(418), orderedOn="2025-09-08", shipping=8, sellerId=Id(404), sellerName="Typed eight" },
+                        new { id=Id(419), orderedOn="2025-09-09", shipping=9, sellerId=Id(405), sellerName="Typed nine" },
+                        new { id=Id(420), orderedOn="2025-09-10", shipping=10 }]
+                });
                 Add("Significant digits aren't lost near the decimal limit " + culture, culture, 0, new()
                 {
                     ["orders"] = [new { id=order, orderedOn="2025-06-07", shipping="12345678901234567890123456.998" }],
@@ -101,7 +120,7 @@ public partial class GoldenVectors
                 IReadOnlyList<MoneyYear> Calculate() => Stikling.Core.Spending.Money.ByYear(Rows<Plant>("plants"), Rows<Order>("orders"), Rows<OrderItem>("orderItems"),
                     Rows<SupplyEntry>("supplyEntries"), Rows<ShoppingItem>("shoppingItems"), Rows<TimelineEntry>("timeline"),
                     Rows<Propagation>("propagations"), t => DateOnly.FromDateTime(t.ToOffset(TimeSpan.FromHours(offsetHours)).DateTime),
-                    soldLabels:names, promises:Rows<Promise>("promises"));
+                    orderName:o => new SellerList(Rows<Seller>("sellers")).ShownName(o.SellerId,o.SellerName), soldLabels:names, promises:Rows<Promise>("promises"));
                 if (reject)
                 {
                     Assert.Throws<JsonException>(() => Calculate());

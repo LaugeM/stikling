@@ -49,7 +49,7 @@ private fun guidInQuery(s:String):String? {
 class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:TimeZone, private val language:String, role:CollectionRole) {
     companion object {
         val base = listOf("plants","propagations","crosses","seedLots")
-        val details = listOf("photos","leaves","timeline","measurements")
+        val details = listOf("photos","leaves","timeline","measurements","ownMeasureKinds")
     }
     init { require(space.owner==RecordOwner.Collection && rows.all { it.key.space==space && it.key.kind in base+details }) }
     private val byKind=rows.groupBy { it.key.kind }
@@ -77,11 +77,12 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
     }
     private fun newestPhoto(id:String)=live("photos").filter { it.data.idAt("subjectId")==id && it.data.bool("isReference")!=true }
         .maxByOrNull { it.stamp("takenAt",zone) }?.webId()
+    private val kindNames by lazy { MeasurementForm.kindNames(byKind["ownMeasureKinds"].orEmpty()) }
     private fun readings(id:String):List<ComparedMeasure> {
         val entries=live("timeline").filter { it.data.idAt("subjectId")==id }.mapTo(mutableSetOf()) { it.webId() }
         val rows=byKind["measurements"].orEmpty().filter { it.data.idAt("subjectId")==id && it.data.idAt("entryId") in entries }
         val readings=rows.mapNotNull { r->
-            val v=MeasurementForm.byEntry(listOf(r),zone,language.startsWith("da",true)).values.firstOrNull()?.firstOrNull() ?: return@mapNotNull null
+            val v=MeasurementForm.byEntry(listOf(r),zone,language.startsWith("da",true),kindNames).values.firstOrNull()?.firstOrNull() ?: return@mapNotNull null
             val m=ComparedMeasure(v.kind?.name,v.ownKindId,v.name,v.length,MeasurementAmount.readStored(v.value).display)
             m to r.stamp("measuredAt",zone)
         }
@@ -148,7 +149,7 @@ class CrossComparison(space:RecordSpace, rows:List<RawRecord>, private val zone:
     private fun titled(c:BreedingCross):BreedingCross {
         val self=parent(c.raw,"podParent",c.raw,"pollenParent")
         if(self==c.self) return c
-        val title=if(self) c.pod.label+(if(language.startsWith("da",true)) " selvbestøvet" else " selfed") else c.pod.label+" × "+c.pollen.label
+        val title=if(self) TodayStrings.format(language,"TitleSelf",c.pod.label) else c.pod.label+" × "+c.pollen.label
         val name=c.raw.data.text("name")?.let(DotNetText::trim)?.takeIf(String::isNotEmpty)
         return c.copy(self=self,title=title,name=name?:title,fullName=name?.let { it+" ("+title+")" }?:title)
     }

@@ -2,6 +2,7 @@ package app.stikling.core.imports
 
 import app.stikling.core.fields.FieldKind
 import app.stikling.core.goldenVectors
+import app.stikling.core.measurements.text
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.WriteContext
@@ -76,6 +77,26 @@ class ImportPageTest {
                     val second=ImportPreview.rows(reopened,s,m,DateOrder.DayFirst,ctx)
                     assertEquals(out.getValue("second").jsonPrimitive.int,second.count(ImportRow::tickedByDefault),title)
                     assertTrue(ImportActions.prepare(reopened,s,m,DateOrder.DayFirst,selected,ctx,CollectionRole.Editor).records.isEmpty(),title)
+
+                    val later=ctx.copy(now=Instant.parse("2026-10-14T13:00:00Z"))
+                    val undone=ImportReview.undo(changes,changes.records,later,CollectionRole.Editor,false)
+                    val stored=(changes.records+undone.records).associateBy { it.key }.values
+                    val after=data(k,stored.filter { it.key.kind=="plants" },stored.filter { it.key.kind=="propagations" })
+                    val free=ImportPreview.rows(after,s,m,DateOrder.DayFirst,later).filter(ImportRow::tickedByDefault)
+                    assertEquals(out.getValue("afterUndo").jsonPrimitive.int,free.size,title)
+                }
+                "problemOrder"->{
+                    val k=if(input.getValue("batch").jsonPrimitive.boolean) ImportKind.Propagations else ImportKind.Plants
+                    val s=ImportSheet.read(input.getValue("csv").jsonPrimitive.content)
+                    val row=ImportPreview.rows(data(k),s,ImportColumns.base(k,s.headings).map(::ColumnMatch),DateOrder.DayFirst,ctx).single()
+                    assertEquals(list(out["values"]),row.problems.map { it.value },title)
+                }
+                "linkColumns"->{
+                    val s=ImportSheet.read(input.getValue("csv").jsonPrimitive.content)
+                    val suggested=matches(ImportKind.Plants,s).mapNotNull { it.own }
+                    assertEquals(out.getValue("fields").jsonArray.map { e->e.jsonObject.let { Triple(it.getValue("name").jsonPrimitive.content,
+                        it.getValue("kind").jsonPrimitive.content,it.getValue("isLink").jsonPrimitive.boolean) } },
+                        suggested.map { Triple(it.name,it.kind.name,it.link) },title)
                 }
                 else->fail(title)
             }
@@ -118,17 +139,49 @@ class ImportPageTest {
     }
 
     @Test
-    fun aDeletedOrUndatedRowIsNotRecreatedAfterASecondImportOnAnotherDay() {
+    fun aRemovedRowIsAddedAgainAsANewRecordAndUndoTakesOnlyThat() {
+        for(k in ImportKind.entries) {
+            val s=ImportSheet.read("Nickname\nSynthetic");val m=matches(k,s)
+            fun at(hour:Int)=ctx.copy(now=Instant.parse("2026-10-15T$hour:00:00Z"))
+            fun reopened(rows:Collection<RawRecord>)=data(k,rows.filter { it.key.kind=="plants" },rows.filter { it.key.kind=="propagations" })
+            fun add(stored:Map<RecordKey,RawRecord>,hour:Int):ImportChanges {
+                val d=reopened(stored.values)
+                val row=ImportPreview.rows(d,s,m,DateOrder.DayFirst,at(hour)).single()
+                assertTrue(row.tickedByDefault,k.name)
+                return ImportActions.prepare(d,s,m,DateOrder.DayFirst,setOf(row.id),at(hour),CollectionRole.Editor)
+            }
+            val stored=mutableMapOf<RecordKey,RawRecord>()
+            fun save(rows:List<RawRecord>)=rows.forEach { stored[it.key]=it }
+            val ids=mutableListOf<String>()
+            // Imported, undone, imported and undone again, then imported a third time
+            for(round in 0..2) {
+                val before=stored.toMap()
+                val change=add(stored,10+round*2);save(change.records);ids+=change.added.single()
+                assertTrue(change.records.none { it.key in before },"A removed record was written again")
+                assertEquals(1,stored.values.count { it.key.kind in setOf("plants","propagations") && it.data.text("deletedAt")==null })
+                assertTrue(ImportPreview.rows(reopened(stored.values),s,m,DateOrder.DayFirst,at(11+round*2)).single().alreadyAdded)
+                assertTrue(ImportActions.prepare(reopened(stored.values),s,m,DateOrder.DayFirst,setOf(ids.last()),at(11+round*2),
+                    CollectionRole.Editor).records.isEmpty())
+                if(round==2) break
+                val undo=ImportReview.undo(change,stored.values.toList(),at(11+round*2),CollectionRole.Editor,false)
+                assertEquals(listOf(ids.last()),undo.records.filter { it.key.kind in setOf("plants","propagations") }.map { it.key.id })
+                save(undo.records)
+            }
+            assertEquals(3,ids.distinct().size)
+            assertEquals(s.rowId(k,0),ids.first())
+        }
+    }
+
+    @Test
+    fun aRowThatIsStillThereIsNotAddedTwiceOnAnotherDay() {
         val s=ImportSheet.read("Nickname\nSynthetic")
         val k=ImportKind.Propagations;val d=data(k);val m=matches(k,s);val id=s.rowId(k,0)
         val change=ImportActions.prepare(d,s,m,DateOrder.DayFirst,setOf(id),ctx,CollectionRole.Editor)
         val record=change.records.single { it.key.kind=="propagations" }
         val tomorrow=ctx.copy(now=Instant.parse("2026-10-15T12:00:00Z"))
-        for(raw in listOf(record,RawRecord.read(space,"propagations",JsonObject(record.data+("deletedAt" to JsonPrimitive("2026-10-14T18:00:00Z"))).toString()))) {
-            val reopened=data(k,related=listOf(raw))
-            assertTrue(ImportPreview.rows(reopened,s,m,DateOrder.DayFirst,tomorrow).single().alreadyAdded)
-            assertTrue(ImportActions.prepare(reopened,s,m,DateOrder.DayFirst,setOf(id),tomorrow,CollectionRole.Editor).records.isEmpty())
-        }
+        val reopened=data(k,related=listOf(record))
+        assertTrue(ImportPreview.rows(reopened,s,m,DateOrder.DayFirst,tomorrow).single().alreadyAdded)
+        assertTrue(ImportActions.prepare(reopened,s,m,DateOrder.DayFirst,setOf(id),tomorrow,CollectionRole.Editor).records.isEmpty())
     }
 
     @Test

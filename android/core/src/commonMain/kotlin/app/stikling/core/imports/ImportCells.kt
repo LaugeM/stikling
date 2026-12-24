@@ -116,10 +116,9 @@ object ImportColumns {
                     val values = sheet.rows.mapNotNull { it[i].takeIf(String::isNotEmpty) }
                     val distinct = mutableListOf<String>()
                     for (v in values) { if(distinct.size>10) break; if(distinct.none { names.equal(it,v) }) distinct+=v }
-                    val links = values.isNotEmpty() && values.all { v ->
-                        val link = runCatching { FieldValues.normalize(FieldKind.Text,emptyList(),true,false,v) }.getOrNull().orEmpty()
-                        Regex("""https?://[^\s/?#]+(?:[/?#][^\s]*)?""",RegexOption.IGNORE_CASE).matches(link)
-                    }
+                    // As the web's LooksLikeLinks: the cell itself has to be an http or https address
+                    val address = Regex("""https?://[^\s/?#]+(?:[/?#][\s\S]*)?""",RegexOption.IGNORE_CASE)
+                    val links = values.isNotEmpty() && values.all { address.matches(DotNetText.trim(it)) }
                     val type = when {
                         values.isEmpty() || links -> FieldKind.Text
                         values.all { runCatching { FieldValues.normalize(FieldKind.Number,emptyList(),false,false,it) }.getOrNull()!=null } -> FieldKind.Number

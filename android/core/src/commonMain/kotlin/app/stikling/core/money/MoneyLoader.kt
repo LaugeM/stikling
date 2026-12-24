@@ -88,24 +88,28 @@ class MoneyLoader(private val store: RecordStore, private val space: RecordSpace
             fun sellerKey(s: String?) = sellerClean(s)?.let(DotNetText::ignoreCaseKey)
             val named = sellers.filter { it.liveOnShelf() }.sortedWith(compareBy({ it.time("createdAt",zone) },{ it.key.id }))
                 .groupBy { sellerKey(it.data.text("name")) }
+            // The web's SellerList.ShownName: the seller the id or the name leads to, else the deleted one the id
+            // points at under its last name, else the name kept on the order
             fun seller(d: JsonObject): String? {
                 val id = d.idAt("sellerId")
-                if (id != null) return sellerRows[links.find(id)]?.data?.text("name")
-                val source = sellerClean(d.text("sellerName")) ?: return null
-                return (named[DotNetText.ignoreCaseKey(source)]?.firstOrNull()
-                    ?: sellerRows[links.find(sellerId(source))])?.data?.text("name")
+                val kept = sellerClean(d.text("sellerName"))
+                val found = if (id != null) sellerRows[links.find(id)] else kept?.let {
+                    named[DotNetText.ignoreCaseKey(it)]?.firstOrNull() ?: sellerRows[links.find(sellerId(it))]
+                }
+                if (found != null) return found.data.text("name").orEmpty()
+                return sellerClean(sellerRows[links.deletedEnd(id)]?.data?.text("name")) ?: kept
             }
             fun parent(id: String?, typed: String?) = plants[id]?.let { name(it,false) } ?: clean(typed)
                 ?: TodayStrings.format(language,"ParentGone")
             fun lot(d: JsonObject): String {
                 d.botanical()?.let { return it }
-                val cross = crosses[d.idAt("crossId")]?.data ?: return clean(d.text("source")) ?: if (da) "Frøparti" else "Seed lot"
+                val cross = crosses[d.idAt("crossId")]?.data ?: return clean(d.text("source")) ?: TodayStrings.format(language,"LotUnnamed")
                 clean(cross.text("name"))?.let { return it }
                 val pod = cross.idAt("podParentPlantId"); val other = cross.idAt("pollenParentPlantId")
                 val a = clean(cross.text("podParentName")); val b = clean(cross.text("pollenParentName"))
                 val from = parent(pod,a)
                 val self = if (pod != null) pod == other else other == null && a != null && b != null && a.shelfOrder(language).compareTo(b.shelfOrder(language)) == 0
-                return if (!self) "$from × ${parent(other,b)}" else if (da) "$from selvbestøvet" else "$from selfed"
+                return if (!self) "$from × ${parent(other,b)}" else TodayStrings.format(language,"TitleSelf",from)
             }
 
             val lines = mutableListOf<MoneyLine>()
@@ -129,7 +133,7 @@ class MoneyLoader(private val store: RecordStore, private val space: RecordSpace
                 val d=row.data; val order=orders[d.idAt("orderId")] ?: continue
                 if (d.idAt("plantId") != null || d.bool("didNotCome") == true) continue
                 val amount=d.price("price") ?: continue
-                lines += MoneyLine(order.data.date("orderedOn"), d.botanical() ?: clean(d.text("name")) ?: if (da) "Ting uden navn" else "Unnamed item",
+                lines += MoneyLine(order.data.date("orderedOn"), d.botanical() ?: clean(d.text("name")) ?: TodayStrings.format(language,"OrderItemUnnamed"),
                     amount,MoneyPart.Plants,MoneyLink.Order,order.key.id)
             }
             for ((id,row) in orders) row.data.price("shipping")?.let {

@@ -439,7 +439,8 @@
       "expected": {
         "first": 2,
         "added": 2,
-        "second": 0
+        "second": 0,
+        "afterUndo": 2
       }
     },
     {
@@ -451,7 +452,8 @@
       "expected": {
         "first": 2,
         "added": 2,
-        "second": 0
+        "second": 0,
+        "afterUndo": 2
       }
     },
     {
@@ -630,6 +632,78 @@
             "problemCount": 0,
             "parent": "NotGiven",
             "day": "2026-10-14"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Plant problems are listed in one order",
+      "input": {
+        "kind": "problemOrder",
+        "batch": false,
+        "csv": "Last repotted;Last fed;Last watered;Count;Price;Status;Medium;Raised;Origin;Acquired;#;Name sure;Nickname\nqm;ql;qk;qj;qi;qh;qg;qf;qe;qd;q c!;qb;Green"
+      },
+      "expected": {
+        "values": [
+          "qb",
+          "q c!",
+          "qd",
+          "qe",
+          "qf",
+          "qg",
+          "qh",
+          "qi",
+          "qj",
+          "qk",
+          "ql",
+          "qm"
+        ]
+      }
+    },
+    {
+      "name": "Batch problems are listed in one order",
+      "input": {
+        "kind": "problemOrder",
+        "batch": true,
+        "csv": "How many;Medium;Method;Started;Name sure;Nickname\nqe;qd;qc;qb;qa;Green"
+      },
+      "expected": {
+        "values": [
+          "qa",
+          "qb",
+          "qc",
+          "qd",
+          "qe"
+        ]
+      }
+    },
+    {
+      "name": "Suggest link fields",
+      "input": {
+        "kind": "linkColumns",
+        "csv": "Nickname;Page one;Page two;Page three;Page four\nA;www.shop.dk;https://example.com/a b;HTTP://x.dk;https://a.dk\nB;etsy.com/x;https://example.com;http://y.dk?q=1;www.b.dk"
+      },
+      "expected": {
+        "fields": [
+          {
+            "name": "Page one",
+            "kind": "Text",
+            "isLink": false
+          },
+          {
+            "name": "Page two",
+            "kind": "Text",
+            "isLink": true
+          },
+          {
+            "name": "Page three",
+            "kind": "Text",
+            "isLink": true
+          },
+          {
+            "name": "Page four",
+            "kind": "Text",
+            "isLink": false
           }
         ]
       }

@@ -85,6 +85,15 @@ class ComparePagesTest {
         assertEquals(id(80),plant.photoId);assertEquals("Low",plant.leaf?.rating);assertEquals("Child",plant.name);assertEquals("green",plant.verdict?.reason);assertNull(batch.verdict)
         assertEquals(listOf("17"),batch.measurements.map { it.value });assertTrue(plant.measurements.isEmpty())
     }
+    @Test fun ownMeasurementKindsGoByTheirLastName() {
+        val input=records("columns").single()
+        val data=input.getValue("input").jsonObject
+        val rows=data.mine("crosses","seedLots","propagations","timeline","measurements","ownMeasureKinds")
+        val cards=CrossComparison(space,rows,TimeZone.UTC,"en",CollectionRole.Editor)
+            .seedlings(data.str("crossId")!!,data.str("ids"),LocalDate(2026,10,14))
+        assertEquals(input.getValue("expected").jsonArray.map { it.jsonObject.let { m->Triple(m.str("ownId"),m.str("ownName"),m.str("value")) } },
+            cards.columns.single().measurements.map { Triple(it.ownId,it.ownName,it.value) })
+    }
     @Test fun loadEachLocalCollectionOnceAndNeverAllowHelperWrites()=runTest {
         val reads=mutableListOf<String>()
         val store=object:RecordStore by TodayStore(buildJsonObject {}) {
