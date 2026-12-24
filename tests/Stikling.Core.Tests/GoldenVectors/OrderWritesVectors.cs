@@ -183,6 +183,14 @@ public partial class GoldenVectors
             await Example("A missing wish writes nothing.", "addWish", [order]);
             await Example("A missing order does not add a wish.", "addWish", ws: [wish]);
             await Example("The seller is found from the order name and copied to the plant.", "addPlant", [order], ps: [plant], ss: [seller]);
+            // Deleted under a newer name than the order's: the plant gets that name and no link
+            var bare = Json(new { id = PlantId, nickname = "Little leaf", sellerId = (Guid?)null, createdAt = Old, updatedAt = Old });
+            var linkedOrder = Json(new { id = OrderId, sellerId = Id(501), sellerName = "  Moss   House ", orderedOn = RoundDay, updatedAt = Old });
+            await Example("A deleted seller gives the plant its last name and no link.", "addPlant", [linkedOrder], ps: [bare],
+                ss: [Json(new { id = Id(501), name = "Moss Cellar", createdAt = Old, deletedAt = Old })]);
+            await Example("A seller merged into a deleted one gives the plant that one's last name.", "addPlant", [linkedOrder], ps: [bare],
+                ss: [Json(new { id = Id(501), name = "Moss House", mergedIntoId = (Guid?)Id(502), createdAt = Old, deletedAt = Old }),
+                    Json(new { id = Id(502), name = "Moss Cellar", createdAt = Old, deletedAt = Old })]);
             await Example("A plant keeps its own source.", "addPlant", [order], ps: [Json(new { id = PlantId, nickname = "Leaf",
                 source = "Elsewhere", updatedAt = Old, future = 1 })]);
             await Example("A plant already in the order returns its earliest item.", "addPlant", [order],

@@ -29,7 +29,7 @@ class OrderPageTest {
     private fun records(rows: OrderRows, propagations: List<RawRecord> = emptyList()) = OrderRecords(rows, propagations, emptyList())
 
     @Test
-    fun pagesMatchTheOrderServiceForAllSevenReferenceCollections() {
+    fun pagesMatchTheOrderServiceForTheReferenceCollections() {
         for (v in wireJson.parseToJsonElement(goldenVectors("order-page")).jsonObject.getValue("cases").jsonArray) {
             val name = v.jsonObject.getValue("name").jsonPrimitive.content
             val i = v.jsonObject.getValue("input").jsonObject

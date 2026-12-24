@@ -92,6 +92,26 @@ public sealed class SellerList
     public string? NameOf(Guid? id) => Find(id)?.Name;
 
     /// <summary>
+    /// The name to show for the seller of an order, which keeps the name from when it was made. The seller
+    /// its id or that name leads to, else the deleted seller it points at under its last name, else the name.
+    /// </summary>
+    public string? ShownName(Guid? sellerId, string? name) =>
+        For(sellerId, name)?.Name ?? DeletedNameOf(sellerId) ?? SellerName.Clean(name);
+
+    // Follows merges to a seller deleted without one. A deleted record the server has stripped has no name left.
+    private string? DeletedNameOf(Guid? id)
+    {
+        var seen = new HashSet<Guid>();
+        while (id is { } current && seen.Add(current) && byId.TryGetValue(current, out var seller) && seller.IsDeleted)
+        {
+            if (seller.MergedIntoId is null)
+                return SellerName.Clean(seller.Name);
+            id = seller.MergedIntoId;
+        }
+        return null;
+    }
+
+    /// <summary>
     /// The seller a plant or propagation comes from. Its SellerId when it has one, following a
     /// merge; null then if that seller is gone. Without one, the live seller named like its Source,
     /// else the one at the id the Source makes (a seller that was renamed). Null when none, and the

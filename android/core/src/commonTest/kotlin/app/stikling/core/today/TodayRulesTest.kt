@@ -329,6 +329,18 @@ class TodayRulesTest {
         assertEquals(0, board.dueCount)
     }
 
+    @Test
+    fun ordersFromADeletedSellerKeepItsLastName() {
+        fun shown(vararg sellers: Seller) =
+            orderViews(listOf(Order("order", id(35), "Former")), emptyList(), sellers.toList()).single()
+        val renamed = shown(Seller(id(35), "New", deletedAt = now))
+        assertEquals("New" to null, renamed.sellerName to renamed.sellerId)
+        val merged = shown(Seller(id(35), "Old", mergedIntoId = id(36), deletedAt = now), Seller(id(36), "New", deletedAt = now))
+        assertEquals("New" to null, merged.sellerName to merged.sellerId)
+        // The server strips a deleted record, so there is no name to take from it
+        assertEquals("Former", shown(Seller(id(35), deletedAt = now)).sellerName)
+    }
+
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
 
     @Test

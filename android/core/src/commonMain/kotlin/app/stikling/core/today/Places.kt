@@ -16,6 +16,7 @@ private class Directory<T : Mergeable>(records: List<T>) {
         val record = byId[id] ?: return null
         return if (record.deletedAt == null) record else byId[targets.find(id)]
     }
+    fun deletedEnd(id: String?): T? = byId[targets.deletedEnd(id)]
 }
 
 internal fun cleanPlace(name: String?) = name?.split('/')?.map { it.trim() }
@@ -74,6 +75,7 @@ internal fun orderViews(orders: List<Order>, items: List<OrderItem>, sellers: Li
                 name == null || sellers.isEmpty() -> null
                 else -> live.firstOrNull { clean(it.name).equals(name, true) } ?: directory.find(sellerId(name))
             }
-            OrderView(order, byOrder[order.id].orEmpty(), seller?.id, seller?.name ?: name)
+            val shown = seller?.name ?: clean(directory.deletedEnd(order.sellerId)?.name) ?: name
+            OrderView(order, byOrder[order.id].orEmpty(), seller?.id, shown)
         }
 }

@@ -144,7 +144,7 @@ else
             await TimelineRepository.GetSinceAsync(DateTimeOffset.MinValue),
             await PropagationRepository.GetAllAsync(),
             Time.LocalDay,
-            order => sellers.For(order.SellerId, order.SellerName)?.Name,
+            order => sellers.ShownName(order.SellerId, order.SellerName),
             supplyId => stock.Find(supplyId)?.Name,
             potId => pots.TryGetValue(potId, out var pot) ? pot.DisplayName : null,
             Labels.SoldInSavedLines(),

@@ -219,7 +219,8 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
                 .minWithOrNull(compareBy({ time(it.data, "createdAt") }, { it.key.id }))?.key?.id ?: resolver.find(sellerId(fallback))
         }
         val seller = rows.sellers.firstOrNull { it.key.id == id }
-        return id to (seller?.data?.s("name") ?: fallback)
+        val last = resolver.deletedEnd(byId)?.let { end -> rows.sellers.firstOrNull { it.key.id == end }?.data?.s("name") }
+        return id to (seller?.data?.s("name") ?: clean(last) ?: fallback)
     }
 }
 

@@ -88,7 +88,8 @@ class WishScreenLoader(private val store: RecordStore, private val space: Record
                 val resolved = if (sid != null) links.find(sid) else name?.let { n -> liveSellers.firstOrNull {
                     cleanSeller(it.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(n)
                 }?.let(::id) ?: links.find(sellerId(n)) }
-                return resolved?.let(sellers::get)?.text("name") ?: name
+                return resolved?.let(sellers::get)?.text("name")
+                    ?: links.deletedEnd(sid)?.let { cleanSeller(sellers[it]?.text("name")) } ?: name
             }
             val orders = live("orders").sortedWith(compareByDescending<JsonObject> { it.text("orderedOn").orEmpty() }
                 .thenByDescending { stamp(it,"createdAt") }.thenBy(::id)).mapNotNull { o ->

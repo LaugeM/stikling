@@ -10,7 +10,8 @@ public partial class GoldenVectors
     public async Task Order_pages_read_prices_sellers_and_arrivals_from_the_same_records()
     {
         var cases = new List<Case>();
-        foreach (var scenario in new[] { "empty", "onWay", "settled", "shippingThird", "missingPrice", "gonePlant", "mixedPrices" })
+        foreach (var scenario in new[] { "empty", "onWay", "settled", "shippingThird", "missingPrice", "gonePlant", "mixedPrices",
+            "deletedSeller", "mergedIntoDeleted", "strippedSeller" })
         {
             var orders = new FakeOrderRepository();
             var items = new FakeOrderItemRepository();
@@ -21,7 +22,14 @@ public partial class GoldenVectors
             var kept = Id(102);
             sellers.Sellers[prior] = new Seller { Id = prior, Name = "Old", DeletedAt = RoundNow, MergedIntoId = kept };
             sellers.Sellers[kept] = new Seller { Id = kept, Name = "A Nursery" };
-            var order = new Order { Id = Id(301), OrderedOn = RoundDay, SellerId = prior, SellerName = " Old ", Shipping = 10m };
+            // The order's seller was renamed and then deleted, or merged into one that was. The server strips
+            // the name off a deleted record, and then the order's own is all there is
+            if (scenario is "deletedSeller" or "mergedIntoDeleted" or "strippedSeller")
+                sellers.Sellers[kept].DeletedAt = RoundNow;
+            if (scenario == "strippedSeller")
+                sellers.Sellers[kept].Name = "";
+            var sellerId = scenario is "deletedSeller" or "strippedSeller" ? kept : prior;
+            var order = new Order { Id = Id(301), OrderedOn = RoundDay, SellerId = sellerId, SellerName = " Old ", Shipping = 10m };
             orders.Orders[order.Id] = order;
             var plant = new Plant { Id = Id(201), Genus = "Hoya", PricePaid = scenario == "missingPrice" ? null : 8.52m };
             if (scenario == "gonePlant") plant.DeletedAt = RoundNow;
