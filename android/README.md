@@ -113,6 +113,8 @@ python tools/phone/emulator_check.py android/app/build/outputs/apk/debug/app-deb
 
 A new page goes in `MORE` or in `Walk.pages` in that script.
 
+`tools/phone/round_check.py` is for a phone or an emulator with data to keep. It updates the app on top and runs the fixed checks without removing anything, see [docs/dev/phone.md](../docs/dev/phone.md).
+
 ## Code
 
 - `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. It defines the `RecordStore` interface and holds no storage code. Keep it free of Android and JVM APIs.

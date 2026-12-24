@@ -505,3 +505,4 @@ $RECYCLE.BIN/
 /android/**/*.p12
 # The debug build's own sources and package, which the [Dd]ebug/ rule above would leave out
 !/android/app/src/**/debug/
+phone-round-shots/

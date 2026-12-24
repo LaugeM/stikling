@@ -10,6 +10,12 @@ When a result has to be seen in the app itself (after a deploy, a sync, or a wri
 4. Read what the check is about with `phone.py idb <store> --match <text>` or `phone.py eval <js>`.
 5. Undo anything the test added, in the app, run `check` again, and confirm the records have `deletedAt`. Leave the browser with one Stikling tab on the deployed version.
 
+## The fixed checks of the Android app
+
+    python tools/phone/round_check.py --serial <serial> --apk <signed apk>
+
+It updates the app on top of the one there, stops and opens it again, turns the screen, tries dark mode and large text and reads the crash log. It prints one line per check, saves the pictures in `phone-round-shots` (`--out` for another folder) and puts the settings back. It works on an emulator and on a real phone, and never uninstalls the app or clears its data. Leave out `--apk` to check the app that is there. Look at `before-update.png` and `after-update.png` to see that the data is still there.
+
 ## What each way of looking costs
 
 Measured on a 1440×3120 phone. An image costs about width × height / 750 tokens.
