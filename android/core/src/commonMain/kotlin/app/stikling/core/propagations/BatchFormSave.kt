@@ -9,7 +9,6 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
-import app.stikling.core.sync.hasValue
 import app.stikling.core.today.PlantLogPhoto
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -39,7 +38,7 @@ object BatchFormSave {
         require(BatchFormRules.canEdit(role)) { "role" }
         val today = ctx.now.toLocalDateTime(ctx.zone).date
         val stored = now.raw(RecordKinds.propagations).firstOrNull { it.key.id == draft.id }
-        val deleted = stored?.data?.hasValue("deletedAt") == true
+        val deleted = stored?.data?.batchPresent("deletedAt") == true
         if (if (draft.isNew) deleted else stored == null) return PlantFormOutcome.Gone
         if (draft.isNew && stored != null) {
             // An earlier try saved it, and what was typed since then must not be lost
@@ -64,7 +63,7 @@ object BatchFormSave {
 
         val checked = JsonObject(base + changes)
         val plants = now.raw(RecordKinds.plants)
-        val made = plants.count { !it.data.hasValue("deletedAt") && it.data.batchId("fromPropagationId") == draft.id }
+        val made = plants.count { !it.data.batchPresent("deletedAt") && it.data.batchId("fromPropagationId") == draft.id }
         errors += BatchFormChecks.problems(checked, today, draft.dryWrong, !draft.isNew, made)
         if (errors.isNotEmpty()) return PlantFormOutcome.Refused(errors)
 
