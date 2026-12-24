@@ -2,7 +2,7 @@ package app.stikling.core.measurements
 
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.plantform.formStamp
-import app.stikling.core.plantform.formUpdated
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.*
@@ -51,17 +51,27 @@ internal fun makeRecord(kind: String, body: JsonObjectBuilder.() -> Unit, key: S
 
 internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave: Boolean = true, deleting: Boolean = false): RecordWrite.Edit {
     val old = row.data
-    old.instant("updatedAt", c)
-    val next = formUpdated(old.text("updatedAt"), c)
+    old.instant("updatedAt", c) // Refuses a time that can't be read
+    val next = updatedPast(old, c)
     val changes = buildMap<String, JsonElement> {
         for ((key, value) in fields) if (value != (old.webField(key) ?: JsonNull)) put(key, value)
         if (firstSave && old.instant("createdAt", c) == formEpoch) put("createdAt", JsonPrimitive(formStamp(c.now)))
         put("updatedAt", JsonPrimitive(next))
+        val storedDeletion = old.webField("deletedAt") ?: JsonNull
         if (deleting) put("deletedAt", JsonPrimitive(next))
+        else if ("deletedAt" !in this && storedDeletion != (old["deletedAt"] ?: JsonNull)) {
+            // A live row can have an earlier tombstone under the exact spelling used by sync.
+            put("deletedAt", storedDeletion)
+        }
     }
     return RecordWrite.Edit(row.key, buildList {
         for ((key, value) in changes) {
-            val names = old.keys.filter { it.equals(key, ignoreCase = true) }
+            // Sync reads these exact names. Keep them in step with every spelling a typed reader sees.
+            if (key == "updatedAt" || key == "deletedAt") {
+                addAll(old.setEdits(key, value))
+                continue
+            }
+            val names = old.keys.filter { it.isWebField(key) }
             for (shadowed in names.dropLast(1)) add(JsonEdit.Remove(listOf(JsonStep.Field(shadowed))))
             add(JsonEdit.Set(listOf(JsonStep.Field(names.lastOrNull() ?: key)), value))
         }

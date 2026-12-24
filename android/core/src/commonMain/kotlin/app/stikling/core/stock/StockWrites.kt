@@ -1,5 +1,6 @@
 package app.stikling.core.stock
 
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
@@ -96,11 +97,13 @@ class StockWrites(private val context: WriteContext, private val role: Collectio
         return UtcOffset.parse(if (offset.length == 3) offset + ":00" else offset)
     }
     private fun next(row: RawRecord): String {
-        val prev = row.data.time("updatedAt") ?: MIN_INSTANT
+        row.data.time("updatedAt") // Refuses a time that can't be read
+        val raw = updatedToPass(row.data, now = context.now, zone = context.zone)
+        val prev = timestamp(raw, context.zone) ?: MIN_INSTANT
         val next = SyncRules.nextUpdatedAt(prev, context.now)
         val nextClock = PlantLogMoment(context.now).wire()
         if (next == timestamp(nextClock, context.zone)) return nextClock
-        val offset = row.data.text("updatedAt")?.let { offsetOf(it, prev) } ?: UtcOffset.ZERO
+        val offset = raw?.let { offsetOf(it, prev) } ?: UtcOffset.ZERO
         return PlantLogMoment(next, offset).wire()
     }
     private fun newRow(kind: String, fields: Map<String, JsonElement>, fixedId: String? = null): RecordWrite.New {

@@ -2070,11 +2070,507 @@
               "lefton": null,
               "mergedIntoId": null,
               "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T14:00:00.1234571+02:00",
               "deletedAt": null,
               "future": {
                 "keep": true
               },
               "UPDATEDAT": "2026-11-01T14:00:00.1234571+02:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming a live attachment cannot give sync the shadowed deletion.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "ok": true
+            },
+            "DeletedAt": null
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "DeletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The exact timestamp can also be the last spelling.",
+      "input": {
+        "action": "useAgain",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Place 1",
+            "roomId": null,
+            "lefton": "2026-10-28",
+            "mergedIntoId": null,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "keep": true
+            },
+            "UPDATEDAT": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234574+00:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "places",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Place 1",
+              "roomId": null,
+              "lefton": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "keep": true
+              },
+              "UPDATEDAT": "2026-11-01T12:00:00.1234575+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234575+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting supplies the sync stamps even when only older spellings existed.",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "ok": true
+            },
+            "UpdatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "DeletedAt": null
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "Paper",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "future": {
+                "ok": true
+              },
+              "UpdatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "DeletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting preserves both spellings of each stamp.",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "updatedAT": "2026-11-01T12:00:00.123457+00:00",
+            "DeletedAt": null
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "Paper",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234571+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234571+00:00",
+              "future": {
+                "ok": true
+              },
+              "updatedAT": "2026-11-01T12:00:00.1234571+00:00",
+              "DeletedAt": "2026-11-01T12:00:00.1234571+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A rename advances past a newer exact sync clock.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:05.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "UpdatedAt": "2026-10-30T12:00:00.1234567+00:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:05.1234568+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "UpdatedAt": "2026-11-01T12:00:05.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A rename advances past a newer web clock.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "UpdatedAt": "2026-11-01T12:00:05.1234567+00:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:05.1234568+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "UpdatedAt": "2026-11-01T12:00:05.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A wildly advanced web clock cannot hide the newer usable sync clock.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:05.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "UpdatedAt": "2026-11-06T12:00:00.1234567+00:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:05.1234568+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "UpdatedAt": "2026-11-01T12:00:05.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A widely advanced sync clock does not drag the deletion timestamp forward.",
+      "input": {
+        "action": "delete",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-06T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "UpdatedAt": "2026-11-01T12:00:05.1234567+00:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "Paper",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": null,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "Paper",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:05.1234568+00:00",
+              "deletedAt": "2026-11-01T12:00:05.1234568+00:00",
+              "future": {
+                "ok": true
+              },
+              "UpdatedAt": "2026-11-01T12:00:05.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Two badly advanced clocks can be corrected.",
+      "input": {
+        "action": "rename",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+            "subjectType": "Plant",
+            "name": "Paper",
+            "size": "2",
+            "contentType": "application/pdf",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-06T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "ok": true
+            },
+            "UpdatedAt": "2026-11-06T12:00:00.1234567+00:00"
+          }
+        ],
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "name": "New",
+        "size": 10,
+        "type": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+        "role": "Editor",
+        "person": "abcdef00-1234-4567-89ab-000000000050",
+        "now": "2026-11-01T12:00:00.1234567+00:00"
+      },
+      "expected": {
+        "refused": false,
+        "renamed": true,
+        "writes": [
+          {
+            "kind": "files",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "ABCDEF00-1234-4567-89AB-000000000080",
+              "subjectType": "Plant",
+              "name": "New",
+              "size": "2",
+              "contentType": "application/pdf",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "ok": true
+              },
+              "UpdatedAt": "2026-11-01T12:00:00.1234567+00:00"
             }
           }
         ]

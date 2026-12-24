@@ -11,6 +11,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.setEdits
 import app.stikling.core.storage.storedUpdatedAt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -194,10 +195,12 @@ class SyncEngine(
             val local = change.record ?: return@withPullLock false
             val base = RawRecord.read(space, SyncKinds.SETTINGS, remote)
             val previous = maxOf(stamp.updatedAt, checkNotNull(RecordStamp.read(local.data, zone)).updatedAt)
-            val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, now()))
+            val at = now()
+            val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, at,
+                nextUpdatedPast(base.data, at, zone), nextUpdatedPast(local.data, at, zone)))
             val edits = pickedSettings(local.data, base.data).map { (key, value) ->
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
-            } + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
+            } + base.data.setEdits("updatedAt", JsonPrimitive(updated))
             // The server can know the settings by another id. Only one of the two records may stay.
             store.replaceLocal(change, base.editToSave(edits))
             true

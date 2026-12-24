@@ -160,6 +160,65 @@
       }
     },
     {
+      "name": "switching a quiet stretch stored by number to a trip changes the saved kind",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": 1,
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-15",
+        "until": "2026-12-22",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "edit changes the days and keeps an unknown field",
       "input": {
         "action": "edit",
@@ -723,6 +782,152 @@
                   }
                 ]
               }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back shortens a future numbered kind without changing its number",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-21",
+              "kind": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back joins the same numbered kinds but not other kinds that touch",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-19",
+              "kind": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-19",
+              "until": "2026-12-21",
+              "kind": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-21",
+              "until": "2026-12-23",
+              "kind": 8,
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-21",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000034",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-21",
+              "until": "2026-12-23",
+              "kind": "Quiet",
+              "id": "abcdef00-1234-4567-89ab-000000000035",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-19",
+              "until": "2026-12-18",
+              "kind": 7,
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
             }
           }
         ]

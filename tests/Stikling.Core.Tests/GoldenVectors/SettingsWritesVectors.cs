@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stikling.Core.Models;
 using Stikling.Core.Settings;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests.GoldenVectors;
 
@@ -112,7 +113,14 @@ public partial class GoldenVectors
                         }
                         Patch(field);
                         if (before.Value.GetProperty("createdAt").GetDateTimeOffset() == default) Patch("createdAt");
-                        Patch("updatedAt");
+                        // SettingsService serializes updatedAt with its wire spelling. Keeping an older
+                        // alias on Android must not hide that timestamp from the C# sync reader.
+                        foreach (var key in expected.Select(p => p.Key)
+                                     .Where(k => k.Equals("updatedAt", StringComparison.OrdinalIgnoreCase)).ToList())
+                            expected[key] = JsonNode.Parse(saved.GetProperty("updatedAt").GetRawText());
+                        expected["updatedAt"] = JsonNode.Parse(saved.GetProperty("updatedAt").GetRawText());
+                        Assert.True(RecordStamp.TryRead(Json(expected), out var stamp), name);
+                        Assert.Equal(result.UpdatedAt, stamp.UpdatedAt);
                     }
                 }
                 catch (Exception e) when (e is ArgumentException or JsonException or FormatException)
@@ -203,6 +211,10 @@ public partial class GoldenVectors
             casing.Remove("updatedAt");
             casing["UpdatedAt"] = JsonValue.Create(Now.ToOffset(TimeSpan.FromHours(2)).AddTicks(3));
             await Example("A mixed-case row uses the last matching field and advances by one tick.", "theme", "Dark", casing);
+            var twoStamps = Sparse();
+            twoStamps["UpdatedAt"] = JsonValue.Create(Now.AddTicks(3));
+            await Example("A changed personal setting can be read by sync when two timestamp spellings are stored.",
+                "language", "da", twoStamps);
             var deleted = Sparse();
             deleted["deletedAt"] = JsonValue.Create(Old);
             await Example("A deleted settings row starts again from defaults.", "language", "en", deleted);

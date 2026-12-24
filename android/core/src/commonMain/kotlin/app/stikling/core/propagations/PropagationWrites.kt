@@ -1,15 +1,20 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.sync.nextUpdatedPast
+import app.stikling.core.sync.updatedToPass
+import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
+import app.stikling.core.stock.compareDecimal
+import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -73,7 +78,7 @@ object PropagationWrites {
     fun setNameNote(record: RawRecord, note: String, role: CollectionRole, context: WriteContext): List<RecordWrite> {
         val batch = Batch(record, role, context)
         val cleaned = DotNetText.trim(note)
-        if (cleaned.isEmpty() || batch.original.batchPresent("deletedAt") || !blank(batch.text("nameNote"))) return emptyList()
+        if (cleaned.isEmpty() || batch.deleted || !blank(batch.text("nameNote"))) return emptyList()
         batch.set("nameNote", JsonPrimitive(cleaned))
         return listOf(batch.edit())
     }
@@ -89,16 +94,19 @@ object PropagationWrites {
 
     private val code = Regex("[0-9]{1,6}(?:[a-z]+[0-9]*)?(?:-[a-z]+[0-9]*)*")
     private class Batch(val record: RawRecord, role: CollectionRole, val context: WriteContext) {
-        val original = record.data.asBatchRead()
-        val row = original.toMutableMap()
+        val original = record.data
+        private val changed = mutableMapOf<String, JsonElement>()
         val today = context.now.toLocalDateTime(context.zone).date
         val started get() = day("startedOn") ?: LocalDate.parse("0001-01-01")
         init {
             require(context.space.owner == RecordOwner.Collection && record.key.space == context.space && record.key.kind == "propagations")
             require(role == CollectionRole.Editor) { "Only an editor may change a propagation." }
         }
-        fun set(key: String, value: JsonElement) { if (row[key] != value && !(row[key] == null && value == JsonNull)) row[key] = value }
-        fun text(key: String) = (row[key] as? JsonPrimitive)?.contentOrNull
+        private fun value(key: String) = changed[key] ?: original.webField(key)
+        fun set(key: String, value: JsonElement) {
+            if (value == (original.webField(key) ?: JsonNull)) changed.remove(key) else changed[key] = value
+        }
+        fun text(key: String) = (value(key) as? JsonPrimitive)?.contentOrNull
         fun day(key: String) = text(key)?.let(LocalDate::parse)
         fun first(key: String, day: LocalDate) { if (text(key) == null) set(key, JsonPrimitive(day.toString())) }
         private fun count(key: String, default: Int = 0) = text(key)?.toInt() ?: default
@@ -116,7 +124,7 @@ object PropagationWrites {
         }
 
         // The tolerant converter Core puts on the qualifier reads text tokens only, case sensitively.
-        fun qualifier() = (row["nameQualifier"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        fun qualifier() = (value("nameQualifier") as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?.let { DotNetEnum.parse(it, NameQualifier.entries) }
 
         var stage: PropagationStage
@@ -126,7 +134,8 @@ object PropagationWrites {
                 }
             } ?: PropagationStage.Started
             set(value) { set("stage", JsonPrimitive(value.name)) }
-        fun requireLive() = require(!original.batchPresent("deletedAt")) { "The propagation is deleted." }
+        val deleted get() = original.webField("deletedAt")?.let { it != JsonNull } == true
+        fun requireLive() = require(!deleted) { "The propagation is deleted." }
         fun requireActive() = require(stage != PropagationStage.Done && stage != PropagationStage.Failed) { "The propagation is finished." }
 
         fun updated(): List<RecordWrite> {
@@ -135,7 +144,7 @@ object PropagationWrites {
                 set("soilMixId", JsonNull)
                 set("soilBatchId", JsonNull)
             }
-            if (text("parentPlantId") == null && row["parentIsGuess"] == JsonPrimitive(true))
+            if (text("parentPlantId") == null && value("parentIsGuess") == JsonPrimitive(true))
                 set("parentIsGuess", JsonPrimitive(false))
             if (count("initialCount", 1) <= used) {
                 stage = if (count("pottedUpCount").toLong() + count("givenAwayCount") > 0) PropagationStage.Done else PropagationStage.Failed
@@ -146,7 +155,7 @@ object PropagationWrites {
             if (stage == PropagationStage.Rooted) first("rootedOn", today)
             val write = edit()
             val changes = mutableListOf<Pair<String, JsonObject>>()
-            val wasText = original["stage"]?.jsonPrimitive?.contentOrNull
+            val wasText = original.webField("stage")?.jsonPrimitive?.contentOrNull
             val was = if (wasText == null) PropagationStage.Started
             else requireNotNull(DotNetEnum.parse(wasText, PropagationStage.entries, ignoreCase = true)) {
                 "The stored batch has an unknown stage."
@@ -154,7 +163,7 @@ object PropagationWrites {
             if (was != stage) changes += "Stage: ${word(stage)} (was ${word(was)})" to line("StageChanged",
                 arg("enum", JsonPrimitive("PropagationStage.${stage.name}")), arg("enum", JsonPrimitive("PropagationStage.${was.name}")))
             for ((field, sign) in listOf("firstRootOn" to "Root", "firstLeafOn" to "Leaf")) {
-                if (original[field] == row[field]) continue
+                if (original.webField(field) == value(field)) continue
                 val elapsed = day(field)?.let { started.daysUntil(it).coerceAtLeast(0) } ?: continue
                 changes += "First ${sign.lowercase()} on day $elapsed" to line("First${sign}OnDay", arg("number", JsonPrimitive(elapsed)))
             }
@@ -165,15 +174,13 @@ object PropagationWrites {
             validate()
             if (text("createdAt")?.let { timestamp(it, context.zone) } in listOf(null, defaultStamp))
                 set("createdAt", JsonPrimitive(wireStamp(context.now)))
-            val previousText = text("updatedAt")
-            val previous = previousText?.let { timestamp(it, context.zone) } ?: defaultStamp
-            val next = SyncRules.nextUpdatedAt(previous, context.now)
+            val previousText = updatedToPass(original, now = context.now, zone = context.zone)
+            val next = nextUpdatedPast(original, context.now, context.zone)
             // TouchUpdatedAt keeps the previous offset only when adding a tick to the previous clock.
             val offset = if (next > context.now && previousText != null)
                 savedOffset.find(previousText)?.value?.let(UtcOffset::parse) ?: UtcOffset.ZERO else UtcOffset.ZERO
-            set("updatedAt", JsonPrimitive(wireStamp(next, offset)))
-            return RecordWrite.Edit(record.key, row.filter { (k, v) -> v != original[k] }
-                .flatMap { (k, v) -> record.data.setEdits(k, v) })
+            changed["updatedAt"] = JsonPrimitive(wireStamp(next, offset))
+            return RecordWrite.Edit(record.key, changed.flatMap { (field, value) -> original.setEdits(field, value) })
         }
 
         private fun validate() {
@@ -191,7 +198,9 @@ object PropagationWrites {
             require(day("rootedOn")?.let { it >= started } != false)
             require(listOf("firstRootOn", "firstLeafOn", "firstGerminatedOn").all { day(it)?.let { d -> d in started..today } != false })
             require(day("dormantSince")?.let { it <= today } != false)
-            require(text("cormSizeMm")?.toDouble()?.let { it > 0 && it <= 200 } != false)
+            storedDecimal(value("cormSizeMm"))?.let { size ->
+                require(size != "0" && !size.startsWith('-') && compareDecimal(size, "200") <= 0)
+            }
             if (medium() in setOf(GrowingMedium.Water, GrowingMedium.CormRiser))
                 require(text("waterChangeDays")?.toInt()?.let { it in 1..60 } != false)
         }

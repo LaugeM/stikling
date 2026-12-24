@@ -7,6 +7,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
+import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
@@ -212,13 +213,13 @@ class AwayWritesTest {
                     "create" -> listOf(AwayWrites.create(
                         LocalDate.parse(input.value("from")!!),
                         LocalDate.parse(input.value("until")!!),
-                        enumValueOf<AwayKind>(input.value("kind")!!),
+                        AwayKindWire.read(input.getValue("kind")),
                         context, role))
                     "edit" -> listOf(AwayWrites.edit(
                         live.first(),
                         LocalDate.parse(input.value("from")!!),
                         LocalDate.parse(input.value("until")!!),
-                        enumValueOf<AwayKind>(input.value("kind")!!),
+                        AwayKindWire.read(input.getValue("kind")),
                         context, role))
                     "delete" -> AwayWrites.delete(live.first(), context, role)
                     "imBack" -> AwayWrites.imBack(
@@ -300,6 +301,101 @@ class AwayWritesTest {
         // The same kind is left as it was written
         assertEquals(JsonPrimitive("qUIET"), kindAfter(AwayKind.Quiet))
         assertEquals(JsonPrimitive("Away"), kindAfter(AwayKind.Away))
+    }
+
+    @Test
+    fun aQuietStretchStoredAsANumberCanBeChangedToATrip() {
+        val raw = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":1,"extra":42""")
+        fun after(picked: AwayKind) = raw.edit(AwayWrites.edit(raw, LocalDate(2026, 12, 16), LocalDate(2026, 12, 22),
+            picked, today(), CollectionRole.Editor).edits).data
+
+        assertEquals(JsonPrimitive("Away"), after(AwayKind.Away)["kind"])
+        assertEquals(JsonPrimitive(1), after(AwayKind.Quiet)["kind"])
+        assertEquals(JsonPrimitive(42), after(AwayKind.Away)["extra"])
+        assertEquals(AwayKind.Quiet, app.stikling.core.model.RecordReader(zone).decode<AwayStretch>(raw.data)?.kind)
+        assertEquals(1, AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), today(), CollectionRole.Editor).size)
+    }
+
+    @Test
+    fun everyAwayChangeWritesTheDateSeenBySyncAndTheWeb() {
+        val today = LocalDate(2026, 12, 18)
+        val context = today()
+        val role = CollectionRole.Editor
+        for (start in listOf("2026-12-16", "2026-12-18")) {
+            for (fields in listOf(
+                """"updatedAt":"2026-12-10T10:00:00Z","UpdatedAt":"2026-12-11T10:00:00Z","deletedAt":null,"DeletedAt":null""",
+                """"UpdatedAt":"2026-12-11T10:00:00Z","DeletedAt":null""",
+            )) {
+                val raw = RawRecord.read(space, kind,
+                    """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"$start","until":"2026-12-21","kind":1,"extra":[7],$fields}""")
+                val edit = AwayWrites.edit(raw, LocalDate.parse(start), LocalDate(2026, 12, 22), AwayKind.Quiet, context, role)
+                val delete = AwayWrites.delete(raw, context, role).single()
+                val back = AwayWrites.imBack(listOf(raw), today, context, role).single()
+                for ((change, deleted) in listOf(edit to false, delete to true, back to (start == today.toString()))) {
+                    val after = raw.edit((change as RecordWrite.Edit).edits)
+                    val stamp = RecordStamp.read(after.json, zone)
+                    assertEquals(context.now, stamp?.updatedAt, "Sync must see this edit.")
+                    assertEquals(if (deleted) context.now else null, stamp?.deletedAt)
+                    assertEquals(after.data["UpdatedAt"], after.data["updatedAt"])
+                    if (deleted) assertEquals(after.data["DeletedAt"], after.data["deletedAt"])
+                    assertEquals(raw.data["extra"], after.data["extra"])
+                    assertEquals(JsonPrimitive(1), after.data["kind"])
+                }
+            }
+        }
+    }
+
+    @Test
+    fun anAwayChangeAdvancesPastEitherUsableClockAndDoesNotRestoreADeletedTrip() {
+        val context = today()
+        for ((wire, web) in listOf(
+            "2026-12-18T07:15:45Z" to "2026-12-23T09:00:00Z",
+            "2026-12-23T09:00:00Z" to "2026-12-18T07:15:45Z",
+        )) {
+            val fields = """"id":"abcdef00-1234-4567-89ab-000000000031","kind":0,"from":"2026-12-16","until":"2026-12-21","updatedAt":"$wire","UpdatedAt":"$web""""
+            val raw = RawRecord.read(space, kind, """{$fields,"deletedAt":null,"DeletedAt":null}""")
+            val delete = AwayWrites.delete(raw, context, CollectionRole.Editor).single() as RecordWrite.Edit
+            val after = raw.edit(delete.edits)
+            assertEquals(Instant.parse("2026-12-18T07:15:45.0000001Z"), RecordStamp.read(after.json, zone)?.updatedAt)
+            val removed = RawRecord.read(space, kind, """{$fields,"deletedAt":null,"DeletedAt":"2026-12-17T10:00:00Z"}""")
+            assertTrue(AwayWrites.delete(removed, context, CollectionRole.Editor).isEmpty())
+            assertTrue(AwayWrites.imBack(listOf(removed), LocalDate(2026, 12, 18), context, CollectionRole.Editor).isEmpty())
+            assertFailsWith<IllegalArgumentException> {
+                AwayWrites.edit(removed, LocalDate(2026, 12, 16), LocalDate(2026, 12, 22), AwayKind.Away, context, CollectionRole.Editor)
+            }
+        }
+    }
+
+    @Test
+    fun comingBackShortensAnUnnamedNumberedKindWithoutTreatingItAsATrip() {
+        val first = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":7,"extra":42""")
+        val same = away(32, """"from":"2026-12-21","until":"2026-12-23","kind":7""")
+        val other = away(33, """"from":"2026-12-23","until":"2026-12-25","kind":8""")
+        val trip = away(34, """"from":"2026-12-23","until":"2026-12-25","kind":"Away"""")
+        val quiet = away(35, """"from":"2026-12-23","until":"2026-12-25","kind":1""")
+        val writes = AwayWrites.imBack(listOf(first, same, other, trip, quiet), LocalDate(2026, 12, 18),
+            today(), CollectionRole.Editor).map { it as RecordWrite.Edit }
+        assertEquals(listOf(first.key, same.key), writes.map { it.key })
+        val shortened = first.edit(writes.first().edits).data
+        assertEquals(JsonPrimitive("2026-12-18"), shortened["until"])
+        assertEquals(JsonPrimitive(7), shortened["kind"])
+        assertEquals(JsonPrimitive(42), shortened["extra"])
+        assertEquals(today().now, RecordStamp.read(same.edit(writes.last().edits).json, zone)?.deletedAt)
+    }
+
+    @Test
+    fun savedKindsRoundTripWithoutGivingAFutureNumberAKnownName() {
+        val json = kotlinx.serialization.json.Json
+        for ((wire, kind) in listOf(
+            "\"Away\"" to AwayKind.Away, "\"Quiet\"" to AwayKind.Quiet, "7" to AwayKind(7), "-3" to AwayKind(-3),
+        )) {
+            assertEquals(kind, json.decodeFromString<AwayKind>(wire))
+            assertEquals(wire, json.encodeToString(kind))
+        }
+        val raw = away(31, """"from":"2026-12-19","until":"2026-12-21","kind":7,"extra":42""")
+        val stretch = requireNotNull(app.stikling.core.model.RecordReader(zone).decode<AwayStretch>(raw.data))
+        assertEquals(AwayKind(7), stretch.kind)
+        assertEquals(null, AwayTime.upcoming(listOf(stretch), LocalDate(2026, 12, 18)))
     }
 
     @Test

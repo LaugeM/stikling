@@ -392,7 +392,11 @@ internal fun PotsScreen(
     }
     // What the form says when its save didn't get through
     val formFailure = model.mergeProblem(collection.space)?.let { keys ->
-        resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
+        // No keys: a new pot was sent again after its first save, and nothing is wrong with what is in the form
+        if (keys.isEmpty()) resources.getString(
+            if (draft?.isContainer == true) R.string.pots_container_saved_then_changed else R.string.pots_pot_saved_then_changed,
+        )
+        else resources.getString(R.string.pots_changed_elsewhere, keys.joinToString(" ") { text.error(it) })
     } ?: when {
         gone -> stringResource(if (draft?.isContainer == true) R.string.pots_container_deleted else R.string.pots_pot_deleted)
         saveFailed -> stringResource(R.string.act_save_failed)

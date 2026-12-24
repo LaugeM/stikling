@@ -91,7 +91,7 @@ class CareGoldenVectorsTest {
         id = json.text("id"),
         from = LocalDate.parse(json.text("from")),
         until = LocalDate.parse(json.text("until")),
-        kind = json.enumOrNull<AwayKind>("kind") ?: AwayKind.Away,
+        kind = json.stringOrNull("kind")?.let { AwayKindWire.read(JsonPrimitive(it)) } ?: AwayKind.Away,
         deletedAt = json.instantOrNull("deletedAt"),
     )
 

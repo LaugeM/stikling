@@ -84,7 +84,9 @@ class PlantStanding private constructor(row: PlantRow, data: JsonObject, /** The
 
     companion object {
         /** Null when this version can't read the plant well enough to change it. */
-        fun read(plant: RawRecord, others: List<RawRecord>, zone: TimeZone): PlantStanding? {
+        fun read(stored: RawRecord, storedOthers: List<RawRecord>, zone: TimeZone): PlantStanding? {
+            val plant = plantAsRead(stored)
+            val others = storedOthers.map(::plantAsRead)
             if (plant.data.hasValue("deletedAt") || !PlantRecordRules.readable(plant.data)) return null
             val reader = RecordReader(zone)
             val inIt = others.filter { it.key != plant.key && !it.data.hasValue("deletedAt") && PlantRow(it.data).id("pottedWithPlantId") == plant.key.id }

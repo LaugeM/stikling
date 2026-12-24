@@ -2,7 +2,15 @@ package app.stikling.core.care
 
 import app.stikling.core.model.*
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Instant
 
@@ -31,8 +39,40 @@ enum class CareKind {
     MoistureReading,
 }
 
-/** Why a stretch of days is set aside: away from home, or a break from the app. */
-enum class AwayKind { Away, Quiet }
+private enum class KnownAwayKind { Away, Quiet }
+
+/** The C# enum is a signed integer. Future numbers stay distinct when touching stretches are grouped. */
+@Serializable(with = AwayKindWire::class)
+data class AwayKind(val number: Int) {
+    internal fun wire(): JsonPrimitive =
+        KnownAwayKind.entries.getOrNull(number)?.let { JsonPrimitive(it.name) } ?: JsonPrimitive(number)
+
+    val name: String get() = wire().content
+
+    companion object {
+        val Away = AwayKind(KnownAwayKind.Away.ordinal)
+        val Quiet = AwayKind(KnownAwayKind.Quiet.ordinal)
+    }
+}
+
+internal object AwayKindWire : KSerializer<AwayKind> {
+    override val descriptor = PrimitiveSerialDescriptor("AwayKindWire", PrimitiveKind.STRING)
+
+    fun read(value: JsonElement): AwayKind {
+        val text = (value as? JsonPrimitive)?.content
+        val number = text?.let {
+            DotNetEnum.parse(it, KnownAwayKind.entries, ignoreCase = true)?.ordinal
+                ?: DotNetText.trim(it).toIntOrNull()
+        }
+        return AwayKind(requireNotNull(number) { "The stored stretch has an unknown kind." })
+    }
+
+    override fun deserialize(decoder: Decoder) = read((decoder as JsonDecoder).decodeJsonElement())
+    override fun serialize(encoder: Encoder, value: AwayKind) {
+        if (value.number in KnownAwayKind.entries.indices) encoder.encodeString(value.name)
+        else encoder.encodeInt(value.number)
+    }
+}
 
 /** What a timeline entry or photo belongs to. */
 enum class SubjectType { Plant, Propagation, Pot, Wish, Place }

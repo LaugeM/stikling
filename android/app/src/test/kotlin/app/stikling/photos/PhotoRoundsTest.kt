@@ -1232,5 +1232,12 @@ class PhotoRoundsTest {
         assertEquals(null, listOf(one.copy(target = target.copy(id = id(4)))).pageIn(records, main))
         assertEquals(null, listOf(one, one.copy(target = target.copy(id = id(2)))).pageIn(records, main))
         assertEquals(null, listOf(one, MissingPhotos("c", null, null)).pageIn(records, main))
+
+        // The last spelling says whether it is deleted
+        val again = listOf(one.copy(target = target.copy(id = id(4))))
+        records.saveLocal(listOf(RawRecord.read(main, "plants", """{"id":"${id(4)}","deletedAt":"2026-12-01T00:00:00Z","DeletedAt":null}""")))
+        assertEquals("plant:${id(4)}", again.pageIn(records, main))
+        records.saveLocal(listOf(RawRecord.read(main, "plants", """{"id":"${id(4)}","deletedAt":null,"DeletedAt":"2026-12-01T00:00:00Z"}""")))
+        assertEquals(null, again.pageIn(records, main))
     }
 }

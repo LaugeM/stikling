@@ -1,5 +1,6 @@
 package app.stikling.core.reminders
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.care.plusDays
 import app.stikling.core.storage.webField
 import app.stikling.core.model.NotifyDays
@@ -19,7 +20,6 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.firstSettings
 import app.stikling.core.sync.latestSettings
 import app.stikling.core.today.TodayLoader
@@ -222,8 +222,7 @@ class DailyReminders(
     private suspend fun <T> change(edit: suspend (RawRecord?) -> T): T = store.withSettings(person, zone, recheck, edit)
 
     private suspend fun write(current: RawRecord?, now: Instant, name: String, value: JsonElement) {
-        val previous = current?.let { RecordStamp.read(it.data, zone)?.updatedAt }
-        val stamp = JsonPrimitive(RecordStamp.text(previous?.let { SyncRules.nextUpdatedAt(it, now) } ?: now))
+        val stamp = JsonPrimitive(RecordStamp.text(current?.let { nextUpdatedPast(it.data, now, zone) } ?: now))
         if (current != null) {
             val edits = listOf(
                 JsonEdit.Set(listOf(JsonStep.Field(name)), value),
