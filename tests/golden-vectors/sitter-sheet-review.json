@@ -1,0 +1,3029 @@
+{
+  "description": "Wire choices and the stable order on the English and Danish sheets.",
+  "cases": [
+    {
+      "name": "en water exact",
+      "input": {
+        "language": "en",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "Rain"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": true,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en water lower",
+      "input": {
+        "language": "en",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "rain"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en water numeric",
+      "input": {
+        "language": "en",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": 2
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en water number string",
+      "input": {
+        "language": "en",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "2"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": true,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en water future",
+      "input": {
+        "language": "en",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "Future"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en water blank",
+      "input": {
+        "language": "en",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en plant active",
+      "input": {
+        "language": "en",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "status": 0
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en plant future status",
+      "input": {
+        "language": "en",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "status": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en plant known reservoir",
+      "input": {
+        "language": "en",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "medium": 2
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": true
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en plant future medium",
+      "input": {
+        "language": "en",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "medium": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en plant quoted active",
+      "input": {
+        "language": "en",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "status": "0"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en method not said",
+      "input": {
+        "language": "en",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en method future number",
+      "input": {
+        "language": "en",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": true
+          }
+        ],
+        "steps": 2,
+        "labels": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "en method same future number",
+      "input": {
+        "language": "en",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": 101,
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en method different future numbers",
+      "input": {
+        "language": "en",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": 102,
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": true
+          }
+        ],
+        "steps": 2,
+        "labels": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "en order Aal/Ål",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Aal",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Ål",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Aal",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Ål/Aal",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Ål",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Aal",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Aal",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order ab/a-b",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "ab",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "a-b",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "a-b",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "ab",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Æ/Ae",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Æ",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Ae",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Ae",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Æ",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Æble/Aeble",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Æble",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Aeble",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Aeble",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Æble",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order ø/ö/o",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "ø",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "ö",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "nickname": "o",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "o",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "ö",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "ø",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Glasa/Glas A",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Glasa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Glas A",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Glas A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glasa",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Sorta/Sort z",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Sorta",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Sort z",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Sort z",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Sorta",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Ål/aAl",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Ål",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "aAl",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "aAl",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order aAl/Ål",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "aAl",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Ål",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "aAl",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order aa/Aa/AA/aA/Å",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "aa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Aa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "nickname": "AA",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "nickname": "aA",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "nickname": "Å",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Å",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "aa",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Aa",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "AA",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "aA",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Á ø/A z",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Á ø",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "A z",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Á ø",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "A z",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "en order Glasa/Glas-A/Glas A/Glas_A/Glas.A",
+      "input": {
+        "language": "en",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Glasa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Glas-A",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "nickname": "Glas A",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "nickname": "Glas_A",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "nickname": "Glas.A",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Glas A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glas_A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glas-A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glas.A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glasa",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da water exact",
+      "input": {
+        "language": "da",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "Rain"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": true,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da water lower",
+      "input": {
+        "language": "da",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "rain"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da water numeric",
+      "input": {
+        "language": "da",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": 2
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da water number string",
+      "input": {
+        "language": "da",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "2"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": true,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da water future",
+      "input": {
+        "language": "da",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": "Future"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da water blank",
+      "input": {
+        "language": "da",
+        "group": "water",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterType": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da plant active",
+      "input": {
+        "language": "da",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "status": 0
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da plant future status",
+      "input": {
+        "language": "da",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "status": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da plant known reservoir",
+      "input": {
+        "language": "da",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "medium": 2
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": true
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da plant future medium",
+      "input": {
+        "language": "da",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "medium": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da plant quoted active",
+      "input": {
+        "language": "da",
+        "group": "plant",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "status": "0"
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da method not said",
+      "input": {
+        "language": "da",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da method future number",
+      "input": {
+        "language": "da",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": true
+          }
+        ],
+        "steps": 2,
+        "labels": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "da method same future number",
+      "input": {
+        "language": "da",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": 101,
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da method different future numbers",
+      "input": {
+        "language": "da",
+        "group": "method",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Plant",
+            "waterBy": 101
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": 102,
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Plant",
+            "rain": false,
+            "special": true
+          }
+        ],
+        "steps": 2,
+        "labels": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "da order Aal/Ål",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Aal",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Ål",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Aal",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Ål/Aal",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Ål",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Aal",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Aal",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order ab/a-b",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "ab",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "a-b",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "a-b",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "ab",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Æ/Ae",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Æ",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Ae",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Ae",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Æ",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Æble/Aeble",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Æble",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Aeble",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Aeble",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Æble",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order ø/ö/o",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "ø",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "ö",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "nickname": "o",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "o",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "ø",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "ö",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Glasa/Glas A",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Glasa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Glas A",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Glas A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glasa",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Sorta/Sort z",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Sorta",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Sort z",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Sort z",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Sorta",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Ål/aAl",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Ål",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "aAl",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "aAl",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order aAl/Ål",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "aAl",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Ål",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "aAl",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Ål",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order aa/Aa/AA/aA/Å",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "aa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Aa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "nickname": "AA",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "nickname": "aA",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "nickname": "Å",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "aA",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "aa",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Aa",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "AA",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Å",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Á ø/A z",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Á ø",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "A z",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "A z",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Á ø",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    },
+    {
+      "name": "da order Glasa/Glas-A/Glas A/Glas_A/Glas.A",
+      "input": {
+        "language": "da",
+        "group": "order",
+        "rows": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "nickname": "Glasa",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "nickname": "Glas-A",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "nickname": "Glas A",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "nickname": "Glas_A",
+            "waterBy": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "nickname": "Glas.A",
+            "waterBy": null
+          }
+        ],
+        "sheet": {
+          "layout": "Labels",
+          "visits": "TwiceAWeek",
+          "defaultMethod": "Bottom",
+          "useOwnWords": false,
+          "ownWords": null,
+          "hasMeter": false,
+          "meterWhere": null,
+          "generalNote": null,
+          "hidePhotos": false,
+          "hidePlaces": false,
+          "hideHowWatered": false,
+          "hidePace": false,
+          "hideNotes": false,
+          "leftOff": [],
+          "id": "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "cards": [
+          {
+            "name": "Glas A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glas_A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glas-A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glas.A",
+            "rain": false,
+            "special": false
+          },
+          {
+            "name": "Glasa",
+            "rain": false,
+            "special": false
+          }
+        ],
+        "steps": 1,
+        "labels": [
+          false
+        ]
+      }
+    }
+  ]
+}

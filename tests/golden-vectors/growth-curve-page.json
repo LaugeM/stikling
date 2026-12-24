@@ -1,0 +1,2794 @@
+{
+  "description": "The measurements and history of a plant or propagation and the values as shown in each unit.",
+  "cases": [
+    {
+      "name": "Load subjects with an inclusive carry-over, merged measurements and linked plant events.",
+      "input": {
+        "plant": "abcdef00-1234-4567-89ab-000000000101",
+        "batch": "abcdef00-1234-4567-89ab-000000000102",
+        "other": "abcdef00-1234-4567-89ab-000000000103",
+        "measurements": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000102",
+            "entryId": "abcdef00-1234-4567-89ab-000000000201",
+            "measuredAt": "2026-02-01T20:00:00+00:00",
+            "kind": "Height",
+            "value": 2,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000302",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000102",
+            "entryId": "abcdef00-1234-4567-89ab-000000000202",
+            "measuredAt": "2026-02-01T22:00:00+00:00",
+            "kind": "Height",
+            "value": "+.50",
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000303",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000102",
+            "entryId": "abcdef00-1234-4567-89ab-000000000203",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "Height",
+            "value": 4,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000304",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "Height",
+            "value": 8,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000305",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "Height",
+            "value": 10,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T22:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000306",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "Height",
+            "value": 66,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T22:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000307",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "Height",
+            "value": 12,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-02T01:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000308",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "Height",
+            "value": 11,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-02T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000309",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000207",
+            "measuredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Height",
+            "value": 99,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null,
+            "VALUE": "025.40",
+            "SUBJECTID": "ABCDEF00-1234-4567-89AB-000000000101"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000310",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000208",
+            "measuredAt": "2026-02-02T12:00:00+00:00",
+            "kind": "Height",
+            "value": 88,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000311",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000209",
+            "measuredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Height",
+            "value": 90,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000312",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Height",
+            "value": 91,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000313",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000299",
+            "measuredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Height",
+            "value": 92,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000314",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000207",
+            "measuredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Height",
+            "value": 93,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T23:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000320",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "0, Width",
+            "value": 4,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000330",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "2",
+            "value": 3,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000340",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": null,
+            "value": 5,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+            "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000350",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": null,
+            "value": 7,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+            "ownKindName": "Old",
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000360",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": null,
+            "value": 10,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+            "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000370",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": 1,
+            "value": 1,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000380",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "RootLength",
+            "value": 2.5,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000321",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "0, Width",
+            "value": 5,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000331",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "2",
+            "value": 3,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000341",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": null,
+            "value": 6,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+            "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000351",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": null,
+            "value": 8,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+            "ownKindName": "Old",
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000361",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": null,
+            "value": 11,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+            "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000371",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": 1,
+            "value": 1,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000381",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "RootLength",
+            "value": 2.5,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000322",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "0, Width",
+            "value": 6,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000332",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "2",
+            "value": 3,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000342",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": null,
+            "value": 7,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+            "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000352",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": null,
+            "value": 9,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+            "ownKindName": "Åle",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000362",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": null,
+            "value": 12,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+            "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000372",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": 1,
+            "value": 1,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000382",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "RootLength",
+            "value": 2.5,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000393",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "Width",
+            "value": 100,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000394",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "Width",
+            "value": 100,
+            "ownKindId": null,
+            "ownKindName": null,
+            "ownKindIsLength": false,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "ownMeasureKinds": [
+          {
+            "name": "Zulu",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000401",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "No longer shown",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000402",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
+          },
+          {
+            "name": "Aal",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000403",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000102",
+            "occurredAt": "2026-02-01T20:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-02-01T20:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000102",
+            "occurredAt": "2026-02-01T22:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-02-01T22:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000102",
+            "occurredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-02-02T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000204",
+            "createdAt": "2026-02-02T21:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000205",
+            "createdAt": "2026-02-02T22:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000206",
+            "createdAt": "2026-02-03T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000207",
+            "createdAt": "2026-02-03T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T03:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000208",
+            "createdAt": "2026-02-03T03:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+            "occurredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000209",
+            "createdAt": "2026-02-03T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "Created",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000210",
+            "createdAt": "2026-02-02T22:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T21:00:00+00:00",
+            "kind": "Created",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": "Propagation",
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000211",
+            "createdAt": "2026-02-02T21:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T22:00:00+00:00",
+            "kind": "Change",
+            "text": "First line\n  Repotted into a larger pot",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000212",
+            "createdAt": "2026-02-02T22:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "Change",
+            "text": "Repotted in a pot",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000213",
+            "createdAt": "2026-02-02T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "Note",
+            "text": "Repotted",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000214",
+            "createdAt": "2026-02-02T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T00:00:00+00:00",
+            "kind": "Change",
+            "text": " Note\nMoved from Side to Window ",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000215",
+            "createdAt": "2026-02-03T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T00:00:00+00:00",
+            "kind": "Change",
+            "text": "moved to Patio",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000216",
+            "createdAt": "2026-02-03T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T23:00:00+00:00",
+            "kind": "Change",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": "abcdef00-1234-4567-89ab-000000000601",
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000217",
+            "createdAt": "2026-02-03T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-04T00:00:00+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": "abcdef00-1234-4567-89ab-000000000601",
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000218",
+            "createdAt": "2026-02-04T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000103",
+            "occurredAt": "2026-02-02T23:00:00+00:00",
+            "kind": "Change",
+            "text": "Moved to Hall",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000219",
+            "createdAt": "2026-02-02T23:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredAt": "2026-02-03T21:00:00+00:00",
+            "kind": "Change",
+            "text": "Moved to Patio",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000220",
+            "createdAt": "2026-02-03T21:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
+          }
+        ],
+        "careLogs": [
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-02",
+            "kind": "Repotted",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000501",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-03",
+            "kind": "Repotted",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000502",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-03",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000503",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-01",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000504",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-04",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000505",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000103",
+            "occurredOn": "2026-02-02",
+            "kind": "Repotted",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000506",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-02",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000507",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-02",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000508",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "occurredOn": "2026-02-09",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000509",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "pestTreatments": [
+          {
+            "caseId": "00000000-0000-0000-0000-000000000000",
+            "planRound": 0,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Treated",
+            "occurredOn": "2026-02-03",
+            "what": null,
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000601",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "caseId": "00000000-0000-0000-0000-000000000000",
+            "planRound": 0,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Checked",
+            "occurredOn": "2026-02-03",
+            "what": null,
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000602",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "caseId": "00000000-0000-0000-0000-000000000000",
+            "planRound": 0,
+            "plantId": "abcdef00-1234-4567-89ab-000000000103",
+            "kind": "Treated",
+            "occurredOn": "2026-02-03",
+            "what": null,
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000603",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "caseId": "00000000-0000-0000-0000-000000000000",
+            "planRound": 0,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Treated",
+            "occurredOn": "2026-02-03",
+            "what": null,
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000604",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
+          },
+          {
+            "caseId": "00000000-0000-0000-0000-000000000000",
+            "planRound": 0,
+            "plantId": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Treated",
+            "occurredOn": "2026-02-03",
+            "what": null,
+            "recipeId": null,
+            "ingredients": [],
+            "method": null,
+            "notes": null,
+            "mentions": null,
+            "nextDueOn": null,
+            "onTrap": null,
+            "newTrap": false,
+            "planStepId": null,
+            "isRelease": false,
+            "skipped": false,
+            "treatedPlantIds": null,
+            "daysBeforeEating": null,
+            "id": "abcdef00-1234-4567-89ab-000000000605",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": [
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000101",
+          "previous": "abcdef00-1234-4567-89ab-000000000102",
+          "cut": "2026-02-02",
+          "language": "en-GB",
+          "curves": [
+            {
+              "kind": "Height",
+              "ownKindId": null,
+              "name": "Height",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-01",
+                  "value": 2,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000201"
+                },
+                {
+                  "day": "2026-02-02",
+                  "value": 0.50,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000202"
+                },
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-04",
+                  "value": 25.40,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000207"
+                }
+              ]
+            },
+            {
+              "kind": "Leaves",
+              "ownKindId": null,
+              "name": "Leaves",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": "RootLength",
+              "ownKindId": null,
+              "name": "Root length",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+              "name": "Aal",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Åle",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 8,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 9,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Zulu",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 6,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "day": "2026-02-01",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-02",
+              "kind": "Repotted",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Repotted",
+              "entryId": "abcdef00-1234-4567-89ab-000000000213"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Moved",
+              "entryId": "abcdef00-1234-4567-89ab-000000000215"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": "abcdef00-1234-4567-89ab-000000000218"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-04",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-09",
+              "kind": "Fed",
+              "entryId": null
+            }
+          ]
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000101",
+          "previous": null,
+          "cut": null,
+          "language": "en-GB",
+          "curves": [
+            {
+              "kind": "Height",
+              "ownKindId": null,
+              "name": "Height",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-04",
+                  "value": 25.40,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000207"
+                }
+              ]
+            },
+            {
+              "kind": "Leaves",
+              "ownKindId": null,
+              "name": "Leaves",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": "RootLength",
+              "ownKindId": null,
+              "name": "Root length",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+              "name": "Aal",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Åle",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 8,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 9,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Zulu",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 6,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "day": "2026-02-01",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-02",
+              "kind": "Repotted",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Repotted",
+              "entryId": "abcdef00-1234-4567-89ab-000000000213"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Moved",
+              "entryId": "abcdef00-1234-4567-89ab-000000000215"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": "abcdef00-1234-4567-89ab-000000000218"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-04",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-09",
+              "kind": "Fed",
+              "entryId": null
+            }
+          ]
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000102",
+          "previous": null,
+          "cut": null,
+          "language": "en-GB",
+          "curves": [
+            {
+              "kind": "Height",
+              "ownKindId": null,
+              "name": "Height",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-01",
+                  "value": 2,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000201"
+                },
+                {
+                  "day": "2026-02-02",
+                  "value": 0.50,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000202"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 4,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000203"
+                }
+              ]
+            }
+          ],
+          "events": []
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000103",
+          "previous": null,
+          "cut": null,
+          "language": "en-GB",
+          "curves": [],
+          "events": [
+            {
+              "day": "2026-02-02",
+              "kind": "Repotted",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Moved",
+              "entryId": "abcdef00-1234-4567-89ab-000000000219"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": null
+            }
+          ]
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000101",
+          "previous": "abcdef00-1234-4567-89ab-000000000102",
+          "cut": "2026-02-02",
+          "language": "da-DK",
+          "curves": [
+            {
+              "kind": "Height",
+              "ownKindId": null,
+              "name": "Højde",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-01",
+                  "value": 2,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000201"
+                },
+                {
+                  "day": "2026-02-02",
+                  "value": 0.50,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000202"
+                },
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-04",
+                  "value": 25.40,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000207"
+                }
+              ]
+            },
+            {
+              "kind": "Leaves",
+              "ownKindId": null,
+              "name": "Blade",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": "RootLength",
+              "ownKindId": null,
+              "name": "Rodlængde",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Zulu",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 6,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+              "name": "Aal",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Åle",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 8,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 9,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "day": "2026-02-01",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-02",
+              "kind": "Repotted",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Repotted",
+              "entryId": "abcdef00-1234-4567-89ab-000000000213"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Moved",
+              "entryId": "abcdef00-1234-4567-89ab-000000000215"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": "abcdef00-1234-4567-89ab-000000000218"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-04",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-09",
+              "kind": "Fed",
+              "entryId": null
+            }
+          ]
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000101",
+          "previous": null,
+          "cut": null,
+          "language": "da-DK",
+          "curves": [
+            {
+              "kind": "Height",
+              "ownKindId": null,
+              "name": "Højde",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-04",
+                  "value": 25.40,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000207"
+                }
+              ]
+            },
+            {
+              "kind": "Leaves",
+              "ownKindId": null,
+              "name": "Blade",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 3,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": "RootLength",
+              "ownKindId": null,
+              "name": "Rodlængde",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 2.5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Zulu",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 5,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 6,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
+              "name": "Aal",
+              "isLength": false,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 10,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 11,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "Åle",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 8,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 9,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "day": "2026-02-01",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-02",
+              "kind": "Repotted",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Repotted",
+              "entryId": "abcdef00-1234-4567-89ab-000000000213"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Moved",
+              "entryId": "abcdef00-1234-4567-89ab-000000000215"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": "abcdef00-1234-4567-89ab-000000000218"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-04",
+              "kind": "Fed",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-09",
+              "kind": "Fed",
+              "entryId": null
+            }
+          ]
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000102",
+          "previous": null,
+          "cut": null,
+          "language": "da-DK",
+          "curves": [
+            {
+              "kind": "Height",
+              "ownKindId": null,
+              "name": "Højde",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-01",
+                  "value": 2,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000201"
+                },
+                {
+                  "day": "2026-02-02",
+                  "value": 0.50,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000202"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 4,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000203"
+                }
+              ]
+            }
+          ],
+          "events": []
+        },
+        {
+          "subject": "abcdef00-1234-4567-89ab-000000000103",
+          "previous": null,
+          "cut": null,
+          "language": "da-DK",
+          "curves": [],
+          "events": [
+            {
+              "day": "2026-02-02",
+              "kind": "Repotted",
+              "entryId": null
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Moved",
+              "entryId": "abcdef00-1234-4567-89ab-000000000219"
+            },
+            {
+              "day": "2026-02-03",
+              "kind": "Treated",
+              "entryId": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Display 2.54 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": 2.54,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "2.5 cm"
+    },
+    {
+      "name": "Display 0.3683 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": 0.3683,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "0.4 cm"
+    },
+    {
+      "name": "Display 12.5 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": 12.5,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "12.5 cm"
+    },
+    {
+      "name": "Display 0.1143 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": 0.1143,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "0.1 cm"
+    },
+    {
+      "name": "Display 0 with length False in en-GB and inches False.",
+      "input": {
+        "length": false,
+        "value": 0,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "0"
+    },
+    {
+      "name": "Display 6 with length False in en-GB and inches False.",
+      "input": {
+        "length": false,
+        "value": 6,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "6"
+    },
+    {
+      "name": "Display 1.25 with length False in en-GB and inches False.",
+      "input": {
+        "length": false,
+        "value": 1.25,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "1.3"
+    },
+    {
+      "name": "Display -1.25 with length False in en-GB and inches False.",
+      "input": {
+        "length": false,
+        "value": -1.25,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "-1.3"
+    },
+    {
+      "name": "Display -2.54 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": -2.54,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "-2.5 cm"
+    },
+    {
+      "name": "Display 123456789012345 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": 123456789012345,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "123456789012345 cm"
+    },
+    {
+      "name": "Display 0.114300000000000000001 with length True in en-GB and inches False.",
+      "input": {
+        "length": true,
+        "value": 0.114300000000000000001,
+        "language": "en-GB",
+        "inches": false
+      },
+      "expected": "0.1 cm"
+    },
+    {
+      "name": "Display 2.54 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": 2.54,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "1 in"
+    },
+    {
+      "name": "Display 0.3683 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": 0.3683,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "0.1 in"
+    },
+    {
+      "name": "Display 12.5 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": 12.5,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "4.9 in"
+    },
+    {
+      "name": "Display 0.1143 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": 0.1143,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "0 in"
+    },
+    {
+      "name": "Display 0 with length False in en-GB and inches True.",
+      "input": {
+        "length": false,
+        "value": 0,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "0"
+    },
+    {
+      "name": "Display 6 with length False in en-GB and inches True.",
+      "input": {
+        "length": false,
+        "value": 6,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "6"
+    },
+    {
+      "name": "Display 1.25 with length False in en-GB and inches True.",
+      "input": {
+        "length": false,
+        "value": 1.25,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "1.3"
+    },
+    {
+      "name": "Display -1.25 with length False in en-GB and inches True.",
+      "input": {
+        "length": false,
+        "value": -1.25,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "-1.3"
+    },
+    {
+      "name": "Display -2.54 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": -2.54,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "-1 in"
+    },
+    {
+      "name": "Display 123456789012345 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": 123456789012345,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "48605035044230.3 in"
+    },
+    {
+      "name": "Display 0.114300000000000000001 with length True in en-GB and inches True.",
+      "input": {
+        "length": true,
+        "value": 0.114300000000000000001,
+        "language": "en-GB",
+        "inches": true
+      },
+      "expected": "0.1 in"
+    },
+    {
+      "name": "Display 2.54 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": 2.54,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "2,5 cm"
+    },
+    {
+      "name": "Display 0.3683 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": 0.3683,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "0,4 cm"
+    },
+    {
+      "name": "Display 12.5 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": 12.5,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "12,5 cm"
+    },
+    {
+      "name": "Display 0.1143 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": 0.1143,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "0,1 cm"
+    },
+    {
+      "name": "Display 0 with length False in da-DK and inches False.",
+      "input": {
+        "length": false,
+        "value": 0,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "0"
+    },
+    {
+      "name": "Display 6 with length False in da-DK and inches False.",
+      "input": {
+        "length": false,
+        "value": 6,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "6"
+    },
+    {
+      "name": "Display 1.25 with length False in da-DK and inches False.",
+      "input": {
+        "length": false,
+        "value": 1.25,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "1,3"
+    },
+    {
+      "name": "Display -1.25 with length False in da-DK and inches False.",
+      "input": {
+        "length": false,
+        "value": -1.25,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "-1,3"
+    },
+    {
+      "name": "Display -2.54 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": -2.54,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "-2,5 cm"
+    },
+    {
+      "name": "Display 123456789012345 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": 123456789012345,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "123456789012345 cm"
+    },
+    {
+      "name": "Display 0.114300000000000000001 with length True in da-DK and inches False.",
+      "input": {
+        "length": true,
+        "value": 0.114300000000000000001,
+        "language": "da-DK",
+        "inches": false
+      },
+      "expected": "0,1 cm"
+    },
+    {
+      "name": "Display 2.54 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": 2.54,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "1 tommer"
+    },
+    {
+      "name": "Display 0.3683 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": 0.3683,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "0,1 tommer"
+    },
+    {
+      "name": "Display 12.5 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": 12.5,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "4,9 tommer"
+    },
+    {
+      "name": "Display 0.1143 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": 0.1143,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "0 tommer"
+    },
+    {
+      "name": "Display 0 with length False in da-DK and inches True.",
+      "input": {
+        "length": false,
+        "value": 0,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "0"
+    },
+    {
+      "name": "Display 6 with length False in da-DK and inches True.",
+      "input": {
+        "length": false,
+        "value": 6,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "6"
+    },
+    {
+      "name": "Display 1.25 with length False in da-DK and inches True.",
+      "input": {
+        "length": false,
+        "value": 1.25,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "1,3"
+    },
+    {
+      "name": "Display -1.25 with length False in da-DK and inches True.",
+      "input": {
+        "length": false,
+        "value": -1.25,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "-1,3"
+    },
+    {
+      "name": "Display -2.54 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": -2.54,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "-1 tommer"
+    },
+    {
+      "name": "Display 123456789012345 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": 123456789012345,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "48605035044230,3 tommer"
+    },
+    {
+      "name": "Display 0.114300000000000000001 with length True in da-DK and inches True.",
+      "input": {
+        "length": true,
+        "value": 0.114300000000000000001,
+        "language": "da-DK",
+        "inches": true
+      },
+      "expected": "0,1 tommer"
+    }
+  ]
+}

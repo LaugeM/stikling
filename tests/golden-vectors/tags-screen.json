@@ -1,0 +1,1155 @@
+{
+  "description": "Read tag counts and active plant choices and filter their display names in the web culture.",
+  "cases": [
+    {
+      "name": "en",
+      "input": {
+        "language": "en",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Aal",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Aal",
+              "  On   shelf ",
+              "on shelf",
+              "\u0085",
+              ""
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Ål",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Ål",
+              "ON SHELF"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "aAl",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "aAl"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "A-b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "A-b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Ab",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Ab"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "A b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "A b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "a/b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "a/b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "a.b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "a.b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Oeuf",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Oeuf"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "nickname": "Œuf",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Œuf"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Straße",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Straße"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Strasse",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Strasse"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Æble",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Æble"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Aeble",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Aeble"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Café",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Café"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Café",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Café"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "nickname": "Quiet",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Quiet"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Gone",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "On shelf",
+              "Only on gone"
+            ],
+            "status": "GivenAway",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "nickname": "Elsewhere",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Elsewhere"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": true,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "nickname": "Potted in",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Potted in"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "nickname": "Deleted",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Removed"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000084",
+            "nickname": null,
+            "genus": null,
+            "species": null,
+            "nameQualifier": "Unknown",
+            "tags": [],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "nickname": null,
+            "genus": "hoya",
+            "species": "CARNOSA",
+            "nameQualifier": null,
+            "tags": [],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          }
+        ],
+        "searches": [
+          "",
+          "  ",
+          "Ål",
+          "aAl",
+          "cafÉ",
+          " café ",
+          "Æ",
+          "STRASSE",
+          "a-b",
+          "no such plant"
+        ]
+      },
+      "expected": {
+        "tags": [
+          {
+            "name": "A b",
+            "plants": 1
+          },
+          {
+            "name": "A-b",
+            "plants": 1
+          },
+          {
+            "name": "a.b",
+            "plants": 1
+          },
+          {
+            "name": "a/b",
+            "plants": 1
+          },
+          {
+            "name": "Aal",
+            "plants": 2
+          },
+          {
+            "name": "Ab",
+            "plants": 1
+          },
+          {
+            "name": "Aeble",
+            "plants": 1
+          },
+          {
+            "name": "Æble",
+            "plants": 1
+          },
+          {
+            "name": "Ål",
+            "plants": 1
+          },
+          {
+            "name": "Café",
+            "plants": 1
+          },
+          {
+            "name": "Café",
+            "plants": 1
+          },
+          {
+            "name": "Elsewhere",
+            "plants": 1
+          },
+          {
+            "name": "Oeuf",
+            "plants": 1
+          },
+          {
+            "name": "Œuf",
+            "plants": 1
+          },
+          {
+            "name": "On shelf",
+            "plants": 3
+          },
+          {
+            "name": "Only on gone",
+            "plants": 1
+          },
+          {
+            "name": "Potted in",
+            "plants": 1
+          },
+          {
+            "name": "Quiet",
+            "plants": 1
+          },
+          {
+            "name": "Strasse",
+            "plants": 1
+          },
+          {
+            "name": "Straße",
+            "plants": 1
+          }
+        ],
+        "active": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "A b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "A-b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "a.b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "a/b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Aal"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "aAl"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Ab"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Aeble"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Æble"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Café"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Café"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000084",
+            "name": "Name unknown"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Oeuf"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Œuf"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Quiet"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Strasse"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Straße"
+          }
+        ],
+        "hits": [
+          [
+            "abcdef00-1234-4567-89ab-000000000006",
+            "abcdef00-1234-4567-89ab-000000000004",
+            "abcdef00-1234-4567-89ab-000000000008",
+            "abcdef00-1234-4567-89ab-000000000007",
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000003",
+            "abcdef00-1234-4567-89ab-000000000005",
+            "abcdef00-1234-4567-89ab-000000000014",
+            "abcdef00-1234-4567-89ab-000000000013",
+            "abcdef00-1234-4567-89ab-000000000002",
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016",
+            "abcdef00-1234-4567-89ab-000000000085",
+            "abcdef00-1234-4567-89ab-000000000084",
+            "abcdef00-1234-4567-89ab-000000000009",
+            "abcdef00-1234-4567-89ab-000000000010",
+            "abcdef00-1234-4567-89ab-000000000017",
+            "abcdef00-1234-4567-89ab-000000000012",
+            "abcdef00-1234-4567-89ab-000000000011"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000006",
+            "abcdef00-1234-4567-89ab-000000000004",
+            "abcdef00-1234-4567-89ab-000000000008",
+            "abcdef00-1234-4567-89ab-000000000007",
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000003",
+            "abcdef00-1234-4567-89ab-000000000005",
+            "abcdef00-1234-4567-89ab-000000000014",
+            "abcdef00-1234-4567-89ab-000000000013",
+            "abcdef00-1234-4567-89ab-000000000002",
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016",
+            "abcdef00-1234-4567-89ab-000000000085",
+            "abcdef00-1234-4567-89ab-000000000084",
+            "abcdef00-1234-4567-89ab-000000000009",
+            "abcdef00-1234-4567-89ab-000000000010",
+            "abcdef00-1234-4567-89ab-000000000017",
+            "abcdef00-1234-4567-89ab-000000000012",
+            "abcdef00-1234-4567-89ab-000000000011"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000002"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000003"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000013"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000012"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000004"
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "name": "da",
+      "input": {
+        "language": "da",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Aal",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Aal",
+              "  On   shelf ",
+              "on shelf",
+              "\u0085",
+              ""
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Ål",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Ål",
+              "ON SHELF"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "aAl",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "aAl"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "A-b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "A-b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Ab",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Ab"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "A b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "A b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "a/b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "a/b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "a.b",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "a.b"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Oeuf",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Oeuf"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "nickname": "Œuf",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Œuf"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Straße",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Straße"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Strasse",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Strasse"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Æble",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Æble"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Aeble",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Aeble"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Café",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Café"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Café",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Café"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "nickname": "Quiet",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Quiet"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Gone",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "On shelf",
+              "Only on gone"
+            ],
+            "status": "GivenAway",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000081",
+            "nickname": "Elsewhere",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Elsewhere"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": true,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "nickname": "Potted in",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Potted in"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "nickname": "Deleted",
+            "genus": null,
+            "species": null,
+            "nameQualifier": null,
+            "tags": [
+              "Removed"
+            ],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000084",
+            "nickname": null,
+            "genus": null,
+            "species": null,
+            "nameQualifier": "Unknown",
+            "tags": [],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "nickname": null,
+            "genus": "hoya",
+            "species": "CARNOSA",
+            "nameQualifier": null,
+            "tags": [],
+            "status": "Active",
+            "pottedWithPlantId": null,
+            "livesElsewhere": false,
+            "deletedAt": null
+          }
+        ],
+        "searches": [
+          "",
+          "  ",
+          "Ål",
+          "aAl",
+          "cafÉ",
+          " café ",
+          "Æ",
+          "STRASSE",
+          "a-b",
+          "no such plant"
+        ]
+      },
+      "expected": {
+        "tags": [
+          {
+            "name": "A b",
+            "plants": 1
+          },
+          {
+            "name": "A-b",
+            "plants": 1
+          },
+          {
+            "name": "a.b",
+            "plants": 1
+          },
+          {
+            "name": "a/b",
+            "plants": 1
+          },
+          {
+            "name": "Ab",
+            "plants": 1
+          },
+          {
+            "name": "Aeble",
+            "plants": 1
+          },
+          {
+            "name": "Café",
+            "plants": 1
+          },
+          {
+            "name": "Café",
+            "plants": 1
+          },
+          {
+            "name": "Elsewhere",
+            "plants": 1
+          },
+          {
+            "name": "Oeuf",
+            "plants": 1
+          },
+          {
+            "name": "Œuf",
+            "plants": 1
+          },
+          {
+            "name": "On shelf",
+            "plants": 3
+          },
+          {
+            "name": "Only on gone",
+            "plants": 1
+          },
+          {
+            "name": "Potted in",
+            "plants": 1
+          },
+          {
+            "name": "Quiet",
+            "plants": 1
+          },
+          {
+            "name": "Strasse",
+            "plants": 1
+          },
+          {
+            "name": "Straße",
+            "plants": 1
+          },
+          {
+            "name": "Æble",
+            "plants": 1
+          },
+          {
+            "name": "Aal",
+            "plants": 2
+          },
+          {
+            "name": "Ål",
+            "plants": 1
+          }
+        ],
+        "active": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "A b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "A-b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "a.b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "name": "a/b"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "aAl"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Ab"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Aeble"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Café"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "name": "Café"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "name": "Hoya carnosa"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000084",
+            "name": "Navn ukendt"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Oeuf"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Œuf"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "name": "Quiet"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Strasse"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Straße"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Æble"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Aal"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Ål"
+          }
+        ],
+        "hits": [
+          [
+            "abcdef00-1234-4567-89ab-000000000006",
+            "abcdef00-1234-4567-89ab-000000000004",
+            "abcdef00-1234-4567-89ab-000000000008",
+            "abcdef00-1234-4567-89ab-000000000007",
+            "abcdef00-1234-4567-89ab-000000000003",
+            "abcdef00-1234-4567-89ab-000000000005",
+            "abcdef00-1234-4567-89ab-000000000014",
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016",
+            "abcdef00-1234-4567-89ab-000000000085",
+            "abcdef00-1234-4567-89ab-000000000084",
+            "abcdef00-1234-4567-89ab-000000000009",
+            "abcdef00-1234-4567-89ab-000000000010",
+            "abcdef00-1234-4567-89ab-000000000017",
+            "abcdef00-1234-4567-89ab-000000000012",
+            "abcdef00-1234-4567-89ab-000000000011",
+            "abcdef00-1234-4567-89ab-000000000013",
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000002"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000006",
+            "abcdef00-1234-4567-89ab-000000000004",
+            "abcdef00-1234-4567-89ab-000000000008",
+            "abcdef00-1234-4567-89ab-000000000007",
+            "abcdef00-1234-4567-89ab-000000000003",
+            "abcdef00-1234-4567-89ab-000000000005",
+            "abcdef00-1234-4567-89ab-000000000014",
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016",
+            "abcdef00-1234-4567-89ab-000000000085",
+            "abcdef00-1234-4567-89ab-000000000084",
+            "abcdef00-1234-4567-89ab-000000000009",
+            "abcdef00-1234-4567-89ab-000000000010",
+            "abcdef00-1234-4567-89ab-000000000017",
+            "abcdef00-1234-4567-89ab-000000000012",
+            "abcdef00-1234-4567-89ab-000000000011",
+            "abcdef00-1234-4567-89ab-000000000013",
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000002"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000002"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000003"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000015",
+            "abcdef00-1234-4567-89ab-000000000016"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000013"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000012"
+          ],
+          [
+            "abcdef00-1234-4567-89ab-000000000004"
+          ],
+          []
+        ]
+      }
+    }
+  ]
+}

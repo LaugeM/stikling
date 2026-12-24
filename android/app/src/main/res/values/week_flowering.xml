@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="week_flowering_week_title">The week ahead</string>
+    <string name="week_flowering_going_away">Going away?</string>
+    <plurals name="week_flowering_week_logged">
+        <item quantity="one">Logged %1$d for today.</item>
+        <item quantity="other">Logged %1$d for today.</item>
+    </plurals>
+    <string name="week_flowering_week_empty">Nothing is due over the next week. The watering reminder and your care intervals fill this page once they have something to say.</string>
+    <string name="week_flowering_week_estimates">The days are estimates from what you have logged, and they move as you log more. Each plant is listed on the next day it comes up. A plant can be ready sooner or later, so check it before you water.</string>
+    <string name="week_flowering_week_mark_day">Mark day as done</string>
+    <string name="week_flowering_week_away">Away or quiet time, so nothing is asked for.</string>
+    <string name="week_flowering_week_nothing">Nothing</string>
+    <string name="week_flowering_week_today_count">Today · %1$d</string>
+    <string name="week_flowering_week_mark_title">Mark %1$s as done?</string>
+    <string name="week_flowering_week_mark_today">Each one you tick is logged as done today. Untick what you didn\'t do.</string>
+    <string name="week_flowering_week_mark_later">Each one you tick is logged as done today, not %1$s. Untick what you didn\'t do.</string>
+    <string name="week_flowering_week_mark_water_note">Plants due a check that day aren\'t ticked. Tick one only if you have checked it and given it water.</string>
+    <plurals name="week_flowering_week_log">
+        <item quantity="one">Log %1$d</item>
+        <item quantity="other">Log %1$d</item>
+    </plurals>
+    <string name="week_flowering_week_check_water">Worth a check for water</string>
+    <string name="week_flowering_week_tomorrow">Tomorrow</string>
+    <string name="week_flowering_today_care_log_failed">Couldn\'t log it: %1$s</string>
+    <string name="week_flowering_today_care_undo_failed">Couldn\'t undo it: %1$s</string>
+    <string name="week_flowering_flowering_page_title">Flowering · Stikling</string>
+    <string name="week_flowering_flowering_empty_title">Nothing has flowered yet</string>
+    <string name="week_flowering_flowering_empty_body">Mark a plant as flowering from its page, under More. You can add past flowerings there too, so this calendar has something to go on.</string>
+    <string name="week_flowering_flowering_help_link">More about flowering in Help</string>
+    <string name="week_flowering_flowering_in_flower_now">In flower now</string>
+    <string name="week_flowering_flowering_since">since %1$s</string>
+    <string name="week_flowering_flowering_usually_in">Usually in flower in %1$s</string>
+    <string name="week_flowering_flowering_through_year">Through the year</string>
+    <string name="week_flowering_flowering_nothing_yet">Nothing yet</string>
+    <string name="week_flowering_since_in_bud">In bud since %1$s</string>
+    <string name="week_flowering_in_years_one">in %1$s</string>
+    <string name="week_flowering_in_years_many">in %1$s and %2$s</string>
+</resources>

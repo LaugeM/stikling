@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tidy_up_page_title">Ryd op · Stikling</string>
+    <string name="tidy_up_title">Ryd op</string>
+    <string name="tidy_up_removed_title">Fjernet for nylig</string>
+    <string name="tidy_up_nothing">Der er intet at rydde op i.</string>
+    <string name="tidy_up_nothing_what">Ryd op leder efter planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er dubletter, og tags, produkter og jordblandinger ingen bruger.</string>
+    <string name="tidy_up_intro">Ting der måske er værd at se på. Intet ændres, før du vælger det.</string>
+    <string name="tidy_up_section_no_genus">Planter uden slægt</string>
+    <string name="tidy_up_hint_open">Tryk på en for at åbne den og rette den der.</string>
+    <string name="tidy_up_section_no_photo">Planter uden billede</string>
+    <string name="tidy_up_section_no_room">Planter uden rum</string>
+    <string name="tidy_up_section_parent_missing">Stiklinger hvis moderplante er væk</string>
+    <string name="tidy_up_hint_parent_missing">Planten de er taget fra, er fjernet. Åbn stiklingen for at vælge en anden moderplante, eller ingen.</string>
+    <string name="tidy_up_section_same">Planter der måske er dubletter</string>
+    <string name="tidy_up_hint_same">To planter i samme rum med samme navn. Hvis de er to forskellige planter, så sig det, og så vises de ikke mere.</string>
+    <string name="tidy_up_and">og</string>
+    <string name="tidy_up_in_room">i %1$s</string>
+    <string name="tidy_up_not_the_same_for">%1$s og %2$s er ikke den samme plante</string>
+    <string name="tidy_up_not_the_same">Ikke den samme</string>
+    <string name="tidy_up_section_tags">Tags ingen bruger</string>
+    <string name="tidy_up_hint_tags">Ingen plante i din samling har dem. De sidder kun på planter der er væk.</string>
+    <string name="tidy_up_section_products">Gødning og midler ingen bruger</string>
+    <string name="tidy_up_hint_products">Ingen plejepost, gødning eller lagerpost peger på dem.</string>
+    <string name="tidy_up_section_mixes">Jordblandinger ingen bruger</string>
+    <string name="tidy_up_hint_mixes">Ingen plante eller stikling står i dem.</string>
+    <plurals name="tidy_up_removed_detail">
+        <item quantity="one">Det du har slettet, gemmes i %1$d dage</item>
+        <item quantity="other">Det du har slettet, gemmes i %1$d dage</item>
+    </plurals>
+    <string name="tidy_up_confirm_yes">Ja, fjern</string>
+    <string name="tidy_up_removed">%1$s er fjernet.</string>
+    <string name="tidy_up_still_used">%1$s bruges alligevel og bliver derfor.</string>
+    <string name="tidy_up_error">Det lykkedes ikke: %1$s</string>
+    <string name="tidy_up_not_the_same_done">%1$s og %2$s vises ikke som dubletter igen.</string>
+</resources>

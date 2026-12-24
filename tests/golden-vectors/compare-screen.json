@@ -1,0 +1,2217 @@
+{
+  "description": "Read a shared list, compare it with a personal collection and read a pair of parents.",
+  "cases": [
+    {
+      "name": "Address ",
+      "input": {
+        "action": "address",
+        "address": ""
+      },
+      "expected": null
+    },
+    {
+      "name": "Address @ferns",
+      "input": {
+        "action": "address",
+        "address": "@ferns"
+      },
+      "expected": "@ferns"
+    },
+    {
+      "name": "Address /s/@HAVE",
+      "input": {
+        "action": "address",
+        "address": "/s/@HAVE"
+      },
+      "expected": "@have"
+    },
+    {
+      "name": "Address https://share.stikling.app/@ferns/plants?from=list",
+      "input": {
+        "action": "address",
+        "address": "https://share.stikling.app/@ferns/plants?from=list"
+      },
+      "expected": "@ferns"
+    },
+    {
+      "name": "Address @admin",
+      "input": {
+        "action": "address",
+        "address": "@admin"
+      },
+      "expected": null
+    },
+    {
+      "name": "Address http://localhost:3000/s/Abcdefghijklmnopqrstuv#x",
+      "input": {
+        "action": "address",
+        "address": "http://localhost:3000/s/Abcdefghijklmnopqrstuv#x"
+      },
+      "expected": "Abcdefghijklmnopqrstuv"
+    },
+    {
+      "name": "Address Abcdefghijklmnopqrstuv",
+      "input": {
+        "action": "address",
+        "address": "Abcdefghijklmnopqrstuv"
+      },
+      "expected": null
+    },
+    {
+      "name": "Address @bad--name",
+      "input": {
+        "action": "address",
+        "address": "@bad--name"
+      },
+      "expected": null
+    },
+    {
+      "name": "Address @ab",
+      "input": {
+        "action": "address",
+        "address": "@ab"
+      },
+      "expected": null
+    },
+    {
+      "name": "Address @a_b",
+      "input": {
+        "action": "address",
+        "address": "@a_b"
+      },
+      "expected": null
+    },
+    {
+      "name": "Address Hoya carnosa",
+      "input": {
+        "action": "address",
+        "address": "Hoya carnosa"
+      },
+      "expected": null
+    },
+    {
+      "name": "Contact guest@example.net",
+      "input": {
+        "action": "contact",
+        "contact": "guest@example.net"
+      },
+      "expected": true
+    },
+    {
+      "name": "Contact https://example.net/swap",
+      "input": {
+        "action": "contact",
+        "contact": "https://example.net/swap"
+      },
+      "expected": true
+    },
+    {
+      "name": "Contact https://",
+      "input": {
+        "action": "contact",
+        "contact": "https://"
+      },
+      "expected": false
+    },
+    {
+      "name": "Contact mailto:guest@example.net",
+      "input": {
+        "action": "contact",
+        "contact": "mailto:guest@example.net"
+      },
+      "expected": false
+    },
+    {
+      "name": "Contact two people",
+      "input": {
+        "action": "contact",
+        "contact": "two people"
+      },
+      "expected": false
+    },
+    {
+      "name": "Contact a@b",
+      "input": {
+        "action": "contact",
+        "contact": "a@b"
+      },
+      "expected": false
+    },
+    {
+      "name": "Contact ab@example.net?subject=wrong",
+      "input": {
+        "action": "contact",
+        "contact": "ab@example.net?subject=wrong"
+      },
+      "expected": false
+    },
+    {
+      "name": "List en 0.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": ""
+      },
+      "expected": {
+        "kind": "Empty",
+        "plants": [],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 1.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Hoya carnosa;#17 Monstera deliciosa 'Albo' ×2;123"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera deliciosa 'Albo'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Albo",
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null
+          },
+          {
+            "name": "Monstera deliciosa 'Albo'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Albo"
+          }
+        ],
+        "unreadLines": [
+          "123"
+        ]
+      }
+    },
+    {
+      "name": "List en 2.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Swiss cheese plant;Monstera borsigiana;Hoya carnosa Krimson Queen"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Swiss cheese plant",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera borsigiana",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Hoya carnosa Krimson Queen",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": "Krimson Queen",
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Swiss cheese plant",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null
+          },
+          {
+            "name": "Monstera borsigiana",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null
+          },
+          {
+            "name": "Hoya carnosa Krimson Queen",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": "Krimson Queen"
+          }
+        ],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 3.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Wishlist\n- Hoya carnosa\n  Not part of its name\n- 123"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Wishlist",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "- Hoya carnosa",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Not part of its name",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Wishlist",
+            "genus": null,
+            "species": null,
+            "cultivar": null
+          },
+          {
+            "name": "- Hoya carnosa",
+            "genus": null,
+            "species": null,
+            "cultivar": null
+          },
+          {
+            "name": "Not part of its name",
+            "genus": null,
+            "species": null,
+            "cultivar": null
+          }
+        ],
+        "unreadLines": [
+          "- 123"
+        ]
+      }
+    },
+    {
+      "name": "List en 4.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Plants I'm looking for\n- Hoya carnosa\n  a private note\n- 99"
+      },
+      "expected": {
+        "kind": "Wishlist",
+        "plants": [],
+        "wishes": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null
+          }
+        ],
+        "unreadLines": [
+          "99"
+        ]
+      }
+    },
+    {
+      "name": "List en 5.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Available for swap\nCuttings\nHoya × 2, rooted\nPlants\nMonstera deliciosa"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 2,
+            "stage": "Rooted"
+          },
+          {
+            "name": "Monstera deliciosa",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "UpForSwap",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 6.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "#42 Hoya carnosa (Wax plant)\nKept in Stikling, stikling.app"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya carnosa (Wax plant)",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 7.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [],
+        "wishes": [],
+        "unreadLines": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      }
+    },
+    {
+      "name": "List en 8.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Available for swap\nCuttings\nHoya\u00A0×\u00A03, rooted"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 3,
+            "stage": "Rooted"
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 9.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Available for swap\nCuttings\nHoya\u202F×\u20033\u2009,\u00A0rooted"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 3,
+            "stage": "Rooted"
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 10.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "#17\u00A0Hoya carnosa\u202F×\u00A02;#42\u2003Monstera deliciosa\u00A0'Unlisted'"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera deliciosa\u00A0'Unlisted'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Unlisted",
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null
+          },
+          {
+            "name": "Monstera deliciosa\u00A0'Unlisted'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Unlisted"
+          }
+        ],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 11.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Hoya carnosa\u00A0“Green”\nMonstera deliciosa\u202F(Wax plant)\nKept in Stikling, stikling.app"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya carnosa\u00A0“Green”",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera deliciosa\u202F(Wax plant)",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List en 12.",
+      "input": {
+        "action": "read",
+        "language": "en",
+        "text": "Available for swap\nCuttings\nHoya\u0085×\u00853, rooted"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 1,
+            "stage": null
+          },
+          {
+            "name": "3, rooted",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 1,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": [
+          "×"
+        ]
+      }
+    },
+    {
+      "name": "Match en",
+      "input": {
+        "action": "match",
+        "language": "en",
+        "friend": {
+          "title": null,
+          "plants": [
+            {
+              "id": null,
+              "type": "Plant",
+              "name": "Half moon",
+              "genus": "Monstera",
+              "species": "borsigiana",
+              "cultivar": "Albo",
+              "spare": "None",
+              "spareCount": 0,
+              "stage": null,
+              "cover": null
+            },
+            {
+              "id": null,
+              "type": "Propagation",
+              "name": "Dark",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": null,
+              "spare": "Cuttings",
+              "spareCount": 2,
+              "stage": "Rooted",
+              "cover": null
+            },
+            {
+              "id": null,
+              "type": "Plant",
+              "name": "Extras",
+              "genus": "Alocasia",
+              "species": null,
+              "cultivar": null,
+              "spare": "UpForSwap",
+              "spareCount": 0,
+              "stage": null,
+              "cover": null
+            },
+            {
+              "id": null,
+              "type": "Plant",
+              "name": "Hoya",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null,
+              "spare": "None",
+              "spareCount": 0,
+              "stage": null,
+              "cover": null
+            }
+          ],
+          "wishes": [
+            {
+              "name": "Wax",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null
+            },
+            {
+              "name": "Heart",
+              "genus": "Hoya",
+              "species": "kerrii",
+              "cultivar": null
+            }
+          ],
+          "wishlistShared": true,
+          "swapContact": null,
+          "unreadLines": []
+        },
+        "wishes": [
+          {
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Albo",
+            "nameQualifier": null,
+            "priority": null,
+            "nameNote": null,
+            "name": null,
+            "foundAt": null,
+            "notes": null,
+            "mostToPay": null,
+            "gotOn": null,
+            "plantId": null,
+            "propagationId": null,
+            "isGot": false,
+            "botanicalName": "Monstera deliciosa 'Albo'",
+            "displayName": "Monstera deliciosa 'Albo'",
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "priority": null,
+            "nameNote": null,
+            "name": "Special",
+            "foundAt": null,
+            "notes": null,
+            "mostToPay": null,
+            "gotOn": "2026-11-01",
+            "plantId": null,
+            "propagationId": null,
+            "isGot": true,
+            "botanicalName": null,
+            "displayName": "Special",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Milk",
+            "collectionNumber": null,
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "Star",
+            "collectionNumber": null,
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": "UpForSwap",
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": "Hoya",
+            "species": "kerrii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "0001-01-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 2,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": 2,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "forYou": [
+          {
+            "name": "Dark",
+            "wish": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Close",
+            "difference": "Theirs: no cultivar"
+          },
+          {
+            "name": "Half moon",
+            "wish": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Exact",
+            "difference": null
+          }
+        ],
+        "forThem": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "name": "Star",
+            "kind": "Exact",
+            "difference": null,
+            "isSpare": true,
+            "canMarkUpForSwap": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "name": "Hoya kerrii",
+            "kind": "Exact",
+            "difference": null,
+            "isSpare": true,
+            "canMarkUpForSwap": false
+          }
+        ],
+        "more": [
+          "Extras"
+        ],
+        "reply": "Hi! I compared our plant lists in Stikling.\n\nCould I have one of these?\n- Dark, can spare 2 rooted cuttings\n- Half moon\n\nI could offer:\n- Star\n- Hoya kerrii\n\nKept in Stikling, stikling.app",
+        "counts": "2 for you · 2 for them"
+      }
+    },
+    {
+      "name": "Parents en",
+      "input": {
+        "action": "pair",
+        "language": "en",
+        "id": "abcdef00-1234-4567-89ab-000000000401",
+        "crosses": [
+          {
+            "name": "Test A",
+            "podParentPlantId": null,
+            "podParentName": "Leaf",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Bud",
+            "pollinatedOn": "2026-11-01",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000401",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": "BUD",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Leaf",
+            "pollinatedOn": "2026-10-30",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": "Took",
+            "podsSet": 0,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000402",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": "Other",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Leaf",
+            "pollinatedOn": "2026-11-01",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000403",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "seedLots": [
+          {
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "crossId": "abcdef00-1234-4567-89ab-000000000402",
+            "source": null,
+            "sellerId": null,
+            "collectedOn": null,
+            "sowBy": null,
+            "amount": null,
+            "amountUnit": null,
+            "amountIsAbout": false,
+            "note": null,
+            "usedUpOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000404",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000404",
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-11-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": 3,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 6,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000405",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "abcdef00-1234-4567-89ab-000000000401",
+          "abcdef00-1234-4567-89ab-000000000402"
+        ],
+        "count": 2,
+        "took": 1,
+        "sown": 6,
+        "cameUp": 3,
+        "alive": 3,
+        "kept": 0,
+        "passed": 0
+      }
+    },
+    {
+      "name": "List da 0.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": ""
+      },
+      "expected": {
+        "kind": "Empty",
+        "plants": [],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 1.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Hoya carnosa;#17 Monstera deliciosa 'Albo' ×2;123"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera deliciosa 'Albo'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Albo",
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null
+          },
+          {
+            "name": "Monstera deliciosa 'Albo'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Albo"
+          }
+        ],
+        "unreadLines": [
+          "123"
+        ]
+      }
+    },
+    {
+      "name": "List da 2.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Swiss cheese plant;Monstera borsigiana;Hoya carnosa Krimson Queen"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Swiss cheese plant",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera borsigiana",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Hoya carnosa Krimson Queen",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": "Krimson Queen",
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Swiss cheese plant",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null
+          },
+          {
+            "name": "Monstera borsigiana",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null
+          },
+          {
+            "name": "Hoya carnosa Krimson Queen",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": "Krimson Queen"
+          }
+        ],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 3.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Wishlist\n- Hoya carnosa\n  Not part of its name\n- 123"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Wishlist",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "- Hoya carnosa",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Not part of its name",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Wishlist",
+            "genus": null,
+            "species": null,
+            "cultivar": null
+          },
+          {
+            "name": "- Hoya carnosa",
+            "genus": null,
+            "species": null,
+            "cultivar": null
+          },
+          {
+            "name": "Not part of its name",
+            "genus": null,
+            "species": null,
+            "cultivar": null
+          }
+        ],
+        "unreadLines": [
+          "- 123"
+        ]
+      }
+    },
+    {
+      "name": "List da 4.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Planter jeg leder efter\n- Hoya carnosa\n  a private note\n- 99"
+      },
+      "expected": {
+        "kind": "Wishlist",
+        "plants": [],
+        "wishes": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null
+          }
+        ],
+        "unreadLines": [
+          "99"
+        ]
+      }
+    },
+    {
+      "name": "List da 5.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Kan byttes\nStiklinger\nHoya × 2, har slået rødder\nPlanter\nMonstera deliciosa"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 2,
+            "stage": "Rooted"
+          },
+          {
+            "name": "Monstera deliciosa",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "UpForSwap",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 6.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "#42 Hoya carnosa (Wax plant)\nSamlet i Stikling, stikling.app"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya carnosa (Wax plant)",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 7.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [],
+        "wishes": [],
+        "unreadLines": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+      }
+    },
+    {
+      "name": "List da 8.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Kan byttes\nStiklinger\nHoya\u00A0×\u00A03, har slået rødder"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 3,
+            "stage": "Rooted"
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 9.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Kan byttes\nStiklinger\nHoya\u202F×\u20033\u2009,\u00A0har slået rødder"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 3,
+            "stage": "Rooted"
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 10.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "#17\u00A0Hoya carnosa\u202F×\u00A02;#42\u2003Monstera deliciosa\u00A0'Unlisted'"
+      },
+      "expected": {
+        "kind": "Plain",
+        "plants": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera deliciosa\u00A0'Unlisted'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Unlisted",
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [
+          {
+            "name": "Hoya carnosa",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null
+          },
+          {
+            "name": "Monstera deliciosa\u00A0'Unlisted'",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Unlisted"
+          }
+        ],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 11.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Hoya carnosa\u00A0“Green”\nMonstera deliciosa\u202F(Wax plant)\nSamlet i Stikling, stikling.app"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya carnosa\u00A0“Green”",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          },
+          {
+            "name": "Monstera deliciosa\u202F(Wax plant)",
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": null,
+            "spare": "None",
+            "spareCount": 0,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": []
+      }
+    },
+    {
+      "name": "List da 12.",
+      "input": {
+        "action": "read",
+        "language": "da",
+        "text": "Kan byttes\nStiklinger\nHoya\u0085×\u00853, har slået rødder"
+      },
+      "expected": {
+        "kind": "Plants",
+        "plants": [
+          {
+            "name": "Hoya",
+            "genus": "Hoya",
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 1,
+            "stage": null
+          },
+          {
+            "name": "3, har slået rødder",
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "spare": "Cuttings",
+            "spareCount": 1,
+            "stage": null
+          }
+        ],
+        "wishes": [],
+        "unreadLines": [
+          "×"
+        ]
+      }
+    },
+    {
+      "name": "Match da",
+      "input": {
+        "action": "match",
+        "language": "da",
+        "friend": {
+          "title": null,
+          "plants": [
+            {
+              "id": null,
+              "type": "Plant",
+              "name": "Half moon",
+              "genus": "Monstera",
+              "species": "borsigiana",
+              "cultivar": "Albo",
+              "spare": "None",
+              "spareCount": 0,
+              "stage": null,
+              "cover": null
+            },
+            {
+              "id": null,
+              "type": "Propagation",
+              "name": "Dark",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": null,
+              "spare": "Cuttings",
+              "spareCount": 2,
+              "stage": "Rooted",
+              "cover": null
+            },
+            {
+              "id": null,
+              "type": "Plant",
+              "name": "Extras",
+              "genus": "Alocasia",
+              "species": null,
+              "cultivar": null,
+              "spare": "UpForSwap",
+              "spareCount": 0,
+              "stage": null,
+              "cover": null
+            },
+            {
+              "id": null,
+              "type": "Plant",
+              "name": "Hoya",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null,
+              "spare": "None",
+              "spareCount": 0,
+              "stage": null,
+              "cover": null
+            }
+          ],
+          "wishes": [
+            {
+              "name": "Wax",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null
+            },
+            {
+              "name": "Heart",
+              "genus": "Hoya",
+              "species": "kerrii",
+              "cultivar": null
+            }
+          ],
+          "wishlistShared": true,
+          "swapContact": null,
+          "unreadLines": []
+        },
+        "wishes": [
+          {
+            "genus": "Monstera",
+            "species": "deliciosa",
+            "cultivar": "Albo",
+            "nameQualifier": null,
+            "priority": null,
+            "nameNote": null,
+            "name": null,
+            "foundAt": null,
+            "notes": null,
+            "mostToPay": null,
+            "gotOn": null,
+            "plantId": null,
+            "propagationId": null,
+            "isGot": false,
+            "botanicalName": "Monstera deliciosa 'Albo'",
+            "displayName": "Monstera deliciosa 'Albo'",
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "priority": null,
+            "nameNote": null,
+            "name": "Special",
+            "foundAt": null,
+            "notes": null,
+            "mostToPay": null,
+            "gotOn": "2026-11-01",
+            "plantId": null,
+            "propagationId": null,
+            "isGot": true,
+            "botanicalName": null,
+            "displayName": "Special",
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Milk",
+            "collectionNumber": null,
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "Star",
+            "collectionNumber": null,
+            "genus": "Hoya",
+            "species": "carnosa",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": "UpForSwap",
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": "Hoya",
+            "species": "kerrii",
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "0001-01-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 2,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": 2,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "forYou": [
+          {
+            "name": "Dark",
+            "wish": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Close",
+            "difference": "Hos dem: ingen kultivar"
+          },
+          {
+            "name": "Half moon",
+            "wish": "abcdef00-1234-4567-89ab-000000000101",
+            "kind": "Exact",
+            "difference": null
+          }
+        ],
+        "forThem": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "name": "Star",
+            "kind": "Exact",
+            "difference": null,
+            "isSpare": true,
+            "canMarkUpForSwap": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000301",
+            "name": "Hoya kerrii",
+            "kind": "Exact",
+            "difference": null,
+            "isSpare": true,
+            "canMarkUpForSwap": false
+          }
+        ],
+        "more": [
+          "Extras"
+        ],
+        "reply": "Hej, jeg har sammenlignet vores plantelister i Stikling.\n\nMå jeg få en af dem her?\n- Dark, kan undvære 2 stiklinger, har slået rødder\n- Half moon\n\nJeg kan tilbyde:\n- Star\n- Hoya kerrii\n\nSamlet i Stikling, stikling.app",
+        "counts": "2 til dig · 2 til dem"
+      }
+    },
+    {
+      "name": "Parents da",
+      "input": {
+        "action": "pair",
+        "language": "da",
+        "id": "abcdef00-1234-4567-89ab-000000000401",
+        "crosses": [
+          {
+            "name": "Test A",
+            "podParentPlantId": null,
+            "podParentName": "Leaf",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Bud",
+            "pollinatedOn": "2026-11-01",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000401",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": "BUD",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Leaf",
+            "pollinatedOn": "2026-10-30",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": "Took",
+            "podsSet": 0,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000402",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": null,
+            "podParentPlantId": null,
+            "podParentName": "Other",
+            "pollenParentPlantId": null,
+            "pollenParentName": "Leaf",
+            "pollinatedOn": "2026-11-01",
+            "method": null,
+            "pollenIsStored": false,
+            "pollenId": null,
+            "bagged": null,
+            "flowersPollinated": null,
+            "note": null,
+            "outcome": null,
+            "podsSet": null,
+            "seedRipeOn": null,
+            "seedAmount": null,
+            "seedAmountUnit": null,
+            "seedAmountIsAbout": false,
+            "id": "abcdef00-1234-4567-89ab-000000000403",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "seedLots": [
+          {
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "crossId": "abcdef00-1234-4567-89ab-000000000402",
+            "source": null,
+            "sellerId": null,
+            "collectedOn": null,
+            "sowBy": null,
+            "amount": null,
+            "amountUnit": null,
+            "amountIsAbout": false,
+            "note": null,
+            "usedUpOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000404",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000404",
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "2026-11-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": 3,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 6,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000405",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "abcdef00-1234-4567-89ab-000000000401",
+          "abcdef00-1234-4567-89ab-000000000402"
+        ],
+        "count": 2,
+        "took": 1,
+        "sown": 6,
+        "cameUp": 3,
+        "alive": 3,
+        "kept": 0,
+        "passed": 0
+      }
+    }
+  ]
+}

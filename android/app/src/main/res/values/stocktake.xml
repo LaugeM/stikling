@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stocktake_add_a_plant">Add a plant</string>
+    <string name="stocktake_announced_cleared">%1$s no longer marked today</string>
+    <string name="stocktake_announced_gone">%1$s marked as gone</string>
+    <string name="stocktake_announced_here">%1$s marked here</string>
+    <string name="stocktake_announced_label_lost">%1$s marked label lost</string>
+    <string name="stocktake_announced_not_found">%1$s marked can\'t find it</string>
+    <string name="stocktake_empty_body">There are no plants in your collection yet, so there is nothing to check.</string>
+    <string name="stocktake_filter_unchecked">Not checked yet</string>
+    <string name="stocktake_here">Here</string>
+    <string name="stocktake_intro">Go through your rooms and mark each plant as you come to it. An answer only confirms the plant is still here, nothing else is logged.</string>
+    <string name="stocktake_label_lost">Label lost</string>
+    <string name="stocktake_mark_as_gone">Mark as gone</string>
+    <string name="stocktake_marked_on">marked %1$s</string>
+    <string name="stocktake_next_room">Next room</string>
+    <string name="stocktake_no_photo">No photo</string>
+    <plurals name="stocktake_no_photo_count">
+        <item quantity="one">1 without a photo</item>
+        <item quantity="other">%1$d without a photo</item>
+    </plurals>
+    <string name="stocktake_not_found">Can\'t find it</string>
+    <string name="stocktake_progress_of">%1$d of %2$d checked</string>
+    <string name="stocktake_results_empty">Nothing to look at: every plant was found, still has its label and has a photo.</string>
+    <string name="stocktake_results_title">Stocktake results</string>
+    <string name="stocktake_room_all_checked">Every plant in this room has been checked.</string>
+    <plurals name="stocktake_room_label_lost_count">
+        <item quantity="one">1 label lost</item>
+        <item quantity="other">%1$d labels lost</item>
+    </plurals>
+    <plurals name="stocktake_room_not_found_count">
+        <item quantity="one">1 can\'t be found</item>
+        <item quantity="other">%1$d can\'t be found</item>
+    </plurals>
+    <plurals name="stocktake_room_plants_count">
+        <item quantity="one">1 plant</item>
+        <item quantity="other">%1$d plants</item>
+    </plurals>
+    <string name="stocktake_see_results">See results</string>
+    <string name="stocktake_unchecked">Not checked</string>
+</resources>

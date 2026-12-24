@@ -1,0 +1,937 @@
+{
+  "description": "Compare which plants the week shows and the explicitly chosen cover for each visible plant.",
+  "cases": [
+    {
+      "name": "A sold plant is absent from both kinds of weekly row",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Sold",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [],
+        "care": [],
+        "cover": null
+      }
+    },
+    {
+      "name": "The last spelling can bring a plant back",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Sold",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": "abcdef00-1234-4567-89ab-000000000010"
+      }
+    },
+    {
+      "name": "A numeric zero also brings the plant back",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Sold",
+              "STATUS": 0,
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": "abcdef00-1234-4567-89ab-000000000010"
+      }
+    },
+    {
+      "name": "The last cover spelling chooses the older photo",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000020",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": "abcdef00-1234-4567-89ab-000000000010"
+      }
+    },
+    {
+      "name": "No choice shows the sprout even with two photos",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": null
+      }
+    },
+    {
+      "name": "An explicit null clears the earlier cover choice",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000020",
+              "CoverPhotoID": null
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": null
+      }
+    },
+    {
+      "name": "A chosen plant reference is hidden",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": true,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": null
+      }
+    },
+    {
+      "name": "A chosen propagation reference is hidden",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": true,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": null
+      }
+    },
+    {
+      "name": "A deleted chosen photo is hidden",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": null
+      }
+    },
+    {
+      "name": "A cover that has not synced still has its chosen id",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000090"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": false,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": "abcdef00-1234-4567-89ab-000000000090"
+      }
+    },
+    {
+      "name": "A reference on an unrelated subject kind is not in the hidden set",
+      "input": {
+        "day": "2026-04-20",
+        "language": "en",
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "createdAt": "2024-04-20T12:00:00Z",
+              "status": "Active",
+              "STATUS": "Active",
+              "futureDescription": "Preserve this on disk",
+              "CoverPhotoID": "abcdef00-1234-4567-89ab-000000000010"
+            }
+          ],
+          "settings": {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "wateringReminder": true
+          },
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-13"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-04-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000304",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "kind": "Watered",
+              "occurredOn": "2026-03-23"
+            }
+          ],
+          "careIntervals": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "Rotated",
+              "every": 1,
+              "unit": "Days",
+              "startsOn": "2026-04-19"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2023-01-01T12:00:00Z",
+              "isReference": true,
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "takenAt": "2024-01-01T12:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "water": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "care": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "cover": "abcdef00-1234-4567-89ab-000000000010"
+      }
+    }
+  ]
+}

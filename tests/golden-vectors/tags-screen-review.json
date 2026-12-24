@@ -1,0 +1,639 @@
+{
+  "description": "Read a plant with a legacy quoted decimal or status before adding and renaming a tag.",
+  "cases": [
+    {
+      "name": "Price as text",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "2.50"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price as a number",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": 2.50
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price with a different spelling",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "PRICEpAid": "2.50"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price with a leading sign",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "+2.50"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price with a missing whole part",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": ".5"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price with a trailing point",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "5."
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price with leading zeroes",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "002.50"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price with an exponent",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "25e-1"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Price as whitespace padded text",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": " 2.50 "
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "Price with a suffix",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "2f"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "Price with a hexadecimal prefix",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "0x1.0p0"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "Price above the largest decimal",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "pricePaid": "79228162514264337593543950336"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "Another decimal field as text",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "soldPrice": "5.00"
+        },
+        "checkPicker": false
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Status as Arabic Indic zero",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": "٠"
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "Status as ASCII zero",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": "0"
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Status as padded ASCII zero",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": " 0 "
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Status as a JSON number",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": 0
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Status with fractional text",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": "0.0"
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "name": "Status with another case",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": "aCtIvE"
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": true,
+        "active": true,
+        "add": {
+          "changed": 1,
+          "tags": [
+            "Old",
+            "New"
+          ],
+          "history": 1
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Future status as number",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": 101
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": true,
+        "active": false,
+        "add": {
+          "changed": 0,
+          "tags": [
+            "Old"
+          ],
+          "history": 0
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Future status as text",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": "101"
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": true,
+        "active": false,
+        "add": {
+          "changed": 0,
+          "tags": [
+            "Old"
+          ],
+          "history": 0
+        },
+        "rename": {
+          "changed": 1,
+          "tags": [
+            "New"
+          ],
+          "history": 0
+        }
+      }
+    },
+    {
+      "name": "Future status as non ASCII digits",
+      "input": {
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "Nickname": "Mina",
+          "Tags": [
+            "Old"
+          ],
+          "future": "keep me",
+          "status": "١٠١"
+        },
+        "checkPicker": true
+      },
+      "expected": {
+        "accepted": false
+      }
+    }
+  ]
+}

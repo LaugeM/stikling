@@ -1,0 +1,3673 @@
+{
+  "description": "Read a printable story, a family and the history of rooms and spots at UTC+01:00.",
+  "cases": [
+    {
+      "name": "en",
+      "input": {
+        "language": "en",
+        "review": {
+          "control": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "Atrium"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "whitespace": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "\u0085Atrium\u0085"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "whitespace-spot": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000204",
+                "name": "\u0085Shelf\u0085",
+                "roomId": "abcdef00-1234-4567-89ab-000000000201"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "\u0085Atrium\u0085/\u0085Shelf\u0085"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "whitespace-not-dotnet": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "\u001CAtrium\u001C"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "İstanbul"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "İstanbul"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal-merged-room": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000203",
+                "name": "İstanbul",
+                "mergedIntoId": "abcdef00-1234-4567-89ab-000000000201",
+                "deletedAt": "2026-03-02T12:15:00Z"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "İstanbul"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal-merged-room-spot": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000203",
+                "name": "İstanbul",
+                "mergedIntoId": "abcdef00-1234-4567-89ab-000000000201",
+                "deletedAt": "2026-03-02T12:15:00Z"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000204",
+                "name": "Shelf",
+                "roomId": "abcdef00-1234-4567-89ab-000000000203"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "İstanbul / Shelf"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal-distinct": {
+            "language": "en",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "İstanbul"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "istanbul"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Fern",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "parentIsGuess": true,
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000040",
+            "placeId": "abcdef00-1234-4567-89ab-000000000030",
+            "acquiredOn": "2024-06",
+            "origin": "Gift",
+            "notes": "  Small leaf.  ",
+            "source": "Old shop",
+            "sellerId": "abcdef00-1234-4567-89ab-000000000082",
+            "pricePaid": 700,
+            "collectionNumber": "F-7",
+            "favourite": true,
+            "quarantinedSince": "2026-03-01",
+            "count": 3,
+            "createdAt": "2026-03-03T12:15:00Z",
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000060"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Parent",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Older",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Older again",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Oldest"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "a-b",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "ab",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Aal",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "status": "Sold",
+            "leftTo": "Private recipient",
+            "soldPrice": 800,
+            "placeId": "abcdef00-1234-4567-89ab-000000000031",
+            "createdAt": "2026-03-02T12:15:00Z",
+            "statusSince": "2026-03-16"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Ål",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "placeId": "abcdef00-1234-4567-89ab-000000000032",
+            "createdAt": "2026-03-02T12:15:00Z"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "nickname": "Fern Jr",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000008",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000041"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true,
+            "placeId": "abcdef00-1234-4567-89ab-000000000030"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Old",
+            "deletedAt": "2026-03-03T12:15:00Z",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "placeId": "abcdef00-1234-4567-89ab-000000000030"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Cycle A",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000014"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Cycle B",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000013"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Orphan",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000095"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Other orphan",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000095"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "type": "Seed",
+            "stage": "Done",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "startedOn": "2025-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "type": "Seed",
+            "stage": "Rooted",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000085",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "initialCount": 8,
+            "pottedUpCount": 1,
+            "startedOn": "2026-01-03"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "type": "Leaf",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "initialCount": 5,
+            "stage": "Rooted",
+            "pottedUpCount": 1,
+            "failedCount": 1,
+            "splitOffCount": 1,
+            "rootedOn": "2026-01-04",
+            "medium": "Soil",
+            "startedOn": "2026-01-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "type": "Corm",
+            "stage": "Done",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "initialCount": 2,
+            "pottedUpCount": 2,
+            "startedOn": "2026-01-02"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "name": "Window"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000030"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "Next to the door"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "name": "Old shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000030",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": "2026-03-03T12:15:00Z"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Created",
+            "text": "",
+            "occurredAt": "2026-03-06T23:15:00Z",
+            "createdAt": "2026-03-06T23:15:00Z",
+            "relatedType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "subjectType": "Propagation",
+            "kind": "Photo",
+            "text": "Cutting caption",
+            "occurredAt": "2026-03-07T12:15:00Z",
+            "createdAt": "2026-03-07T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "subjectType": "Propagation",
+            "kind": "Note",
+            "text": "Not carried",
+            "occurredAt": "2026-03-07T23:15:00Z",
+            "createdAt": "2026-03-07T23:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Placed in Previous",
+            "occurredAt": "2026-03-04T12:15:00Z",
+            "createdAt": "2026-03-04T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Moved from Next to the door to Window / Old shelf",
+            "occurredAt": "2026-03-05T12:15:00Z",
+            "createdAt": "2026-03-05T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Moved from Window / Shelf to Window",
+            "occurredAt": "2026-03-09T12:15:00Z",
+            "createdAt": "2026-03-09T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Placed in Window / Old shelf",
+            "occurredAt": "2026-03-06T12:15:00Z",
+            "createdAt": "2026-03-06T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000009",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Moved from Window to Next to the door",
+            "occurredAt": "2026-03-10T12:15:00Z",
+            "createdAt": "2026-03-10T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": "   ",
+            "occurredAt": "2026-03-02T12:15:00Z",
+            "createdAt": "2026-03-02T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000121",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": "Later recording, same moment",
+            "occurredAt": "2026-03-02T12:15:00Z",
+            "createdAt": "2026-03-08T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 0 ",
+            "occurredAt": "2026-03-01T12:15:00Z",
+            "createdAt": "2026-03-01T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000111",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 1 ",
+            "occurredAt": "2026-03-02T12:15:00Z",
+            "createdAt": "2026-03-02T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000112",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 2 ",
+            "occurredAt": "2026-03-03T12:15:00Z",
+            "createdAt": "2026-03-03T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000113",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 3 ",
+            "occurredAt": "2026-03-04T12:15:00Z",
+            "createdAt": "2026-03-04T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000114",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 4 ",
+            "occurredAt": "2026-03-05T12:15:00Z",
+            "createdAt": "2026-03-05T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000115",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 5 ",
+            "occurredAt": "2026-03-06T12:15:00Z",
+            "createdAt": "2026-03-06T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000116",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 6 ",
+            "occurredAt": "2026-03-07T12:15:00Z",
+            "createdAt": "2026-03-07T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000117",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 7 ",
+            "occurredAt": "2026-03-08T12:15:00Z",
+            "createdAt": "2026-03-08T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000118",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 8 ",
+            "occurredAt": "2026-03-09T12:15:00Z",
+            "createdAt": "2026-03-09T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000119",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 9 ",
+            "occurredAt": "2026-03-10T12:15:00Z",
+            "createdAt": "2026-03-10T12:15:00Z",
+            "relatedType": null
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-01T12:15:00Z",
+            "isReference": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-01T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-02T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-02T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000064",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-03T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000065",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-03T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000066",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-04T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000067",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-04T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000068",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-05T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "takenAt": "2026-03-07T12:15:00Z",
+            "subjectType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "takenAt": "2026-03-07T23:15:00Z",
+            "subjectType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "takenAt": "2026-03-01T12:15:00Z",
+            "deletedAt": "2026-03-20T12:15:00Z"
+          }
+        ],
+        "receivedHistories": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000090",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "updatedAt": "2026-03-09T12:15:00Z",
+            "items": [
+              {
+                "day": "2026-03-02",
+                "kind": "Photos",
+                "text": ""
+              },
+              {
+                "day": "2026-03-02",
+                "kind": "Note",
+                "text": " Before "
+              }
+            ]
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "crossId": "abcdef00-1234-4567-89ab-000000000086"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000086",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Trial"
+          }
+        ],
+        "sellers": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "name": "Old shop",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000083",
+            "deletedAt": "2026-03-01T12:15:00Z"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "name": "New shop"
+          }
+        ]
+      },
+      "expected": {
+        "family": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "gen": 4,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000007"
+            ],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "below": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "below": 0
+              }
+            ],
+            "growing": [
+              "abcdef00-1234-4567-89ab-000000000042"
+            ],
+            "pollenPlants": [
+              "abcdef00-1234-4567-89ab-000000000010"
+            ],
+            "pollenGrowing": [
+              "abcdef00-1234-4567-89ab-000000000041"
+            ],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "gen": 3,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000006",
+                "below": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000007",
+                "below": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "below": 3
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "gen": 2,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000004"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "below": 6
+              }
+            ],
+            "growing": [
+              "abcdef00-1234-4567-89ab-000000000041"
+            ],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "gen": 1,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000005"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "below": 7
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000004",
+                "below": 8
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "gen": 4,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000007",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "gen": 4,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "gen": 5,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000009"
+            ],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000010",
+                "below": 0
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "gen": 5,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000008"
+            ],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "gen": 6,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000008"
+            ],
+            "moreAbove": true,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": "Trial (Older × Fern)"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "gen": 1,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000014"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000014",
+                "below": 0
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "gen": 1,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000013"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000013",
+                "below": 0
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          }
+        ],
+        "spots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "found": "abcdef00-1234-4567-89ab-000000000030",
+            "name": "Window",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-05",
+                    "fromLogged": true,
+                    "to": null,
+                    "ending": "StillThere",
+                    "spots": [
+                      "Shelf"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "stays": [
+                  {
+                    "from": "2026-03-06",
+                    "fromLogged": true,
+                    "to": "2026-03-16",
+                    "ending": "Sold",
+                    "spots": [
+                      "Shelf"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "stays": [
+                  {
+                    "from": "2026-03-02",
+                    "fromLogged": false,
+                    "to": "2026-03-10",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "found": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Window / Shelf",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "stays": [
+                  {
+                    "from": "2026-03-06",
+                    "fromLogged": true,
+                    "to": "2026-03-16",
+                    "ending": "Sold",
+                    "spots": []
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-05",
+                    "fromLogged": true,
+                    "to": "2026-03-09",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "found": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "Next to the door",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "stays": [
+                  {
+                    "from": "2026-03-10",
+                    "fromLogged": true,
+                    "to": null,
+                    "ending": "StillThere",
+                    "spots": []
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-04",
+                    "fromLogged": true,
+                    "to": "2026-03-05",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "found": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Window / Shelf",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "stays": [
+                  {
+                    "from": "2026-03-06",
+                    "fromLogged": true,
+                    "to": "2026-03-16",
+                    "ending": "Sold",
+                    "spots": []
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-05",
+                    "fromLogged": true,
+                    "to": "2026-03-09",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "found": null,
+            "name": null,
+            "rows": []
+          }
+        ],
+        "review": {
+          "control": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "whitespace": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "whitespace-spot": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": [
+                        "\u0085Shelf\u0085"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000204",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "whitespace-not-dotnet": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": []
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal-merged-room": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000203",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal-merged-room-spot": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": [
+                        "Shelf"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000203",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": [
+                        "Shelf"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000204",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal-distinct": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": []
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "durations": [
+          {
+            "days": -1,
+            "text": "0 days"
+          },
+          {
+            "days": 0,
+            "text": "0 days"
+          },
+          {
+            "days": 1,
+            "text": "1 day"
+          },
+          {
+            "days": 13,
+            "text": "13 days"
+          },
+          {
+            "days": 14,
+            "text": "2 weeks"
+          },
+          {
+            "days": 59,
+            "text": "8 weeks"
+          },
+          {
+            "days": 60,
+            "text": "2 months"
+          },
+          {
+            "days": 729,
+            "text": "24 months"
+          },
+          {
+            "days": 730,
+            "text": "2 years"
+          },
+          {
+            "days": 1095,
+            "text": "3 years"
+          }
+        ],
+        "story": {
+          "cut": "2026-03-07",
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "day": "2026-03-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "day": "2026-03-02"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "day": "2026-03-02"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "day": "2026-03-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "day": "2026-03-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "day": "2026-03-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000067",
+              "day": "2026-03-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000068",
+              "day": "2026-03-05"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000071",
+              "day": "2026-03-07"
+            }
+          ],
+          "notes": [
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000110",
+              "day": "2026-03-01",
+              "text": "Leaf 0"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000090:1",
+              "day": "2026-03-02",
+              "text": "Before"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000121",
+              "day": "2026-03-02",
+              "text": "Later recording, same moment"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000111",
+              "day": "2026-03-02",
+              "text": "Leaf 1"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000112",
+              "day": "2026-03-03",
+              "text": "Leaf 2"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000113",
+              "day": "2026-03-04",
+              "text": "Leaf 3"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000114",
+              "day": "2026-03-05",
+              "text": "Leaf 4"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000115",
+              "day": "2026-03-06",
+              "text": "Leaf 5"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000116",
+              "day": "2026-03-07",
+              "text": "Leaf 6"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000101",
+              "day": "2026-03-07",
+              "text": "Cutting caption"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000117",
+              "day": "2026-03-08",
+              "text": "Leaf 7"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000118",
+              "day": "2026-03-09",
+              "text": "Leaf 8"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000119",
+              "day": "2026-03-10",
+              "text": "Leaf 9"
+            }
+          ],
+          "pickedPhotos": [
+            "abcdef00-1234-4567-89ab-000000000061",
+            "abcdef00-1234-4567-89ab-000000000063",
+            "abcdef00-1234-4567-89ab-000000000064",
+            "abcdef00-1234-4567-89ab-000000000066",
+            "abcdef00-1234-4567-89ab-000000000067",
+            "abcdef00-1234-4567-89ab-000000000071"
+          ],
+          "pickedNotes": [
+            "abcdef00-1234-4567-89ab-000000000110",
+            "abcdef00-1234-4567-89ab-000000000111",
+            "abcdef00-1234-4567-89ab-000000000114",
+            "abcdef00-1234-4567-89ab-000000000101",
+            "abcdef00-1234-4567-89ab-000000000119"
+          ],
+          "rooted": 5,
+          "givenAway": 0,
+          "sold": 1,
+          "fromThoseInTurn": 1,
+          "taken": [
+            {
+              "type": "Leaf",
+              "count": 4
+            },
+            {
+              "type": "Corm",
+              "count": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "da",
+      "input": {
+        "language": "da",
+        "review": {
+          "control": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "Atrium"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "whitespace": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "\u0085Atrium\u0085"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "whitespace-spot": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000204",
+                "name": "\u0085Shelf\u0085",
+                "roomId": "abcdef00-1234-4567-89ab-000000000201"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "\u0085Atrium\u0085/\u0085Shelf\u0085"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "whitespace-not-dotnet": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "\u001CAtrium\u001C"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "İstanbul"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "İstanbul"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal-merged-room": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000203",
+                "name": "İstanbul",
+                "mergedIntoId": "abcdef00-1234-4567-89ab-000000000201",
+                "deletedAt": "2026-03-02T12:15:00Z"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "İstanbul"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal-merged-room-spot": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "Atrium"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000203",
+                "name": "İstanbul",
+                "mergedIntoId": "abcdef00-1234-4567-89ab-000000000201",
+                "deletedAt": "2026-03-02T12:15:00Z"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000204",
+                "name": "Shelf",
+                "roomId": "abcdef00-1234-4567-89ab-000000000203"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "İstanbul / Shelf"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "ordinal-distinct": {
+            "language": "da",
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000210",
+                "nickname": "Test leaf",
+                "placeId": "abcdef00-1234-4567-89ab-000000000202",
+                "createdAt": "2026-03-01T12:15:00Z"
+              }
+            ],
+            "places": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000201",
+                "name": "İstanbul"
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000202",
+                "name": "Kitchen"
+              }
+            ],
+            "timeline": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000211",
+                "subjectId": "abcdef00-1234-4567-89ab-000000000210",
+                "subjectType": "Plant",
+                "kind": "Change",
+                "occurredAt": "2026-03-03T12:15:00Z",
+                "lines": [
+                  {
+                    "key": "MovedFromTo",
+                    "args": [
+                      {
+                        "text": "istanbul"
+                      },
+                      {
+                        "text": "Kitchen"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Fern",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "parentIsGuess": true,
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000040",
+            "placeId": "abcdef00-1234-4567-89ab-000000000030",
+            "acquiredOn": "2024-06",
+            "origin": "Gift",
+            "notes": "  Small leaf.  ",
+            "source": "Old shop",
+            "sellerId": "abcdef00-1234-4567-89ab-000000000082",
+            "pricePaid": 700,
+            "collectionNumber": "F-7",
+            "favourite": true,
+            "quarantinedSince": "2026-03-01",
+            "count": 3,
+            "createdAt": "2026-03-03T12:15:00Z",
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000060"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Parent",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Older",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000004"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Older again",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000005"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Oldest"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "a-b",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "ab",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Aal",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "status": "Sold",
+            "leftTo": "Private recipient",
+            "soldPrice": 800,
+            "placeId": "abcdef00-1234-4567-89ab-000000000031",
+            "createdAt": "2026-03-02T12:15:00Z",
+            "statusSince": "2026-03-16"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Ål",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "placeId": "abcdef00-1234-4567-89ab-000000000032",
+            "createdAt": "2026-03-02T12:15:00Z"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "nickname": "Fern Jr",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000008",
+            "fromPropagationId": "abcdef00-1234-4567-89ab-000000000041"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true,
+            "placeId": "abcdef00-1234-4567-89ab-000000000030"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "nickname": "Old",
+            "deletedAt": "2026-03-03T12:15:00Z",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "placeId": "abcdef00-1234-4567-89ab-000000000030"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "nickname": "Cycle A",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000014"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Cycle B",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000013"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "nickname": "Orphan",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000095"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "nickname": "Other orphan",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000095"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "type": "Seed",
+            "stage": "Done",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000002",
+            "startedOn": "2025-02-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "type": "Seed",
+            "stage": "Rooted",
+            "seedLotId": "abcdef00-1234-4567-89ab-000000000085",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "initialCount": 8,
+            "pottedUpCount": 1,
+            "startedOn": "2026-01-03"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "type": "Leaf",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "initialCount": 5,
+            "stage": "Rooted",
+            "pottedUpCount": 1,
+            "failedCount": 1,
+            "splitOffCount": 1,
+            "rootedOn": "2026-01-04",
+            "medium": "Soil",
+            "startedOn": "2026-01-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "type": "Corm",
+            "stage": "Done",
+            "parentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "initialCount": 2,
+            "pottedUpCount": 2,
+            "startedOn": "2026-01-02"
+          }
+        ],
+        "places": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "name": "Window"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000030"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "Next to the door"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "name": "Old shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000030",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000031",
+            "deletedAt": "2026-03-03T12:15:00Z"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000100",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Created",
+            "text": "",
+            "occurredAt": "2026-03-06T23:15:00Z",
+            "createdAt": "2026-03-06T23:15:00Z",
+            "relatedType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "subjectType": "Propagation",
+            "kind": "Photo",
+            "text": "Cutting caption",
+            "occurredAt": "2026-03-07T12:15:00Z",
+            "createdAt": "2026-03-07T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "subjectType": "Propagation",
+            "kind": "Note",
+            "text": "Not carried",
+            "occurredAt": "2026-03-07T23:15:00Z",
+            "createdAt": "2026-03-07T23:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Placed in Previous",
+            "occurredAt": "2026-03-04T12:15:00Z",
+            "createdAt": "2026-03-04T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Moved from Next to the door to Window / Old shelf",
+            "occurredAt": "2026-03-05T12:15:00Z",
+            "createdAt": "2026-03-05T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Moved from Window / Shelf to Window",
+            "occurredAt": "2026-03-09T12:15:00Z",
+            "createdAt": "2026-03-09T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Placed in Window / Old shelf",
+            "occurredAt": "2026-03-06T12:15:00Z",
+            "createdAt": "2026-03-06T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000009",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Moved from Window to Next to the door",
+            "occurredAt": "2026-03-10T12:15:00Z",
+            "createdAt": "2026-03-10T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": "   ",
+            "occurredAt": "2026-03-02T12:15:00Z",
+            "createdAt": "2026-03-02T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000121",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": "Later recording, same moment",
+            "occurredAt": "2026-03-02T12:15:00Z",
+            "createdAt": "2026-03-08T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 0 ",
+            "occurredAt": "2026-03-01T12:15:00Z",
+            "createdAt": "2026-03-01T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000111",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 1 ",
+            "occurredAt": "2026-03-02T12:15:00Z",
+            "createdAt": "2026-03-02T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000112",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 2 ",
+            "occurredAt": "2026-03-03T12:15:00Z",
+            "createdAt": "2026-03-03T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000113",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 3 ",
+            "occurredAt": "2026-03-04T12:15:00Z",
+            "createdAt": "2026-03-04T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000114",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 4 ",
+            "occurredAt": "2026-03-05T12:15:00Z",
+            "createdAt": "2026-03-05T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000115",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 5 ",
+            "occurredAt": "2026-03-06T12:15:00Z",
+            "createdAt": "2026-03-06T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000116",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 6 ",
+            "occurredAt": "2026-03-07T12:15:00Z",
+            "createdAt": "2026-03-07T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000117",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 7 ",
+            "occurredAt": "2026-03-08T12:15:00Z",
+            "createdAt": "2026-03-08T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000118",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 8 ",
+            "occurredAt": "2026-03-09T12:15:00Z",
+            "createdAt": "2026-03-09T12:15:00Z",
+            "relatedType": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000119",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Note",
+            "text": " Leaf 9 ",
+            "occurredAt": "2026-03-10T12:15:00Z",
+            "createdAt": "2026-03-10T12:15:00Z",
+            "relatedType": null
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000060",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-01T12:15:00Z",
+            "isReference": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-01T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-02T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-02T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000064",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-03T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000065",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-03T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000066",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-04T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000067",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-04T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000068",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "takenAt": "2026-03-05T12:15:00Z",
+            "isReference": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "takenAt": "2026-03-07T12:15:00Z",
+            "subjectType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000040",
+            "takenAt": "2026-03-07T23:15:00Z",
+            "subjectType": "Propagation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "takenAt": "2026-03-01T12:15:00Z",
+            "deletedAt": "2026-03-20T12:15:00Z"
+          }
+        ],
+        "receivedHistories": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000090",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "updatedAt": "2026-03-09T12:15:00Z",
+            "items": [
+              {
+                "day": "2026-03-02",
+                "kind": "Photos",
+                "text": ""
+              },
+              {
+                "day": "2026-03-02",
+                "kind": "Note",
+                "text": " Before "
+              }
+            ]
+          }
+        ],
+        "seedLots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000085",
+            "crossId": "abcdef00-1234-4567-89ab-000000000086"
+          }
+        ],
+        "crosses": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000086",
+            "pollenParentPlantId": "abcdef00-1234-4567-89ab-000000000001",
+            "podParentPlantId": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Trial"
+          }
+        ],
+        "sellers": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000082",
+            "name": "Old shop",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000083",
+            "deletedAt": "2026-03-01T12:15:00Z"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000083",
+            "name": "New shop"
+          }
+        ]
+      },
+      "expected": {
+        "family": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "gen": 4,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000007"
+            ],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "below": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "below": 0
+              }
+            ],
+            "growing": [
+              "abcdef00-1234-4567-89ab-000000000042"
+            ],
+            "pollenPlants": [
+              "abcdef00-1234-4567-89ab-000000000010"
+            ],
+            "pollenGrowing": [
+              "abcdef00-1234-4567-89ab-000000000041"
+            ],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "gen": 3,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000006",
+                "below": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000007",
+                "below": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "below": 3
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "gen": 2,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000004"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "below": 6
+              }
+            ],
+            "growing": [
+              "abcdef00-1234-4567-89ab-000000000041"
+            ],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "gen": 1,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000005"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "below": 7
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000004",
+                "below": 8
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "gen": 4,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000007",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "gen": 4,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "gen": 5,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000009"
+            ],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000010",
+                "below": 0
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "gen": 5,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "moreAbove": true,
+            "siblings": [
+              "abcdef00-1234-4567-89ab-000000000008"
+            ],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "gen": 6,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000008"
+            ],
+            "moreAbove": true,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": "Trial (Older × Fern)"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "gen": 1,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000014"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000014",
+                "below": 0
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "gen": 1,
+            "above": [
+              "abcdef00-1234-4567-89ab-000000000013"
+            ],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000013",
+                "below": 0
+              }
+            ],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "gen": null,
+            "above": [],
+            "moreAbove": false,
+            "siblings": [],
+            "children": [],
+            "growing": [],
+            "pollenPlants": [],
+            "pollenGrowing": [],
+            "cross": null
+          }
+        ],
+        "spots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "found": "abcdef00-1234-4567-89ab-000000000030",
+            "name": "Window",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-05",
+                    "fromLogged": true,
+                    "to": null,
+                    "ending": "StillThere",
+                    "spots": [
+                      "Shelf"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "stays": [
+                  {
+                    "from": "2026-03-06",
+                    "fromLogged": true,
+                    "to": "2026-03-16",
+                    "ending": "Sold",
+                    "spots": [
+                      "Shelf"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "stays": [
+                  {
+                    "from": "2026-03-02",
+                    "fromLogged": false,
+                    "to": "2026-03-10",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "found": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Window / Shelf",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "stays": [
+                  {
+                    "from": "2026-03-06",
+                    "fromLogged": true,
+                    "to": "2026-03-16",
+                    "ending": "Sold",
+                    "spots": []
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-05",
+                    "fromLogged": true,
+                    "to": "2026-03-09",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "found": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "Next to the door",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "stays": [
+                  {
+                    "from": "2026-03-10",
+                    "fromLogged": true,
+                    "to": null,
+                    "ending": "StillThere",
+                    "spots": []
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-04",
+                    "fromLogged": true,
+                    "to": "2026-03-05",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "found": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Window / Shelf",
+            "rows": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000008",
+                "stays": [
+                  {
+                    "from": "2026-03-06",
+                    "fromLogged": true,
+                    "to": "2026-03-16",
+                    "ending": "Sold",
+                    "spots": []
+                  }
+                ]
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000001",
+                "stays": [
+                  {
+                    "from": "2026-03-05",
+                    "fromLogged": true,
+                    "to": "2026-03-09",
+                    "ending": "MovedOn",
+                    "spots": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000099",
+            "found": null,
+            "name": null,
+            "rows": []
+          }
+        ],
+        "review": {
+          "control": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "whitespace": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "whitespace-spot": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": [
+                        "\u0085Shelf\u0085"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000204",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "whitespace-not-dotnet": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": []
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal-merged-room": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000203",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal-merged-room-spot": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": [
+                        "Shelf"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000203",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": [
+                        "Shelf"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000204",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-01",
+                      "fromLogged": false,
+                      "to": "2026-03-03",
+                      "ending": "MovedOn",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordinal-distinct": [
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000201",
+              "rows": []
+            },
+            {
+              "target": "abcdef00-1234-4567-89ab-000000000202",
+              "rows": [
+                {
+                  "id": "abcdef00-1234-4567-89ab-000000000210",
+                  "stays": [
+                    {
+                      "from": "2026-03-03",
+                      "fromLogged": true,
+                      "to": null,
+                      "ending": "StillThere",
+                      "spots": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "durations": [
+          {
+            "days": -1,
+            "text": "0 dage"
+          },
+          {
+            "days": 0,
+            "text": "0 dage"
+          },
+          {
+            "days": 1,
+            "text": "1 dag"
+          },
+          {
+            "days": 13,
+            "text": "13 dage"
+          },
+          {
+            "days": 14,
+            "text": "2 uger"
+          },
+          {
+            "days": 59,
+            "text": "8 uger"
+          },
+          {
+            "days": 60,
+            "text": "2 måneder"
+          },
+          {
+            "days": 729,
+            "text": "24 måneder"
+          },
+          {
+            "days": 730,
+            "text": "2 år"
+          },
+          {
+            "days": 1095,
+            "text": "3 år"
+          }
+        ],
+        "story": {
+          "cut": "2026-03-07",
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "day": "2026-03-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "day": "2026-03-02"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000063",
+              "day": "2026-03-02"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000064",
+              "day": "2026-03-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000065",
+              "day": "2026-03-03"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000066",
+              "day": "2026-03-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000067",
+              "day": "2026-03-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000068",
+              "day": "2026-03-05"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000071",
+              "day": "2026-03-07"
+            }
+          ],
+          "notes": [
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000110",
+              "day": "2026-03-01",
+              "text": "Leaf 0"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000090:1",
+              "day": "2026-03-02",
+              "text": "Before"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000121",
+              "day": "2026-03-02",
+              "text": "Later recording, same moment"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000111",
+              "day": "2026-03-02",
+              "text": "Leaf 1"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000112",
+              "day": "2026-03-03",
+              "text": "Leaf 2"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000113",
+              "day": "2026-03-04",
+              "text": "Leaf 3"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000114",
+              "day": "2026-03-05",
+              "text": "Leaf 4"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000115",
+              "day": "2026-03-06",
+              "text": "Leaf 5"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000116",
+              "day": "2026-03-07",
+              "text": "Leaf 6"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000101",
+              "day": "2026-03-07",
+              "text": "Cutting caption"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000117",
+              "day": "2026-03-08",
+              "text": "Leaf 7"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000118",
+              "day": "2026-03-09",
+              "text": "Leaf 8"
+            },
+            {
+              "pickId": "abcdef00-1234-4567-89ab-000000000119",
+              "day": "2026-03-10",
+              "text": "Leaf 9"
+            }
+          ],
+          "pickedPhotos": [
+            "abcdef00-1234-4567-89ab-000000000061",
+            "abcdef00-1234-4567-89ab-000000000063",
+            "abcdef00-1234-4567-89ab-000000000064",
+            "abcdef00-1234-4567-89ab-000000000066",
+            "abcdef00-1234-4567-89ab-000000000067",
+            "abcdef00-1234-4567-89ab-000000000071"
+          ],
+          "pickedNotes": [
+            "abcdef00-1234-4567-89ab-000000000110",
+            "abcdef00-1234-4567-89ab-000000000111",
+            "abcdef00-1234-4567-89ab-000000000114",
+            "abcdef00-1234-4567-89ab-000000000101",
+            "abcdef00-1234-4567-89ab-000000000119"
+          ],
+          "rooted": 5,
+          "givenAway": 0,
+          "sold": 1,
+          "fromThoseInTurn": 1,
+          "taken": [
+            {
+              "type": "Leaf",
+              "count": 4
+            },
+            {
+              "type": "Corm",
+              "count": 2
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

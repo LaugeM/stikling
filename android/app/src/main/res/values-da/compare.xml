@@ -1,0 +1,100 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <plurals name="compare_core_compare_can_spare">
+    <item quantity="one">Kan undvære %1$d stikling, %2$s</item>
+    <item quantity="other">Kan undvære %1$d stiklinger, %2$s</item>
+  </plurals>
+  <plurals name="compare_core_compare_can_spare_no_stage">
+    <item quantity="one">Kan undvære %1$d stikling</item>
+    <item quantity="other">Kan undvære %1$d stiklinger</item>
+  </plurals>
+  <string name="compare_core_compare_difference_theirs">Hos dem: %1$s</string>
+  <string name="compare_core_compare_difference_theirs_none">Hos dem: ingen kultivar</string>
+  <string name="compare_core_compare_difference_yours">Hos dig: %1$s</string>
+  <string name="compare_core_compare_difference_yours_none">Hos dig: ingen kultivar</string>
+  <plurals name="compare_core_compare_for_them_count">
+    <item quantity="one">%1$d til dem</item>
+    <item quantity="other">%1$d til dem</item>
+  </plurals>
+  <plurals name="compare_core_compare_for_you_count">
+    <item quantity="one">%1$d til dig</item>
+    <item quantity="other">%1$d til dig</item>
+  </plurals>
+  <string name="compare_core_compare_reply_could_ihave">Må jeg få en af dem her?</string>
+  <string name="compare_core_compare_reply_hello">Hej, jeg har sammenlignet vores plantelister i Stikling.</string>
+  <string name="compare_core_compare_reply_icould_offer">Jeg kan tilbyde:</string>
+  <string name="compare_core_compare_reply_would_you_swap">Har du lyst til at bytte nogle planter?</string>
+  <string name="compare_core_crosses_verdict_rating_of">%1$s ud af 5</string>
+  <plurals name="compare_core_measures_phrase_leaves">
+    <item quantity="one">%1$s blad</item>
+    <item quantity="other">%1$s blade</item>
+  </plurals>
+  <string name="compare_core_shared_swap_stage_rooted">har slået rødder</string>
+  <string name="compare_core_shared_swap_stage_rooting">slår rødder</string>
+  <string name="compare_core_shared_swap_stage_started">lige startet</string>
+  <string name="compare_web_compare_add_label">Føj %1$s til din ønskeliste</string>
+  <string name="compare_web_compare_add_to_wishlist">+ Ønskeliste</string>
+  <string name="compare_web_compare_added_to_wishlist">%1$s står nu på din ønskeliste.</string>
+  <string name="compare_web_compare_ask_for_swap">Bed om at bytte</string>
+  <string name="compare_web_compare_change">Skift</string>
+  <string name="compare_web_compare_copied_paste">Kopieret. Indsæt det i din besked.</string>
+  <string name="compare_web_compare_copy">Kopiér</string>
+  <string name="compare_web_compare_error_empty">Indsæt et link eller en liste først.</string>
+  <string name="compare_web_compare_failed">Kunne ikke åbne siden lige nu. Prøv igen om lidt.</string>
+  <string name="compare_web_compare_for_them">Til dem</string>
+  <string name="compare_web_compare_for_you">Til dig</string>
+  <string name="compare_web_compare_go">Sammenlign</string>
+  <string name="compare_web_compare_gone">Denne side er slået fra.</string>
+  <string name="compare_web_compare_input_hint">Bed om linket til deres Stikling-side eller om den liste de deler fra deres ønskeliste eller bytteliste.</string>
+  <string name="compare_web_compare_input_label">Et link til deres side eller en liste de har sendt</string>
+  <string name="compare_web_compare_intro">Se hvad din ven har fra din ønskeliste, og hvad du har fra deres.</string>
+  <string name="compare_web_compare_loading">Henter deres side…</string>
+  <string name="compare_web_compare_mark_label">Sæt %1$s til bytte</string>
+  <string name="compare_web_compare_marked_up_for_swap">%1$s er nu til bytte.</string>
+  <string name="compare_web_compare_more">Flere af deres planter (%1$s)</string>
+  <string name="compare_web_compare_no_wishlist_list">Der er ingen ønskeliste med i listen.</string>
+  <string name="compare_web_compare_no_wishlist_page">Din vens side viser ikke nogen ønskeliste.</string>
+  <string name="compare_web_compare_none_for_them">Ingen af dine planter står på deres ønskeliste.</string>
+  <string name="compare_web_compare_none_for_you">Ingen af deres planter står på din ønskeliste.</string>
+  <string name="compare_web_compare_not_found">Der er ingen side på denne adresse.</string>
+  <string name="compare_web_compare_nothing_body">Ingen af deres planter står på din ønskeliste, og ingen af dine står på deres. Tag et kig på resten af deres planter.</string>
+  <string name="compare_web_compare_nothing_title">Intet passer sammen endnu</string>
+  <string name="compare_web_compare_offline">Du skal have forbindelse for at sammenligne med en side. En liste kan du indsætte uden.</string>
+  <string name="compare_web_compare_page_title">Sammenlign med en ven · Stikling</string>
+  <string name="compare_web_compare_paste_instead">Indsæt en liste i stedet</string>
+  <string name="compare_web_compare_plain_have">De har dem her</string>
+  <string name="compare_web_compare_plain_question">Er det noget de har, eller noget de leder efter?</string>
+  <string name="compare_web_compare_plain_want">De leder efter dem her</string>
+  <string name="compare_web_compare_reply_label">Besked</string>
+  <string name="compare_web_compare_reply_title">Dit svar</string>
+  <string name="compare_web_compare_send_reply">Send et svar</string>
+  <string name="compare_web_compare_their_list">Din vens liste</string>
+  <string name="compare_web_compare_they_have_it">De har den</string>
+  <string name="compare_web_compare_they_want">De leder efter %1$s</string>
+  <plurals name="compare_web_compare_unread">
+    <item quantity="one">Kunne ikke læse %1$d linje</item>
+    <item quantity="other">Kunne ikke læse %1$d linjer</item>
+  </plurals>
+  <string name="compare_web_crosses_compare_age">Alder</string>
+  <string name="compare_web_crosses_compare_kind_seedling">Ikke pottet op endnu</string>
+  <string name="compare_web_crosses_compare_leaf">Seneste blad</string>
+  <string name="compare_web_crosses_compare_need_two">Vælg to eller flere frøplanter på krydsningen for at sammenligne dem.</string>
+  <string name="compare_web_crosses_compare_nothing">intet registreret</string>
+  <string name="compare_web_crosses_compare_page_title">Sammenlign frøplanter · Stikling</string>
+  <string name="compare_web_crosses_compare_status">Status</string>
+  <string name="compare_web_crosses_compare_title">Sammenligning af frøplanter</string>
+  <plurals name="compare_web_crosses_pair_crosses">
+    <item quantity="one">%1$d krydsning</item>
+    <item quantity="other">%1$d krydsninger</item>
+  </plurals>
+  <string name="compare_web_crosses_pair_page_title">Alle krydsninger mellem de to · Stikling</string>
+  <plurals name="compare_web_crosses_pair_pods">
+    <item quantity="one">%1$d frøkapsel</item>
+    <item quantity="other">%1$d frøkapsler</item>
+  </plurals>
+  <string name="compare_web_crosses_pair_seed">Frø: %1$s</string>
+  <string name="compare_web_crosses_pair_title">Alle krydsninger mellem de to</string>
+  <string name="compare_web_crosses_pair_took">%1$s lykkedes</string>
+  <string name="compare_web_labels_age_day">dag %1$s</string>
+  <string name="compare_web_labels_age_started_today">startet i dag</string>
+</resources>
