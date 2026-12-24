@@ -84,14 +84,29 @@ public sealed class MeasurementService(
     public async Task<IReadOnlyList<Measurement>> ForSubjectAsync(Guid subjectId)
     {
         var live = (await timeline.GetForAsync(subjectId)).Where(e => !e.IsDeleted).Select(e => e.Id).ToHashSet();
-        return [.. (await measurements.GetAllAsync()).Where(m => m.SubjectId == subjectId && m.HasKind && live.Contains(m.EntryId))];
+        return await NamedAsync((await measurements.GetAllAsync()).Where(m => m.SubjectId == subjectId && m.HasKind && live.Contains(m.EntryId)));
+    }
+
+    // For showing only: each own kind goes by the last name it had, removed or not. A removed kind
+    // that lost its name leaves the one on the measurement. Copies, so nothing stored changes.
+    private async Task<IReadOnlyList<Measurement>> NamedAsync(IEnumerable<Measurement> found)
+    {
+        var kinds = (await ownKinds.GetStoredAsync()).ToDictionary(k => k.Id);
+        return [.. found.Select(m =>
+        {
+            if (m.OwnKindId is not { } id || !kinds.TryGetValue(id, out var kind) || string.IsNullOrWhiteSpace(kind.Name))
+                return m;
+            var shown = m.Copy();
+            shown.OwnKindName = kind.Name;
+            return shown;
+        })];
     }
 
     /// <summary>The live measurements written with the given entries, by entry id, one for each kind (the newest if a merge made two).</summary>
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Measurement>>> ForEntriesAsync(IEnumerable<Guid> entryIds)
     {
         var ids = entryIds.ToHashSet();
-        return OnePerKind((await measurements.GetAllAsync()).Where(m => ids.Contains(m.EntryId) && m.HasKind))
+        return OnePerKind(await NamedAsync((await measurements.GetAllAsync()).Where(m => ids.Contains(m.EntryId) && m.HasKind)))
             .GroupBy(m => m.EntryId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<Measurement>)MeasureText.InOrder(g));
     }
@@ -103,7 +118,7 @@ public sealed class MeasurementService(
     /// </summary>
     public async Task<IReadOnlyList<GrowthCurve>> CurvesForAsync(Guid subjectId, Guid? earlierSubjectId = null, DateOnly? earlierUntil = null)
     {
-        var own = (await ownKinds.GetAllAsync()).ToDictionary(k => k.Id);
+        var own = (await ownKinds.GetStoredAsync()).ToDictionary(k => k.Id);
         var all = (await ForSubjectAsync(subjectId)).ToList();
         if (earlierSubjectId is { } earlierId && earlierUntil is { } until)
             all.AddRange((await ForSubjectAsync(earlierId)).Where(m => time.LocalDay(m.MeasuredAt) <= until));
@@ -113,8 +128,8 @@ public sealed class MeasurementService(
     /// <summary>
     /// One curve for each kind with <see cref="CurveMinimum"/> or more points, one point for each entry
     /// (the newest if a merge made two for the same entry and kind), by the day of the measurement.
-    /// Built-in kinds come first in their usual order, then own kinds by name. An own kind that is still
-    /// there goes by its current name, a removed one by the name its measurements kept.
+    /// Built-in kinds come first in their usual order, then own kinds by name. An own kind in
+    /// <paramref name="own"/> goes by its current name, any other by the name on its measurements.
     /// </summary>
     public static IReadOnlyList<GrowthCurve> Curves(
         IEnumerable<Measurement> all, Func<DateTimeOffset, DateOnly> localDay, IReadOnlyDictionary<Guid, OwnMeasureKind>? own = null)
@@ -136,10 +151,12 @@ public sealed class MeasurementService(
                 continue;
             }
 
-            var current = own is not null && own.TryGetValue(first.OwnKindId!.Value, out var kindNow) && !kindNow.IsDeleted ? kindNow : null;
+            var stored = own?.GetValueOrDefault(first.OwnKindId!.Value);
             var newest = group.MaxBy(m => m.MeasuredAt)!;
+            var name = string.IsNullOrWhiteSpace(stored?.Name) ? newest.OwnKindName ?? "" : stored.Name;
+            // A removed kind's measurements keep the unit they were taken in
             curves.Add(new GrowthCurve(
-                null, first.OwnKindId, current?.Name ?? newest.OwnKindName ?? "", current?.IsLength ?? newest.IsLength, points));
+                null, first.OwnKindId, name, stored is { IsDeleted: false } ? stored.IsLength : newest.IsLength, points));
         }
 
         return [.. curves

@@ -186,6 +186,27 @@ public class SearchTests
     }
 
     [Fact]
+    public async Task Care_of_a_removed_own_kind_is_labelled_with_the_last_name_it_had()
+    {
+        var plant = AddPlant(nickname: "Fern");
+        var kind = new OwnCareKind { Name = "Sprayed", DeletedAt = Now };
+        var kinds = new FakeOwnCareKindRepository();
+        kinds.Kinds[kind.Id] = kind;
+        var entry = new CareLog
+        {
+            PlantId = plant.Id, Kind = CareKind.Rotated, OwnKindId = kind.Id, OwnKindName = "Misted",
+            OccurredOn = DateOnly.FromDateTime(Now.UtcDateTime), Notes = "rainwater"
+        };
+        careLogs.Logs.Add(entry);
+
+        var index = await new SearchService(plants, propagations, timeline, careLogs, propagationCareLogs, problems,
+            problemUpdates, pestCases, pestTreatments, recipes, wishes, pots, mixes, feeds, products, places, kinds, ownFields, new FixedTime(Now))
+            .LoadAsync(e => e.ToString(), e => e.ToString());
+
+        Assert.Equal("Sprayed", Assert.Single(index.Find("rainwater").Notes).Note!.Label);
+    }
+
+    [Fact]
     public async Task A_plant_is_found_by_its_everyday_name_and_its_number()
     {
         var plant = AddPlant(genus: "Dracaena", species: "trifasciata", set: p => p.CollectionNumber = "12");

@@ -428,8 +428,30 @@ public sealed class MeasurementTests : IDisposable
 
         await service.RemoveOwnKindAsync(nodes.Id);
         var curve = Assert.Single(await service.CurvesForAsync(plant));
-        Assert.Equal("Nodes", curve.Name);
+        Assert.Equal("Knuder", curve.Name);
         Assert.False(curve.IsLength);
+    }
+
+    [Fact]
+    public async Task Entries_show_the_last_name_a_removed_kind_had()
+    {
+        var nodes = await service.AddOwnKindAsync("Nodes", false);
+        var entries = new List<TimelineEntry>();
+        foreach (var day in new[] { 1, 2, 3 })
+        {
+            entries.Add(Note($"Day {day}", new DateTimeOffset(2026, 10, day, 12, 0, 0, TimeSpan.Zero)));
+            await service.SetForEntryAsync(entries[^1], [MeasureValue.OfOwn(nodes.Id, day)]);
+        }
+
+        await service.RenameOwnKindAsync(nodes.Id, "Knuder");
+        await service.RemoveOwnKindAsync(nodes.Id);
+
+        var shown = (await service.ForEntriesAsync([entries[0].Id]))[entries[0].Id];
+        Assert.Equal("Knuder", Assert.Single(shown).OwnKindName);
+        Assert.All(await service.ForSubjectAsync(plant), m => Assert.Equal("Knuder", m.OwnKindName));
+        Assert.Equal("Knuder", Assert.Single(await service.CurvesForAsync(plant)).Name);
+        // Only how it is shown changes
+        Assert.All(measurements.Measurements.Values, m => Assert.Equal("Nodes", m.OwnKindName));
     }
 
     [Fact]
