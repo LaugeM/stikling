@@ -46,7 +46,7 @@ class PropagationOutcomes(private val ctx:WriteContext, private val role:Collect
         authorize(ctx,role,"propagations")
         if (row == null) return emptyList()
         listOf(row).scoped(ctx,"propagations")
-        return if (!row.live(ctx)) emptyList() else listOf(remove(row,ctx))
+        return if (!row.live(ctx)) emptyList() else listOf(remove(row,ctx).keepingSyncNames())
     }
 
     fun setSpare(row:RawRecord,count:Int?):List<RecordWrite> {

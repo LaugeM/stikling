@@ -105,12 +105,12 @@ internal fun removeBatchEntry(row:RawRecord?,entry:RawRecord,stored:List<RawReco
     val photos = photosOf(e,stored,role,c)
     val losesCover = b != null && role == CollectionRole.Editor && photos.any { it.key.id == b.data.idAt("coverPhotoId") }
     return RemovedBatchEntry(cleared.toList(),buildList {
-        for (photo in photos) add(remove(photo,c))
+        for (photo in photos) add(remove(photo,c).keepingSyncNames())
         if (losesCover) b.set("coverPhotoId",JsonNull)
         // Losing only its cover doesn't have the batch checked, so one with an older fault can still lose the entry
         if (cleared.isNotEmpty()) add(b!!.edited())
-        else if (losesCover) add(edit(b.raw,JsonObject(b.fields),c))
-        if (entry.live(c)) add(remove(entry,c))
+        else if (losesCover) add(edit(b.raw,JsonObject(b.fields),c).keepingSyncNames())
+        if (entry.live(c)) add(remove(entry,c).keepingSyncNames())
         if (role == CollectionRole.Editor)
             addAll(MeasurementWrites(c,role).removeForEntry(entry.key.id,stored.filter { it.key.kind == "measurements" }))
     })
