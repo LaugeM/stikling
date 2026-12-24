@@ -12,6 +12,7 @@ import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
+import app.stikling.core.timeline.BringBackChoice
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.atTime
@@ -37,12 +38,17 @@ data class PlantLogPhoto(val id: String, val takenAt: PlantLogMoment)
 class PlantLogWrites(private val context: WriteContext, private val role: CollectionRole) {
     init { require(context.space.owner == RecordOwner.Collection) }
 
-    fun addNote(plantIds: List<String>, text: String, occurredAt: PlantLogMoment? = null): List<RecordWrite> {
+    fun addNote(
+        plantIds: List<String>, text: String, occurredAt: PlantLogMoment? = null, comesBackOn: LocalDate? = null,
+    ): List<RecordWrite> {
         val trimmed = DotNetText.trim(text)
         require(trimmed.isNotEmpty())
+        require(comesBackOn == null || comesBackOn > context.now.toLocalDateTime(context.zone).date)
         permitNew("timeline", "Note")
         val ids = plantIds.map(::validId)
-        return ids.map { timeline(it, "Note", trimmed, occurredAt ?: PlantLogMoment(context.now), emptyList()) }
+        return ids.map {
+            timeline(it, "Note", trimmed, occurredAt ?: PlantLogMoment(context.now), emptyList(), comesBackOn = comesBackOn)
+        }
     }
 
     /**
@@ -114,6 +120,8 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
      * TimelineService.CorrectAsync: changes the text and the day of a note or a photo and keeps the version it
      * replaces. Photos and measurements move to a new day with the entry. Empty when nothing changed. An entry of
      * measurements only changes its day. [stored] is a fresh read of the collection's photos and measurements.
+     * [bringBack] is what the sheet says about a note's day to come back, and is saved in the same write. It keeps no
+     * version, and null leaves the day as it is.
      */
     fun correctEntry(
         plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>,
@@ -121,6 +129,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         keepsMeasurements: Boolean = false,
         /** A propagation's entry is corrected the same way, and [plantId] is then the propagation. */
         subjectType: SubjectType = SubjectType.Plant,
+        bringBack: BringBackChoice? = null,
     ): List<RecordWrite> {
         val data = entry.dataAsRead()
         checkEntry(plantId, entry, subjectType)
@@ -142,12 +151,20 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val at = JsonPrimitive(momentOn(day, today).wire())
         val before = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
         val kept = if (measured) emptyList() else Mentions.keep(clean, before)
-        if (clean == old && sameDay && kept == before) return emptyList()
+        val corrected = clean != old || !sameDay || kept != before
+        // As TimelineService.SetComesBackAsync: only a note keeps a day, and only a new day must lie ahead
+        val back = data["comesBackOn"].string
+        val stillNote = !measured && (clean != null || role != CollectionRole.Editor)
+        val picked = if (stillNote) bringBack?.resolve(day, today) else null
+        val next = if (bringBack == null || becomesMeasured) back else picked?.toString()
+        if (!corrected && next == back) return emptyList()
+        require(next == back || picked == null || picked > today)
 
         fun change(name: String, value: JsonElement) = entry.data.setEdits(name, value)
         val edits = change("updatedAt", nextStamp(entry)).toMutableList()
         if (!sameDay) edits += change("occurredAt", at)
-        if (!measured) {
+        if (next != back) edits += change("comesBackOn", JsonPrimitive(next)) + change("cameBackDoneOn", JsonNull)
+        if (!measured && corrected) {
             edits += change("text", JsonPrimitive(clean))
             if (becomesMeasured) {
                 edits += change("kind", JsonPrimitive("Change")) + change("event", JsonPrimitive("Measured"))
@@ -266,7 +283,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun timeline(
         subjectId: String, kind: String, text: String?, at: PlantLogMoment, photos: List<String>,
-        subjectType: SubjectType = SubjectType.Plant,
+        subjectType: SubjectType = SubjectType.Plant, comesBackOn: LocalDate? = null,
     ): RecordWrite.New {
         val stamp = PlantLogMoment(context.now).wire()
         val body = buildJsonObject {
@@ -276,6 +293,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
             put("photoIds", JsonArray(photos.map(::JsonPrimitive)))
             for (key in listOf("relatedType","relatedId","pestCaseId","pestTreatmentId","comesBackOn","cameBackDoneOn","mentions"))
                 put(key, JsonNull)
+            if (comesBackOn != null) put("comesBackOn", comesBackOn.toString())
             put("edits", JsonArray(emptyList())); put("id", validId(context.newId()))
             put("createdAt", stamp); put("updatedAt", stamp); put("deletedAt", JsonNull)
         }

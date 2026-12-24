@@ -111,6 +111,8 @@ data class TimelineEntry(
     val lines: List<HistoryLine>? = null,
     val comesBackOn: LocalDate? = null,
     val cameBackDoneOn: LocalDate? = null,
+    /** Who wrote it, which decides what a helper may change. */
+    val createdBy: String? = null,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
 }

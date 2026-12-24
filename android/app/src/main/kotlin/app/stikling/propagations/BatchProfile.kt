@@ -234,5 +234,9 @@ private fun Entry(entry: BatchEntry, text: PropagationText, actions: ProfileActi
         // The line of an entry of measurements says what the values below it say
         if (entry.event != TimelineEvent.Measured || measured == null) body?.let { Text(it) }
         measured?.let { Text(it) }
+        entry.comesBackOn?.let {
+            Text(stringResource(R.string.plant_page_comes_back, text.date(it)), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

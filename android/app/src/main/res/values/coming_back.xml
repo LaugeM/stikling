@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coming_back_label">Bring it back</string>
+    <string name="coming_back_same_day">Same day next year</string>
+    <string name="coming_back_on_a_day">On a day…</string>
+    <string name="coming_back_day">Day it comes back</string>
+    <string name="coming_back_no">Don\'t bring it back</string>
+    <string name="coming_back_pick">Pick a day after today.</string>
+    <string name="today_coming_back">Notes coming back</string>
+    <string name="today_coming_back_written">Written %1$s</string>
+    <string name="today_coming_back_done">Done</string>
+    <string name="today_coming_back_again">Again next year</string>
+</resources>

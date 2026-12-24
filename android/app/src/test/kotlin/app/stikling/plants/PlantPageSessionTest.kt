@@ -13,6 +13,8 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.timeline.BringBack
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.today.HarvestUnit
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.storage.contract.MemoryRecordStore
@@ -28,6 +30,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
@@ -230,6 +233,39 @@ class PlantPageSessionTest {
             listOf("occurredOn", "waterLitres", "notes", "feedName", "future", "kind").map { log.text(it) })
         assertEquals("Silica", log["products"]!!.jsonArray.single().jsonObject.text("name"))
         assertEquals(JustSaved.Correction, page.state.saved)
+    }
+
+    @Test
+    fun aNoteIsSetToComeBackAndACorrectionThatLeavesThatAloneKeepsItDone() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+
+        assertTrue(page.addNote("Repot.", day(0), bringBack = BringBackChoice(BringBack.SameDayNextYear)))
+        assertEquals("2027-12-17", rows("timeline").single().text("comesBackOn"))
+        val id = rows("timeline").single().text("id")!!
+
+        // Another device moved the day and ticked it off while the sheet was open
+        store.put("timeline", JsonObject(rows("timeline").single() +
+            mapOf("comesBackOn" to JsonPrimitive("2026-12-01"), "cameBackDoneOn" to JsonPrimitive("2026-12-02"))).toString())
+        assertTrue(page.correctNote(id, bringBack = { BringBackChoice.of(it.comesBackOn) }) { now, _ -> "Repot soon." to day(0) })
+
+        val entry = rows("timeline").single()
+        assertEquals(listOf("Repot soon.", "2026-12-01", "2026-12-02"),
+            listOf("text", "comesBackOn", "cameBackDoneOn").map { entry.text(it) })
+        assertEquals(LocalDate(2026, 12, 1), (page.entry(id) as DiaryNote).comesBackOn)
+
+        assertTrue(page.correctNote(id, bringBack = { BringBackChoice(BringBack.OnADay, day(30)) }) { _, _ -> "Repot soon." to day(0) })
+        assertEquals(day(30).toString(), rows("timeline").single().text("comesBackOn"))
+        assertNull(rows("timeline").single().text("cameBackDoneOn"))
+    }
+
+    @Test
+    fun aDayToComeBackThatHasPassedIsNotSavedOnANewNote() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+
+        assertFalse(page.addNote("Repot.", day(0), bringBack = BringBackChoice(BringBack.OnADay, day(0))))
+        assertTrue(rows("timeline").isEmpty())
     }
 
     private suspend fun photoNote() {

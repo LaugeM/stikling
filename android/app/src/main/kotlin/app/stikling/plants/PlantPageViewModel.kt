@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.plantform.PlantAction
@@ -86,12 +87,15 @@ internal class PlantPageViewModel(
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
     override fun undoWatering(logId: String) = write { undoWatering(logId) }
-    override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) = write { addNote(text, day, measures, id) }
+    override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) =
+        write { addNote(text, day, measures, id, bringBack) }
     override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
     override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
     override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = write { correctCare(logId, correct) }
-    override fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) =
-        write { correctNote(entryId, measures, correct) }
+    override fun correctNote(
+        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+        correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+    ) = write { correctNote(entryId, measures, bringBack, correct) }
     override fun delete(entry: DiaryEntry) = write { delete(entry) }
     override fun setStatus(changes: JsonObject) = write { setStatus(changes) }
     override fun act(action: PlantAction) = write { act(action) }
@@ -104,13 +108,16 @@ internal interface PlantPageActions {
     fun messageSeen()
     fun water(kind: CareKind)
     fun undoWatering(logId: String)
-    fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String)
+    fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice)
     fun logCare(entry: PlantCareEntry)
     fun logReservoir(level: Int, day: LocalDate, notes: String?)
     /** [correct] gets the entry as it is stored when the correction is saved, which can be later than what the page shows. */
     fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry)
-    /** The same for a note, which comes with its day. */
-    fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>)
+    /** The same for a note, which comes with its day. [bringBack] is null to leave the day it comes back. */
+    fun correctNote(
+        entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+        correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+    )
     fun delete(entry: DiaryEntry)
     fun setStatus(changes: JsonObject)
     fun act(action: PlantAction)

@@ -7,7 +7,11 @@ import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
 import app.stikling.R
@@ -27,6 +31,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -81,12 +86,15 @@ class PlantActionsScreenTest {
         override fun messageSeen() = session.messageSeen()
         override fun water(kind: CareKind) = run { water(kind) }
         override fun undoWatering(logId: String) = run { undoWatering(logId) }
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) = run { addNote(text, day, measures, id) }
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) =
+            run { addNote(text, day, measures, id, bringBack) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
         override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }
-        override fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) =
-            run { correctNote(entryId, measures, correct) }
+        override fun correctNote(
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+            correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+        ) = run { correctNote(entryId, measures, bringBack, correct) }
         override fun delete(entry: DiaryEntry) = run { delete(entry) }
         override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
         override fun act(action: PlantAction) = run { act(action) }
@@ -1050,6 +1058,49 @@ class PlantActionsScreenTest {
         save()
         assertEquals("2027-01", plant()["attentionLater"]!!.jsonObject.text("from"))
         assertEquals("Look closer", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun aNoteIsSetToComeBackFromItsSheetAndTheChoiceSurvivesARestart() {
+        show()
+        save("Note")
+        ui.onNode(hasSetTextAction()).performTextInput("Repot.")
+        tap("Bring it back")
+        tap("On a day…")
+        restart()
+        ui.onNodeWithText("Day it comes back").assertExists()
+        save("Add note")
+        assertEquals("2027-12-17", history().single().text("comesBackOn"))
+    }
+
+    @Test
+    fun aCorrectionAsksBeforeAChosenDayIsDroppedAndKeepsADayThatHasPassed() {
+        put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"Repot.",
+            "occurredAt":"${day(-9)}T10:00:00Z","comesBackOn":"${day(-3)}","cameBackDoneOn":"${day(-2)}"}""")
+        show()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Note. More about this entry"))
+        ui.onNodeWithContentDescription("Note. More about this entry").performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+
+        // The stored day has passed and is still fine to save
+        ui.onNodeWithText("Pick a day after today.").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Repot soon.")
+        save()
+        assertEquals(listOf("Repot soon.", "${day(-3)}", "${day(-2)}"),
+            listOf("text", "comesBackOn", "cameBackDoneOn").map { history().single().text(it) })
+
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Note. More about this entry"))
+        ui.onNodeWithContentDescription("Note. More about this entry").performClick()
+        ui.onNodeWithText("Correct entry").performClick()
+        ui.waitForIdle()
+        tap("Don't bring it back")
+        restart()
+        ui.pressBackInSheet()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        ui.onNodeWithText("Keep editing").performClick()
+        save()
+        assertNull(history().single().text("comesBackOn"))
     }
 
     @Test

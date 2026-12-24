@@ -1,6 +1,7 @@
 package app.stikling.plants
 
 import app.stikling.ActiveRecords
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
@@ -183,15 +184,23 @@ internal class PlantPageSession(
     fun messageSeen() = update { it.copy(saved = null, problem = null, refusal = null) }
 
     /** A note, its measurements, or both. [id] is the entry's, which stays the same when the sheet is sent again. */
-    suspend fun addNote(text: String, day: LocalDate, measures: MeasureDraft = MeasureDraft(), id: String = "") = write { context ->
+    suspend fun addNote(
+        text: String, day: LocalDate, measures: MeasureDraft = MeasureDraft(), id: String = "",
+        bringBack: BringBackChoice = BringBackChoice(),
+    ) = write { context ->
         require(day <= today())
+        val back = if (text.isBlank()) null else {
+            require(bringBack.isValid(day, today()))
+            bringBack.resolve(day, today())
+        }
         // Another device can have deleted it while the sheet was open
         val plant = store.find(key)
         if (plant == null || MeasurementForm.isDeleted(plant)) throw RecordGoneException()
         val kinds = if (measures.hasInput) list(RecordKinds.ownMeasureKinds) else emptyList()
-        val writes = store.noteOnce(context, id.ifEmpty { context.newId() }, "$day|$text|${measures.typed}", day) { own ->
+        val typed = "$day|$text|${measures.typed}" + back?.let { "|$it" }.orEmpty()
+        val writes = store.noteOnce(context, id.ifEmpty { context.newId() }, typed, day) { own ->
             val log = PlantLogWrites(own, role)
-            fun note() = log.addNote(listOf(plantId), text, log.moment(day))
+            fun note() = log.addNote(listOf(plantId), text, log.moment(day), back)
             val entries = MeasurementEntries(own, role, language == "da")
             when {
                 !measures.hasInput -> note()
@@ -234,7 +243,8 @@ internal class PlantPageSession(
 
     /** The same for a note and the day it is from, and its measurements. */
     suspend fun correctNote(
-        entryId: String, measures: MeasureDraft = MeasureDraft(), correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+        entryId: String, measures: MeasureDraft = MeasureDraft(), bringBack: (DiaryNote) -> BringBackChoice? = { null },
+        correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
     ) = write { context ->
         val (now, on) = stored<DiaryNote>(entryId)
         val (text, day) = correct(now, on)
@@ -243,7 +253,8 @@ internal class PlantPageSession(
         val measurements = list(RecordKinds.measurements)
         val kinds = list(RecordKinds.ownMeasureKinds)
         val keeps = entries.keeps(entryId, measures, measurements, kinds)
-        val corrected = PlantLogWrites(context, role).correctEntry(plantId, entry, text, day, photosAndMeasurements(), keeps)
+        val corrected = PlantLogWrites(context, role)
+            .correctEntry(plantId, entry, text, day, photosAndMeasurements(), keeps, bringBack = bringBack(now))
         corrected + entries.correct(entry, corrected, measures, measurements, kinds) to JustSaved.Correction
     }
 

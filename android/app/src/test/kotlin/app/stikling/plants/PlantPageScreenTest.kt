@@ -25,6 +25,7 @@ import app.stikling.core.plants.page
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalFormPlace
 import app.stikling.plantform.LocalUnsavedForms
@@ -67,7 +68,7 @@ class PlantPageScreenTest {
         override fun messageSeen() { state = state.copy(saved = null, problem = null) }
         override fun water(kind: CareKind) { asked += "water $kind" }
         override fun undoWatering(logId: String) { asked += "undo $logId" }
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) {
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String, bringBack: BringBackChoice) {
             asked += "note $text $day" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
         }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
@@ -75,7 +76,10 @@ class PlantPageScreenTest {
         override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) {
             asked += "correct $logId ${correct(stored(logId).second as DiaryCare).notes}"
         }
-        override fun correctNote(entryId: String, measures: MeasureDraft, correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>) {
+        override fun correctNote(
+            entryId: String, measures: MeasureDraft, bringBack: (DiaryNote) -> BringBackChoice?,
+            correct: (DiaryNote, LocalDate) -> Pair<String?, LocalDate>,
+        ) {
             val (day, entry) = stored(entryId)
             val (text, on) = correct(entry as DiaryNote, day)
             asked += "correct $entryId $text $on" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }

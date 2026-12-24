@@ -23,8 +23,8 @@ internal class PotUpHistory(private val context: WriteContext) {
         return formStamp(at, context.zone.offsetAt(at))
     }
 
-    fun note(id: String, text: String, day: LocalDate?) =
-        entry("Propagation", id, day, note = text)
+    fun note(id: String, text: String, day: LocalDate?, comesBackOn: LocalDate? = null) =
+        entry("Propagation", id, day, note = text, comesBackOn = comesBackOn)
 
     fun created(id: String, batch: String, day: LocalDate) =
         entry("Plant", id, day, listOf(Line("PottedUpFromPropagation", "Potted up from a propagation")),
@@ -105,7 +105,7 @@ internal class PotUpHistory(private val context: WriteContext) {
     private fun entry(
         type: String, id: String, day: LocalDate?, lines: List<Line> = emptyList(),
         relatedType: String? = null, relatedId: String? = null, event: String? = null,
-        note: String? = null, kind: String = if (note == null) "Change" else "Note",
+        note: String? = null, kind: String = if (note == null) "Change" else "Note", comesBackOn: LocalDate? = null,
     ): RecordWrite.New {
         val data = buildJsonObject {
             put("createdBy", JsonPrimitive(context.createdBy))
@@ -127,6 +127,7 @@ internal class PotUpHistory(private val context: WriteContext) {
             put("relatedId", JsonPrimitive(relatedId))
             for (field in listOf("pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn", "mentions"))
                 put(field, JsonNull)
+            if (comesBackOn != null) put("comesBackOn", comesBackOn.toString())
             put("edits", JsonArray(emptyList()))
             put("id", context.newId())
             put("createdAt", now)

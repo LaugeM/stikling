@@ -1,6 +1,7 @@
 package app.stikling.propagations
 
 import app.stikling.ActiveRecords
+import app.stikling.core.timeline.BringBackChoice
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.measurements.MeasurementEntries
@@ -118,16 +119,25 @@ internal class PropagationSession(
      * A note with the measurements typed beside it, or an entry of measurements when there is no text. [id] is the
      * entry's, which stays the same when the sheet is sent again.
      */
-    suspend fun addNote(batchId: String, text: String, day: LocalDate?, measures: MeasureDraft = MeasureDraft(), id: String = "") {
+    suspend fun addNote(
+        batchId: String, text: String, day: LocalDate?, measures: MeasureDraft = MeasureDraft(), id: String = "",
+        bringBack: BringBackChoice = BringBackChoice(),
+    ) {
         write {
             val record = batch(batchId)
             if (MeasurementForm.isDeleted(record)) throw BatchGoneException()
             require(day == null || day <= today())
+            val back = if (text.isBlank()) null else {
+                val noteDay = day ?: today()
+                require(bringBack.isValid(noteDay, today()))
+                bringBack.resolve(noteDay, today())
+            }
             val context = context()
             val kinds = if (measures.hasInput) list(RecordKinds.ownMeasureKinds.name) else emptyList()
             val entry = id.ifEmpty { context.newId() }
-            store.noteOnce(context, entry, "$day|$text|${measures.typed}", day ?: today()) { own ->
-                fun note() = PotUpWrites(own, role).addNote(record, text, day)
+            val typed = "$day|$text|${measures.typed}" + back?.let { "|$it" }.orEmpty()
+            store.noteOnce(context, entry, typed, day ?: today()) { own ->
+                fun note() = PotUpWrites(own, role).addNote(record, text, day, back)
                 val entries = MeasurementEntries(own, role, language == "da")
                 when {
                     !measures.hasInput -> listOf(note())
@@ -163,7 +173,7 @@ internal class PropagationSession(
     /** [correct] makes the correction from the entry as it is stored now. */
     suspend fun correctEntry(
         batchId: String, entryId: String, measures: MeasureDraft = MeasureDraft(),
-        correct: (BatchEntry) -> Pair<String?, LocalDate>,
+        bringBack: (BatchEntry) -> BringBackChoice? = { null }, correct: (BatchEntry) -> Pair<String?, LocalDate>,
     ) {
         write {
             if (MeasurementForm.isDeleted(batch(batchId))) throw BatchGoneException()
@@ -177,7 +187,7 @@ internal class PropagationSession(
             val kinds = list(RecordKinds.ownMeasureKinds.name)
             val corrected = PlantLogWrites(context, role).correctEntry(batchId, entry, text, day,
                 list(RecordKinds.photos.name) + measurements, entries.keeps(entryId, measures, measurements, kinds),
-                SubjectType.Propagation)
+                SubjectType.Propagation, bringBack(now))
             corrected + entries.correct(entry, corrected, measures, measurements, kinds) to Unit
         }
     }

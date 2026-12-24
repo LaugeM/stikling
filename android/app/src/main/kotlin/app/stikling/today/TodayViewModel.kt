@@ -37,7 +37,7 @@ import kotlinx.datetime.toLocalDateTime
 class TodayViewModel(
     application: Application,
     private val clock: Clock = Clock.System,
-    /** What "I'm back" writes to. */
+    /** What "I'm back" and the answers to a note that came back write to. */
     private val awayStore: suspend () -> RecordStore = { (application as StiklingApplication).records.open() },
 ) : AndroidViewModel(application) {
     private val mutableState = MutableStateFlow<TodayUi>(TodayUi.Loading)
@@ -48,6 +48,9 @@ class TodayViewModel(
 
     private val mutableAwayState = MutableStateFlow(TodayAwayState())
     internal val awayState: StateFlow<TodayAwayState> = mutableAwayState.asStateFlow()
+    private val mutableComingBackState = MutableStateFlow(TodayComingBackState())
+    internal val comingBackState: StateFlow<TodayComingBackState> = mutableComingBackState.asStateFlow()
+
     /** The stretch Today showed at the latest "I'm back". */
     private var askedAbout: AwayUi? = null
 
@@ -62,6 +65,8 @@ class TodayViewModel(
 
     internal fun refresh(active: ActiveRecords? = null) {
         loading?.cancel()
+        // That a note was gone is said until the page is read the next time
+        if (mutableComingBackState.value.gone) mutableComingBackState.value = TodayComingBackState()
         loading = viewModelScope.launch {
             val app = getApplication<StiklingApplication>()
             val language = app.resources.getString(R.string.today_language)
@@ -136,6 +141,35 @@ class TodayViewModel(
                 if (mutableAwayState.value.busy) {
                     mutableAwayState.value = mutableAwayState.value.copy(busy = false)
                 }
+            }
+        }
+    }
+
+    /** Done or "Again next year" on a note that came back. */
+    internal fun answerComingBack(active: ActiveRecords, note: ComingBackUi, again: Boolean) {
+        if (mutableComingBackState.value.busy != null) return
+        mutableComingBackState.value = TodayComingBackState(busy = note.id)
+        viewModelScope.launch {
+            val app = getApplication<StiklingApplication>()
+            var after = TodayComingBackState()
+            try {
+                val gone = withContext(Dispatchers.Default) {
+                    ComingBackSession(
+                        awayStore(), active, clock, TimeZone.currentSystemDefault(),
+                        danish = app.resources.getString(R.string.today_language) == "da",
+                        isCurrent = { app.sync.state.value.active == active },
+                        saved = { app.sync.localWrite(active) },
+                    ).answer(note.id, note.comesBackOn, again)
+                }
+                after = TodayComingBackState(gone = gone)
+                if (app.sync.state.value.active == active) refresh(active)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e(TAG, "Answering a note failed: ${error.javaClass.name}\n${error.stackTrace.joinToString("\n")}")
+                after = TodayComingBackState(failed = note.id)
+            } finally {
+                mutableComingBackState.value = after
             }
         }
     }
