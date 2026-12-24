@@ -122,6 +122,17 @@ def matching(screen, text, whole=True):
     )
 
 
+def other_app_hangs(screen):
+    """The Wait button when Android says that another app isn't responding. The setting that hides these
+    dialogs comes too late for an app that hung while the emulator started. Nothing for the app itself,
+    since that is a fault to be seen."""
+    others = [n for n in screen if n["app"] != APP]
+    hung = [t for n in others for t in n["texts"] if t.endswith("isn't responding")]
+    if not hung or any(t.startswith("Stikling") for t in hung):
+        return None
+    return next((n for n in others if "Wait" in n["texts"]), None)
+
+
 class Emulator:
     def __init__(self, serial, out):
         if not re.fullmatch(r"emulator-\d+", serial):
@@ -146,7 +157,10 @@ class Emulator:
             xml = self.adb("exec-out", "uiautomator dump --compressed /dev/tty", check=False)
             if "<?xml" in xml and "</hierarchy>" in xml:
                 self.last = nodes(xml)
-                return self.last
+                wait = other_app_hangs(self.last)
+                if not wait:
+                    return self.last
+                self.tap(wait)
             time.sleep(0.5)
         raise CheckFailed("the screen couldn't be read: " + xml[-200:])
 
