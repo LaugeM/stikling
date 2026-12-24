@@ -35,6 +35,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
 import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
+import app.stikling.core.sync.CollectionRole
 import app.stikling.photos.AddPhoto
 import app.stikling.photos.PhotoTarget
 import app.stikling.plants.ControlShape
@@ -174,7 +175,10 @@ internal fun PropagationRoute(
                                     if (batch == null) {
                                         BatchMissing(doing)
                                     } else {
-                                        Load(loader to language, { loader.history(batch, language == "da") }) { history ->
+                                        val role = if (active?.canEdit == true) CollectionRole.Editor
+                                            else active?.role ?: CollectionRole.Viewer
+                                        Load(listOf(loader, language, active?.personId, role),
+                                            { loader.history(batch, language == "da", active?.personId, role) }) { history ->
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
@@ -186,6 +190,8 @@ internal fun PropagationRoute(
                                                     AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
                                                 },
                                                 doing = doing,
+                                                correct = { actions.open(SheetKind.Correct, batch.id, view.space, it.id, it) },
+                                                delete = { actions.open(SheetKind.Delete, batch.id, view.space, it.id, it) },
                                             ))
                                         }
                                     }

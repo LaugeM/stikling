@@ -29,6 +29,7 @@ import app.stikling.core.model.TimelineEvent
 import app.stikling.core.propagations.*
 import app.stikling.measures.measureLine
 import app.stikling.plants.ControlShape
+import app.stikling.plants.EntryMenu
 import app.stikling.promises.PromisesCard
 import app.stikling.promises.PromisesSheets
 import app.stikling.promises.rememberPromises
@@ -44,6 +45,9 @@ internal class ProfileActions(
     val addPhoto: @Composable () -> Unit = {},
     /** What the menu behind the three dots has marked, and how its last save went. */
     val doing: BatchDoing? = null,
+    /** Behind the three dots on an entry of the history that the person may change. */
+    val correct: (BatchEntry) -> Unit = {},
+    val delete: (BatchEntry) -> Unit = {},
 )
 
 @Composable
@@ -69,13 +73,13 @@ internal fun BatchProfile(
         batch.notes?.let { item { Text(it) } }
         if (latest != null) item {
             Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                Entry(latest, text, Modifier.padding(14.dp))
+                Entry(latest, text, actions, Modifier.padding(14.dp))
             }
         }
         if (otherEntries.isNotEmpty() || latest == null) item { Section(R.string.prop_history) }
         if (history.entries.isEmpty()) item { Text(stringResource(R.string.prop_no_history)) }
         items(otherEntries, key = { it.id }) { entry ->
-            Entry(entry, text, Modifier.fillMaxWidth())
+            Entry(entry, text, actions, Modifier.fillMaxWidth())
             HorizontalDivider(Modifier.padding(top = 12.dp))
         }
         if (history.care.isNotEmpty()) {
@@ -216,10 +220,15 @@ private fun Section(label: Int) {
 }
 
 @Composable
-private fun Entry(entry: BatchEntry, text: PropagationText, modifier: Modifier) {
+private fun Entry(entry: BatchEntry, text: PropagationText, actions: ProfileActions, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · "),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        val title = listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · ")
+        Row(verticalAlignment = Alignment.Top) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            // The day is in the name of the menu, or two notes would have the same one
+            if (entry.canChange) EntryMenu(title, entry.canCorrect, { actions.correct(entry) }, { actions.delete(entry) })
+        }
         val measured = measureLine(entry.measures)
         val body = remember(entry, text) { text.body(entry) }
         // The line of an entry of measurements says what the values below it say

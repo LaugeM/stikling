@@ -66,6 +66,7 @@ private val placeNames = setOf(
  * [names] under the spelling the models have. Core takes a field in any letter case, and the last one wins. A record
  * with nothing to rename is returned as it is.
  */
+@PublishedApi
 internal fun JsonObject.inAnyCase(names: Set<String>): JsonObject {
     if (keys.none { key -> key !in names && names.any { it.equals(key, ignoreCase = true) } }) return this
     return JsonObject(buildMap {
@@ -82,6 +83,7 @@ internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T
     CareLog::class -> careLogFields(stored)
     TimelineEntry::class -> timelineFields(stored)
     AwayStretch::class -> awayFields(stored)
+    Propagation::class, PropagationCareLog::class -> stored.inAnyCase(setOf("deletedAt"))
     Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
         fieldsInAnyCase(stored, serializer<T>().descriptor)
     else -> stored

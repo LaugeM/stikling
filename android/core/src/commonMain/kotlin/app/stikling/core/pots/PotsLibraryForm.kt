@@ -185,7 +185,7 @@ object PotsLibraryForm {
             val problems = errors(merged)
             if (problems.isNotEmpty()) throw PotMergeException(problems, latest)
         }
-        return if (latest == null) RecordWrite.New(requireNotNull(original).edit(save.edits)) else save
+        return if (latest == null) RecordWrite.New(requireNotNull(original).editToSave(save.edits)) else save
     }
 
     fun addToShopping(pot: RawRecord, shopping: List<RawRecord>, family: (RawRecord) -> String, c: WriteContext, role: CollectionRole) =

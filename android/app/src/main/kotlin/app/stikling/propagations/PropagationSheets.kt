@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,9 +33,15 @@ import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
 import app.stikling.measures.MeasureFields
+import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
 import app.stikling.plantform.GuardForm
 import app.stikling.plants.ControlShape
+import app.stikling.plants.CorrectNoteSheet
+import app.stikling.plants.DeleteDialog
+import app.stikling.plants.DiaryText
+import app.stikling.plants.SaveProblem
+import app.stikling.settings.LocalUnits
 import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
@@ -49,43 +56,67 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
     val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
     LaunchedEffect(open, view.revision) { model.reload() }
     key(open) {
-        GuardForm("propagation-note|${open.batchId}", view.space.id, makes = null,
-            unsaved = open.kind == SheetKind.Note && open.isChanged, photos = false, leave = model::close, saving = model.busy)
-        FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
-            // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
-            val atChoices = open.end == null && open.potUp == null
-            val choices = rememberChoicesScroll(atChoices)
-            val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
-            Column(
-                Modifier.fillMaxWidth().then(choices.touches).verticalScroll(if (atChoices) choices.state else form)
-                    .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val data = open.data
-                when (open.kind) {
-                    SheetKind.Note -> NoteSheet(model, open, text)
-                    SheetKind.Care -> {
-                        Title(stringResource(R.string.prop_care))
+        val typed = open.kind == SheetKind.Note || open.kind == SheetKind.Correct
+        GuardForm(if (open.kind == SheetKind.Correct) "propagation-entry|${open.entryId}" else "propagation-note|${open.batchId}",
+            view.space.id, makes = null, unsaved = typed && open.isChanged, photos = false, leave = model::close, saving = model.busy)
+        val entry = open.entry
+        val cleared = open.cleared
+        when {
+            open.kind == SheetKind.Correct && entry != null && !open.loadFailed -> CorrectEntry(model, open, entry, text)
+            open.kind == SheetKind.Delete && entry != null && cleared != null && open.error != ActionError.Gone ->
+                DeleteEntry(model, open, entry, cleared)
+            // The question waits until it is known what it has to warn of
+            open.kind == SheetKind.Delete && open.error == null && !open.loadFailed -> Unit
+            else -> Forms(model, open, text)
+        }
+    }
+}
+
+/** The sheet with the forms of the propagation itself, and what is said about an entry that can't be opened. */
+@Composable
+private fun Forms(model: PropagationActionsViewModel, open: SheetState, text: PropagationText) {
+    FormSheet(model::close, changed = open.isChanged, saving = model.busy) {
+        // Each form in the sheet starts at its top, and the choices are where they were on the way back from one
+        val atChoices = open.end == null && open.potUp == null
+        val choices = rememberChoicesScroll(atChoices)
+        val form = key(open.end != null, open.potUp != null) { rememberScrollState() }
+        Column(
+            Modifier.fillMaxWidth().then(choices.touches).verticalScroll(if (atChoices) choices.state else form)
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val data = open.data
+            when (open.kind) {
+                SheetKind.Note -> NoteSheet(model, open, text)
+                SheetKind.Correct -> {
+                    Title(stringResource(R.string.plant_page_correct))
+                    Problem(model, open)
+                }
+                SheetKind.Delete -> {
+                    Title(stringResource(R.string.plant_page_delete))
+                    Problem(model, open)
+                }
+                SheetKind.Care -> {
+                    Title(stringResource(R.string.prop_care))
+                    Problem(model, open)
+                    if (data != null) CareSheet(model, open, data, text)
+                }
+                SheetKind.Stage -> {
+                    val end = open.end
+                    val endData = open.endData
+                    if (end != null && endData != null) {
+                        EndSheet(model, open, end, endData, text)
+                    } else {
+                        val input = open.potUp
+                        Title(stringResource(when {
+                            input == null -> R.string.act_how_far
+                            data != null && PotUpSheetRules.inPlantMedium(data.batch.medium) -> R.string.act_plant_now
+                            else -> R.string.act_pot_up
+                        }))
                         Problem(model, open)
-                        if (data != null) CareSheet(model, open, data, text)
-                    }
-                    SheetKind.Stage -> {
-                        val end = open.end
-                        val endData = open.endData
-                        if (end != null && endData != null) {
-                            EndSheet(model, open, end, endData, text)
-                        } else {
-                            val input = open.potUp
-                            Title(stringResource(when {
-                                input == null -> R.string.act_how_far
-                                data != null && PotUpSheetRules.inPlantMedium(data.batch.medium) -> R.string.act_plant_now
-                                else -> R.string.act_pot_up
-                            }))
-                            Problem(model, open)
-                            if (data != null) {
-                                if (input == null) StageSheet(model, open, data, endData, text)
-                                else PotUpSheet(model, input, data, text)
-                            }
+                        if (data != null) {
+                            if (input == null) StageSheet(model, open, data, endData, text)
+                            else PotUpSheet(model, input, data, text)
                         }
                     }
                 }
@@ -158,8 +189,57 @@ internal fun Problem(model: PropagationActionsViewModel, open: SheetState) {
             ActionError.Save -> R.string.act_save_failed
             ActionError.NeedName -> R.string.act_potup_needs_name
             ActionError.Gone -> R.string.prop_det_not_found
+            ActionError.EntryGone -> R.string.plant_page_problem_gone
         }))
     }
+}
+
+/** The plant page's sheet for correcting an entry of the history. */
+@Composable
+private fun CorrectEntry(model: PropagationActionsViewModel, open: SheetState, entry: BatchEntry, text: PropagationText) {
+    val input = open.correct
+    val resources = LocalResources.current
+    val language = stringResource(R.string.today_language)
+    val inches = LocalUnits.current.inches
+    val words = remember(resources, language, inches) { DiaryText(resources, language, inches) }
+    val shownText = input.text ?: entry.text.orEmpty()
+    val shownDay = input.day ?: entry.day ?: return
+    // Measurements are records of their own, which only an editor can send
+    val measures = if (!open.owner.canEdit) null else rememberMeasureBoxes(
+        open.data?.ownMeasureKinds.orEmpty(), entry.measures, input.measure) { input.measure = it }
+    val line = if (entry.isMeasured) measureLine(entry.measures) ?: text.body(entry) else null
+    CorrectNoteSheet(entry.isMeasured, entry.hasPhotos, line, shownText, shownDay, model.today(), words,
+        model.busy || open.data == null,
+        open.error.asSaveProblem(),
+        { typed, day ->
+            input.text = typed.takeIf { it != entry.text.orEmpty() }
+            input.day = day.takeIf { it != entry.day }
+        },
+        input.isChanged, model::close, measures, open.owner.space, model::correctEntry)
+}
+
+/** The plant page's question before an entry is deleted, with the dates that go along with it. */
+@Composable
+private fun DeleteEntry(model: PropagationActionsViewModel, open: SheetState, entry: BatchEntry, cleared: List<PropagationMilestone>) {
+    val question = stringResource(
+        if (entry.hasPhotos) R.string.plant_page_delete_confirm_photos else R.string.plant_page_delete_confirm)
+    val root = PropagationMilestone.FirstRoot in cleared
+    val leaf = PropagationMilestone.FirstLeaf in cleared
+    val goes = when {
+        root && leaf -> R.string.act_entry_clears_both
+        root -> R.string.act_entry_clears_root
+        leaf -> R.string.act_entry_clears_leaf
+        else -> null
+    }?.let { stringResource(it) }
+    DeleteDialog(listOfNotNull(question, goes).joinToString(" "), model.busy, open.error.asSaveProblem(), model::close,
+        model::deleteEntry)
+}
+
+private fun ActionError?.asSaveProblem() = when (this) {
+    null -> null
+    ActionError.Gone -> SaveProblem.BatchGone
+    ActionError.EntryGone -> SaveProblem.Gone
+    ActionError.Save, ActionError.NeedName -> SaveProblem.Failed
 }
 
 @Composable

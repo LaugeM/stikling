@@ -1,6 +1,11 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.model.timelineFields
+import app.stikling.core.plants.correctableEntry
+import app.stikling.core.plants.measuredEntry
+import app.stikling.core.plants.writtenByApp
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.mentioning
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.measurements.EntryMeasure
@@ -23,7 +28,13 @@ data class BatchEntry(
     val event: TimelineEvent?,
     val lines: List<JsonObject>,
     val measures: List<EntryMeasure> = emptyList(),
-)
+    val hasPhotos: Boolean = false,
+    /** Whether this person may delete it. */
+    val canChange: Boolean = false,
+) {
+    val isMeasured get() = measuredEntry(kind, event)
+    val canCorrect get() = canChange && day != null && correctableEntry(kind, event)
+}
 
 data class BatchCare(
     val day: LocalDate,
@@ -35,24 +46,22 @@ data class BatchCare(
 
 data class BatchHistory(val entries: List<BatchEntry>, val care: List<BatchCare>)
 
-/** Only load the history when a profile opens. Photos have their own dated strip. */
-suspend fun PropagationLoader.history(batch: Batch, danish: Boolean = false): BatchHistory {
+/**
+ * Only load the history when a profile opens. Photos have their own dated strip. [person] and [role] decide which
+ * entries can be changed.
+ */
+suspend fun PropagationLoader.history(
+    batch: Batch, danish: Boolean = false, person: String? = null, role: CollectionRole = CollectionRole.Viewer,
+): BatchHistory {
     val photos = batch.photos.mapTo(mutableSetOf()) { it.id }
     val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batch.id), zone, danish)
     val entries = store.mentioning(space, RecordKinds.timeline.name, batch.id).mapNotNull { raw ->
-        val data = timelineFields(raw.data)
-        if (!data.ownEntry() || data.id("subjectId") != batch.id) return@mapNotNull null
-        val ids = data["photoIds"] as? JsonArray
-        val text = data.text("text")
-        val lines = (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
-        if (text == null && lines.isEmpty() && !ids.isNullOrEmpty() && ids.none { guid(it.string) in photos } && raw.key.id !in measures) {
+        val entry = batchEntry(raw, batch.id, person, role) ?: return@mapNotNull null
+        val ids = photoIds(raw)
+        if (entry.text == null && entry.lines.isEmpty() && ids.isNotEmpty() && ids.none { it in photos } && raw.key.id !in measures) {
             return@mapNotNull null
         }
-        val occurred = timestamp(data.text("occurredAt"), zone)
-        BatchEntry(raw.key.id, occurred?.toLocalDateTime(zone)?.date, occurred,
-            timestamp(data.text("createdAt"), zone), text, data.value("kind", TimelineKind.Created),
-            TimelineEvent.entries.find { it.name.equals(data.text("event"), true) }, lines,
-            measures[raw.key.id].orEmpty())
+        entry.copy(measures = measures[raw.key.id].orEmpty(), hasPhotos = ids.any { it in photos })
     }.sortedWith(compareByDescending<BatchEntry> { it.occurred }.thenByDescending { it.created })
 
     val care = store.mentioning(space, RecordKinds.propagationCareLogs.name, batch.id).mapNotNull { raw ->
@@ -63,3 +72,33 @@ suspend fun PropagationLoader.history(batch: Batch, danish: Boolean = false): Ba
     }.sortedWith(compareByDescending<BatchCare> { it.day }.thenByDescending { it.created })
     return BatchHistory(entries, care)
 }
+
+/** One entry of a propagation as it is stored now, or null when it is gone. */
+suspend fun PropagationLoader.entry(
+    batchId: String, entryId: String, danish: Boolean, person: String?, role: CollectionRole,
+): BatchEntry? {
+    val raw = store.find(RecordKey(space, RecordKinds.timeline.name, entryId)) ?: return null
+    val entry = batchEntry(raw, batchId, person, role) ?: return null
+    val measures = MeasurementForm.byEntry(store.mentioning(space, RecordKinds.measurements.name, batchId), zone, danish)
+    val hasPhotos = photoIds(raw).filterNotNull().any { id ->
+        store.find(RecordKey(space, RecordKinds.photos.name, id))?.let { !it.data.batchPresent("deletedAt") } == true
+    }
+    return entry.copy(measures = measures[raw.key.id].orEmpty(), hasPhotos = hasPhotos)
+}
+
+/** The entry itself, without its photos and measurements. */
+private fun PropagationLoader.batchEntry(raw: RawRecord, batchId: String, person: String?, role: CollectionRole): BatchEntry? {
+    val data = timelineFields(raw.data)
+    if (!data.ownEntry() || data.id("subjectId") != batchId) return null
+    val occurred = timestamp(data.text("occurredAt"), zone)
+    val kind = data.value("kind", TimelineKind.Created)
+    val event = TimelineEvent.entries.find { it.name.equals(data.text("event"), true) }
+    // As on the web, the line a propagation started with has nothing to open either
+    val canChange = kind != TimelineKind.Created && !writtenByApp(data, kind, event) &&
+        HelperSync.maySend(raw.key.kind, raw.json, person.orEmpty(), role)
+    return BatchEntry(raw.key.id, occurred?.toLocalDateTime(zone)?.date, occurred,
+        timestamp(data.text("createdAt"), zone), data.text("text"), kind, event,
+        (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>(), canChange = canChange)
+}
+
+private fun photoIds(raw: RawRecord) = (timelineFields(raw.data)["photoIds"] as? JsonArray).orEmpty().map { guid(it.string) }

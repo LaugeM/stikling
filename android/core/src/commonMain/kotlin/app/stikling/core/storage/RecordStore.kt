@@ -42,12 +42,12 @@ interface RecordStore {
     /** As [list] without the rows that can't be read. Only where leaving one out keeps what belongs to it. */
     suspend fun listReadable(space: RecordSpace, kind: String): List<RawRecord> = list(space, kind)
 
-    /** Read, apply the edits, write, and put the record on the change list. Null when missing. */
+    /** Read, apply the edits with [RawRecord.editToSave], write, and put the record on the change list. Null when missing. */
     suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord?
 
     /** Apply local edits to a freshly fetched base in one write, without saving it over pending edits first. */
     suspend fun edit(base: RawRecord, edits: List<JsonEdit>): RawRecord =
-        base.edit(edits).also { saveLocal(listOf(it)) }
+        base.editToSave(edits).also { saveLocal(listOf(it)) }
 
     /** New records and restores (BackupMerge's toSave): write each and put it on the change list. */
     suspend fun saveLocal(records: List<RawRecord>)

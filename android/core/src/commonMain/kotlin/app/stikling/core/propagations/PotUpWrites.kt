@@ -34,6 +34,8 @@ private enum class KeepVerdict { Keep, Pass, Undecided }
 
 private fun reference(value: String?) = JsonPrimitive(value?.let { requireNotNull(guid(it)) })
 
+private val plantNames = newPlantFormDefaults().keys + listOf("createdAt", "updatedAt", "deletedAt") - "id"
+
 /** Pass the current collection's records. Apply the returned writes in order in one transaction. */
 class PotUpWrites(private val context: WriteContext, private val role: CollectionRole) {
     private val reader = RecordReader(context.zone)
@@ -113,7 +115,14 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
 
     private fun row(record: RawRecord, kind: String): JsonObject {
         require(record.key.space == context.space && record.key.kind == kind)
-        return record.data
+        return read(record)
+    }
+
+    /** The record under the names used here, the way the web reads it. */
+    private fun read(record: RawRecord): JsonObject = when (record.key.kind) {
+        "propagations" -> record.data.asBatchRead()
+        "plants" -> record.data.inAnyCase(plantNames)
+        else -> record.data
     }
 
     private fun count(record: RawRecord, data: JsonObject, batch: Propagation, request: PotUpRequest): RecordWrite.Edit {
@@ -236,12 +245,12 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     }
 
     private fun updatePlant(record: RawRecord, fields: JsonObject): RecordWrite.Edit {
-        validatePlant(JsonObject(record.data + fields), today)
+        validatePlant(JsonObject(read(record) + fields), today)
         return update(record, fields)
     }
 
     private fun update(record: RawRecord, fields: JsonObject): RecordWrite.Edit {
-        val data = record.data
+        val data = read(record)
         return edit(record, buildJsonObject {
             for ((key, value) in fields) put(key, value)
             if ((timestamp(data["createdAt"].string, context.zone) ?: formEpoch) == formEpoch) put("createdAt", stamp)
@@ -250,9 +259,9 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     }
 
     private fun edit(record: RawRecord, fields: JsonObject): RecordWrite.Edit {
-        val original = record.data
+        val original = read(record)
         return RecordWrite.Edit(record.key, fields.filter { (key, value) -> key != "id" && original[key] != value }
-            .map { (key, value) -> set(key, value) })
+            .flatMap { (key, value) -> record.data.setEdits(key, value) })
     }
 
     private fun set(key: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(key)), value)

@@ -117,6 +117,17 @@ class MeasurementFormTest {
     }
 
     @Test
+    fun aValueThatWasNotTouchedKeepsItsDecimals() {
+        val before = listOf(measurement(1, "Height", "12.345"), measurement(2, "Width", "5"))
+        val draft = MeasurementForm.type(MeasureField(MeasureKind.Width, null, null, true), "8", stored(before), MeasureDraft(), false, false)
+
+        val writes = MeasurementEntries(context(), CollectionRole.Editor, false).correct(measured, emptyList(), draft, before, emptyList())
+
+        assertEquals(mapOf("Height" to "12.345", "Width" to "8"), values(applied(before, writes)))
+        assertTrue(writes.all { it !is RecordWrite.Edit || it.key != before[0].key })
+    }
+
+    @Test
     fun movingTheDayDoesNotLetTheOlderOfTwoValuesWin() {
         val before = listOf(measurement(1, "Height", "10"), measurement(2, "Height", "15", "2026-12-11T10:00:00Z"))
         val c = context()

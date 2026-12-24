@@ -18,6 +18,11 @@ internal val batchFields = ("nickname collectionNumber genus species cultivar na
     "containerPotId placeId experiment startedOn rootedOn finishedOn firstRootOn firstLeafOn seedsGerminated firstGerminatedOn cormSizeMm " +
     "rootingAids driedForHours waterChangeDays initialCount pottedUpCount failedCount givenAwayCount splitOffCount splitFromId stage notes " +
     "traits sitterNote coverPhotoId hiddenFromPublicPage dormantSince attention attentionLater spareCount").split(" ")
+private val batchRowNames = (batchFields + listOf("createdAt", "updatedAt", "deletedAt")).toSet()
+
+/** A stored batch under the names the writes use, the way the web reads it. Write it with `setEdits`. */
+internal fun JsonObject.asBatchRead(): JsonObject = inAnyCase(batchRowNames)
+
 private val nullableCounts = setOf("seedsGerminated","verdictRating","driedForHours","waterChangeDays","spareCount")
 private val usedCounts = listOf("pottedUpCount","failedCount","givenAwayCount","splitOffCount")
 private enum class VerdictName { Keep, Pass, Undecided }

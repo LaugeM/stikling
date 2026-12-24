@@ -200,7 +200,7 @@ internal class ProblemsSession(
                 is RecordWrite.New -> changed[write.record.key] = write.record
                 is RecordWrite.Edit -> {
                     val base = changed[write.key] ?: store.find(write.key) ?: throw ProblemGoneException()
-                    changed[write.key] = base.edit(write.edits)
+                    changed[write.key] = base.editToSave(write.edits)
                 }
             }
             if (changed.isNotEmpty()) {

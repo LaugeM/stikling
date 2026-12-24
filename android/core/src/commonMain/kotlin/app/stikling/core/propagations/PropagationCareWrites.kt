@@ -41,7 +41,7 @@ object PropagationCareWrites {
         require(context.space.owner == RecordOwner.Collection)
         require(batch.key.space == context.space && batch.key.kind == RecordKinds.propagations.name)
         require(role == CollectionRole.Editor || role == CollectionRole.Helper && context.createdBy != null)
-        val data = batch.data
+        val data = batch.data.asBatchRead()
         require(!data.batchPresent("deletedAt")) { "The propagation is deleted." }
         val stage = data["stage"].string
         require(stage != PropagationStage.Done.name && stage != PropagationStage.Failed.name) { "The propagation is finished." }

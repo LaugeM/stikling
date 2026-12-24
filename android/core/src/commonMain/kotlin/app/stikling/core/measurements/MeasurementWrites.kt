@@ -83,11 +83,15 @@ class MeasurementWrites(private val c: WriteContext, private val role: Collectio
                 require(data.idAt("subjectId") !in listOf(null, EMPTY))
             }
             val length = v.kind?.let { it != MeasureKind.Leaves } ?: (lengthFlag ?: false)
-            val amount = MeasurementAmount.read(v.value).forUnit(length)
-            val changed = if (row == null) true else {
+            val given = MeasurementAmount.read(v.value)
+            val checked = given.forUnit(length)
+            val oldAmount = row?.let {
+                MeasurementAmount.readStored(requireNotNull((it.data.webField("value") ?: JsonPrimitive(0)) as? JsonPrimitive))
+            }
+            // A value that was not changed keeps the decimals it has
+            val amount = if (given.display == oldAmount?.display) given else checked
+            val changed = if (row == null || oldAmount == null) true else {
                 val old = row.data
-                val oldValue = requireNotNull((old.webField("value") ?: JsonPrimitive(0)) as? JsonPrimitive)
-                val oldAmount = MeasurementAmount.readStored(oldValue)
                 val oldAt = old.instant("measuredAt", c)
                 oldAmount.display != amount.display || oldAt != timestamp(e.date,c.zone) ||
                     old.text("ownKindName") != name || old.bool("ownKindIsLength") != lengthFlag

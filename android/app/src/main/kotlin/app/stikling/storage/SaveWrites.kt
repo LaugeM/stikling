@@ -21,7 +21,7 @@ internal suspend fun <T> RecordStore.saveWrites(
             is RecordWrite.New -> changed[write.record.key] = write.record
             is RecordWrite.Edit -> {
                 val base = changed[write.key] ?: find(write.key) ?: throw gone()
-                changed[write.key] = base.edit(write.edits)
+                changed[write.key] = base.editToSave(write.edits)
             }
         }
         check(isCurrent()) { "The collection was closed." }

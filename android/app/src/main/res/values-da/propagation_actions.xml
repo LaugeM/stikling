@@ -119,4 +119,7 @@
     <string name="act_pot_size_in">%1$s, %2$s in</string>
     <string name="act_potup_what">Hvad er \"Potte op\"?</string>
     <string name="act_potup_help">Dem der har slået rødder, bliver planter for sig. Du kan give hver sin egen potte, sætte dem alle i én potte som én plante eller potte dem sammen med en plante du allerede har. Stiklingen beholder sin historik, og de nye planter peger tilbage på den.</string>
+    <string name="act_entry_clears_root">Datoen for første rod slettes også.</string>
+    <string name="act_entry_clears_leaf">Datoen for første blad slettes også.</string>
+    <string name="act_entry_clears_both">Datoerne for første rod og første blad slettes også.</string>
 </resources>

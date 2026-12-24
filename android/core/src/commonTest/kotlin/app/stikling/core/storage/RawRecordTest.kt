@@ -155,6 +155,38 @@ class RawRecordTest {
         assertEquals(input, edited.json)
     }
 
+    private fun dates(json: String, vararg edits: JsonEdit) =
+        RawRecord.read(collection, "plants", """{"id":"$id",$json}""").editToSave(edits.toList()).data
+            .filterKeys { it.lowercase() in setOf("updatedat", "deletedat") }
+            .mapValues { (it.value as? JsonPrimitive)?.takeUnless { value -> value is JsonNull }?.content }
+
+    private fun set(name: String, value: String?) = JsonEdit.Set(listOf(field(name)), JsonPrimitive(value))
+
+    @Test
+    fun aSaveGivesSyncTheSameDatesAsThePages() {
+        // The pages read the last spelling, so this one is not deleted
+        assertEquals(mapOf("deletedAt" to null, "DeletedAt" to null, "updatedAt" to "new"),
+            dates(""""deletedAt":"old","DeletedAt":null""", set("name", "Fern"), set("updatedAt", "new")))
+        assertEquals(mapOf("DeletedAt" to "new", "deletedAt" to "new"),
+            dates(""""DeletedAt":null""", set("DeletedAt", "new")))
+        assertEquals(mapOf("updatedAt" to "new", "UpdatedAt" to "new"),
+            dates(""""updatedAt":"old","UpdatedAt":"older"""", set("updatedAt", "new")))
+        assertEquals(mapOf("UpdatedAt" to "new", "updatedAt" to "new"), dates(""""updatedAt":"old","UpdatedAt":"older"""",
+            JsonEdit.Remove(listOf(field("updatedAt"))), set("UpdatedAt", "new")))
+    }
+
+    @Test
+    fun aSaveAddsNothingToARecordWithOnlyTheExactNames() {
+        val record = RawRecord.read(collection, "plants", """{"id":"$id","Name":"Fern","updatedAt":"old"}""")
+        val edits = listOf(set("Name", "Ivy"), set("updatedAt", "new"))
+        assertEquals(record.edit(edits), record.editToSave(edits))
+        assertEquals("""{"id":"$id","Name":"Ivy","updatedAt":"new"}""", record.editToSave(edits).json)
+
+        val odd = RawRecord.read(collection, "plants", """{"id":"$id","UpdatedAt":"old"}""")
+        assertSame(odd, odd.editToSave(emptyList()))
+        assertSame(odd, odd.editToSave(listOf(set("UpdatedAt", "old"))))
+    }
+
     @Test
     fun invalidRootsKeysAndIdSpellingsAreNotStoreable() {
         for (json in listOf("[]", "null", """{"id":null}""", """{"id":"0"}""", """{"id":"00000000-0000-0000-0000-000000000000"}""")) {

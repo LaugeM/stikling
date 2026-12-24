@@ -38,11 +38,12 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-internal enum class SheetKind { Stage, Note, Care }
+/** Correct and Delete are for one entry of the history. */
+internal enum class SheetKind { Stage, Note, Care, Correct, Delete }
 
 internal enum class PotMode { Each, OnePot, Into }
 
-internal enum class ActionError { Save, NeedName, Gone }
+internal enum class ActionError { Save, NeedName, Gone, EntryGone }
 
 internal enum class MomentKind { Root, Leaf, Seedling }
 
@@ -69,11 +70,23 @@ internal class NoteInput {
     var id = Uuid.random().toString()
 }
 
-/** A note that isn't saved, for when Android stops the app. */
+/** What was changed in an entry that is being corrected. A field that is null is as it is stored. */
+internal class CorrectInput {
+    var text by mutableStateOf<String?>(null)
+    var day by mutableStateOf<LocalDate?>(null)
+    var measure by mutableStateOf(MeasureDraft())
+
+    /** Opening the measurement boxes changes nothing. */
+    val isChanged get() = text != null || day != null || measure.isChanged
+}
+
+/** A note or a correction that isn't saved, for when Android stops the app. */
 @Serializable
-private data class SavedNote(
-    val batchId: String, val space: String, val person: String?, val text: String = "", val earlier: Boolean = false,
+private data class SavedInput(
+    val batchId: String, val space: String, val person: String?, val text: String? = null, val earlier: Boolean = false,
     val day: LocalDate? = null, val measure: MeasureDraft = MeasureDraft(), val id: String = "",
+    /** The entry being corrected, or null for a new note. */
+    val entryId: String? = null,
 )
 
 internal class StageInput {
@@ -173,7 +186,7 @@ internal class EndInput(
 }
 
 /** One open sheet and what has been typed in it. It belongs to the collection it was opened in. */
-internal class SheetState(val kind: SheetKind, val batchId: String, val owner: ActiveRecords) {
+internal class SheetState(val kind: SheetKind, val batchId: String, val owner: ActiveRecords, val entryId: String? = null) {
     var session: PropagationSession? = null
     var data by mutableStateOf<PropagationSheetData?>(null)
     var loadFailed by mutableStateOf(false)
@@ -181,6 +194,13 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
     val note = NoteInput()
     val stage = StageInput()
     val care = CareInput()
+    val correct = CorrectInput()
+
+    /** The entry being corrected or deleted, as it was last read. Null once it is gone. */
+    var entry by mutableStateOf<BatchEntry?>(null)
+
+    /** What deleting [entry] takes off the propagation, once that is worked out. */
+    var cleared by mutableStateOf<List<PropagationMilestone>?>(null)
 
     /** Set while the Stage sheet shows Pot up. */
     var potUp by mutableStateOf<PotUpInput?>(null)
@@ -194,7 +214,7 @@ internal class SheetState(val kind: SheetKind, val batchId: String, val owner: A
 
     /** True when something was typed or picked that closing the sheet would lose. */
     val isChanged get() = note.text.isNotBlank() || note.day != null || note.measure.hasInput || care.feedId != null || care.day != null ||
-        stage.isChanged || end?.isChanged == true || potUp?.isChanged == true
+        correct.isChanged || stage.isChanged || end?.isChanged == true || potUp?.isChanged == true
 }
 
 /**
@@ -220,10 +240,17 @@ internal class PropagationActionsViewModel(
         private set
 
     // Kept until the same person has the same collection open again
-    private var restoring by mutableStateOf(savedState.get<String>(NOTE)?.let { Json.decodeFromString<SavedNote>(it) })
+    private var restoring by mutableStateOf(savedState.get<String>(NOTE)?.let { Json.decodeFromString<SavedInput>(it) })
 
-    private fun unsavedNote(): SavedNote? = restoring ?: sheet?.takeIf { it.kind == SheetKind.Note && it.isChanged }?.let {
-        SavedNote(it.batchId, it.owner.space.id, it.owner.personId, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id)
+    private fun unsaved(): SavedInput? = restoring ?: sheet?.takeIf { it.isChanged }?.let {
+        val space = it.owner.space.id
+        val person = it.owner.personId
+        when (it.kind) {
+            SheetKind.Note -> SavedInput(it.batchId, space, person, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id)
+            SheetKind.Correct -> SavedInput(it.batchId, space, person, it.correct.text, day = it.correct.day,
+                measure = it.correct.measure, entryId = it.entryId)
+            else -> null
+        }
     }
 
     fun createdBatchOpened() {
@@ -232,15 +259,24 @@ internal class PropagationActionsViewModel(
 
     init {
         viewModelScope.launch {
-            snapshotFlow { unsavedNote() }.collect { note -> savedState[NOTE] = note?.let { Json.encodeToString(it) } }
+            snapshotFlow { unsaved() }.collect { input -> savedState[NOTE] = input?.let { Json.encodeToString(it) } }
         }
         viewModelScope.launch {
             combine(app.sync.state, app.collectionView) { status, view -> status.active to view.space }.collect { (active, space) ->
                 val saved = restoring ?: return@collect
                 if (active == null || active.space != space || space.id != saved.space || active.personId != saved.person) return@collect
+                if (saved.entryId != null) {
+                    open(SheetKind.Correct, saved.batchId, space, saved.entryId)
+                    sheet?.correct?.let {
+                        it.text = saved.text
+                        it.day = saved.day
+                        it.measure = saved.measure
+                    }
+                    return@collect
+                }
                 open(SheetKind.Note, saved.batchId, space)
                 sheet?.note?.let {
-                    it.text = saved.text
+                    it.text = saved.text.orEmpty()
                     it.earlier = saved.earlier
                     it.day = saved.day
                     it.measure = saved.measure
@@ -267,13 +303,14 @@ internal class PropagationActionsViewModel(
 
     fun today(): LocalDate = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-    fun open(kind: SheetKind, batchId: String, space: RecordSpace) {
+    fun open(kind: SheetKind, batchId: String, space: RecordSpace, entryId: String? = null, entry: BatchEntry? = null) {
         if (busy) return
         val owner = app.sync.state.value.active?.takeIf { it.space == space } ?: return
         restoring = null
         notice = null
         createdBatch = null
-        val opened = SheetState(kind, batchId, owner)
+        val opened = SheetState(kind, batchId, owner, entryId)
+        opened.entry = entry
         sheet = opened
         load(opened)
     }
@@ -294,7 +331,10 @@ internal class PropagationActionsViewModel(
         viewModelScope.launch {
             val session = try {
                 (open.session ?: session(open.owner).also { open.session = it }).also {
-                    open.data = withContext(Dispatchers.Default) { it.load(open.batchId) }
+                    val data = withContext(Dispatchers.Default) { it.load(open.batchId) }
+                    // Before the choices are shown, so a sheet about an entry is never shown without it
+                    open.entryId?.let { entryId -> loadEntry(open, it, entryId) }
+                    open.data = data
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -329,8 +369,38 @@ internal class PropagationActionsViewModel(
         }
     }
 
+    private suspend fun loadEntry(open: SheetState, session: PropagationSession, entryId: String) {
+        val entry = withContext(Dispatchers.Default) { session.entry(open.batchId, entryId) }
+        // A save under way says itself how it went
+        if (busy || sheet !== open) return
+        val allowed = entry != null && if (open.kind == SheetKind.Correct) entry.canCorrect else entry.canChange
+        if (entry == null && open.kind == SheetKind.Correct) {
+            entryGone(open)
+        } else if (!allowed) {
+            // Deleted already, or no longer theirs to change
+            sheet = null
+        } else {
+            // One that was brought back
+            if (open.error == ActionError.EntryGone) open.error = null
+            open.entry = entry
+            if (open.kind == SheetKind.Delete) {
+                open.cleared = withContext(Dispatchers.Default) { session.undoneByDelete(open.batchId, entryId) }
+            }
+        }
+    }
+
+    /** What was typed can't be saved any more, so it isn't asked about when the sheet closes. */
+    private fun entryGone(open: SheetState) {
+        open.entry = null
+        open.correct.text = null
+        open.correct.day = null
+        open.correct.measure = MeasureDraft()
+        open.error = ActionError.EntryGone
+    }
+
     /** The batch is gone: clear every form so only the message is shown, and keep it. */
     private fun gone(open: SheetState) {
+        open.entry = null
         open.data = null
         open.endData = null
         open.end = null
@@ -394,6 +464,23 @@ internal class PropagationActionsViewModel(
     }
 
     fun removeCare(entryId: String) = act({ removeCare(entryId) }) { open, _ -> load(open) }
+
+    fun correctEntry() {
+        val open = sheet ?: return
+        val entryId = open.entryId ?: return
+        // Read here, so what is typed after the button doesn't go along
+        val text = open.correct.text
+        val day = open.correct.day
+        val measure = if (open.owner.canEdit) open.correct.measure else MeasureDraft()
+        act({ correctEntry(it, entryId, measure) { now -> (text ?: now.text) to (day ?: checkNotNull(now.day)) } }) { _, _ ->
+            sheet = null
+        }
+    }
+
+    fun deleteEntry() {
+        val entryId = sheet?.entryId ?: return
+        act({ deleteEntry(it, entryId) }) { _, _ -> sheet = null }
+    }
 
     fun startPotUp() {
         val open = sheet ?: return
@@ -495,6 +582,8 @@ internal class PropagationActionsViewModel(
                 throw cancelled
             } catch (_: BatchGoneException) {
                 open.error = ActionError.Gone
+            } catch (_: EntryGoneException) {
+                entryGone(open)
             } catch (error: Exception) {
                 log(error)
                 open.error = ActionError.Save

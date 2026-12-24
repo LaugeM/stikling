@@ -131,6 +131,7 @@ private val careLogNames = PlantCareEntry.known - "id"
 fun RawRecord.dataAsRead(): JsonObject = when (key.kind) {
     RecordKinds.careLogs.name -> careLogFields(data)
     RecordKinds.timeline.name -> timelineFields(data)
+    RecordKinds.propagationCareLogs.name -> data.inAnyCase(setOf("updatedAt", "deletedAt"))
     else -> data
 }
 

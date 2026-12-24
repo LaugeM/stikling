@@ -265,7 +265,7 @@ object PlantFormSave {
         val records = LinkedHashMap<RecordKey, RawRecord>()
         for (write in writes) when (write) {
             is RecordWrite.New -> records[write.record.key] = write.record
-            is RecordWrite.Edit -> records[write.key] = (records[write.key] ?: requireNotNull(stored.firstOrNull { it.key == write.key }) { "record" }).edit(write.edits)
+            is RecordWrite.Edit -> records[write.key] = (records[write.key] ?: requireNotNull(stored.firstOrNull { it.key == write.key }) { "record" }).editToSave(write.edits)
         }
         return records.values.toList()
     }
