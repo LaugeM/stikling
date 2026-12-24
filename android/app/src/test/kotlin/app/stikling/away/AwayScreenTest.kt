@@ -69,6 +69,15 @@ private class SlowSaveStore(private val inner: RecordStore, private val gate: Co
     }
 }
 
+/** Holds each write until [gate] is completed, and then lets it through. */
+private class HeldSaveStore(private val inner: RecordStore, private val gate: CompletableDeferred<Unit>) :
+    RecordStore by inner {
+    override suspend fun <T> withPullLock(block: suspend () -> T): T {
+        gate.await()
+        return inner.withPullLock(block)
+    }
+}
+
 /** Fails the writes for as long as [fails] says so, with nothing stored. */
 private class FailingStore(private val inner: RecordStore, private val fails: () -> Boolean) : RecordStore by inner {
     override suspend fun saveLocal(records: List<RawRecord>) {
@@ -149,13 +158,13 @@ class AwayScreenTest {
         app.waitForIdle()
     }
 
-    /** Waits for the page to have dealt with the opening, which can take a read. */
+    /** Waits for the page to have dealt with the opening and read its data, as nothing can be saved before. */
     private fun arrived(model: AwayViewModel, navId: Int) {
         app.waitUntil(10_000) {
             pump()
             model.handledNavId == navId
         }
-        app.waitForIdle()
+        waitForData(model)
     }
 
     private fun away(n: Int, until: String, from: String = "2025-06-10") =
@@ -292,6 +301,7 @@ class AwayScreenTest {
     fun aDoubleTapSavesOnce() {
         val model = model()
         show(model)
+        waitForData(model)
 
         // The Save button writes the stretch and closes the form
         model.openNew()
@@ -655,17 +665,8 @@ class AwayScreenTest {
 
     @Test
     fun retryingAfterAStopKeepsWhatAnotherDeviceChangedOnTheTrip() {
-        val handle = SavedStateHandle()
-        val before = pinned(AwayViewModel(application, handle))
-        show(before, navId = 1)
-        arrived(before, 1)
-        before.openNew()
-        before.save(view)
-        // Android's last snapshot is from while the write was under way
-        val snapshot: Bundle = handle.savedStateProvider().saveState()
-        app.waitUntil(10_000) { pump(); before.draft == null }
-        val saved = runBlocking { application.records.open().list(space, "awayStretches") }.single()
-        val moved = JsonObject(saved.data + ("until" to JsonPrimitive("2025-06-30")))
+        val snapshot = snapshotWhileSaving()
+        val moved = JsonObject(stretches().single() + ("until" to JsonPrimitive("2025-06-30")))
         val other = RawRecord.read(space, "awayStretches", moved.toString())
 
         val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
@@ -680,19 +681,28 @@ class AwayScreenTest {
         assertEquals("2025-06-30", trip.text("until"))
     }
 
-    /** A new trip from 15 to 22 June that was stored while Android stopped the app, so its form is still open. */
-    private fun stoppedWhileSaving(from: String, until: String, fails: () -> Boolean = { false }): AwayViewModel {
+    /** What Android kept of the form while a new trip from 15 to 22 June was being stored, which then ended. */
+    private fun snapshotWhileSaving(): Bundle {
         val handle = SavedStateHandle()
         val before = pinned(AwayViewModel(application, handle))
+        val gate = CompletableDeferred<Unit>()
+        before.openStore = { HeldSaveStore(application.records.open(), gate) }
         show(before, navId = 1)
         arrived(before, 1)
         before.openNew()
         before.save(view)
+        // The write is held until here, or it could have ended and closed the form first
         val snapshot: Bundle = handle.savedStateProvider().saveState()
+        gate.complete(Unit)
         app.waitUntil(10_000) { pump(); before.draft == null }
-        val saved = runBlocking { application.records.open().list(space, "awayStretches") }.single()
+        return snapshot
+    }
+
+    /** A new trip from 15 to 22 June that was stored while Android stopped the app, so its form is still open. */
+    private fun stoppedWhileSaving(from: String, until: String, fails: () -> Boolean = { false }): AwayViewModel {
+        val snapshot = snapshotWhileSaving()
         // Another device has moved the trip since
-        val moved = JsonObject(saved.data + mapOf("from" to JsonPrimitive(from), "until" to JsonPrimitive(until)))
+        val moved = JsonObject(stretches().single() + mapOf("from" to JsonPrimitive(from), "until" to JsonPrimitive(until)))
 
         val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
         restored.openStore = { FailingStore(application.records.open(), fails) }
@@ -771,6 +781,7 @@ class AwayScreenTest {
         }
         val model = pinned(AwayViewModel(application, SavedStateHandle(mapOf("away" to kept))))
         show(model, navId = 1)
+        waitForData(model)
 
         assertEquals(LocalDate(2025, 6, 18), model.draft?.from)
         val given = model.draft?.newId
@@ -783,6 +794,7 @@ class AwayScreenTest {
     fun twoNewTripsAfterEachOtherAreTwoTrips() {
         val model = model()
         show(model)
+        waitForData(model)
         val given = List(2) {
             model.openNew()
             val id = model.draft?.newId
