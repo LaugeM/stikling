@@ -235,7 +235,7 @@ public sealed class MeasurementService(
     public async Task<int> OwnKindUseAsync(Guid id) =>
         (await measurements.GetAllAsync()).Count(m => m.OwnKindId == id);
 
-    /// <summary>Removes a kind. Measurements already written are left alone and show the name they were written with.</summary>
+    /// <summary>Removes a kind. Measurements already written are left alone and go by the last name the kind had.</summary>
     public Task RemoveOwnKindAsync(Guid id) => ownKinds.DeleteAsync(id);
 
     // ---- working it out ----

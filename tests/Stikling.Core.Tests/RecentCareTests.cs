@@ -58,7 +58,7 @@ public class RecentCareTests
     {
         var renamed = new OwnCareKind { Name = "Wiped leaves" };
         var removed = new OwnCareKind { Name = "Showered", DeletedAt = DateTimeOffset.UtcNow };
-        var stripped = new OwnCareKind { DeletedAt = DateTimeOffset.UtcNow }; // the server drops the name when a kind is removed
+        var stripped = new OwnCareKind { DeletedAt = DateTimeOffset.UtcNow }; // removed before the server kept the name
         CareLog Own(int daysAgo, Guid kind) =>
             new() { PlantId = PlantId, OccurredOn = Today.AddDays(-daysAgo), Kind = CareKind.Rotated, OwnKindId = kind, OwnKindName = "First name" };
 
