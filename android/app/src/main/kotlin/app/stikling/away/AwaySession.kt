@@ -102,7 +102,8 @@ internal class AwaySession(
     /**
      * Saves a new stretch, or an edit of one. A new one is stored as [draftId], so trying the same form
      * again finds what the first try wrote. [tried] is what the earlier tries of it held, in order,
-     * which tells what the form wrote itself from what another device has changed since.
+     * which tells what the form wrote itself from what another device has changed since. A try that is
+     * known to have stored nothing is not among them, or what it held would count as saved already.
      *
      * An edit starts from what is stored now and sets only the fields that differ from [opened], the
      * stretch as the form opened, so a change another device made in the meantime is kept. A stretch

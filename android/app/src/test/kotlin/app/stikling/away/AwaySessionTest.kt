@@ -235,6 +235,10 @@ class AwaySessionTest {
         assertEquals("2025-06-11", saved.text("from"))
         assertEquals("2025-06-25", saved.text("Until"))
         assertEquals("2025-06-12", saved.text("until"))
+        // Sync reads the exact name, so the one that is shown must not be sent as deleted
+        val shown = stretches().first { it.text("id") == id(3) }
+        assertEquals("2025-06-11", shown.text("from"))
+        assertEquals(listOf(JsonNull, JsonNull), listOf(shown["deletedAt"], shown["DeletedAt"]))
     }
 
     @Test

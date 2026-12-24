@@ -63,7 +63,7 @@ internal data class AwayDraft(
     val length: QuietLength = QuietLength.Week,
     /** Someone has picked the day back themselves, so it no longer follows the day of leaving. */
     val untilTouched: Boolean = false,
-    /** What each save of a new stretch has held so far, as a save can be stored without the app hearing of it. */
+    /** What the saves of a new stretch held that can be stored without the app having heard of it. */
     val tried: List<OpenedAway> = emptyList(),
 ) {
     /** The day back: picked for Away, and for quiet time worked out from the length unless a date is picked. */
@@ -279,7 +279,8 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         }
         busy = true
         problem = null
-        // Kept before the write, so a form Android brings back knows of it
+        // Kept before the write, so a form Android brings back knows of it. A save that failed stored
+        // nothing, as it is one transaction, so it is taken out again and the next one counts as typed.
         draft = form.withTry()
         viewModelScope.launch {
             try {
@@ -293,22 +294,31 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: AwayGoneException) {
+                forgetTry(form)
                 // Said on the form, which stays open, so what was typed isn't lost
                 problem = AwayProblem(AwayProblemKind.Gone)
             } catch (_: AwayUnreadableException) {
+                forgetTry(form)
                 problem = AwayProblem(AwayProblemKind.Unreadable)
             } catch (days: AwayDaysApartException) {
+                forgetTry(form)
                 // Another device moved a day while the form was open, and the days no longer fit
                 problem = AwayProblem(
                     if (days.kind == AwayKind.Away) AwayProblemKind.BackAfterLeave else AwayProblemKind.EndAfterStart,
                 )
             } catch (error: Exception) {
+                forgetTry(form)
                 log(error)
                 problem = AwayProblem(AwayProblemKind.SaveFailed)
             } finally {
                 busy = false
             }
         }
+    }
+
+    /** Puts the tries back to what [form] had before its save, unless another form is open by now. */
+    private fun forgetTry(form: AwayDraft) {
+        draft = draft?.let { if (it.newId == form.newId) it.copy(tried = form.tried) else it }
     }
 
     fun remove(view: CollectionView) {

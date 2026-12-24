@@ -63,6 +63,14 @@ private class SlowSaveStore(private val inner: RecordStore, private val gate: Co
     }
 }
 
+/** Fails the writes for as long as [fails] says so, with nothing stored. */
+private class FailingStore(private val inner: RecordStore, private val fails: () -> Boolean) : RecordStore by inner {
+    override suspend fun saveLocal(records: List<RawRecord>) {
+        if (fails()) error("The database failed")
+        inner.saveLocal(records)
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -662,6 +670,62 @@ class AwayScreenTest {
         val trip = stretches().single()
         assertEquals("2025-06-16", trip.text("from"))
         assertEquals("2025-06-30", trip.text("until"))
+    }
+
+    /** A new trip from 15 to 22 June that was stored while Android stopped the app, so its form is still open. */
+    private fun stoppedWhileSaving(from: String, until: String, fails: () -> Boolean = { false }): AwayViewModel {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        show(before, navId = 1)
+        arrived(before, 1)
+        before.openNew()
+        before.save(view)
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+        app.waitUntil(10_000) { pump(); before.draft == null }
+        val saved = runBlocking { application.records.open().list(space, "awayStretches") }.single()
+        // Another device has moved the trip since
+        val moved = JsonObject(saved.data + mapOf("from" to JsonPrimitive(from), "until" to JsonPrimitive(until)))
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        restored.openStore = { FailingStore(application.records.open(), fails) }
+        show(restored, RawRecord.read(space, "awayStretches", moved.toString()), navId = 1)
+        return restored
+    }
+
+    @Test
+    fun savingAgainAfterARefusalDoesNotDropWhatWasTyped() {
+        val model = stoppedWhileSaving(from = "2025-06-24", until = "2025-06-30")
+        model.update { it.copy(until = LocalDate(2025, 6, 23), untilTouched = true) }
+        repeat(2) {
+            model.save(view)
+            app.waitUntil(10_000) { pump(); !model.busy }
+            assertEquals(AwayProblemKind.BackAfterLeave, model.problem?.kind)
+            assertEquals(LocalDate(2025, 6, 23), model.draft?.until)
+        }
+        assertEquals("2025-06-30", stretches().single().text("until"))
+
+        model.update { it.withFrom(LocalDate(2025, 6, 20)) }
+        model.save(view)
+        app.waitUntil(10_000) { pump(); model.draft == null }
+        val trip = stretches().single()
+        assertEquals("2025-06-20", trip.text("from"))
+        assertEquals("2025-06-23", trip.text("until"))
+    }
+
+    @Test
+    fun savingAgainAfterAFailedWriteStoresWhatWasTyped() {
+        var fails = true
+        val model = stoppedWhileSaving(from = "2025-06-15", until = "2025-06-25") { fails }
+        model.update { it.copy(until = LocalDate(2025, 6, 28), untilTouched = true) }
+        model.save(view)
+        app.waitUntil(10_000) { pump(); !model.busy }
+        assertEquals(AwayProblemKind.SaveFailed, model.problem?.kind)
+        assertEquals("2025-06-25", stretches().single().text("until"))
+
+        fails = false
+        model.save(view)
+        app.waitUntil(10_000) { pump(); model.draft == null }
+        assertEquals("2025-06-28", stretches().single().text("until"))
     }
 
     @Test

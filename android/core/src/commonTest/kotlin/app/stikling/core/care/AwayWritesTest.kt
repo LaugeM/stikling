@@ -13,6 +13,8 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
@@ -112,6 +114,18 @@ class AwayWritesTest {
         assertEquals(List(2) { JsonPrimitive("2026-12-18") }, back.both("until"))
         assertEquals(List(2) { next }, back.both("updatedAt"))
         assertEquals(List(2) { next }, back.both("deletedAt"))
+    }
+
+    @Test
+    fun aStretchThatIsShownIsNotLeftDeletedInAnotherSpelling() {
+        val raw = away(31, """"from":"2026-12-16","until":"2026-12-21","deletedAt":"2026-12-17T10:00:00Z","DeletedAt":null""")
+        val writes = AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), today(), CollectionRole.Editor) +
+            AwayWrites.edit(raw, LocalDate(2026, 12, 17), LocalDate(2026, 12, 21), AwayKind.Away, today(), CollectionRole.Editor)
+        assertEquals(2, writes.size)
+        for (write in writes) {
+            val after = raw.edit((write as RecordWrite.Edit).edits).data
+            assertEquals(listOf<JsonElement?>(JsonNull, JsonNull), listOf(after["deletedAt"], after["DeletedAt"]))
+        }
     }
 
     @Test

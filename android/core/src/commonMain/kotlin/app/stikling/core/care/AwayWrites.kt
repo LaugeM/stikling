@@ -43,6 +43,13 @@ object AwayWrites {
     /** Whether a stored stretch is deleted, also when it can't be read otherwise. */
     fun isDeleted(stored: RawRecord): Boolean = stored.data.isDeleted()
 
+    // The pages read the last spelling and sync the exact name, so a stretch that is shown and written
+    // must not be left deleted in another spelling. Nothing is written when none says so.
+    private fun JsonObject.liveEdits(): List<JsonEdit> =
+        if (entries.any { (key, value) -> key.equals("deletedAt", ignoreCase = true) && value != JsonNull })
+            setEdits("deletedAt", JsonNull)
+        else emptyList()
+
     private fun JsonObject.text(key: String) = webField(key).string
 
     private fun checkRole(context: WriteContext, role: CollectionRole, raw: String = "{}") {
@@ -115,6 +122,7 @@ object AwayWrites {
         if (storedKind != kind)
             edits += data.setEdits("kind", JsonPrimitive(kind.name))
         edits += data.setEdits("updatedAt", nextUpdatedAt(stored, context.now, context.zone))
+        edits += data.liveEdits()
         return RecordWrite.Edit(stored.key, edits)
     }
 
@@ -162,7 +170,7 @@ object AwayWrites {
             val edits = raw.data.setEdits("until", JsonPrimitive(today.toString())) + raw.data.setEdits("updatedAt", stamp)
             // Left with no days: ImBackAsync sets until to today, then the repository's
             // DeleteAsync sets deletedAt to the new updatedAt
-            val gone = if (today <= stretch.from) raw.data.setEdits("deletedAt", stamp) else emptyList()
+            val gone = if (today <= stretch.from) raw.data.setEdits("deletedAt", stamp) else raw.data.liveEdits()
             writes.add(RecordWrite.Edit(raw.key, edits + gone))
         }
         return writes

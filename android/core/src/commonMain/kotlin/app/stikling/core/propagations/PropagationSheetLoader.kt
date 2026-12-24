@@ -80,7 +80,7 @@ class PropagationSheetLoader(
         val record = store.find(RecordKey(space, RecordKinds.propagations.name, batchId)) ?: return null
         val fields = record.data
         if (fields.batchPresent("deletedAt")) return null
-        val batch = batch(record)
+        val batch = reader.decode<Propagation>(fields) ?: return null
         val places = places()
         val plants = list(RecordKinds.plants.name).mapNotNull { reader.decode<Plant>(it.data) }
         val standing = list(RecordKinds.propagations.name).mapNotNull { raw ->
