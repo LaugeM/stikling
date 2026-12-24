@@ -102,7 +102,8 @@ private fun curves(
             if (value == null) "0" else requireNotNull(storedDecimal(value)), d.stamp("updatedAt", zone), at,
             d.stamp("createdAt", zone), prior)
     }
-    val currentKinds = types.filter { it.alive() }.associateBy { it.key.id }
+    // Removed kinds too, so their curves go by the last name they had
+    val kinds = types.associateBy { it.key.id }
     val winners = readings.sortedBy { it.earlier }.groupBy { it.entry to it.group }.values.map { group ->
         group.maxBy { it.updated } // A tied update keeps the first in repository order.
     }
@@ -110,14 +111,15 @@ private fun curves(
     return winners.groupBy { it.group }.mapNotNull { (k, rows) ->
         if (rows.size < 3) return@mapNotNull null
         val latestSnapshot = rows.maxBy { it.at }
-        val current = currentKinds[k.own]?.data
+        val stored = kinds[k.own]
         val points = rows.sortedWith(compareBy<Reading> { it.at }.thenBy { it.created }).map {
             GrowthPoint(it.at.toLocalDateTime(zone).date, it.value, it.entry)
         }
-        val name = if (k.own == null) null else if (current == null || current.webField("name") == JsonNull)
-            latestSnapshot.copyName.orEmpty() else current.text("name").orEmpty()
+        val name = if (k.own == null) null else
+            stored?.data?.text("name")?.takeIf { it.isNotBlank() } ?: latestSnapshot.copyName.orEmpty()
         val length = k.builtIn?.let { it != MeasureKind.Leaves }
-            ?: if (current != null) current.bool("isLength") ?: false else latestSnapshot.copyLength
+            // A removed kind's measurements keep the unit they were taken in
+            ?: if (stored?.alive() == true) stored.data.bool("isLength") ?: false else latestSnapshot.copyLength
         GrowthSeries(k.builtIn, k.own, name, length, points)
     }.sortedWith { a,b ->
         (a.kind?.ordinal ?: Int.MAX_VALUE).compareTo(b.kind?.ordinal ?: Int.MAX_VALUE).takeIf { it != 0 }

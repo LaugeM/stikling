@@ -83,11 +83,12 @@ public partial class GoldenVectors
                 Measure(340+i,plant,204+i,24+i,null,5+i,401,"Old",true);
                 Measure(350+i,plant,204+i,24+i,null,7+i,402,i == 2 ? "Åle" : "Old",i == 2);
                 Measure(360+i,plant,204+i,24+i,null,10+i,403,"Old",true);
+                Measure(410+i,plant,204+i,24+i,null,12+i,404,"Kept name",true); // Its removed kind has no name left
                 Measure(370+i,plant,204+i,24+i,1,1);
                 Measure(380+i,plant,204+i,24+i,"RootLength",2.5m);
             }
             Measure(393,plant,204,24,"Width",100); Measure(394,plant,205,25,"Width",100);
-            foreach (var (n,name,deleted) in new[] { (401,"Zulu",false), (402,"No longer shown",true), (403,"Aal",false) })
+            foreach (var (n,name,deleted) in new[] { (401,"Zulu",false), (402,"No longer shown",true), (403,"Aal",false), (404," ",true) })
                 kinds.Kinds[Id(n)] = new() { Id=Id(n), Name=name, IsLength=false, DeletedAt=deleted?Start:null };
 
             foreach (var (n,s,day,k,dead) in new[] {

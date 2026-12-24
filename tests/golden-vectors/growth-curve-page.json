@@ -277,6 +277,20 @@
             "deletedAt": null
           },
           {
+            "id": "abcdef00-1234-4567-89ab-000000000410",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000204",
+            "measuredAt": "2026-02-02T21:00:00+00:00",
+            "kind": null,
+            "value": 12,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+            "ownKindName": "Kept name",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
             "id": "abcdef00-1234-4567-89ab-000000000370",
             "subjectId": "abcdef00-1234-4567-89ab-000000000101",
             "entryId": "abcdef00-1234-4567-89ab-000000000204",
@@ -369,6 +383,20 @@
             "value": 11,
             "ownKindId": "abcdef00-1234-4567-89ab-000000000403",
             "ownKindName": "Old",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000411",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000205",
+            "measuredAt": "2026-02-02T22:00:00+00:00",
+            "kind": null,
+            "value": 13,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+            "ownKindName": "Kept name",
             "ownKindIsLength": true,
             "updatedAt": "2026-02-01T21:00:00+00:00",
             "createdAt": "2026-02-01T21:00:00+00:00",
@@ -473,6 +501,20 @@
             "deletedAt": null
           },
           {
+            "id": "abcdef00-1234-4567-89ab-000000000412",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "entryId": "abcdef00-1234-4567-89ab-000000000206",
+            "measuredAt": "2026-02-02T23:00:00+00:00",
+            "kind": null,
+            "value": 14,
+            "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+            "ownKindName": "Kept name",
+            "ownKindIsLength": true,
+            "updatedAt": "2026-02-01T21:00:00+00:00",
+            "createdAt": "2026-02-01T21:00:00+00:00",
+            "deletedAt": null
+          },
+          {
             "id": "abcdef00-1234-4567-89ab-000000000372",
             "subjectId": "abcdef00-1234-4567-89ab-000000000101",
             "entryId": "abcdef00-1234-4567-89ab-000000000206",
@@ -553,6 +595,14 @@
             "createdAt": "0001-01-01T00:00:00+00:00",
             "updatedAt": "0001-01-01T00:00:00+00:00",
             "deletedAt": null
+          },
+          {
+            "name": " ",
+            "isLength": false,
+            "id": "abcdef00-1234-4567-89ab-000000000404",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-02-01T21:00:00+00:00"
           }
         ],
         "timeline": [
@@ -1539,8 +1589,31 @@
             },
             {
               "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Kept name",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 13,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 14,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
               "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
-              "name": "Åle",
+              "name": "No longer shown",
               "isLength": true,
               "points": [
                 {
@@ -1737,8 +1810,31 @@
             },
             {
               "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Kept name",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 13,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 14,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
               "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
-              "name": "Åle",
+              "name": "No longer shown",
               "isLength": true,
               "points": [
                 {
@@ -1978,6 +2074,52 @@
             },
             {
               "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Kept name",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 13,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 14,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "No longer shown",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 8,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 9,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
               "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
               "name": "Zulu",
               "isLength": false,
@@ -2018,29 +2160,6 @@
                 {
                   "day": "2026-02-03",
                   "value": 12,
-                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
-                }
-              ]
-            },
-            {
-              "kind": null,
-              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
-              "name": "Åle",
-              "isLength": true,
-              "points": [
-                {
-                  "day": "2026-02-02",
-                  "value": 7,
-                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
-                },
-                {
-                  "day": "2026-02-03",
-                  "value": 8,
-                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
-                },
-                {
-                  "day": "2026-02-03",
-                  "value": 9,
                   "entryId": "abcdef00-1234-4567-89ab-000000000206"
                 }
               ]
@@ -2176,6 +2295,52 @@
             },
             {
               "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000404",
+              "name": "Kept name",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 12,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 13,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 14,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
+              "name": "No longer shown",
+              "isLength": true,
+              "points": [
+                {
+                  "day": "2026-02-02",
+                  "value": 7,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 8,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
+                },
+                {
+                  "day": "2026-02-03",
+                  "value": 9,
+                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
+                }
+              ]
+            },
+            {
+              "kind": null,
               "ownKindId": "abcdef00-1234-4567-89ab-000000000401",
               "name": "Zulu",
               "isLength": false,
@@ -2216,29 +2381,6 @@
                 {
                   "day": "2026-02-03",
                   "value": 12,
-                  "entryId": "abcdef00-1234-4567-89ab-000000000206"
-                }
-              ]
-            },
-            {
-              "kind": null,
-              "ownKindId": "abcdef00-1234-4567-89ab-000000000402",
-              "name": "Åle",
-              "isLength": true,
-              "points": [
-                {
-                  "day": "2026-02-02",
-                  "value": 7,
-                  "entryId": "abcdef00-1234-4567-89ab-000000000204"
-                },
-                {
-                  "day": "2026-02-03",
-                  "value": 8,
-                  "entryId": "abcdef00-1234-4567-89ab-000000000205"
-                },
-                {
-                  "day": "2026-02-03",
-                  "value": 9,
                   "entryId": "abcdef00-1234-4567-89ab-000000000206"
                 }
               ]
