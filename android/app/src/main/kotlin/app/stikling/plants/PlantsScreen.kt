@@ -3,7 +3,10 @@ package app.stikling.plants
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -190,6 +193,66 @@ internal fun PlantsScreen(
     OpenPages(app, view, pages, R.string.plants_back) { pages = it }
 }
 
+/** The plants with one tag, gone ones too, which is where a tag in the search leads. */
+@Composable
+internal fun TaggedPlants(
+    app: StiklingApplication, view: CollectionView, tag: String, backLabel: Int, back: () -> Unit, open: (String) -> Unit,
+) {
+    val language = stringResource(R.string.today_language)
+    val names = remember(language) { SubjectNames(app.resources) }
+    val scroll = rememberLazyListState()
+    var attempt by remember { mutableIntStateOf(0) }
+    key(view, language, attempt) {
+        var rows by remember { mutableStateOf<List<PlantRow>?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            try {
+                val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
+                rows = withContext(Dispatchers.Default) {
+                    reader.loadTagged(tag, language)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        val list = rows
+        when {
+            failed -> Retry(R.string.plants_failed) { attempt++ }
+            list == null -> Loading(Modifier.padding(32.dp))
+            else -> LazyColumn(
+                Modifier.widthIn(max = 720.dp).fillMaxSize(), state = scroll,
+                contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item {
+                    Column {
+                        TextButton(back, Modifier.heightIn(min = 48.dp)) { Text(stringResource(backLabel)) }
+                        Text(tag, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                        // The last plant can lose the tag while the page is open
+                        if (list.isEmpty()) Announced { Text(stringResource(R.string.plants_no_match)) }
+                        else Meta(pluralStringResource(R.plurals.today_plants, list.size, list.size.toString()))
+                    }
+                }
+                items(list, key = { it.plant.id }) { row ->
+                    Surface(
+                        onClick = { open(row.plant.id) }, Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LocalPhoto(app.media, view.space, row.cover, names.plant(row.plant).text, Modifier.size(64.dp),
+                                inRow = true)
+                            Identity(row, names, Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Filters(
     plants: PlantList, query: PlantQuery, expanded: Boolean, toggle: () -> Unit, update: (PlantQuery) -> Unit,
@@ -289,12 +352,17 @@ private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
             fontStyle = if (name.italic) FontStyle.Italic else null,
             maxLines = if (largeText()) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
         names.botanicalUnderNickname(row.plant)?.let { Meta(it, italic = true) }
+        // Only a tag's page lists such a plant
+        if (row.plant.livesElsewhere) Meta(row.livesWith?.let { stringResource(R.string.plant_page_lives_with, it) }
+            ?: stringResource(R.string.plant_page_not_mine))
         val location = listOfNotNull(row.number?.let { stringResource(R.string.plants_number, it.removePrefix("#")) },
             row.location).joinToString(" · ")
         if (location.isNotEmpty()) Meta(location)
         val state = listOfNotNull(
             if (row.favourite) stringResource(R.string.plants_favourite) else null,
-            if (!row.active) stringResource(statusLabel(row.status)) else null,
+            // Living elsewhere isn't a status, and its own line already says it
+            if (!row.active && !(row.plant.livesElsewhere && row.status == PlantStatus.Active))
+                stringResource(statusLabel(row.status)) else null,
             if (row.plant.dormantSince != null) stringResource(R.string.plants_dormant) else null,
             if (row.plant.quarantinedSince != null) stringResource(R.string.plants_quarantine) else null,
             if (row.problem) stringResource(R.string.plants_problem) else null,

@@ -111,7 +111,15 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         })
     }
 
-    suspend fun load(language: String): PlantList {
+    suspend fun load(language: String): PlantList = PlantList(
+        rows(language) { !it.hasValue("deletedAt") && !it.flag("livesElsewhere") }, language,
+    )
+
+    /** The plants the search counts under [tag], for the tag's page, in the list's order. */
+    suspend fun loadTagged(tag: String, language: String): List<PlantRow> =
+        rows(language) { data -> countedTags(data).any { it.equals(tag, ignoreCase = true) } }
+
+    private suspend fun rows(language: String, keep: (JsonObject) -> Boolean): List<PlantRow> {
         val places = places()
         val problems = live(RecordKinds.problems) { _, data -> data.openProblemPlant() }.toSet()
         val photos = live(RecordKinds.photos) { id, data ->
@@ -119,11 +127,11 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
             val owner = data.plantId() ?: return@live null
             owner to PlantPicture(id, timestamp(data.text("takenAt"), zone), data.text("description"))
         }.groupBy({ it.first }, { it.second })
-        val rows = live(RecordKinds.plants) { id, data ->
-            if (data.flag("livesElsewhere")) return@live null
-            row(id, data, places, id in problems, photos[id].orEmpty())
+        val rows = store.select(space, RecordKinds.plants.name) { record ->
+            val id = record.key.id
+            if (keep(record.data)) row(id, record.data, places, id in problems, photos[id].orEmpty()) else null
         }
-        return PlantList(rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) })), language)
+        return rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) }))
     }
 
     /** Load one plant by id, including one that lives elsewhere, which the list leaves out. */

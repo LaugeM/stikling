@@ -80,6 +80,7 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.plants.DiaryText
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.plants.tagPage
 import app.stikling.pots.PotsText
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.propagations.PropagationText
@@ -139,6 +140,7 @@ internal fun SearchScreen(
         var focused by rememberSaveable { mutableStateOf(false) }
         var retry by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
+        val app = LocalContext.current.applicationContext as StiklingApplication
         val session = remember(scope) { SearchSession(scope) }
         val state by session.state.collectAsStateWithLifecycle()
         // Out here, so the list is also where it was after an opened hit. A loaded search stays loaded while typing.
@@ -149,7 +151,8 @@ internal fun SearchScreen(
             session.load(collection.space, query) {
                 val plants = DiaryText(resources, language, inches)
                 val propagations = PropagationText(resources, inches)
-                SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines, event ->
+                val names = app.names.everyday(language)
+                SearchLoader(openStore(), collection.space, zone, everyday = names::of, written = { type, saved, lines, event ->
                     if (type == SubjectType.Propagation) propagations.lines(saved, lines, event = event)
                     else plants.lines(saved, lines, event = event)
                 }, potTitle = PotsText(resources, language.startsWith("da"), inches)::title).load(language)
@@ -355,6 +358,7 @@ private fun targetFor(item: SearchItem, canEdit: Boolean): String? = when (item.
     // As on the wishlist, only someone who can edit opens a wish's form
     SearchKind.Wish -> if (canEdit) "wish-edit:${item.id}|${Uuid.random()}" else "wishlist:"
     SearchKind.Pot -> "pot:${item.id}"
+    SearchKind.Tag -> tagPage(item.id)
     SearchKind.Note -> {
         val note = item.note
         when (note?.ownerType) {
@@ -375,6 +379,7 @@ private fun GroupHeading(kind: SearchKind, count: Int) {
             SearchKind.Note -> R.string.search_group_notes
             SearchKind.Wish -> R.string.search_group_wishes
             SearchKind.Pot -> R.string.search_group_pots
+            SearchKind.Tag -> R.string.search_group_tags
         },
     )
     val locale = LocalConfiguration.current.locales[0]
@@ -457,7 +462,7 @@ private fun ResultRow(
                 PlantOrPropThumb(null, media, space, item.title, isPlant = true)
                 SubjectText(item, badgeRes = R.string.search_badge_got, badgeTinted = false, Modifier.weight(1f))
             }
-            SearchKind.Pot -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SearchKind.Pot, SearchKind.Tag -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The size stands last, so a long name isn't cut off
                 Text(item.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                 item.meta?.let {

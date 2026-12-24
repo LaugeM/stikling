@@ -53,6 +53,22 @@ class BatchEntryTest {
     }
 
     @Test
+    fun aNoteThatHasComeBackAndBeenDoneIsMarked() = runTest {
+        val input = """{"propagations":[{"id":"$batch","startedOn":"2026-04-01"}],"timeline":[
+            ${entry(11, me, """"kind":"Note","text":"Done","comesBackOn":"2026-12-17","cameBackDoneOn":"2026-12-17"""")},
+            ${entry(12, me, """"kind":"Note","text":"Waiting","comesBackOn":"2026-12-17"""")}
+        ]}"""
+        val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+        val loader = PropagationLoader(store, store.space, TimeZone.UTC)
+        val row = loader.load(LocalDate(2026, 4, 30), "en").filter(Progress.All).single()
+
+        val entries = loader.history(row, person = me, role = CollectionRole.Editor).entries.associateBy { it.id }
+
+        assertTrue(entries.getValue(id(11)).cameBack)
+        assertFalse(entries.getValue(id(12)).cameBack)
+    }
+
+    @Test
     fun aCorrectedDayMovesThePhotosInEverySpelling() {
         val space = RecordSpace(RecordOwner.Collection, "synthetic")
         val context = WriteContext(space, Instant.parse("2026-04-20T10:00:00Z"), TimeZone.UTC, null) { id(99) }

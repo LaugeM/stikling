@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Stikling.Core.Care;
 using Stikling.Core.Models;
+using Stikling.Core.Names;
 using Stikling.Core.Pests;
 using Stikling.Core.Search;
 using Stikling.Core.Timeline;
@@ -48,7 +49,8 @@ public partial class GoldenVectors
     private static object SearchItemJson(SearchItem item) => new
     {
         kind = item.Kind.ToString(),
-        id = item.Id,
+        // A tag is no record, so its name is all that tells it from the next one
+        id = item.Kind == SearchKind.Tag ? item.Title : (object)item.Id,
         title = item.Title,
         subtitle = item.Subtitle,
         meta = item.Meta,
@@ -82,7 +84,8 @@ public partial class GoldenVectors
         JsonElement[]? problemUpdateRecords = null,
         JsonElement[]? pestCaseRecords = null,
         JsonElement[]? pestTreatmentRecords = null,
-        JsonElement[]? potRecords = null)
+        JsonElement[]? potRecords = null,
+        JsonElement[]? everydayFiles = null)
     {
         var plants = new FakePlantRepository();
         var propagations = new FakePropagationRepository();
@@ -144,7 +147,8 @@ public partial class GoldenVectors
                 new FakeSoilMixRepository(), new FakeFeedRepository(), new FakeProductRepository(),
                 places, ownCareKinds, ownFields, Time);
 
-            var index = await service.LoadAsync(e => SearchLabel(e, da), e => SearchLabel(e, false));
+            var everyday = new EverydayNameBook((everydayFiles ?? []).Select(Read<EverydayNameData>), language);
+            var index = await service.LoadAsync(e => SearchLabel(e, da), e => SearchLabel(e, false), everyday.For);
 
             return queries.Select(query =>
             {
@@ -158,6 +162,7 @@ public partial class GoldenVectors
                     notes = found.Notes.Select(SearchItemJson).ToList(),
                     wishes = found.Of(SearchKind.Wish).Select(SearchItemJson).ToList(),
                     pots = found.Of(SearchKind.Pot).Select(SearchItemJson).ToList(),
+                    tags = found.Of(SearchKind.Tag).Select(SearchItemJson).ToList(),
                 };
             }).ToList();
         }
@@ -606,6 +611,62 @@ public partial class GoldenVectors
                 wishes3, problemUpdates3, pestCases3, pestTreatments3, pots3)));
         }
 
-        Check("search.json", "SearchService and SearchIndex across places, plants, propagations, wishes, pots and notes in English and Danish.", cases);
+        // Tags, also one only a gone or a lent plant has, and the everyday names that find a plant and a propagation
+        JsonElement[] plants4 =
+        [
+            Record(("id", Id(1001)), ("nickname", "Kitchen one"), ("genus", "Dracaena"), ("species", "trifasciata"),
+                ("tags", new[] { "Gift  from mum", "Østvindue" })),
+            Record(("id", Id(1002)), ("genus", "Hoya"), ("species", "carnosa"), ("status", "Died"),
+                ("tags", new[] { "gift from mum", "GIFT FROM MUM", "Rare|old" })),
+            Record(("id", Id(1003)), ("genus", "Hoya"), ("species", "carnosa"), ("nameQualifier", "Sp")),
+            Record(("id", Id(1004)), ("nickname", "Lent"), ("livesElsewhere", true), ("livesWith", "Grandma"),
+                ("tags", new[] { "Lent out" })),
+            Record(("id", Id(1005)), ("nickname", "Deleted"), ("tags", new[] { "Vanished" }), ("deletedAt", Now)),
+            Record(("id", Id(1006)), ("genus", "Epipremnum"), ("species", "aureum"), ("cultivar", "Neon")),
+        ];
+
+        JsonElement[] propagations4 =
+        [
+            Record(("id", Id(1010)), ("genus", "Dracaena"), ("species", "trifasciata")),
+            Record(("id", Id(1011)), ("genus", "Hoya"), ("species", "carnosa"), ("nameQualifier", "Unknown")),
+        ];
+
+        JsonElement[] everyday4 =
+        [
+            Record(("language", "en"), ("plants", new object[]
+            {
+                new { genus = "Dracaena", species = "trifasciata", names = new[] { "Snake plant" } },
+                new { genus = "Hoya", species = "carnosa", names = new[] { "Porcelain flower" } },
+                new { genus = "Hoya", names = new[] { "Wax plant" } },
+                new { genus = "Epipremnum", species = "aureum", names = new[] { "Golden pothos" } },
+                new { genus = "Epipremnum", cultivar = "Neon", names = new[] { "Neon pothos" } },
+            })),
+            Record(("language", "da"), ("plants", new object[]
+            {
+                new { genus = "Dracaena", species = "trifasciata", names = new[] { "Svigermors skarpe tunge" } },
+                new { genus = "Hoya", species = "carnosa", names = new[] { "Porcelænsblomst" } },
+            })),
+        ];
+
+        string?[] queries4 =
+        [
+            "gift", "from mum", "rare", "lent", "vanished", "østvindue", "oestvindue", "vindue", "o",
+            "snake", "snake plant", "svigermors", "porcelain", "porcelæn", "wax", "golden", "neon pothos",
+        ];
+
+        foreach (var (language, name) in new[] { ("en", "english"), ("da", "danish") })
+        {
+            cases.Add(new($"{name} tags and everyday names", new
+            {
+                now = Now,
+                language,
+                collection = new { plants = plants4, propagations = propagations4 },
+                everyday = everyday4,
+                queries = queries4,
+            }, await RunSearchCase(language, plants4, propagations4, [], [], [], [], [], [], [], queries4,
+                everydayFiles: everyday4)));
+        }
+
+        Check("search.json", "SearchService and SearchIndex across places, plants, propagations, wishes, pots, tags and notes in English and Danish.", cases);
     }
 }

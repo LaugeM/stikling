@@ -3,6 +3,8 @@ package app.stikling.core.search
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.SearchText
 import app.stikling.core.plants.PlantReader
+import app.stikling.core.names.EverydayNameBook
+import app.stikling.core.names.EverydayNames
 import app.stikling.core.pots.LibraryPot
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
@@ -23,8 +25,10 @@ class SearchGoldenVectorsTest {
             val now = Instant.parse(input.getValue("now").jsonPrimitive.content)
             val language = input.getValue("language").jsonPrimitive.content
             val store = TodayStore(input.getValue("collection").jsonObject)
+            val files = (input["everyday"] as? JsonArray).orEmpty().map { EverydayNames.read(it.toString()) }
+            val everyday = EverydayNameBook(files, language)
             val catalog = SearchLoader(store, store.space, TimeZone.UTC, now = { now },
-                potTitle = { potTitle(it, language) }).load(language)
+                potTitle = { potTitle(it, language) }, everyday = everyday::of).load(language)
             val expectedQueries = case.getValue("expected").jsonArray
 
             for (entryElement in expectedQueries) {
@@ -38,6 +42,7 @@ class SearchGoldenVectorsTest {
                 assertGroup(label, "notes", entry.getValue("notes").jsonArray, actual.notes)
                 assertGroup(label, "wishes", entry.getValue("wishes").jsonArray, actual.wishes)
                 assertGroup(label, "pots", entry.getValue("pots").jsonArray, actual.pots)
+                assertGroup(label, "tags", entry.getValue("tags").jsonArray, actual.tags)
             }
         }
     }

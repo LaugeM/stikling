@@ -13,6 +13,8 @@ internal object SearchStrings {
     private val texts = mapOf(
         "SearchInNotes" to ("in the notes" to "i noterne"),
         "SearchTag" to ("tag {0}" to "tag {0}"),
+        "SearchTagPlants_One" to ("{0} plant" to "{0} plante"),
+        "SearchTagPlants_Other" to ("{0} plants" to "{0} planter"),
         "SearchNumber" to ("number {0}" to "nummer {0}"),
         "SearchMedium" to ("Medium: {0}" to "Vækstmedie: {0}"),
         "SearchLivesWith" to ("lives with {0}" to "bor hos {0}"),
