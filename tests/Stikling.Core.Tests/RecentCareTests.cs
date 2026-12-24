@@ -58,13 +58,14 @@ public class RecentCareTests
     {
         var renamed = new OwnCareKind { Name = "Wiped leaves" };
         var removed = new OwnCareKind { Name = "Showered", DeletedAt = DateTimeOffset.UtcNow };
+        var stripped = new OwnCareKind { DeletedAt = DateTimeOffset.UtcNow }; // the server drops the name when a kind is removed
         CareLog Own(int daysAgo, Guid kind) =>
             new() { PlantId = PlantId, OccurredOn = Today.AddDays(-daysAgo), Kind = CareKind.Rotated, OwnKindId = kind, OwnKindName = "First name" };
 
-        var result = RecentCare.For([Own(0, renamed.Id), Own(1, removed.Id), Own(2, Guid.NewGuid())], PlantId, Today, 14,
-            CareLabels.Names([renamed, removed]));
+        var result = RecentCare.For([Own(0, renamed.Id), Own(1, removed.Id), Own(2, stripped.Id), Own(3, Guid.NewGuid())], PlantId, Today, 14,
+            CareLabels.Names([renamed, removed, stripped]));
 
-        Assert.Equal(["Wiped leaves", "Showered", "First name"], result.Entries.Select(e => e.Kind));
+        Assert.Equal(["Wiped leaves", "Showered", "First name", "First name"], result.Entries.Select(e => e.Kind));
     }
 
     [Fact]
