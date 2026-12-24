@@ -34,6 +34,7 @@ public sealed class SyncRunner(
     DeviceFiles files,
     NotificationService notifications,
     CalendarFeedService calendar,
+    Adoption adoption,
     IJSRuntime js,
     TimeProvider time) : JsModule(js, ModulePath), ISyncNow
 {
@@ -50,7 +51,6 @@ public sealed class SyncRunner(
     private bool again;
     private bool offline;
     private bool paused;
-    private bool missed;
     private bool busy;
     // Cancelled to cut short what is running, e.g. a wait after the server said too much at once, and then replaced
     private CancellationTokenSource stopping = new();
@@ -111,8 +111,8 @@ public sealed class SyncRunner(
     public event Action? Received;
 
     /// <summary>
-    /// Lets the pages on screen reload, for changes made here that they didn't make themselves,
-    /// like the sellers made from the Source text of older plants.
+    /// Lets the pages on screen reload, for changes they didn't make themselves, like what a sync
+    /// brought or the sellers made from the Source text of older plants.
     /// </summary>
     public void NotifyChanged() => Received?.Invoke();
 
@@ -154,10 +154,7 @@ public sealed class SyncRunner(
             return current;
 
         if (paused)
-        {
-            missed = true;
             return current;
-        }
 
         // Counts from before the wait for the lock, so another call can't start a second one meanwhile
         if (busy)
@@ -258,23 +255,37 @@ public sealed class SyncRunner(
     public async Task PauseAsync()
     {
         paused = true;
-        if (!current.IsCompleted || waiting is not null)
-            missed = true;
         await HaltAsync();
     }
 
-    /// <summary>Syncs may start again, after <see cref="PauseAsync"/>. One asked for meanwhile starts now.</summary>
+    /// <summary>Syncs may start again, after <see cref="PauseAsync"/>, and one starts now.</summary>
     public void Resume()
     {
         paused = false;
 
         // The restore may have put other bytes in place of the ones the server wouldn't take
         refusals.Clear();
-        if (!missed)
-            return;
 
-        missed = false;
+        // The restore may also have brought texts with no seller or container yet, which this run sees to
+        adoption.Reset();
         _ = SyncNowAsync();
+    }
+
+    /// <summary>
+    /// At start-up and after a restore, makes what <see cref="Adoption"/> makes, when this device has no
+    /// account. With one, a sync run does it.
+    /// </summary>
+    public async Task AdoptWithoutAccountAsync()
+    {
+        try
+        {
+            if (await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
+                NotifyChanged(); // so a page opened first shows them
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Finding out whether this device has an account failed");
+        }
     }
 
     /// <summary>How much would be lost by removing the data from this device right now. Photos counts attached files too.</summary>
@@ -546,6 +557,7 @@ public sealed class SyncRunner(
         try
         {
             Problem = null;
+            adoption.RunStarting();
             if (!(await account.LoadAsync()).SignedIn)
             {
                 signedIn = false;
@@ -606,6 +618,11 @@ public sealed class SyncRunner(
                 await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), LastSynced.Value.ToString("O"));
             }
 
+            // The records are in, and this run still has the lock, so no other tab can save a seller
+            // between the reading and the writing
+            token.ThrowIfCancellationRequested();
+            var adopted = await adoption.AfterRecordsAsync(result, access);
+
             // Never throws, so a problem with the links can't stop the photos
             await shares.RefreshAsync(collection.Id);
             await publicPage.RefreshAsync(collection.Id);
@@ -620,8 +637,10 @@ public sealed class SyncRunner(
                 await language.ApplySavedAsync();
                 await display.ApplySavedAsync();
                 names.SettingsChanged();
-                Received?.Invoke();
             }
+
+            if (result.Received > 0 || adopted)
+                NotifyChanged();
 
             // After the records, since the server only takes a photo's images once it has its record.
             // If this fails, the records have still synced, and the problem shows on its own.
@@ -780,6 +799,7 @@ public sealed class SyncRunner(
         await store.ForgetStateAsync();
         await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), null);
         LastSynced = null;
+        adoption.Reset();
         firstSyncFailed = false;
         Problem = null;
         Refused = 0;

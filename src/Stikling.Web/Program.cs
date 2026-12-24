@@ -38,6 +38,7 @@ using Stikling.Core.Orders;
 using Stikling.Core.Sellers;
 using Stikling.Core.Settings;
 using Stikling.Core.Sharing;
+using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
 using Stikling.Core.Today;
 using Stikling.Web;
@@ -234,6 +235,10 @@ builder.Services.AddScoped<IndexedDbSyncStore>();
 builder.Services.AddScoped<INotificationServer>(services => services.GetRequiredService<StiklingApi>());
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<CalendarFeedService>();
+builder.Services.AddScoped(services => AdoptionSteps.Create(
+    services.GetRequiredService<SellerService>(), services.GetRequiredService<PotService>(),
+    services.GetRequiredService<PropagationService>(), services.GetRequiredService<DeviceFiles>(),
+    services.GetRequiredService<ILogger<Adoption>>()));
 builder.Services.AddScoped<SyncRunner>();
 builder.Services.AddScoped<ISyncNow>(sp => sp.GetRequiredService<SyncRunner>());
 
