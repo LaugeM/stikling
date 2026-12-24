@@ -266,10 +266,15 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     }
 
     fun save(view: CollectionView) {
-        val session = session ?: return
         val form = draft ?: return
         if (busy) return
         tries++
+        val session = session
+        if (session == null) {
+            // A form Android brought back is drawn before the records are open, and they may never open
+            problem = AwayProblem(AwayProblemKind.SaveFailed)
+            return
+        }
         val end = form.end
         if (end <= form.from) {
             problem = AwayProblem(
@@ -322,10 +327,14 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     }
 
     fun remove(view: CollectionView) {
-        val session = session ?: return
         val id = draft?.id ?: return
         if (busy) return
         tries++
+        val session = session
+        if (session == null) {
+            problem = AwayProblem(AwayProblemKind.DeleteFailed)
+            return
+        }
         busy = true
         problem = null
         viewModelScope.launch {

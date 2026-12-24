@@ -647,6 +647,7 @@ class AwayScreenTest {
 
         val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
         show(restored, navId = 1)
+        waitForData(restored)
         if (restored.draft != null) restored.save(view)
         app.waitUntil(10_000) { pump(); restored.draft == null }
         assertEquals(listOf(originalId), stretches().map { it.text("id") })
@@ -669,6 +670,7 @@ class AwayScreenTest {
 
         val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
         show(restored, other, navId = 1)
+        waitForData(restored)
         restored.update { it.withFrom(LocalDate(2025, 6, 16)).copy(until = it.until) }
         restored.save(view)
         app.waitUntil(10_000) { pump(); restored.draft == null }
@@ -695,6 +697,8 @@ class AwayScreenTest {
         val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
         restored.openStore = { FailingStore(application.records.open(), fails) }
         show(restored, RawRecord.read(space, "awayStretches", moved.toString()), navId = 1)
+        // The form is there at once, but it can't be saved until the records are open
+        waitForData(restored)
         return restored
     }
 
@@ -732,6 +736,29 @@ class AwayScreenTest {
         model.save(view)
         app.waitUntil(10_000) { pump(); model.draft == null }
         assertEquals("2025-06-28", stretches().single().text("until"))
+    }
+
+    @Test
+    fun aFormThatIsBackBeforeTheRecordsAreOpenSaysItIsNotSaved() {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        show(before, away(1, "2025-06-20"), navId = 1)
+        arrived(before, 1)
+        before.openEdit(before.data(space)!!.stretches.single())
+        before.update { it.copy(kind = AwayKind.Quiet) }
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        restored.openStore = { error("The database is not open") }
+        show(restored, navId = 1)
+        app.waitUntil(10_000) { pump(); restored.failed }
+
+        restored.save(view)
+        assertEquals(AwayProblemKind.SaveFailed, restored.problem?.kind)
+        restored.remove(view)
+        assertEquals(AwayProblemKind.DeleteFailed, restored.problem?.kind)
+        assertEquals(AwayKind.Quiet, restored.draft?.kind)
+        assertEquals("Away", stretches().single().text("kind"))
     }
 
     @Test
