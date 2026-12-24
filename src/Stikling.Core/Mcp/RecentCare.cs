@@ -20,9 +20,11 @@ public static class RecentCare
 
     /// <summary>
     /// The plant's entries from the last <paramref name="days"/> days up to and including <paramref name="today"/>,
-    /// newest first. The days are kept between 1 and <see cref="MaxDays"/>.
+    /// newest first. The days are kept between 1 and <see cref="MaxDays"/>. Care of an own kind goes by
+    /// its name in <paramref name="ownKinds"/> (see <see cref="CareLabels.Names"/>).
     /// </summary>
-    public static RecentCareResult For(IEnumerable<CareLog> logs, Guid plantId, DateOnly today, int days)
+    public static RecentCareResult For(
+        IEnumerable<CareLog> logs, Guid plantId, DateOnly today, int days, IReadOnlyDictionary<Guid, OwnCareKind>? ownKinds = null)
     {
         days = Math.Clamp(days, 1, MaxDays);
         var from = today.AddDays(-(days - 1));
@@ -33,7 +35,7 @@ public static class RecentCare
         return new(
             [.. inWindow.Take(MaxEntries).Select(l => new RecentCareEntry(
                 l.OccurredOn,
-                CareLabels.For(l, null, kind => kind.ToString()),
+                CareLabels.For(l, ownKinds, kind => kind.ToString()),
                 Harvests.AmountOf(l) ?? (l.WaterLitres is { } litres ? $"{litres:0.##} L of water" : null),
                 l.Kind == CareKind.MoistureReading ? l.Moisture : null,
                 CareKinds.IsReservoirReading(l) ? l.ReservoirLevel : null,
