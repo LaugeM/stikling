@@ -102,8 +102,10 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
+    val sync by app.sync.state.collectAsStateWithLifecycle()
     SearchScreen(
         collection = collection,
+        canEdit = sync.active?.takeIf { it.space == collection.space }?.canEdit == true,
         openStore = { app.records.open() },
         media = app.media,
         onClose = onClose,
@@ -118,6 +120,7 @@ internal fun SearchScreen(
     media: MediaStore,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    canEdit: Boolean = true,
     /** Shows the pages opened from a hit, the last one on top, and is called with none when they are closed. */
     openPages: @Composable (List<String>, (List<String>) -> Unit) -> Unit,
 ) {
@@ -170,7 +173,7 @@ internal fun SearchScreen(
                 onRetry = { retry++ },
                 onOpen = { item ->
                     val problem = problemPage(item)
-                    if (problem != null) openProblem?.invoke(problem) else pages = listOfNotNull(targetFor(item))
+                    if (problem != null) openProblem?.invoke(problem) else pages = listOfNotNull(targetFor(item, canEdit))
                 },
                 onClose = onClose,
                 media = media,
@@ -334,11 +337,12 @@ private fun problemPage(item: SearchItem): String? {
     }
 }
 
-private fun targetFor(item: SearchItem): String? = when (item.kind) {
+private fun targetFor(item: SearchItem, canEdit: Boolean): String? = when (item.kind) {
     SearchKind.Plant -> "plant:${item.id}"
     SearchKind.Propagation -> "propagation:${item.id}"
     SearchKind.Place -> "room:${item.id}"
-    SearchKind.Wish -> "wish-edit:${item.id}|${Uuid.random()}"
+    // As on the wishlist, only someone who can edit opens a wish's form
+    SearchKind.Wish -> if (canEdit) "wish-edit:${item.id}|${Uuid.random()}" else "wishlist:"
     SearchKind.Note -> {
         val note = item.note
         when (note?.ownerType) {

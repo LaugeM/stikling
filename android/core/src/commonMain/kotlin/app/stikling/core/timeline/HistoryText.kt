@@ -36,6 +36,12 @@ object HistoryText {
         return stored.mapIndexed { i, line -> parsed.getOrNull(i)?.let(render) ?: line }.joinToString("\n")
     }
 
+    /** Compiles the patterns, which [parse] otherwise does the first time it is used. */
+    fun prepare() {
+        templates
+        careLine
+    }
+
     /** `HistoryText.Parse`: one line for each line of the English [text], or null where no template matches. */
     fun parse(text: String): List<JsonObject?> = text.split('\n').map(::match)
 

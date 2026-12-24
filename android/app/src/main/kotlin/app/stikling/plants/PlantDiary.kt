@@ -67,7 +67,8 @@ private fun Day(
     val entries: @Composable () -> Unit = {
         for (entry in day.entries) key(entry.id) { Entry(entry, page, today, text, name, photos, actions) }
         if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (line in day.lines) text.body(line)?.let { Meta(it) }
+            // Reading an old line back takes a while, so it isn't done again for every draw. [text] is for one language.
+            for (line in day.lines) remember(line, text) { text.body(line) }?.let { Meta(it) }
         }
     }
     Column {
@@ -156,7 +157,7 @@ private fun Care(entry: DiaryCare, text: DiaryText) {
 private fun Note(
     entry: DiaryNote, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
 ) {
-    text.body(entry)?.let { Text(marked(it, entry.names)) }
+    remember(entry, text) { text.body(entry) }?.let { Text(marked(it, entry.names)) }
     if (entry.photos.isNotEmpty()) {
         val columns = when (entry.photos.size) { 1 -> 1; in 2..4 -> 2; else -> 3 }
         // On a wide screen the photo at the top stays the largest
