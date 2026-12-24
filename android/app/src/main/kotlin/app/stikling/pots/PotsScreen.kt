@@ -1,6 +1,11 @@
 package app.stikling.pots
 
 import androidx.activity.compose.BackHandler
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -285,10 +291,12 @@ internal fun PotsScreen(
         }
     }
 
+    // The same pot can be open under More and from a search, each with its own form
+    val opening = rememberSaveable { java.util.UUID.randomUUID().toString() }
     draft?.let { d ->
         // A form whose save has ended is not unsaved, though it closes only a moment later
         val unsaved = model.savedForm?.first != d.id && (formChanged() || model.busy)
-        GuardForm(d.id, collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
+        GuardForm("pot|${d.id}|$opening", collection.space.id, makes = null, unsaved = unsaved, photos = false, leave = ::closeForm,
             saving = model.busy)
     }
     BackHandler(enabled = draft != null || model.busy, onBack = ::tryBack)
@@ -410,6 +418,11 @@ internal fun PotsScreen(
             index += 1 + family.rows.size
         }
     }
+    // The pot is filled for a moment, as on the web. It stays filled for someone who has turned animations off.
+    val glow = remember { Animatable(if (found && ValueAnimator.areAnimatorsEnabled()) 0f else 1f) }
+    LaunchedEffect(found) {
+        if (found && ValueAnimator.areAnimatorsEnabled()) glow.animateTo(0f, tween(2_000, easing = LinearOutSlowInEasing))
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         if (draft != null) {
@@ -526,7 +539,7 @@ internal fun PotsScreen(
                                     style = MaterialTheme.typography.titleLarge)
                             }
                             items(family.rows, key = { it.potId }) { row ->
-                                PotRow(app, collection, row, text, marked = row.potId == shownId) {
+                                PotRow(app, collection, row, text, glow.takeIf { row.potId == shownId }) {
                                     model.clearError()
                                     sheetId = row.potId
                                     confirmingDelete = false
@@ -580,17 +593,18 @@ private fun PotRow(
     collection: CollectionView,
     row: LibraryRow,
     text: PotsText,
-    /** The pot a search hit led here for. */
-    marked: Boolean,
+    /** How strongly it is filled, for the pot a search hit led here for. */
+    glow: Animatable<Float, AnimationVector1D>?,
     onClick: () -> Unit,
 ) {
     val coverId = row.coverId
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        border = if (marked) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { if (marked) selected = true },
+        color = MaterialTheme.colorScheme.run { if (glow == null) surface else lerp(surface, primaryContainer, glow.value) },
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { if (glow != null) selected = true },
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

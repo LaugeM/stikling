@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -759,5 +760,32 @@ class UnsavedFormsTest {
             guard.ask({ _, _ -> true }) { gone++ }
             assertEquals(2, gone)
         }
+    }
+
+    @Test
+    fun theFormsOnAStackOfPagesAreForgottenWithIt() {
+        val guard = UnsavedForms({})
+        var shown by mutableStateOf(true)
+        var page by mutableStateOf("a")
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
+                    if (shown) {
+                        val holder = rememberSaveableStateHolder()
+                        CompositionLocalProvider(LocalOpenForms provides rememberOpenForms(emptyList())) {
+                            holder.KeepPage(page) {
+                                GuardForm(page, "space", makes = null, unsaved = true, photos = false, leave = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ui.runOnIdle { page = "b" }
+        // The first page is covered and comes back as it was
+        ui.runOnIdle { assertEquals(listOf(true, true), listOf("a", "b").map(guard::knows)) }
+        // As when another collection is shown in its place
+        ui.runOnIdle { shown = false }
+        ui.runOnIdle { assertEquals(listOf(false, false), listOf("a", "b").map(guard::knows)) }
     }
 }

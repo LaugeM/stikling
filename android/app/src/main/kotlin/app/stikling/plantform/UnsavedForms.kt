@@ -155,17 +155,40 @@ internal fun GuardForm(
     val guard = LocalUnsavedForms.current ?: return
     val place = LocalFormPlace.current ?: return
     val page = LocalKeptPage.current
-    SideEffect { guard.draw(UnsavedForm(id, place, space, makes, photos), unsaved, saving, leave) }
+    val among = LocalOpenForms.current
+    SideEffect {
+        among?.add(id)
+        guard.draw(UnsavedForm(id, place, space, makes, photos), unsaved, saving, leave)
+    }
     DisposableEffect(guard, id, page) {
         // Without its page leaving too, as when the sign-in ends, what was typed is gone
         onDispose { if (page?.leaving == false) guard.forget(id) else guard.cover(id) }
     }
 }
 
-/** Forgets the forms in [ids] that are closed, and all of them when the pages they are on are gone. */
+/** The forms that have been drawn on a stack of pages, and on the stacks inside it. */
+internal class OpenForms(val ids: MutableSet<String> = mutableSetOf()) {
+    var outer: OpenForms? = null
+
+    fun add(id: String) {
+        ids += id
+        outer?.add(id)
+    }
+}
+
+internal val LocalOpenForms = compositionLocalOf<OpenForms?> { null }
+
+/**
+ * Forgets the forms in [ids] that are closed. When the pages they are on are gone, it forgets those and every other form
+ * drawn on the pages, which get to know of it through [LocalOpenForms].
+ */
 @Composable
-internal fun GuardOpenForms(ids: List<String>) {
-    val guard = LocalUnsavedForms.current ?: return
+internal fun rememberOpenForms(ids: List<String>): OpenForms {
+    val drawn = rememberSaveable(saver = Saver<OpenForms, ArrayList<String>>({ ArrayList(it.ids) }, { OpenForms(it.toMutableSet()) })) {
+        OpenForms()
+    }
+    drawn.outer = LocalOpenForms.current
+    val guard = LocalUnsavedForms.current ?: return drawn
     val page = LocalKeptPage.current
     val open = remember { mutableSetOf<String>() }
     SideEffect {
@@ -173,7 +196,8 @@ internal fun GuardOpenForms(ids: List<String>) {
         open.clear()
         open += ids
     }
-    DisposableEffect(guard, page) { onDispose { if (page?.leaving != true) open.forEach(guard::forget) } }
+    DisposableEffect(guard, page) { onDispose { if (page?.leaving != true) (open + drawn.ids).forEach(guard::forget) } }
+    return drawn
 }
 
 /** Forgets every form in [place] when what holds its pages is gone, for one that has several stacks of them. */

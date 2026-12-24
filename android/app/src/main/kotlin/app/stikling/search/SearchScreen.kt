@@ -450,14 +450,13 @@ private fun ResultRow(
                 PlantOrPropThumb(null, media, space, item.title, isPlant = true)
                 SubjectText(item, badgeRes = R.string.search_badge_got, badgeTinted = false, Modifier.weight(1f))
             }
-            SearchKind.Pot -> Text(
-                item.title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            SearchKind.Pot -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // The size stands last, so a long name isn't cut off
+                Text(item.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                item.meta?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = colors.onSurfaceVariant)
+                }
+            }
             SearchKind.Note -> {
                 val note = item.note!!
                 val day = note.date.toLocalDateTime(zone).date.toJavaLocalDate().format(dateFormatter)

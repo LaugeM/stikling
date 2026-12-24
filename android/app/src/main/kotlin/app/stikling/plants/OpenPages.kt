@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,10 +21,11 @@ import app.stikling.orders.OrderForm
 import app.stikling.orders.OrderPage
 import app.stikling.orders.ordersModel
 import app.stikling.batchform.BatchFormRoute
-import app.stikling.plantform.GuardOpenForms
 import app.stikling.plantform.KeepPage
+import app.stikling.plantform.LocalOpenForms
 import app.stikling.plantform.PlantFormRoute
 import app.stikling.plantform.PlantFormSubject
+import app.stikling.plantform.rememberOpenForms
 import app.stikling.pots.PotsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.rooms.RoomsScreen
@@ -64,7 +66,7 @@ internal fun OpenPages(
         val rest = now.dropLast(1)
         showNow(if (replacement == null) rest else rest + replacement)
     }
-    GuardOpenForms(current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() })
+    val forms = rememberOpenForms(current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() })
     val page = current.value.lastOrNull() ?: return
     val top = "${current.value.size}|$page"
     val back = { close() }
@@ -74,7 +76,7 @@ internal fun OpenPages(
     // Each form gets an id of its own, also when the same plant is edited again. A new plant keeps it as its own.
     val form = { kind: String, id: String -> open("$kind:$id|${Uuid.random()}") }
     val id = page.substringAfter(':')
-    holder.KeepPage(top) {
+    CompositionLocalProvider(LocalOpenForms provides forms) { holder.KeepPage(top) {
         when (page.substringBefore(':')) {
             "plant" -> {
                 val sync by app.sync.state.collectAsStateWithLifecycle()
@@ -155,5 +157,5 @@ internal fun OpenPages(
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }
-    }
+    } }
 }

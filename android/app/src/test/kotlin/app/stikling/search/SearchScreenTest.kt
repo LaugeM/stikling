@@ -430,6 +430,20 @@ class SearchScreenTest {
     }
 
     @Test
+    fun aPotFoundByItsNotesSaysSo() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(RawRecord.read(MainSpaces.collection, "pots",
+                """{"id":"${id(90)}","group":"Outer","name":"Zinc bucket","topCm":12.5,"notes":"Chip on the rim"}""")))
+        }
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("chip")
+        await("POTS · 1")
+        ui.onNodeWithText("Zinc bucket, 12.5 cm").assertExists()
+        ui.onNodeWithText("in the notes").assertExists()
+    }
+
+    @Test
     fun someoneWhoCantEditSeesAPotButCantOpenIt() {
         val space = RecordSpace(RecordOwner.Collection, "pot-viewer-space")
         val store = MemoryRecordStore()
