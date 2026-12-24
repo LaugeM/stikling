@@ -85,7 +85,7 @@ internal class PropagationSession(
     suspend fun act(batchId: String, action: BatchAction) {
         write {
             val latest = batch(batchId)
-            if (!latest.data.hasNo("deletedAt") || MeasurementForm.isDeleted(latest)) throw BatchGoneException()
+            if (MeasurementForm.isDeleted(latest)) throw BatchGoneException()
             (BatchActionPlan.plan(action, latest, role, context()) ?: throw BatchChangedException()) to Unit
         }
     }

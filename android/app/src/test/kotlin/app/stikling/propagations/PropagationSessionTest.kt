@@ -84,16 +84,26 @@ class PropagationSessionTest {
     }
 
     @Test
-    fun aBatchDeletedInEitherSpellingIsSaidToBeGone() = runBlocking {
-        val time = "\"2026-12-20T08:00:00Z\""
-        for (deleted in listOf(""","deletedAt":$time,"DeletedAt":null""", ""","deletedAt":null,"DeletedAt":$time""")) {
-            batch(deleted)
-            val before = stored().json
-            assertTrue(runCatching { session().load(id(1)) }.exceptionOrNull() is BatchGoneException)
-            assertTrue(runCatching { session().act(id(1), BatchAction.Delete) }.exceptionOrNull() is BatchGoneException)
-            assertEquals(before, stored().json)
-        }
+    fun aBatchDeletedInALaterSpellingIsSaidToBeGone() = runBlocking {
+        batch(""","deletedAt":null,"DeletedAt":"2026-12-20T08:00:00Z"""")
+        val before = stored().json
+        assertTrue(runCatching { session().load(id(1)) }.exceptionOrNull() is BatchGoneException)
+        assertTrue(runCatching { session().act(id(1), BatchAction.Delete) }.exceptionOrNull() is BatchGoneException)
+        assertEquals(before, stored().json)
         assertEquals(0, saves)
+    }
+
+    @Test
+    fun aBatchThatALaterSpellingBroughtBackIsThereAsOnTheWeb() = runBlocking {
+        batch(""","deletedAt":"2026-12-20T08:00:00Z","DeletedAt":null""")
+        session().load(id(1))
+        session().act(id(1), BatchAction.Delete)
+
+        // Sync reads the exact name, the web the last one
+        val data = stored().data
+        assertTrue(text(data["deletedAt"])!!.startsWith("2026-12-22"))
+        assertEquals(text(data["deletedAt"]), text(data["DeletedAt"]))
+        assertEquals(1, saves)
     }
 
     @Test

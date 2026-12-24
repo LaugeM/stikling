@@ -603,6 +603,11 @@ class PropagationActionsTest {
         ui.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
     }
 
+    // The sheet's button stays put while its fields scroll, so there is nothing to scroll to it
+    private fun pressSave() {
+        ui.onNode(hasText("Save") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick) { it() }
+    }
+
     private fun openCorrection() {
         save(entry())
         openProfile()
@@ -619,7 +624,7 @@ class PropagationActionsTest {
         waitToSave()
         // A sync elsewhere gives it another day in the meantime, which the correction of its text keeps
         save(entry(on = "2026-03-06"))
-        press("Save")
+        pressSave()
         ui.waitUntil(10_000) { text(list("timeline").single()["text"]) == "Two roots" }
         assertTrue(text(list("timeline").single()["occurredAt"])!!.startsWith("2026-03-06"))
         ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
@@ -632,7 +637,7 @@ class PropagationActionsTest {
         ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
         waitToSave()
         save(entry(""","deletedAt":"2026-03-07T00:00:00Z""""))
-        press("Save")
+        pressSave()
         waitFor("the entry is no longer here")
         val stored = list("timeline").single()
         assertEquals("Roots showing", text(stored["text"]))
@@ -645,7 +650,7 @@ class PropagationActionsTest {
         ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
         waitToSave()
         runBlocking { app.records.close() }
-        press("Save")
+        pressSave()
         waitFor("What you wrote is still here")
         ui.onNode(hasSetTextAction()).assertTextContains("Two roots")
     }
