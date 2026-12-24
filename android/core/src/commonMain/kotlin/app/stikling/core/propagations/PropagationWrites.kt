@@ -73,7 +73,7 @@ object PropagationWrites {
     fun setNameNote(record: RawRecord, note: String, role: CollectionRole, context: WriteContext): List<RecordWrite> {
         val batch = Batch(record, role, context)
         val cleaned = DotNetText.trim(note)
-        if (cleaned.isEmpty() || batch.text("deletedAt") != null || !blank(batch.text("nameNote"))) return emptyList()
+        if (cleaned.isEmpty() || batch.original.batchPresent("deletedAt") || !blank(batch.text("nameNote"))) return emptyList()
         batch.set("nameNote", JsonPrimitive(cleaned))
         return listOf(batch.edit())
     }
@@ -126,7 +126,7 @@ object PropagationWrites {
                 }
             } ?: PropagationStage.Started
             set(value) { set("stage", JsonPrimitive(value.name)) }
-        fun requireLive() = require(text("deletedAt") == null) { "The propagation is deleted." }
+        fun requireLive() = require(!original.batchPresent("deletedAt")) { "The propagation is deleted." }
         fun requireActive() = require(stage != PropagationStage.Done && stage != PropagationStage.Failed) { "The propagation is finished." }
 
         fun updated(): List<RecordWrite> {

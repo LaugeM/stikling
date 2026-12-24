@@ -106,4 +106,28 @@ class PropagationListTest {
         assertEquals(LocalDate(2026, 4, 5), history.entries.single().day)
         assertNull(history.care.single().kind)
     }
+
+    @Test
+    fun aDeleteInAnotherSpellingIsLeftOutOfTheListAndTheHistory() = runTest {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val other = "abcdef00-1234-4567-89ab-000000000002"
+        val gone = """"deletedAt":null,"DeletedAt":"2026-04-08T00:00:00Z""""
+        val input = """
+            {
+              "propagations":[{"id":"$id","nickname":"Paper cutting"},{"id":"$other","nickname":"Gone",$gone}],
+              "photos":[{"id":"$other","subjectId":"$id","subjectType":"Propagation",$gone}],
+              "timeline":[{"id":"$other","subjectId":"$id","subjectType":"Propagation","kind":"Note","text":"Gone",
+                "occurredAt":"2026-04-04T09:00:00Z",$gone}],
+              "propagationCareLogs":[{"id":"$other","propagationId":"$id","occurredOn":"2026-04-07",$gone}]
+            }
+        """
+        val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+        val loader = PropagationLoader(store, store.space, TimeZone.UTC)
+        val row = loader.load(LocalDate(2026, 4, 9), "en").filter(Progress.All).single()
+        assertEquals(id, row.id)
+        assertTrue(row.photos.isEmpty())
+        val history = loader.history(row)
+        assertTrue(history.entries.isEmpty())
+        assertTrue(history.care.isEmpty())
+    }
 }

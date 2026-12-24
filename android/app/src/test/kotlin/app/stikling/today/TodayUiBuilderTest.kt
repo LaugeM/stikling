@@ -154,6 +154,16 @@ class TodayUiBuilderTest {
     }
 
     @Test
+    fun changeOpensTheStretchItIsStoredAs() = runBlocking {
+        store.put("plants", monstera())
+        store.put("awayStretches",
+            """{"id":"${id(2)}","Id":"${id(3)}","from":"${day(-2)}","until":"${day(5)}","kind":"Away"}""",
+            """{"id":"${id(3)}","from":"${day(20)}","until":"${day(25)}","kind":"Away"}""")
+
+        assertEquals(id(2), ready().away!!.stretchId)
+    }
+
+    @Test
     fun theDayBackHasThePanelInPlaceOfTheWaterAndWorthALook() = runBlocking {
         store.put(
             "plants",

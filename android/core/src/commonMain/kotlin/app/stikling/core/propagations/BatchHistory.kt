@@ -57,7 +57,7 @@ suspend fun PropagationLoader.history(batch: Batch, danish: Boolean = false): Ba
 
     val care = store.mentioning(space, RecordKinds.propagationCareLogs.name, batch.id).mapNotNull { raw ->
         val data = raw.data
-        if (data.hasValue("deletedAt") || data.id("propagationId") != batch.id) return@mapNotNull null
+        if (data.batchPresent("deletedAt") || data.id("propagationId") != batch.id) return@mapNotNull null
         BatchCare(data.day("occurredOn") ?: return@mapNotNull null, timestamp(data.text("createdAt"), zone),
             data.value("kind", PropagationCareKind.Watered), data.int("moisture"), data.text("feedName"))
     }.sortedWith(compareByDescending<BatchCare> { it.day }.thenByDescending { it.created })

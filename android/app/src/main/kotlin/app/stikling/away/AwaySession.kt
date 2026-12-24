@@ -23,7 +23,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonNull
 
 /** What the list page shows: the stretches that are not deleted, and how many to look at first after a break. */
 internal data class AwayData(val stretches: List<AwayStretch>, val backLength: Int)
@@ -88,40 +87,61 @@ internal class AwaySession(
     private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
     private val reader = RecordReader(zone)
 
-    private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
+    private fun context(ids: () -> String = newId) =
+        WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = ids)
 
     /** The stretches that are not deleted, the last start first and then the last end, and the back list's length. */
     suspend fun load(): AwayData {
         val stretches = store.list(space, RecordKinds.awayStretches.name)
-            .mapNotNull { raw -> runCatching { reader.decode<AwayStretch>(raw.data) }.getOrNull() }
-            .filterNot { it.isDeleted }
+            // Named by the key it is stored under, which is what opening, saving and deleting find it by
+            .mapNotNull { raw -> runCatching { reader.decode<AwayStretch>(raw.data)?.copy(id = raw.key.id) }.getOrNull() }
             .sortedWith(compareByDescending<AwayStretch> { it.from }.thenByDescending { it.until })
         return AwayData(stretches, backLength(store.latestSettings(active.person, zone)))
     }
 
     /**
-     * Saves a new stretch, or an edit of one. An edit starts from what is stored now and sets only
-     * the fields that differ from [opened], the stretch as the form opened, so a change another
-     * device made in the meantime is kept. A stretch deleted elsewhere is not brought back, and one
-     * that can't be read is not overwritten with what the form holds.
+     * Saves a new stretch, or an edit of one. A new one is stored as [draftId], so trying the same form
+     * again finds what the first try wrote. [tried] is what the earlier tries of it held, in order,
+     * which tells what the form wrote itself from what another device has changed since. A try that is
+     * known to have stored nothing is not among them, or what it held would count as saved already.
+     *
+     * An edit starts from what is stored now and sets only the fields that differ from [opened], the
+     * stretch as the form opened, so a change another device made in the meantime is kept. A stretch
+     * deleted elsewhere is not brought back, and one that can't be read is not overwritten with what
+     * the form holds.
      */
-    suspend fun save(id: String?, from: LocalDate, until: LocalDate, kind: AwayKind, opened: AwayStretch? = null) {
+    suspend fun save(
+        id: String?, from: LocalDate, until: LocalDate, kind: AwayKind, opened: AwayStretch? = null,
+        draftId: String? = null, tried: List<AwayStretch> = emptyList(),
+    ) {
         write {
-            val context = context()
-            if (id == null) return@write listOf(AwayWrites.create(from, until, kind, context, role))
-            val stored = store.find(RecordKey(space, RecordKinds.awayStretches.name, id)) ?: throw AwayGoneException()
-            if (stored.data["deletedAt"]?.let { it !is JsonNull } == true) throw AwayGoneException()
+            val key = id ?: draftId ?: newId()
+            val stored = store.find(RecordKey(space, RecordKinds.awayStretches.name, key))
+            if (stored == null) {
+                if (id != null) throw AwayGoneException()
+                return@write listOf(AwayWrites.create(from, until, kind, context { key }, role))
+            }
+            if (AwayWrites.isDeleted(stored)) throw AwayGoneException()
             val now = try {
                 reader.decode<AwayStretch>(stored.data)
             } catch (_: IllegalArgumentException) {
                 null
             }
             if (now == null) throw AwayUnreadableException()
-            val effectiveFrom = if (opened != null && from == opened.from) now.from else from
-            val effectiveUntil = if (opened != null && until == opened.until) now.until else until
-            val effectiveKind = if (opened != null && kind == opened.kind) now.kind else kind
+            fun <V> effective(typed: V, field: (AwayStretch) -> V): V {
+                val current = field(now)
+                // What an earlier try of a new stretch wrote is the form's own, so the form may change it again
+                if (id == null && tried.any { field(it) == current }) return typed
+                val before = if (id == null) tried.lastOrNull() else opened
+                return if (before != null && typed == field(before)) current else typed
+            }
+            val effectiveFrom = effective(from) { it.from }
+            val effectiveUntil = effective(until) { it.until }
+            val effectiveKind = effective(kind) { it.kind }
+            if (id == null && now.from == effectiveFrom && now.until == effectiveUntil && now.kind == effectiveKind)
+                return@write emptyList()
             if (effectiveUntil <= effectiveFrom) throw AwayDaysApartException(effectiveKind)
-            listOf(AwayWrites.edit(stored, effectiveFrom, effectiveUntil, effectiveKind, context, role))
+            listOf(AwayWrites.edit(stored, effectiveFrom, effectiveUntil, effectiveKind, context(), role))
         }
     }
 

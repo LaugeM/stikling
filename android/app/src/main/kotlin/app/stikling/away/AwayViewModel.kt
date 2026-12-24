@@ -24,6 +24,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -56,10 +57,14 @@ internal data class AwayDraft(
     val opened: OpenedAway,
     /** Null while the stretch is new. */
     val id: String? = null,
+    /** What a new stretch is stored as, so a second save of the form doesn't add another. */
+    val newId: String? = null,
     val kind: AwayKind = AwayKind.Away,
     val length: QuietLength = QuietLength.Week,
     /** Someone has picked the day back themselves, so it no longer follows the day of leaving. */
     val untilTouched: Boolean = false,
+    /** What the saves of a new stretch held that can be stored without the app having heard of it. */
+    val tried: List<OpenedAway> = emptyList(),
 ) {
     /** The day back: picked for Away, and for quiet time worked out from the length unless a date is picked. */
     val end: LocalDate get() = if (kind == AwayKind.Away) until else quietEnd(from, length, until)
@@ -74,6 +79,16 @@ internal data class AwayDraft(
 
     /** The stretch as the form opened, for the session to leave another device's fields alone. */
     fun openedStretch(): AwayStretch? = id?.let { AwayStretch(it, opened.from, opened.until, opened.kind) }
+
+    /** The earlier saves of a new stretch, for the session to know its own fields from another device's. */
+    fun triedStretches(): List<AwayStretch> =
+        newId?.let { key -> tried.map { AwayStretch(key, it.from, it.until, it.kind) } }.orEmpty()
+
+    /** The form with this save remembered as the last one. An edit needs none, as it starts from [opened]. */
+    fun withTry(): AwayDraft {
+        val now = OpenedAway(kind, from, end, length)
+        return if (id != null) this else copy(tried = tried - now + now)
+    }
 }
 
 /** How a write ended, shown on the page that asked for it. */
@@ -135,6 +150,8 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     init {
         val saved = savedState.get<Bundle>(SAVED)
         draft = saved?.getString(DRAFT)?.let { runCatching { Json.decodeFromString<AwayDraft>(it) }.getOrNull() }
+            // A form kept by an older version has no id for its new stretch
+            ?.let { if (it.id == null && it.newId == null) it.copy(newId = Uuid.random().toString()) else it }
         handledNavId = saved?.getInt(HANDLED, -1) ?: -1
         formFromToday = saved?.getBoolean(FROM_TODAY) == true
         savedState.setSavedStateProvider(SAVED) {
@@ -217,7 +234,10 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         formFromToday = false
         val today = today()
         val until = today.plus(7, DateTimeUnit.DAY)
-        draft = AwayDraft(from = today, until = until, opened = OpenedAway(AwayKind.Away, today, until, QuietLength.Week))
+        draft = AwayDraft(
+            from = today, until = until, opened = OpenedAway(AwayKind.Away, today, until, QuietLength.Week),
+            newId = Uuid.random().toString(),
+        )
         problem = null
     }
 
@@ -246,10 +266,15 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
     }
 
     fun save(view: CollectionView) {
-        val session = session ?: return
         val form = draft ?: return
         if (busy) return
         tries++
+        val session = session
+        if (session == null) {
+            // A form Android brought back is drawn before the records are open, and they may never open
+            problem = AwayProblem(AwayProblemKind.SaveFailed)
+            return
+        }
         val end = form.end
         if (end <= form.from) {
             problem = AwayProblem(
@@ -259,26 +284,35 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         }
         busy = true
         problem = null
+        // Kept before the write, so a form Android brings back knows of it. A save that failed stored
+        // nothing, as it is one transaction, so it is taken out again and the next one counts as typed.
+        draft = form.withTry()
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) {
-                    session.save(form.id, form.from, end, form.kind, form.openedStretch())
+                    session.save(
+                        form.id, form.from, end, form.kind, form.openedStretch(), form.newId, form.triedStretches(),
+                    )
                 }
                 draft = null
                 load(view)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: AwayGoneException) {
+                forgetTry(form)
                 // Said on the form, which stays open, so what was typed isn't lost
                 problem = AwayProblem(AwayProblemKind.Gone)
             } catch (_: AwayUnreadableException) {
+                forgetTry(form)
                 problem = AwayProblem(AwayProblemKind.Unreadable)
             } catch (days: AwayDaysApartException) {
+                forgetTry(form)
                 // Another device moved a day while the form was open, and the days no longer fit
                 problem = AwayProblem(
                     if (days.kind == AwayKind.Away) AwayProblemKind.BackAfterLeave else AwayProblemKind.EndAfterStart,
                 )
             } catch (error: Exception) {
+                forgetTry(form)
                 log(error)
                 problem = AwayProblem(AwayProblemKind.SaveFailed)
             } finally {
@@ -287,11 +321,20 @@ internal class AwayViewModel(application: Application, savedState: SavedStateHan
         }
     }
 
+    /** Puts the tries back to what [form] had before its save, unless another form is open by now. */
+    private fun forgetTry(form: AwayDraft) {
+        draft = draft?.let { if (it.newId == form.newId) it.copy(tried = form.tried) else it }
+    }
+
     fun remove(view: CollectionView) {
-        val session = session ?: return
         val id = draft?.id ?: return
         if (busy) return
         tries++
+        val session = session
+        if (session == null) {
+            problem = AwayProblem(AwayProblemKind.DeleteFailed)
+            return
+        }
         busy = true
         problem = null
         viewModelScope.launch {

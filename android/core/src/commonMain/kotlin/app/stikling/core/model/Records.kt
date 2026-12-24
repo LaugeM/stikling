@@ -1,6 +1,7 @@
 /** Read-only projections. Edit raw records with JsonEdit so unknown fields survive. */
 package app.stikling.core.model
 
+import app.stikling.core.care.AwayStretch
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.sync.guid
@@ -54,6 +55,8 @@ private val timelineNames = setOf(
     "mentions", "edits", "createdAt", "updatedAt", "deletedAt",
 )
 
+private val awayNames = setOf("id", "from", "until", "kind", "deletedAt")
+
 private val placeNames = setOf(
     "name", "roomId", "mergedIntoId", "outdoors", "frostFree", "notes", "windows", "sunHours", "fromWindow", "inTheWay",
     "leftOn", "roundOrder", "map", "createdAt", "updatedAt", "deletedAt",
@@ -78,6 +81,7 @@ internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T
     Place::class -> placeFields(stored)
     CareLog::class -> careLogFields(stored)
     TimelineEntry::class -> timelineFields(stored)
+    AwayStretch::class -> awayFields(stored)
     Problem::class, ProblemUpdate::class, PestCase::class, PestTreatment::class ->
         fieldsInAnyCase(stored, serializer<T>().descriptor)
     else -> stored
@@ -86,6 +90,10 @@ internal inline fun <reified T> asRead(stored: JsonObject): JsonObject = when (T
 /** A history line with its names as the app reads them. */
 @PublishedApi
 internal fun timelineFields(stored: JsonObject): JsonObject = stored.inAnyCase(timelineNames)
+
+/** An away stretch with its names as the app reads them. */
+@PublishedApi
+internal fun awayFields(stored: JsonObject): JsonObject = stored.inAnyCase(awayNames)
 
 /** A room or spot with its names as the app reads them. */
 @PublishedApi

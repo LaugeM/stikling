@@ -83,6 +83,19 @@ class PropagationSessionTest {
     }
 
     @Test
+    fun aBatchDeletedInEitherSpellingIsSaidToBeGone() = runBlocking {
+        val time = "\"2026-12-20T08:00:00Z\""
+        for (deleted in listOf(""","deletedAt":$time,"DeletedAt":null""", ""","deletedAt":null,"DeletedAt":$time""")) {
+            batch(deleted)
+            val before = stored().json
+            assertTrue(runCatching { session().load(id(1)) }.exceptionOrNull() is BatchGoneException)
+            assertTrue(runCatching { session().act(id(1), BatchAction.Delete) }.exceptionOrNull() is BatchGoneException)
+            assertEquals(before, stored().json)
+        }
+        assertEquals(0, saves)
+    }
+
+    @Test
     fun movingToRootingSavesTheStageTheFirstRootAndOneHistoryLine() = runBlocking {
         batch()
         val noted = session().setStage(id(1), PropagationStage.Rooting)
