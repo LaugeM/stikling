@@ -30,6 +30,8 @@ import app.stikling.core.sync.sendsFiles
 import app.stikling.core.sync.sendsPhotos
 import app.stikling.core.sync.settingsReady
 import app.stikling.core.tidy.RecentlyRemoved
+import app.stikling.core.today.WriteContext
+import app.stikling.sellers.adoptSellers
 import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
@@ -37,6 +39,7 @@ import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -149,6 +152,9 @@ internal class AppSync(
     private val freeFailed: (Exception) -> Unit = {
         Log.w("AppSync", "Old deleted photos and files weren't freed: ${it.javaClass.name}")
     },
+    private val adoptFailed: (Exception) -> Unit = {
+        Log.w("AppSync", "Sellers weren't made from \"Where from\": ${it.javaClass.name}")
+    },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -170,6 +176,10 @@ internal class AppSync(
     private var refusals = RefusedUploads()
     /** The collections [freeDeleted] has run for since the app started. */
     private val swept = mutableSetOf<RecordSpace>()
+    /** The collections of an account that the last run pulled all of. */
+    private val pulled = mutableSetOf<RecordSpace>()
+    /** The collections [makeSellers] has run for, and nothing has come to since. */
+    private val adopted = mutableSetOf<RecordSpace>()
     private var job: RunningJob? = null
 
     init {
@@ -188,6 +198,7 @@ internal class AppSync(
         started = true
         refresh()
         freeDeleted()
+        makeSellersOpened()
         timer = scope.launch {
             while (true) {
                 delay(every)
@@ -319,6 +330,8 @@ internal class AppSync(
         wanted = null
         settled = false
         login = next
+        // What is on the phone for an account is only known to be whole after a run of this sign-in.
+        pulled.clear()
         // A run of the old sign-in can still be ending, so it keeps the ones it has.
         refusals = RefusedUploads()
         job = null
@@ -458,6 +471,7 @@ internal class AppSync(
             bump(next.active)
             if (next.active != null) scope.launch { reschedule() }
             freeDeleted()
+            makeSellersOpened()
         }
     }
 
@@ -478,6 +492,38 @@ internal class AppSync(
                     freeFailed(e)
                 }
             }
+        }
+    }
+
+    private fun makeSellersOpened() {
+        val active = status.value.active ?: return
+        if (started) scope.launch { operations.withLock { makeSellers(active) } }
+    }
+
+    /**
+     * Makes sellers for the old "Where from" texts in [active]'s collection, as the web does at
+     * start-up, after a sync and after a restore. The caller holds [operations].
+     *
+     * Only for a collection that is here as a whole. A new seller gets the id its name makes and the
+     * time now, so it would win over one on the server that has been renamed, merged or deleted and
+     * hasn't come yet. The records saved with no account are all here from the beginning. A
+     * collection of an account is once a run has pulled all of it.
+     */
+    private suspend fun makeSellers(active: ActiveRecords) {
+        val due = synchronized(this) {
+            active.canEdit && (active.login == null || active.space in pulled) && adopted.add(active.space)
+        }
+        if (!due) return
+        try {
+            val context = WriteContext(
+                active.space, Clock.System.now(), TimeZone.currentSystemDefault(), active.personId,
+            ) { Uuid.random().toString() }
+            open().adoptSellers(context, { isSignedIn(active) }) { localWrite(active) }
+        } catch (e: CancellationException) {
+            synchronized(this) { adopted.remove(active.space) }
+            throw e
+        } catch (e: Exception) {
+            adoptFailed(e)
         }
     }
 
@@ -583,11 +629,18 @@ internal class AppSync(
         result
     }
 
-    private fun restored(active: ActiveRecords) {
-        // The backup can have replaced what the server refused.
-        synchronized(this) { if (active.login === login) refusals = RefusedUploads() }
+    private suspend fun restored(active: ActiveRecords) {
+        synchronized(this) {
+            // The backup can have replaced what the server refused.
+            if (active.login === login) refusals = RefusedUploads()
+            // It can also hold plants whose sellers were never made. For an account, the next run sees
+            // to those.
+            pulled.remove(active.space)
+            adopted.remove(active.space)
+        }
         localWrite(active)
         scope.launch { reschedule() }
+        makeSellers(active)
     }
 
     @Synchronized
@@ -664,6 +717,7 @@ internal class AppSync(
 
     /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */
     private suspend fun sync(expected: Login): RunEnd {
+        synchronized(this) { pulled.clear() }
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
         var members: List<Membership>? = null
@@ -721,6 +775,7 @@ internal class AppSync(
             val counted = run.settled() && run.collections.values.none { it.media?.collectionFull == true }
             update(expected) { it.copy(refusedMedia = if (counted) refused else maxOf(refused, it.refusedMedia)) }
             changed = mover.changed || !done || run.received()
+            makeSellersPulled(me.personId, run, mover.changed)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -754,6 +809,20 @@ internal class AppSync(
             done -> RunEnd.Done
             else -> RunEnd.Failed
         }
+    }
+
+    // A run that stopped on the way through a collection can have brought plants and not yet their
+    // sellers, so only those it got to the end of count.
+    private suspend fun makeSellersPulled(person: String, run: SyncRun, moved: Boolean) {
+        synchronized(this) {
+            for ((id, result) in run.collections) {
+                if (result.more) continue
+                val space = collectionSpace(person, id)
+                pulled += space
+                if (moved || result.received > 0) adopted.remove(space)
+            }
+        }
+        state.value.active?.let { makeSellers(it) }
     }
 
     /** Whether signed-out records are here, for a run that stopped before it could move them. */
