@@ -1,5 +1,7 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.sync.nextUpdatedPast
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -12,9 +14,7 @@ import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.hasValue
-import app.stikling.core.sync.string
 import app.stikling.core.sync.RecordStamp
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -174,10 +174,8 @@ object PropagationWrites {
             validate()
             if (text("createdAt")?.let { timestamp(it, context.zone) } in listOf(null, defaultStamp))
                 set("createdAt", JsonPrimitive(wireStamp(context.now)))
-            // Each reader may see a different clock. Correct a far-future one without losing a valid newer edit.
-            val (next, previousText) = listOfNotNull(text("updatedAt"), original["updatedAt"].string)
-                .mapNotNull { raw -> timestamp(raw, context.zone)?.let { SyncRules.nextUpdatedAt(it, context.now) to raw } }
-                .maxByOrNull { it.first } ?: (SyncRules.nextUpdatedAt(defaultStamp, context.now) to null)
+            val previousText = updatedToPass(original, now = context.now, zone = context.zone)
+            val next = nextUpdatedPast(original, context.now, context.zone)
             // TouchUpdatedAt keeps the previous offset only when adding a tick to the previous clock.
             val offset = if (next > context.now && previousText != null)
                 savedOffset.find(previousText)?.value?.let(UtcOffset::parse) ?: UtcOffset.ZERO else UtcOffset.ZERO

@@ -42,7 +42,6 @@ object BasicPlantFormWrites {
         require(data["deletedAt"].let { it == null || it == JsonNull }) { "deleted" }
         require(defaults.all { (key, value) -> key in basic || key !in data || data[key] == value }) { "advancedForm" }
         require(name != null && formText(name) != null) { "name" }
-        val previousText = (data["updatedAt"] as? JsonPrimitive)?.contentOrNull
 
         val changes = mutableListOf<JsonEdit>()
         fun change(key: String, value: JsonElement) {
@@ -52,7 +51,7 @@ object BasicPlantFormWrites {
         val old = (data["placeId"] as? JsonPrimitive)?.contentOrNull
         if (old != placeId) change("placeId", text(placeId))
         if ((timestamp((data["createdAt"] as? JsonPrimitive)?.contentOrNull, ctx.zone) ?: formEpoch) == formEpoch) change("createdAt", JsonPrimitive(formStamp(ctx.now)))
-        change("updatedAt", JsonPrimitive(formUpdated(previousText, ctx)))
+        change("updatedAt", JsonPrimitive(updatedPast(data, ctx)))
         val writes = mutableListOf<RecordWrite>(RecordWrite.Edit(before.key, changes))
         if (old == placeId) return writes
         val from = old?.let(placeName)

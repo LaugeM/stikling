@@ -1,12 +1,12 @@
 package app.stikling.core.fields
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
 import app.stikling.core.sellers.sellerPlantEnumView
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.plantform.formStamp
-import app.stikling.core.plantform.formUpdated
 import app.stikling.core.plantform.PlantRow
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
@@ -90,7 +90,7 @@ class OwnFieldWrites(fields: List<RawRecord>, plants: List<RawRecord>, private v
         val pairs = updates.toMutableMap()
         if (!deleting && instant(data, "createdAt") == MIN_INSTANT) pairs["createdAt"] = JsonPrimitive(formStamp(context.now))
         instant(data, "updatedAt")
-        val now = JsonPrimitive(formUpdated(data.text("updatedAt"), context))
+        val now = JsonPrimitive(updatedPast(data, context))
         pairs["updatedAt"] = now
         if (deleting) pairs["deletedAt"] = now
         return RecordWrite.Edit(row.key, pairs.map { (k, v) -> JsonEdit.Set(listOf(JsonStep.Field(k)), v) })

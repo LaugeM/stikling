@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import app.stikling.ActiveRecords
 import app.stikling.core.care.SubjectType
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.media.MediaStore
 import app.stikling.core.photos.PhotoDateSource
 import app.stikling.core.photos.PhotoWrites
@@ -37,7 +38,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonNull
 
 /**
  * The plant, propagation or wish some photos are for, in the collection it was picked in. A [draft] is one that isn't
@@ -668,10 +668,10 @@ internal class Photos(
     private suspend fun save(
         photos: List<WaitingPhoto>, target: PhotoTarget, note: String?, day: LocalDate?, who: ActiveRecords, store: RecordStore,
     ): Int? {
-        val subject = store.find(target.key)?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull } ?: return null
+        val subject = store.find(target.key)?.takeUnless(MeasurementForm::isDeleted) ?: return null
         // A wish that was marked as got has moved its photos on, so one that comes late follows them
         val became = if (target.type != SubjectType.Wish) null
-            else WishWrites.became(subject)?.let { store.find(it) }?.takeUnless { (it.data["deletedAt"] ?: JsonNull) != JsonNull }
+            else WishWrites.became(subject)?.let { store.find(it) }?.takeUnless(MeasurementForm::isDeleted)
         // A photo whose record was saved just before the app was stopped is already where it belongs
         val fresh = photos.filter { store.find(photoKey(target.space, it.id)) == null }
         val context = WriteContext(target.space, clock.now(), zone(), who.personId, newId)

@@ -1,5 +1,6 @@
 package app.stikling.core.sync
 
+import app.stikling.core.storage.isWebField
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -83,6 +84,22 @@ object SyncRules {
 
     private fun version(raw: String, zone: TimeZone): SyncVersion? =
         raw.recordObject()?.let { SyncVersion.of(raw, it, zone) }
+}
+
+/**
+ * The updatedAt a new time has to be worked out from, among every spelling in [records]. Sync reads the exact name
+ * and the pages the last spelling, and a save writes them all, so the new time has to pass each of them. Each is
+ * corrected by itself, since one that is far ahead must not hide a small lead in another. Null when none can be read.
+ */
+internal fun updatedToPass(vararg records: JsonObject, now: Instant, zone: TimeZone): String? = records
+    .flatMap { data -> data.entries.filter { it.key.isWebField("updatedAt") }.map { it.value.string } }
+    .mapNotNull { text -> timestamp(text, zone)?.let { text to SyncRules.nextUpdatedAt(it, now) } }
+    .asReversed().maxByOrNull { it.second }?.first
+
+/** The new updatedAt for a change to [data], see [updatedToPass]. */
+internal fun nextUpdatedPast(data: JsonObject, now: Instant, zone: TimeZone): Instant {
+    val previous = timestamp(updatedToPass(data, now = now, zone = zone), zone) ?: Instant.parse("0001-01-01T00:00:00Z")
+    return SyncRules.nextUpdatedAt(previous, now)
 }
 
 /** One version of a record, parsed once. [data] is what [json] says. */

@@ -1,6 +1,7 @@
 package app.stikling.problems
 
 import app.stikling.ActiveRecords
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.problems.ProblemBook
 import app.stikling.core.problems.ProblemReader
@@ -183,7 +184,7 @@ internal class ProblemsSession(
     private suspend fun all(kind: RecordKind) = store.list(space, kind.name)
 
     private suspend fun knownPlants() = all(RecordKinds.plants)
-        .filter { it.data["deletedAt"].let { at -> at == null || at.toString() == "null" } }
+        .filterNot(MeasurementForm::isDeleted)
         .map { it.key.id }.toSet()
 
     /**

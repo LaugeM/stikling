@@ -1,8 +1,7 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.sync.updatedToPass
 import kotlinx.serialization.json.JsonObject
-import app.stikling.core.sync.string
-import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetText
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
@@ -41,13 +40,6 @@ internal fun formUpdated(previousText: String?, ctx: WriteContext): String {
     return formStamp(next, offset)
 }
 
-/**
- * The changed time for a save over [data]. Sync reads the exact name and the pages the last spelling, so the new time
- * passes both. Each is corrected by itself, since one that is far ahead must not hide a small lead in the other.
- */
-internal fun updatedPast(data: JsonObject, ctx: WriteContext): String {
-    val pages = data.webField("updatedAt").string
-    val sync = data["updatedAt"].string
-    fun next(text: String?) = SyncRules.nextUpdatedAt(timestamp(text, ctx.zone) ?: formEpoch, ctx.now)
-    return formUpdated(if (sync != null && next(sync) > next(pages)) sync else pages, ctx)
-}
+/** The changed time for a save over [data], past every spelling of it. */
+internal fun updatedPast(data: JsonObject, ctx: WriteContext): String =
+    formUpdated(updatedToPass(data, now = ctx.now, zone = ctx.zone), ctx)

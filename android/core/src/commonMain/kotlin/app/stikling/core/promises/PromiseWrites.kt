@@ -1,5 +1,7 @@
 package app.stikling.core.promises
 
+import app.stikling.core.plantform.updatedPast
+import app.stikling.core.sync.updatedToPass
 import app.stikling.core.model.*
 import app.stikling.core.plantform.*
 import app.stikling.core.stock.storedDecimal
@@ -314,7 +316,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
 
     private fun stamp(record: RawRecord): JsonPrimitive {
         record.data.stamp("updatedAt", context)
-        return JsonPrimitive(formUpdated(record.data.text("updatedAt"), context))
+        return JsonPrimitive(updatedPast(record.data, context))
     }
 
     private fun saved(record: RawRecord, next: Map<String, JsonElement>, previous: Map<String, JsonElement?>,
@@ -325,8 +327,10 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         if (stampSource.stamp("createdAt", context) in listOf(null, MIN_INSTANT))
             edits.addAll(record.data.setEdits("createdAt", JsonPrimitive(now)))
         // A restored row has to win over its deletion, also when that came from a clock that is ahead.
-        val latest = listOf(stampSource, record.data).maxBy { it.stamp("updatedAt", context) ?: MIN_INSTANT }
-        edits.addAll(record.data.setEdits("updatedAt", JsonPrimitive(formUpdated(latest.text("updatedAt"), context))))
+        stampSource.stamp("updatedAt", context)
+        record.data.stamp("updatedAt", context)
+        val latest = updatedToPass(stampSource, record.data, now = context.now, zone = context.zone)
+        edits.addAll(record.data.setEdits("updatedAt", JsonPrimitive(formUpdated(latest, context))))
         return RecordWrite.Edit(record.key, edits)
     }
 

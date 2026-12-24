@@ -195,7 +195,9 @@ class SyncEngine(
             val local = change.record ?: return@withPullLock false
             val base = RawRecord.read(space, SyncKinds.SETTINGS, remote)
             val previous = maxOf(stamp.updatedAt, checkNotNull(RecordStamp.read(local.data, zone)).updatedAt)
-            val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, now()))
+            val at = now()
+            val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, at,
+                nextUpdatedPast(base.data, at, zone), nextUpdatedPast(local.data, at, zone)))
             val edits = pickedSettings(local.data, base.data).map { (key, value) ->
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
             } + base.data.setEdits("updatedAt", JsonPrimitive(updated))

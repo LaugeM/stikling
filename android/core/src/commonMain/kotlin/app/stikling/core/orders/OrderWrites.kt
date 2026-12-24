@@ -1,5 +1,6 @@
 package app.stikling.core.orders
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.measurements.restored
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.MIN_INSTANT
@@ -186,7 +187,8 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
     private fun change(row: RawRecord, fields: JsonObject, deletion: Boolean) {
         require(HelperSync.maySend(row.key.kind, row.json, ctx.createdBy.orEmpty(), role))
         val data = row.data
-        val updated = stamp(SyncRules.nextUpdatedAt(time(data, "updatedAt"), ctx.now))
+        time(data, "updatedAt") // Refuses a time that can't be read
+        val updated = stamp(nextUpdatedPast(data, ctx.now, ctx.zone))
         val edits = mutableListOf<JsonEdit>()
         fun set(k: String, v: JsonElement) { edits += JsonEdit.Set(listOf(JsonStep.Field(data.spelling(k) ?: k)), storedValue(k, v)) }
         for ((key, value) in fields) if (!same(key, data.value(key), value)) set(key, value)

@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.*
@@ -89,7 +90,10 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
         val children = ids.mapIndexed { i, id ->
             require(id != target?.key?.id && id != data.id("parentPlantId"))
             if (id in byId) require(live[id]?.batchId("fromPropagationId") == batch.id)
-            newPlant(id, batch, data, parent, request, i, single, cover)
+            val child = newPlant(id, batch, data, parent, request, i, single, cover)
+            // A retry writes over the plant that is stored, so its time has to pass that one's
+            val previous = byId[id] ?: return@mapIndexed child
+            child.edit(listOf(set("updatedAt", JsonPrimitive(updatedPast(previous.data, context)))))
         }
         require(timeline.all { it.key.space == context.space && it.key.kind == "timeline" })
         val created = if (ids.none { it in byId }) emptySet() else timeline.mapNotNull { raw ->
@@ -255,7 +259,7 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
         return edit(record, buildJsonObject {
             for ((key, value) in fields) put(key, value)
             if ((timestamp(data["createdAt"].string, context.zone) ?: formEpoch) == formEpoch) put("createdAt", stamp)
-            put("updatedAt", formUpdated(data["updatedAt"].string, context))
+            put("updatedAt", updatedPast(record.data, context))
         })
     }
 

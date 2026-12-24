@@ -1,5 +1,6 @@
 package app.stikling.core.rooms
 
+import app.stikling.core.sync.nextUpdatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.Place
 import app.stikling.core.model.RecordReader
@@ -11,14 +12,11 @@ import app.stikling.core.plantform.formTextKey
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
-import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
-import app.stikling.core.sync.timestamp
 import app.stikling.core.today.Places
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
-import kotlin.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -266,11 +264,7 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
     private fun result() = written.map { working.getValue(it) }
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
-    private fun stampAfter(record: RawRecord): String {
-        val previous = placeFields(record.data)["updatedAt"].string?.let { timestamp(it, ctx.zone) }
-            ?: Instant.parse("0001-01-01T00:00:00Z")
-        return formStamp(SyncRules.nextUpdatedAt(previous, ctx.now))
-    }
+    private fun stampAfter(record: RawRecord): String = formStamp(nextUpdatedPast(record.data, ctx.now, ctx.zone))
 
     private fun name(value: Enum<*>?): JsonElement = value?.let { JsonPrimitive(it.name) } ?: JsonNull
 

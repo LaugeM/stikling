@@ -1,5 +1,6 @@
 package app.stikling.core.sellers
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -12,7 +13,6 @@ import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.plantform.PlantRow
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.plantform.formText
-import app.stikling.core.plantform.formUpdated
 import app.stikling.core.propagations.validateBatch
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
@@ -258,7 +258,7 @@ class SellerWrites(
     private fun change(row: RawRecord, changes: Map<String, JsonElement>, deleting: Boolean = false): RecordWrite.Edit {
         val data = row.data
         instant(data, "updatedAt")
-        val next = JsonPrimitive(formUpdated(data.text("updatedAt"), context))
+        val next = JsonPrimitive(updatedPast(data, context))
         val values = changes.toMutableMap()
         if (!deleting && (instant(data, "createdAt") ?: MIN_INSTANT) == MIN_INSTANT)
             values["createdAt"] = JsonPrimitive(formStamp(context.now))
