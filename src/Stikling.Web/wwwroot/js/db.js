@@ -334,7 +334,7 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
-export async function put(storeName, value) {
+export async function put(storeName, value, insertOnly = false) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -350,6 +350,8 @@ export async function put(storeName, value) {
             // yet doesn't erase what a newer version added on another device. The fields it knows
             // are always written, even when empty, so this never brings back a cleared value.
             const stored = request.result;
+            // Another tab or a pull may have filled the id since adoption read the list.
+            if (insertOnly && stored) return;
             if (stored)
                 for (const [name, field] of Object.entries(stored))
                     if (!(name in value)) value[name] = field;

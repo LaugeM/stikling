@@ -15,6 +15,8 @@ import kotlin.time.Instant
 object SyncRules {
     const val BATCH_SIZE = 500
     const val MAX_RECORD_LENGTH = 100_000
+    // A name inferred from text must lose to any edit, including one still waiting to upload.
+    val adoptedAt = Instant.fromEpochSeconds(0)
     val maxAhead = 1.days
     val keptWhenDeleted = listOf("id", "createdAt", "updatedAt", "deletedAt")
     val mergeableKinds = listOf("places", "sellers")

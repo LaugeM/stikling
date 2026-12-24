@@ -109,6 +109,8 @@ public class PotsPageTests : RoomMapTestSupport
 
     private sealed class InMemoryPots : InMemoryRecords<Pot>, IPotRepository
     {
+        public Task AddAdoptedAsync(Pot item) => throw new NotSupportedException();
+
         public Task<ContainerList> GetContainersAsync() => Task.FromResult(ContainerList.None);
     }
 }

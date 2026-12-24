@@ -7,6 +7,23 @@ const DB = "../../src/Stikling.Web/wwwroot/js/db.js";
 
 const COLLECTION = "11111111-2222-3333-4444-555555555555";
 
+test("adoption queues a new record and leaves a concurrent edit or deletion alone", async () => {
+    install();
+    const db = await importFresh(DB, "adoption");
+    for (const kind of ["sellers", "pots"]) {
+        const made = { id: "one", updatedAt: "1970-01-01T00:00:00+00:00" };
+        await db.put(kind, made, true);
+        assert.equal((await db.getPending([kind], 10)).length, 1);
+        const edited = { id: "one", updatedAt: "2026-01-01T00:00:00Z", owned: 7 };
+        if (kind === "sellers") edited.deletedAt = edited.updatedAt;
+        await db.put(kind, edited);
+        const pending = await db.getPending([kind], 10);
+        await db.put(kind, made, true);
+        assert.deepEqual(await db.get(kind, "one"), edited);
+        assert.deepEqual(await db.getPending([kind], 10), pending);
+    }
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");

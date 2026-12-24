@@ -504,10 +504,8 @@ internal class AppSync(
      * Makes sellers for the old "Where from" texts in [active]'s collection, as the web does at
      * start-up, after a sync and after a restore. The caller holds [operations].
      *
-     * Only for a collection that is here as a whole. A new seller gets the id its name makes and the
-     * time now, so it would win over one on the server that has been renamed, merged or deleted and
-     * hasn't come yet. The records saved with no account are all here from the beginning. A
-     * collection of an account is once a run has pulled all of it.
+     * Wait for a complete pull so we see existing sellers before inferring any from names.
+     * With no account the collection is already here.
      */
     private suspend fun makeSellers(active: ActiveRecords) {
         // The role can have changed, or another collection been opened, while this waited its turn

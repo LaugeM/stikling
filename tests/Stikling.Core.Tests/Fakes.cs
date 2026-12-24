@@ -356,6 +356,12 @@ internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
 {
     public Dictionary<Guid, Pot> Pots => Records;
 
+    public Task AddAdoptedAsync(Pot item)
+    {
+        Pots.Add(item.Id, item);
+        return Task.CompletedTask;
+    }
+
     public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Pots.Values));
 
     protected override void Check(Pot pot)
@@ -425,6 +431,12 @@ internal sealed class FakeSellerRepository : ISellerRepository
     private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     public Dictionary<Guid, Seller> Sellers { get; } = [];
+
+    public Task AddAdoptedAsync(Seller item)
+    {
+        Sellers.Add(item.Id, item);
+        return Task.CompletedTask;
+    }
 
     public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));
 

@@ -98,8 +98,8 @@ object PotWrites {
         it.take(19) + it.substring(19, 27).trimEnd('0').trimEnd('.') + it.substring(27)
     }
 
-    private fun make(id: String, name: String, owned: Int, context: WriteContext): RecordWrite.New {
-        val stamp = wireStamp(context.now)
+    private fun make(id: String, name: String, owned: Int, context: WriteContext, at: Instant = context.now): RecordWrite.New {
+        val stamp = wireStamp(at)
         val data = buildJsonObject {
             put("group", "Standalone"); put("forPropagation", true); put("name", name); put("material", "Plastic")
             for (key in listOf("colour", "topCm", "bottomCm", "heightCm", "rimMm")) put(key, JsonNull)
@@ -145,7 +145,7 @@ object PotWrites {
             val (name, batches) = group
             val id = containerId(name)
             if (id in all.byId || all.named(key) != null) null
-            else make(id, name, batches.count { isActive(it) }.coerceAtLeast(1), context)
+            else make(id, name, batches.count { isActive(it) }.coerceAtLeast(1), context, SyncRules.adoptedAt)
         }
     }
 

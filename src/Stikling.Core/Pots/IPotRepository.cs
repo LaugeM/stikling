@@ -10,4 +10,7 @@ public interface IPotRepository : IRepository<Pot>
     /// one never seen.
     /// </summary>
     Task<ContainerList> GetContainersAsync();
+
+    /// <summary>Inserts a record made from text with its original dates, only if the id is free.</summary>
+    Task AddAdoptedAsync(Pot item);
 }

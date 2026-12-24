@@ -18,6 +18,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.setEdits
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.MergeLink
 import app.stikling.core.sync.MergeTargets
@@ -126,7 +127,7 @@ class SellerWrites(
         val writes = names.mapNotNull { (key, wanted) ->
             val (name, kind) = wanted
             val id = idFor(name)
-            if (id in byId || key in taken) null else RecordWrite.New(newSeller(id, name, kind))
+            if (id in byId || key in taken) null else RecordWrite.New(newSeller(id, name, kind, formStamp(SyncRules.adoptedAt)))
         }
         return AdoptedSellers(writes.size, writes)
     }
@@ -267,9 +268,8 @@ class SellerWrites(
         return RecordWrite.Edit(row.key, values.flatMap { (key, value) -> data.setEdits(key, value) })
     }
 
-    private fun newSeller(id: String, name: String, kind: SellerKind): RawRecord {
+    private fun newSeller(id: String, name: String, kind: SellerKind, stamp: String = formStamp(context.now)): RawRecord {
         require(clean(name) != null)
-        val stamp = formStamp(context.now)
         return RawRecord.read(context.space, "sellers", buildJsonObject {
             put("name", name); put("kind", kind.name); put("notes", JsonNull); put("mergedIntoId", JsonNull)
             put("id", id); put("createdAt", stamp); put("updatedAt", stamp); put("deletedAt", JsonNull)

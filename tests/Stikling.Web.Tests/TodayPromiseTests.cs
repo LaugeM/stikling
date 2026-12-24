@@ -193,6 +193,8 @@ public class TodayPromiseTests : PropagationPageTestSupport
     /// <summary>The sellers of a collection with none in it, which the orders service asks for while Today loads.</summary>
     private sealed class NoSellers : ISellerRepository
     {
+        public Task AddAdoptedAsync(Seller item) => throw new NotSupportedException();
+
         public Task<SellerList> GetSellersAsync() => Task.FromResult(SellerList.None);
 
         public Task SaveAsync(Seller seller) => Task.CompletedTask;
