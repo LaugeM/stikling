@@ -1741,7 +1741,7 @@
                 "ownerType": "Plant",
                 "ownerId": "abcdef00-1234-4567-89ab-000000000012",
                 "ownerName": "Monstera Thai",
-                "label": "Care",
+                "label": "Old mist",
                 "snippet": "fine spray fallback",
                 "ranges": [
                   {
@@ -1768,7 +1768,7 @@
                 "ownerType": "Plant",
                 "ownerId": "abcdef00-1234-4567-89ab-000000000012",
                 "ownerName": "Monstera Thai",
-                "label": "Foliar feed",
+                "label": "Old mist",
                 "snippet": "fine spray foliar",
                 "ranges": [
                   {

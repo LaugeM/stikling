@@ -146,7 +146,7 @@ data class DiaryCare(
     val createdAt: Instant? = null,
     /** The unit in the record itself. Only this one decides what the next harvest starts with. */
     val storedHarvestUnit: HarvestUnit? = null,
-    /** What the own kind is called now, or null when it was removed. A correction leaves [ownName] as it is. */
+    /** What the own kind is called, the last name of a removed one, or null when no name is stored. A correction leaves [ownName] as it is. */
     val currentName: String? = null,
 ) : DiaryEntry {
     val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
@@ -189,7 +189,8 @@ private suspend fun PlantReader.read(
     val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
     val batches = PropagationLoader(store, space, zone).load(today, language).all
     val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
-    val ownNames = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it) }
+    // Removed kinds too, so their entries show the last name they had
+    val ownNames = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it, keepDeleted = true) }
         .mapNotNull { kind -> kind.name.trim().ifEmpty { null }?.let { kind.id to it } }.toMap()
     val (diary, unreadable) = diary(all, row, person, role, ownNames, language == "da")
     return PlantPage(
@@ -263,7 +264,8 @@ private suspend fun PlantReader.diary(
         care.createdAt?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
         add(care.day, care)
     }
-    val measures = MeasurementForm.byEntry(all.mentioning(space, RecordKinds.measurements.name, id), zone, danish)
+    val measures = MeasurementForm.byEntry(all.mentioning(space, RecordKinds.measurements.name, id), zone, danish,
+        MeasurementForm.kindNames(all.list(space, RecordKinds.ownMeasureKinds.name)))
     for (record in all.mentioning(space, RecordKinds.timeline.name, id)) {
         val data = timelineFields(record.data)
         if (data.hasValue("deletedAt") || data.plantId() != id) continue
