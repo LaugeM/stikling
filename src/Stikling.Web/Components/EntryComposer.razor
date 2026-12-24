@@ -70,7 +70,7 @@
                 @* Measurements are records of their own, which a helper can't send *@
                 <IfCan Edit><MeasureFields Draft="measure" Changed="() => { }" Disabled="busy" /></IfCan>
 
-                @if (photos.Count == 0)
+                @if (photos.Count == 0 && !string.IsNullOrWhiteSpace(noteText))
                 {
                     <BringItBack Choice="bringBack" NoteDay="NoteDay" Changed="() => { }" />
                 }

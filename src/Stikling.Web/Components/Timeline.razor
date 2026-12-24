@@ -123,7 +123,7 @@ else
                                         <input id="@editDateId" type="date" class="form-control form-control-sm" @bind="editDay"
                                                max="@Today.ToString("yyyy-MM-dd")" />
                                     </div>
-                                    @if (entry.Kind == TimelineKind.Note)
+                                    @if (entry.Kind == TimelineKind.Note && HasContent(entryPhotos.Count))
                                     {
                                         <BringItBack Choice="editBringBack" NoteDay="editDay" Stored="entry.ComesBackOn" Changed="() => { }" />
                                     }
@@ -653,13 +653,15 @@ else
         editError = null;
     }
 
+    // Words or photos are what a note comes back with, the same rule in the editor and on the Save button
+    private bool HasContent(int photoCount) => photoCount > 0 || !string.IsNullOrWhiteSpace(editText);
+
     // A note or a photo entry needs its text or photos, or measurements to stay as an entry of its own. An entry of measurements keeps at least one.
     private bool CanSaveEdit(TimelineEntry entry, int photoCount)
     {
         if (MeasuredEntries.IsMeasured(entry))
             return editMeasure.HasInput;
-        var hasContent = photoCount > 0 || !string.IsNullOrWhiteSpace(editText);
-        if (!hasContent)
+        if (!HasContent(photoCount))
             return editMeasure.HasInput;
         return entry.Kind != TimelineKind.Note || editBringBack.IsValid(editDay, Today, entry.ComesBackOn);
     }
