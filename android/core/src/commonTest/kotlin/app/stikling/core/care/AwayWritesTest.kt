@@ -1,6 +1,7 @@
 package app.stikling.core.care
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.RecordReader
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -12,6 +13,8 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
@@ -23,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Instant
@@ -34,6 +38,133 @@ class AwayWritesTest {
     private val kind = "awayStretches"
 
     private fun JsonObject.value(key: String) = getValue(key).jsonPrimitive.contentOrNull
+
+    @Test
+    fun comingBackDoesNotShortenATripAlreadyDeletedOnAnotherDevice() {
+        val trip = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"Away","deletedAt":null,"DeletedAt":"2026-12-17T10:00:00Z"""")
+        assertTrue(AwayWrites.imBack(listOf(trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor).isEmpty())
+        assertTrue(AwayWrites.delete(trip, today(), CollectionRole.Editor).isEmpty())
+    }
+
+    @Test
+    fun comingBackShortensEverySpellingOfTheEndDate() {
+        val trip = away(31, """"from":"2026-12-16","until":"2026-12-17","Until":"2026-12-21","kind":"Away","other":7""")
+        val change = AwayWrites.imBack(listOf(trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        val result = trip.edit((change.single() as RecordWrite.Edit).edits).data
+        assertEquals(JsonPrimitive("2026-12-18"), result["until"])
+        assertEquals(JsonPrimitive("2026-12-18"), result["Until"])
+        assertEquals(JsonPrimitive(7), result["other"])
+    }
+
+    @Test
+    fun comingBackRefusesAStretchWithAConflictingIdentity() {
+        val trip = away(31, """"Id":"abcdef00-1234-4567-89ab-000000000032","from":"2026-12-16","until":"2026-12-21","kind":"Away","deletedAt":null""")
+        val unrelatedTrip = away(32, """"from":"2027-01-03","until":"2027-01-10","kind":"Away","deletedAt":null""")
+
+        // The last matching Id describes a different record; a trip in January must not be changed.
+        assertFailsWith<IllegalArgumentException> {
+            AwayWrites.imBack(listOf(trip, unrelatedTrip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        }
+    }
+
+    @Test
+    fun comingBackLeavesAConflictingIdentityAloneWhenThatStretchIsNotOnNow() {
+        val trip = away(31, """"from":"2026-12-16","until":"2026-12-21","kind":"Away"""")
+        val other = away(32, """"Id":"abcdef00-1234-4567-89ab-000000000031","from":"2027-01-03","until":"2027-01-10","kind":"Away"""")
+
+        val writes = AwayWrites.imBack(listOf(trip, other), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+
+        assertEquals(listOf(trip.key), writes.map { (it as RecordWrite.Edit).key })
+    }
+
+    @Test
+    fun comingBackIsNotStoppedByAnEndedStretchWithAConflictingIdentity() {
+        val ended = away(31, """"Id":"abcdef00-1234-4567-89ab-000000000039","from":"2026-12-10","until":"2026-12-17","kind":"Away"""")
+        val trip = away(32, """"from":"2026-12-17","until":"2026-12-21","kind":"Away"""")
+
+        val writes = AwayWrites.imBack(listOf(ended, trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+
+        assertEquals(listOf(trip.key), writes.map { (it as RecordWrite.Edit).key })
+    }
+
+    @Test
+    fun everyWriteSaysTheSameInEverySpelling() {
+        // The pages read the last spelling and sync the exact name. Here the exact one is ahead of the clock.
+        val raw = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-12-18","From":"2026-12-18","until":"2026-12-21",
+                "Until":"2026-12-21","kind":"Away","Kind":"Away","createdAt":"2026-12-08T07:15:42Z",
+                "updatedAt":"2026-12-18T07:17:00Z","UpdatedAt":"2026-12-10T10:00:00Z","deletedAt":null,"DeletedAt":null}""")
+        val next = JsonPrimitive("2026-12-18T07:17:00.0000001+00:00")
+        fun after(write: RecordWrite) = raw.edit((write as RecordWrite.Edit).edits).data
+        fun JsonObject.both(name: String) = listOf(this[name], this[name.replaceFirstChar(Char::uppercase)])
+
+        val edited = after(AwayWrites.edit(raw, LocalDate(2026, 12, 19), LocalDate(2026, 12, 25), AwayKind.Quiet,
+            today(), CollectionRole.Editor))
+        assertEquals(List(2) { JsonPrimitive("2026-12-19") }, edited.both("from"))
+        assertEquals(List(2) { JsonPrimitive("2026-12-25") }, edited.both("until"))
+        assertEquals(List(2) { JsonPrimitive("Quiet") }, edited.both("kind"))
+        assertEquals(List(2) { next }, edited.both("updatedAt"))
+
+        val deleted = after(AwayWrites.delete(raw, today(), CollectionRole.Editor).single())
+        assertEquals(List(2) { next }, deleted.both("updatedAt"))
+        assertEquals(List(2) { next }, deleted.both("deletedAt"))
+
+        // Back on the day of leaving, so the trip is left with no days and goes
+        val back = after(AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), today(), CollectionRole.Editor).single())
+        assertEquals(List(2) { JsonPrimitive("2026-12-18") }, back.both("until"))
+        assertEquals(List(2) { next }, back.both("updatedAt"))
+        assertEquals(List(2) { next }, back.both("deletedAt"))
+    }
+
+    @Test
+    fun aStretchThatIsShownIsNotLeftDeletedInAnotherSpelling() {
+        val raw = away(31, """"from":"2026-12-16","until":"2026-12-21","deletedAt":"2026-12-17T10:00:00Z","DeletedAt":null""")
+        val writes = AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), today(), CollectionRole.Editor) +
+            AwayWrites.edit(raw, LocalDate(2026, 12, 17), LocalDate(2026, 12, 21), AwayKind.Away, today(), CollectionRole.Editor)
+        assertEquals(2, writes.size)
+        for (write in writes) {
+            val after = raw.edit((write as RecordWrite.Edit).edits).data
+            assertEquals(listOf<JsonElement?>(JsonNull, JsonNull), listOf(after["deletedAt"], after["DeletedAt"]))
+        }
+    }
+
+    @Test
+    fun aDeleteStoredOnlyInAnotherSpellingGetsTheExactNameToo() {
+        val raw = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-12-16","until":"2026-12-21",
+                "UpdatedAt":"2026-12-10T10:00:00Z","DeletedAt":null}""")
+        val gone = raw.edit((AwayWrites.delete(raw, today(), CollectionRole.Editor).single() as RecordWrite.Edit).edits).data
+        assertEquals(JsonPrimitive("2026-12-18T07:15:42.1234567+00:00"), gone["deletedAt"])
+        assertEquals(setOf(gone["deletedAt"]), setOf(gone["DeletedAt"], gone["updatedAt"], gone["UpdatedAt"]))
+    }
+
+    @Test
+    fun aStretchIsReadByTheLastSpellingOfItsFields() {
+        val reader = RecordReader(zone)
+        val moved = away(31, """"from":"2026-12-16","From":"2026-12-17","until":"2026-12-20","Until":"2026-12-21","Kind":"Quiet"""")
+        val gone = away(32, """"from":"2026-12-16","until":"2026-12-21","deletedAt":null,"DeletedAt":"2026-12-17T10:00:00Z"""")
+
+        val read = reader.decode<AwayStretch>(moved.data)!!
+        assertEquals(LocalDate(2026, 12, 17), read.from)
+        assertEquals(LocalDate(2026, 12, 21), read.until)
+        assertEquals(AwayKind.Quiet, read.kind)
+        assertNull(reader.decode<AwayStretch>(gone.data))
+    }
+
+    @Test
+    fun comingBackAcceptsTwoSpellingsOfTheSameGuid() {
+        val trip = away(31, """"Id":"ABCDEF00-1234-4567-89AB-000000000031","from":"2026-12-16","until":"2026-12-17","Until":"2026-12-21","kind":"Away","other":7""")
+        val change = AwayWrites.imBack(listOf(trip), LocalDate(2026, 12, 18), today(), CollectionRole.Editor)
+        val edit = change.single() as RecordWrite.Edit
+
+        assertEquals(trip.key, edit.key)
+        val result = trip.edit(edit.edits).data
+        assertEquals(JsonPrimitive("abcdef00-1234-4567-89ab-000000000031"), result["id"])
+        assertEquals(JsonPrimitive("ABCDEF00-1234-4567-89AB-000000000031"), result["Id"])
+        assertEquals(JsonPrimitive("2026-12-18"), result["until"])
+        assertEquals(JsonPrimitive("2026-12-18"), result["Until"])
+        assertEquals(JsonPrimitive(7), result["other"])
+    }
 
     @Test
     fun everyCaseWritesWhatCoreWrites() {

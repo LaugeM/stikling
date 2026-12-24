@@ -1,5 +1,12 @@
 package app.stikling.today
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.settle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -252,5 +259,24 @@ class TodayScreenTest {
         ).assertIsDisplayed()
         showNotices(tooOld = false)
         app.onNodeWithText("couldn't be read", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w412dp-h400dp")
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val data = careData(6).ready()
+        var ui by mutableStateOf<TodayUi>(data)
+        val restart = Restart(app)
+        restart.show { TodayScreen(ui, onStartRound = null, collection = "collection") }
+        app.settle()
+        val far = app.scrollFar(hasContentDescription("Fern 5, Fertilise · first time"))
+
+        restart.stop()
+        ui = TodayUi.Loading
+        restart.start()
+        app.settle()
+        app.runOnIdle { ui = data }
+
+        app.assertKept(far)
     }
 }

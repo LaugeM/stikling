@@ -48,6 +48,18 @@ class BatchFormSaveTest {
     private val cutting = """"nickname":"Cuttings","type":"Cutting","medium":"Water","startedOn":"2026-01-02","initialCount":3,"stage":"Started""""
 
     @Test
+    fun aPlantDeletedWhileTheBatchWasOpenDoesNotSetAMinimumCount() {
+        val batch = row("propagations", 1, "$cutting,\"pottedUpCount\":1")
+        val child = row("plants", 2, """"genus":"Podus","fromPropagationId":"${id(1)}"""")
+        val opened = edit(records(batch, child)).edit { it.number("pottedUpCount", "0", units) }
+        val deleted = RawRecord.read(space, "plants", JsonObject(child.data +
+            ("DeletedAt" to JsonPrimitive("2026-01-05T00:00:00Z"))).toString())
+
+        assertIs<PlantFormOutcome.Refused>(plan(opened, records(batch, child)))
+        assertEquals(0, saved(opened, records(batch, deleted)).batch.batchCount("pottedUpCount"))
+    }
+
+    @Test
     fun aSellerAContainerAndARoomTypedAsNewAreSavedWithThePropagation() {
         val from = records()
         val draft = new(from).edit { it.write("nickname", " Cuttings ").typeRoom("Kitchen").copy(seller = "Market") }.copy(container = "Jam jar")

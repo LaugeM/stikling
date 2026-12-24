@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -84,6 +85,7 @@ import app.stikling.careintervals.careIntervalCard
 import app.stikling.largeText
 import app.stikling.plants.ControlShape
 import app.stikling.problems.LocalOpenProblem
+import app.stikling.rememberKeptListState
 import app.stikling.rooms.Message
 import app.stikling.round.RoundRequest
 import app.stikling.settings.SettingNotSaved
@@ -136,14 +138,20 @@ internal fun TodayScreen(
     missingPhotos: @Composable () -> Unit = {},
     /** Null while the person's settings can't be changed. */
     easyDay: EasyDay? = null,
+    /** The collection [state] was read from, or null while that isn't known. */
+    collection: String? = null,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         careActions?.let { CareAnnouncer(it) }
         if (easyDay != null) EasyDayAnnouncer(state as? TodayUi.Ready)
+        // A kept place is only asked for under the right collection, or it would be dropped
+        val list = if (collection == null) rememberLazyListState()
+            else rememberKeptListState(collection, ready = state is TodayUi.Ready)
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         ) {
             when (state) {

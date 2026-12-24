@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,7 @@ import app.stikling.core.rooms.Room
 import app.stikling.core.rooms.RoomPageView
 import app.stikling.core.rooms.RoomReader
 import app.stikling.core.storage.RecordStore
+import app.stikling.rememberKeptListState
 import app.stikling.today.SubjectNames
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -147,6 +149,13 @@ internal fun RoomsScreen(
     val popPage = {
         if (initialPlaceId != null && stack.size <= 1) onBack()
         else stack = stack.dropLast(1)
+    }
+    // Where each page was scrolled to. A page that is opened starts at its top, and Back returns to the place.
+    val places = rememberSaveableStateHolder()
+    fun forget(size: Int, id: String) = places.removeState(pageKey(size, id))
+    val openPage = { id: String ->
+        forget(stack.size + 1, id)
+        stack = stack + id
     }
 
     // What is half done on the page that is open. Another page starts without it.
@@ -244,7 +253,10 @@ internal fun RoomsScreen(
                         stack = when {
                             room == null -> emptyList()
                             above.lastOrNull() == room -> above
-                            else -> above + room
+                            else -> {
+                                forget(above.size + 1, room)
+                                above + room
+                            }
                         }
                     }
                     Saving.Order -> {
@@ -262,7 +274,9 @@ internal fun RoomsScreen(
                 retry++
                 sheet = null
                 // A merge takes the page's place, a new room is opened on top of where the person was
-                stack = (if (kind == Saving.Rename) stack.dropLast(1) else stack) + outcome.id
+                val under = if (kind == Saving.Rename) stack.dropLast(1) else stack
+                forget(under.size + 1, outcome.id)
+                stack = under + outcome.id
             }
             is PlaceOutcome.Existed -> sheetMessage = resources.getString(R.string.rooms_already_there, outcome.name)
             is PlaceOutcome.Twin -> {
@@ -297,85 +311,95 @@ internal fun RoomsScreen(
     val orderMessage = orderSaid?.let { stringResource(it) to false } ?: pageMessage?.let { it to true }
 
     Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            Modifier.widthIn(max = PageWidth).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
-        ) {
-            when {
-                open == null -> list(
-                    listState,
-                    onBack = onBack,
-                    onOpen = { stack = stack + it },
-                    onRetry = { retry++ },
-                    onAdd = access?.let {
-                        {
-                            draft = ""
-                            show(Sheet.AddRoom)
-                        }
-                    },
-                )
-                ordering && view != null -> orderPage(
-                    view, rows,
-                    changed = order != null,
-                    message = orderMessage,
-                    busy = busy,
-                    actions = OrderActions(
-                        onMove = { from, to ->
-                            if (from in rows.indices && to in rows.indices) {
-                                order = rows.map { it.id }.toMutableList().also { it.add(to, it.removeAt(from)) }
-                                orderSaid = null
-                                pageMessage = null
+        val key = when {
+            open == null -> LIST_KEY
+            ordering -> orderKey(open)
+            else -> pageKey(stack.size, open)
+        }
+        places.SaveableStateProvider(key) {
+            val ready = if (open == null) listState is ListState.Ready else view != null
+            val place = rememberKeptListState(space.id, ready)
+            LazyColumn(
+                Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+                state = place,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+            ) {
+                when {
+                    open == null -> list(
+                        listState,
+                        onBack = onBack,
+                        onOpen = openPage,
+                        onRetry = { retry++ },
+                        onAdd = access?.let {
+                            {
+                                draft = ""
+                                show(Sheet.AddRoom)
                             }
                         },
-                        onSave = {
-                            val ids = rows.map { it.id }
-                            submit(Saving.Order) { change { setRoundOrder(view.place.id, ids) } }
+                    )
+                    ordering && view != null -> orderPage(
+                        view, rows,
+                        changed = order != null,
+                        message = orderMessage,
+                        busy = busy,
+                        actions = OrderActions(
+                            onMove = { from, to ->
+                                if (from in rows.indices && to in rows.indices) {
+                                    order = rows.map { it.id }.toMutableList().also { it.add(to, it.removeAt(from)) }
+                                    orderSaid = null
+                                    pageMessage = null
+                                }
+                            },
+                            onSave = {
+                                val ids = rows.map { it.id }
+                                submit(Saving.Order) { change { setRoundOrder(view.place.id, ids) } }
+                            },
+                            onUsual = { submit(Saving.UsualOrder) { change { setRoundOrder(view.place.id, null) } } },
+                            onCancel = { ordering = false },
+                        ),
+                    )
+                    else -> page(
+                        open, pageState, names,
+                        onBack = popPage,
+                        backLabel = if (stack.size == 1) backLabel else R.string.back,
+                        onOpen = openPage,
+                        onRetry = { retry++ },
+                        onMore = access?.let { { show(Sheet.Menu) } },
+                        onAddSpot = access?.let {
+                            {
+                                draft = ""
+                                show(Sheet.AddSpot)
+                            }
                         },
-                        onUsual = { submit(Saving.UsualOrder) { change { setRoundOrder(view.place.id, null) } } },
-                        onCancel = { ordering = false },
-                    ),
-                )
-                else -> page(
-                    open, pageState, names,
-                    onBack = popPage,
-                    backLabel = if (stack.size == 1) backLabel else R.string.back,
-                    onOpen = { stack = stack + it },
-                    onRetry = { retry++ },
-                    onMore = access?.let { { show(Sheet.Menu) } },
-                    onAddSpot = access?.let {
-                        {
-                            draft = ""
-                            show(Sheet.AddSpot)
-                        }
-                    },
-                    aboutOpen = aboutOpen,
-                    onAbout = { aboutOpen = !aboutOpen },
-                    note = NoteState(
-                        note,
-                        onDraft = {
-                            note = it
-                            pageMessage = null
-                        },
-                        onSave = {
-                            val text = note
-                            val id = view?.place?.id
-                            if (text != null && id != null) submit(Saving.Note) { change { setNotes(id, text) } }
-                        },
-                    ),
-                    actions = if (access == null || view == null) null else AboutActions(
-                        onWindows = { windows ->
-                            submit(Saving.Switch) { change { setWindows(view.place.id, windows) } }
-                        },
-                        onLightCheck = {
-                            light = LightDraft()
-                            show(Sheet.Light)
-                        },
-                        onOutdoors = { on -> submit(Saving.Switch) { change { setOutdoors(view.place.id, on) } } },
-                        onFrostFree = { on -> submit(Saving.Switch) { change { setFrostFree(view.place.id, on) } } },
-                    ),
-                    message = pageMessage,
-                    busy = busy,
-                )
+                        aboutOpen = aboutOpen,
+                        onAbout = { aboutOpen = !aboutOpen },
+                        note = NoteState(
+                            note,
+                            onDraft = {
+                                note = it
+                                pageMessage = null
+                            },
+                            onSave = {
+                                val text = note
+                                val id = view?.place?.id
+                                if (text != null && id != null) submit(Saving.Note) { change { setNotes(id, text) } }
+                            },
+                        ),
+                        actions = if (access == null || view == null) null else AboutActions(
+                            onWindows = { windows ->
+                                submit(Saving.Switch) { change { setWindows(view.place.id, windows) } }
+                            },
+                            onLightCheck = {
+                                light = LightDraft()
+                                show(Sheet.Light)
+                            },
+                            onOutdoors = { on -> submit(Saving.Switch) { change { setOutdoors(view.place.id, on) } } },
+                            onFrostFree = { on -> submit(Saving.Switch) { change { setFrostFree(view.place.id, on) } } },
+                        ),
+                        message = pageMessage,
+                        busy = busy,
+                    )
+                }
             }
         }
     }
@@ -426,6 +450,7 @@ internal fun RoomsScreen(
                     order = null
                     orderSaid = null
                     pageMessage = null
+                    places.removeState(orderKey(id))
                     ordering = true
                 })
             }
@@ -519,6 +544,13 @@ internal fun RoomsScreen(
         }
     }
 }
+
+private const val LIST_KEY = "list"
+
+private fun orderKey(id: String) = "order|$id"
+
+/** A page is told apart by how deep it is too, since the same place can be opened again further in. */
+private fun pageKey(size: Int, id: String) = "page|$size|$id"
 
 private fun refusalText(resources: android.content.res.Resources, refused: PlaceRefused): String = when (refused.reason) {
     PlaceRefusal.NeedsName ->

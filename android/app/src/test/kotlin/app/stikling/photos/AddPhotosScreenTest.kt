@@ -1,5 +1,14 @@
 package app.stikling.photos
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.settle
+import app.stikling.today.TodayRecords.record
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.datetime.TimeZone
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -35,6 +44,7 @@ import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
+import app.stikling.core.photos.PhotoDestinations
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.PhotoSize
 import app.stikling.today.TodayRecords.id
@@ -390,5 +400,36 @@ class AddPhotosScreenTest {
         compose.onNodeWithText("Plant 1").performClick()
         compose.onNodeWithText(search).assertIsNotFocused()
         compose.onNodeWithText("Add 2 photos").assertIsDisplayed().assertIsEnabled()
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        runBlocking {
+            app.records.open().saveLocal((10..49).map { record("plants", """{"id":"${id(it)}","nickname":"Fern $it"}""") })
+            app.photos.add(listOf(gallery("a")), null)?.join()
+        }
+        app.photos.load()
+        waitUntil { !app.photos.state.value.waiting.isNullOrEmpty() }
+        val state = app.photos.state.value
+        val ready = runBlocking {
+            Destinations.Ready(PhotoDestinations.load(app.records.open(), MainSpaces.collection, TimeZone.UTC, "en"))
+        }
+        var destinations by mutableStateOf<Destinations>(ready)
+        val restart = Restart(compose)
+        restart.show {
+            AddPhotosScreen(state, destinations, PhotoAccess(MainSpaces.collection, true, null), app.media,
+                onTake = {}, onChoose = {}, onPlace = { _, _, _, _ -> }, onDiscard = {}, onMissingSeen = {}, onRetry = {}, onClose = {})
+        }
+        compose.settle()
+        fun row(n: Int) = hasText("Fern $n", substring = true)
+        val far = compose.scrollFar(row(10), row(49))
+
+        restart.stop()
+        destinations = Destinations.Loading
+        restart.start()
+        compose.settle()
+        compose.runOnIdle { destinations = ready }
+
+        compose.assertKept(far)
     }
 }

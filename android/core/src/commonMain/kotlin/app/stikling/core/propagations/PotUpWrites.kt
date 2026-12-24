@@ -46,7 +46,7 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     }
 
     fun addNote(batch: RawRecord, text: String, day: LocalDate? = null): RecordWrite.New {
-        require(!row(batch, "propagations").hasValue("deletedAt"))
+        require(!row(batch, "propagations").batchPresent("deletedAt"))
         val note = requireNotNull(formText(text))
         require(day == null || day in MIN_DAY..today)
         val fields = buildJsonObject { put("kind", "Note"); put("createdBy", JsonPrimitive(context.createdBy)) }
@@ -61,13 +61,14 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     ): List<RecordWrite> {
         require(role == CollectionRole.Editor)
         val data = row(record, "propagations")
+        require(!data.batchPresent("deletedAt"))
         val batch = requireNotNull(reader.decode<Propagation>(data))
         val counted = count(record, data, batch, request)
         val byId = plants.associateBy { it.key.id }
         require(byId.size == plants.size)
         val live = plants.mapNotNull { raw ->
             val plant = row(raw, "plants")
-            if (plant.hasValue("deletedAt")) null else raw.key.id to plant
+            if (plant.batchPresent("deletedAt")) null else raw.key.id to plant
         }.toMap()
         val target = request.intoPlantId?.let { id ->
             val key = requireNotNull(guid(id))
@@ -84,13 +85,13 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
         val cover = cover(batch.id, data.id("coverPhotoId"), request.date, photos)
         val children = ids.mapIndexed { i, id ->
             require(id != target?.key?.id && id != data.id("parentPlantId"))
-            if (id in byId) require(live[id]?.id("fromPropagationId") == batch.id)
+            if (id in byId) require(live[id]?.batchId("fromPropagationId") == batch.id)
             newPlant(id, batch, data, parent, request, i, single, cover)
         }
         require(timeline.all { it.key.space == context.space && it.key.kind == "timeline" })
         val created = if (ids.none { it in byId }) emptySet() else timeline.mapNotNull { raw ->
             val entry = raw.data
-            if (!entry.hasValue("deletedAt") && entry.value("kind", TimelineKind.Created) == TimelineKind.Created)
+            if (!entry.batchPresent("deletedAt") && entry.value("kind", TimelineKind.Created) == TimelineKind.Created)
                 entry.id("subjectId") else null
         }.toSet()
         val watering = lastWatering(batch.id, propagationCareLogs)
@@ -135,7 +136,7 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     private fun cover(id: String, chosen: String?, day: LocalDate, photos: List<RawRecord>): String? {
         val own = photos.mapNotNull {
             val data = row(it, "photos")
-            if (data.id("subjectId") == id) reader.decode<Photo>(data) else null
+            if (data.id("subjectId") == id && !data.batchPresent("deletedAt")) reader.decode<Photo>(data) else null
         }.filterNot { it.isReference }
         if (chosen != null && own.any { it.id == chosen }) return chosen
         return own.filter { it.takenAt.toLocalDateTime(context.zone).date <= day }.maxByOrNull { it.takenAt }?.id
@@ -144,7 +145,7 @@ class PotUpWrites(private val context: WriteContext, private val role: Collectio
     private fun lastWatering(id: String, logs: List<RawRecord>): LocalDate? {
         val latest = logs.mapNotNull {
             val data = row(it, "propagationCareLogs")
-            if (data.id("propagationId") == id) reader.decode<PropagationCareLog>(data) else null
+            if (data.id("propagationId") == id && !data.batchPresent("deletedAt")) reader.decode<PropagationCareLog>(data) else null
         }.filter { it.kind == PropagationCareKind.Watered || it.kind == PropagationCareKind.ChangedWater }
             .maxWithOrNull(compareBy<PropagationCareLog> { it.occurredOn }.thenBy { it.createdAt })
         return latest?.takeIf { it.kind == PropagationCareKind.Watered }?.occurredOn

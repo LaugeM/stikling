@@ -38,7 +38,8 @@ class TodayLoader(
         val changes = timeline.filter {
             it.kind == TimelineKind.Change && it.subjectType == SubjectType.Plant && !it.isVisit
         }
-        val stretches = reader.read<AwayStretch>(space, kinds.awayStretches)
+        // Named by the key it is stored under, which is what Change opens it by
+        val stretches = reader.read<AwayStretch>(space, kinds.awayStretches) { raw, stretch -> stretch.copy(id = raw.key.id) }
         val backTimelines = (0 until maxOf(days, 1)).mapNotNull { AwayTime.backDay(stretches, today.plusDays(it)) }
             .distinct().associateWith { back ->
                 val since = back.atStartOfDayIn(zone)
@@ -161,8 +162,11 @@ private class Reading(val store: RecordStore, val zone: TimeZone, val kept: Read
 
     suspend inline fun <reified T : Any> read(
         space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false, keepDeleted: Boolean = false,
+        crossinline then: (RawRecord, T) -> T = { _, value -> value },
     ): List<T> {
-        val read = kept.read(store, space, zone, kind.name) { records.decode<T>(it.data, keepMerges, keepDeleted) }
+        val read = kept.read(store, space, zone, kind.name) { raw ->
+            records.decode<T>(raw.data, keepMerges, keepDeleted)?.let { then(raw, it) }
+        }
         unreadable += read.unreadable
         return read.values
     }

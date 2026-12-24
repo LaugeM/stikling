@@ -1,5 +1,10 @@
 package app.stikling.away
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
+import app.stikling.settle
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +39,7 @@ import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.UnsavedForms
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -41,6 +47,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -59,6 +66,23 @@ private class SlowSaveStore(private val inner: RecordStore, private val gate: Co
     override suspend fun <T> withPullLock(block: suspend () -> T): T {
         gate.await()
         error("The database failed")
+    }
+}
+
+/** Holds each write until [gate] is completed, and then lets it through. */
+private class HeldSaveStore(private val inner: RecordStore, private val gate: CompletableDeferred<Unit>) :
+    RecordStore by inner {
+    override suspend fun <T> withPullLock(block: suspend () -> T): T {
+        gate.await()
+        return inner.withPullLock(block)
+    }
+}
+
+/** Fails the writes for as long as [fails] says so, with nothing stored. */
+private class FailingStore(private val inner: RecordStore, private val fails: () -> Boolean) : RecordStore by inner {
+    override suspend fun saveLocal(records: List<RawRecord>) {
+        if (fails()) error("The database failed")
+        inner.saveLocal(records)
     }
 }
 
@@ -134,13 +158,13 @@ class AwayScreenTest {
         app.waitForIdle()
     }
 
-    /** Waits for the page to have dealt with the opening, which can take a read. */
+    /** Waits for the page to have dealt with the opening and read its data, as nothing can be saved before. */
     private fun arrived(model: AwayViewModel, navId: Int) {
         app.waitUntil(10_000) {
             pump()
             model.handledNavId == navId
         }
-        app.waitForIdle()
+        waitForData(model)
     }
 
     private fun away(n: Int, until: String, from: String = "2025-06-10") =
@@ -277,6 +301,7 @@ class AwayScreenTest {
     fun aDoubleTapSavesOnce() {
         val model = model()
         show(model)
+        waitForData(model)
 
         // The Save button writes the stretch and closes the form
         model.openNew()
@@ -616,6 +641,173 @@ class AwayScreenTest {
     }
 
     @Test
+    fun retryingACommittedTripAfterTheSystemStopsTheAppDoesNotAddItAgain() {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        show(before, navId = 1)
+        arrived(before, 1)
+        before.openNew()
+        before.update { it.withFrom(LocalDate(2025, 6, 18)) }
+
+        // Android kept the form in its last snapshot. The database write finished afterwards.
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+        before.save(view)
+        app.waitUntil(10_000) { pump(); before.draft == null }
+        val originalId = stretches().single().text("id")
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        show(restored, navId = 1)
+        waitForData(restored)
+        if (restored.draft != null) restored.save(view)
+        app.waitUntil(10_000) { pump(); restored.draft == null }
+        assertEquals(listOf(originalId), stretches().map { it.text("id") })
+    }
+
+    @Test
+    fun retryingAfterAStopKeepsWhatAnotherDeviceChangedOnTheTrip() {
+        val snapshot = snapshotWhileSaving()
+        val moved = JsonObject(stretches().single() + ("until" to JsonPrimitive("2025-06-30")))
+        val other = RawRecord.read(space, "awayStretches", moved.toString())
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        show(restored, other, navId = 1)
+        waitForData(restored)
+        restored.update { it.withFrom(LocalDate(2025, 6, 16)).copy(until = it.until) }
+        restored.save(view)
+        app.waitUntil(10_000) { pump(); restored.draft == null }
+
+        val trip = stretches().single()
+        assertEquals("2025-06-16", trip.text("from"))
+        assertEquals("2025-06-30", trip.text("until"))
+    }
+
+    /** What Android kept of the form while a new trip from 15 to 22 June was being stored, which then ended. */
+    private fun snapshotWhileSaving(): Bundle {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        val gate = CompletableDeferred<Unit>()
+        before.openStore = { HeldSaveStore(application.records.open(), gate) }
+        show(before, navId = 1)
+        arrived(before, 1)
+        before.openNew()
+        before.save(view)
+        // The write is held until here, or it could have ended and closed the form first
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+        gate.complete(Unit)
+        app.waitUntil(10_000) { pump(); before.draft == null }
+        return snapshot
+    }
+
+    /** A new trip from 15 to 22 June that was stored while Android stopped the app, so its form is still open. */
+    private fun stoppedWhileSaving(from: String, until: String, fails: () -> Boolean = { false }): AwayViewModel {
+        val snapshot = snapshotWhileSaving()
+        // Another device has moved the trip since
+        val moved = JsonObject(stretches().single() + mapOf("from" to JsonPrimitive(from), "until" to JsonPrimitive(until)))
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        restored.openStore = { FailingStore(application.records.open(), fails) }
+        show(restored, RawRecord.read(space, "awayStretches", moved.toString()), navId = 1)
+        // The form is there at once, but it can't be saved until the records are open
+        waitForData(restored)
+        return restored
+    }
+
+    @Test
+    fun savingAgainAfterARefusalDoesNotDropWhatWasTyped() {
+        val model = stoppedWhileSaving(from = "2025-06-24", until = "2025-06-30")
+        model.update { it.copy(until = LocalDate(2025, 6, 23), untilTouched = true) }
+        repeat(2) {
+            model.save(view)
+            app.waitUntil(10_000) { pump(); !model.busy }
+            assertEquals(AwayProblemKind.BackAfterLeave, model.problem?.kind)
+            assertEquals(LocalDate(2025, 6, 23), model.draft?.until)
+        }
+        assertEquals("2025-06-30", stretches().single().text("until"))
+
+        model.update { it.withFrom(LocalDate(2025, 6, 20)) }
+        model.save(view)
+        app.waitUntil(10_000) { pump(); model.draft == null }
+        val trip = stretches().single()
+        assertEquals("2025-06-20", trip.text("from"))
+        assertEquals("2025-06-23", trip.text("until"))
+    }
+
+    @Test
+    fun savingAgainAfterAFailedWriteStoresWhatWasTyped() {
+        var fails = true
+        val model = stoppedWhileSaving(from = "2025-06-15", until = "2025-06-25") { fails }
+        model.update { it.copy(until = LocalDate(2025, 6, 28), untilTouched = true) }
+        model.save(view)
+        app.waitUntil(10_000) { pump(); !model.busy }
+        assertEquals(AwayProblemKind.SaveFailed, model.problem?.kind)
+        assertEquals("2025-06-25", stretches().single().text("until"))
+
+        fails = false
+        model.save(view)
+        app.waitUntil(10_000) { pump(); model.draft == null }
+        assertEquals("2025-06-28", stretches().single().text("until"))
+    }
+
+    @Test
+    fun aFormThatIsBackBeforeTheRecordsAreOpenSaysItIsNotSaved() {
+        val handle = SavedStateHandle()
+        val before = pinned(AwayViewModel(application, handle))
+        show(before, away(1, "2025-06-20"), navId = 1)
+        arrived(before, 1)
+        before.openEdit(before.data(space)!!.stretches.single())
+        before.update { it.copy(kind = AwayKind.Quiet) }
+        val snapshot: Bundle = handle.savedStateProvider().saveState()
+
+        val restored = pinned(AwayViewModel(application, SavedStateHandle.createHandle(snapshot, null)))
+        restored.openStore = { error("The database is not open") }
+        show(restored, navId = 1)
+        app.waitUntil(10_000) { pump(); restored.failed }
+
+        restored.save(view)
+        assertEquals(AwayProblemKind.SaveFailed, restored.problem?.kind)
+        restored.remove(view)
+        assertEquals(AwayProblemKind.DeleteFailed, restored.problem?.kind)
+        assertEquals(AwayKind.Quiet, restored.draft?.kind)
+        assertEquals("Away", stretches().single().text("kind"))
+    }
+
+    @Test
+    fun aFormKeptByAnOlderVersionStillOpensAndSavesItsNewTrip() {
+        val older = """{"from":"2025-06-18","until":"2025-06-25",""" +
+            """"opened":{"kind":"Away","from":"2025-06-15","until":"2025-06-22","length":"Week"}}"""
+        val kept = Bundle().apply {
+            putString("draft", older)
+            putInt("handled", 1)
+        }
+        val model = pinned(AwayViewModel(application, SavedStateHandle(mapOf("away" to kept))))
+        show(model, navId = 1)
+        waitForData(model)
+
+        assertEquals(LocalDate(2025, 6, 18), model.draft?.from)
+        val given = model.draft?.newId
+        model.save(view)
+        app.waitUntil(10_000) { pump(); model.draft == null }
+        assertEquals(listOf(given), stretches().map { it.text("id") })
+    }
+
+    @Test
+    fun twoNewTripsAfterEachOtherAreTwoTrips() {
+        val model = model()
+        show(model)
+        waitForData(model)
+        val given = List(2) {
+            model.openNew()
+            val id = model.draft?.newId
+            model.save(view)
+            app.waitUntil(10_000) { pump(); model.draft == null }
+            id
+        }
+
+        assertEquals(2, given.toSet().size)
+        assertEquals(given.toSet(), stretches().map { it.text("id") }.toSet())
+    }
+
+    @Test
     fun aStopBringsBackTheFormThatWasTypedIn() {
         val saved = SavedStateHandle()
         val before = pinned(AwayViewModel(application, saved))
@@ -711,5 +903,36 @@ class AwayScreenTest {
 
         waitFor("Away and quiet time")
         assertEquals(null, model.draft)
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val days = (10..28).map { "2027-01-$it" } + (10..28).map { "2027-02-$it" }
+        runBlocking {
+            application.records.open().saveLocal(days.mapIndexed { n, day -> away(n + 1, day, from = day) })
+        }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        app.waitUntil(10_000) { application.sync.state.value.active != null }
+        var model: AwayViewModel? = null
+        var gate = CompletableDeferred(Unit)
+        val prepare: (ViewModelStoreOwner) -> Unit = { owner ->
+            model = pinned(ViewModelProvider(owner, AwayViewModel.Factory)[AwayViewModel::class.java]).also {
+                it.openStore = { gate.await(); application.records.open() }
+            }
+        }
+        val restart = Restart(app)
+        restart.show(prepare) { AwayScreen(application, model!!, view, ActiveRecords(), {}) }
+        fun row(day: String) = hasText(day, substring = true)
+        app.awaitNode(row("10 Jan 2027") or row("28 Feb 2027"))
+        val far = app.scrollFar(row("10 Jan 2027"), row("28 Feb 2027"))
+
+        // The records are held back, so the page is drawn without them first
+        gate = CompletableDeferred()
+        restart.stop()
+        restart.start(prepare)
+        app.settle()
+        gate.complete(Unit)
+
+        app.assertKept(far)
     }
 }

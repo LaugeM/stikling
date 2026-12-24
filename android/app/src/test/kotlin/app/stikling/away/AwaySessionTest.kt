@@ -34,15 +34,17 @@ private fun record(kind: String, json: String) = RawRecord.read(space, kind, jso
 
 private fun stretch(n: Int, json: String) = record("awayStretches", """{"id":"${id(n)}",$json}""")
 
-/** Counts the writes, and can fail them. */
+/** Counts the writes, and can fail them, before or after they reach the database. */
 private class GatedStore(private val inner: MemoryRecordStore) : RecordStore by inner {
     val saves = AtomicInteger()
     var fails = false
+    var failsAfter = false
 
     override suspend fun saveLocal(records: List<RawRecord>) {
         saves.incrementAndGet()
         if (fails) error("The database failed")
         inner.saveLocal(records)
+        if (failsAfter) error("The answer was lost")
     }
 }
 
@@ -108,6 +110,149 @@ class AwaySessionTest {
         assertEquals("2025-06-20", saved.text("until"))
         assertEquals("stays", saved.text("future"))
         assertEquals(1, sent)
+    }
+
+    @Test
+    fun theDisplayedAwayListUsesTheSameDatesAndDeletesAsComingBack() {
+        val first = stretch(1, """"from":"2025-06-10","until":"2025-06-12","Until":"2025-06-25","kind":"Away"""")
+        val gone = stretch(2, """"from":"2025-06-11","until":"2025-06-19","kind":"Away","deletedAt":null,"DeletedAt":"2025-06-14T12:00:00Z"""")
+        runBlocking { memory.saveLocal(listOf(first, gone)) }
+
+        val rows = runBlocking { session(clock = fixedClock).load() }.stretches
+        assertEquals(listOf(id(1) to LocalDate(2025, 6, 25)), rows.map { it.id to it.until })
+    }
+
+    @Test
+    fun aNewStretchTriedAgainAfterAFailedSaveIsNotAddedTwice() {
+        val session = session(clock = fixedClock)
+        val save = suspend {
+            session.save(null, LocalDate(2025, 6, 10), LocalDate(2025, 6, 20), AwayKind.Away, draftId = id(9))
+        }
+        store.failsAfter = true
+        assertTrue(runCatching { runBlocking { save() } }.isFailure)
+        store.failsAfter = false
+        runBlocking { save() }
+
+        assertEquals(listOf(id(9)), stretches().map { it.text("id") })
+        assertEquals(1, store.saves.get())
+    }
+
+    @Test
+    fun aSecondTryOfANewStretchWritesWhatTheFormHoldsNow() {
+        val session = session(clock = fixedClock)
+        runBlocking {
+            session.save(null, LocalDate(2025, 6, 10), LocalDate(2025, 6, 20), AwayKind.Away, draftId = id(9))
+            session.save(null, LocalDate(2025, 6, 12), LocalDate(2025, 6, 28), AwayKind.Quiet, draftId = id(9))
+        }
+
+        val saved = stretches().single()
+        assertEquals(id(9), saved.text("id"))
+        assertEquals("2025-06-12", saved.text("from"))
+        assertEquals("2025-06-28", saved.text("until"))
+        assertEquals("Quiet", saved.text("kind"))
+    }
+
+    @Test
+    fun aSecondTryLeavesWhatAnotherDeviceChangedInTheMeantime() {
+        val session = session(clock = fixedClock)
+        fun tried(from: Int, until: Int) = AwayStretch(id(9), LocalDate(2025, 6, from), LocalDate(2025, 6, until))
+        fun save(from: Int, until: Int, vararg tries: AwayStretch) = runBlocking {
+            session.save(null, LocalDate(2025, 6, from), LocalDate(2025, 6, until), AwayKind.Away,
+                draftId = id(9), tried = tries.toList())
+        }
+        save(10, 20)
+        // Another device moves the day back, after which the first try is made again
+        runBlocking { memory.saveLocal(listOf(stretch(9, """"from":"2025-06-10","until":"2025-06-25","kind":"Away""""))) }
+        val writes = store.saves.get()
+        save(10, 20, tried(10, 20))
+        assertEquals(writes, store.saves.get())
+        assertEquals("2025-06-25", stretches().single().text("until"))
+
+        // Only the day of leaving is typed anew
+        save(12, 20, tried(10, 20))
+        assertEquals("2025-06-12", stretches().single().text("from"))
+        assertEquals("2025-06-25", stretches().single().text("until"))
+    }
+
+    @Test
+    fun aTryThatWasNeverStoredDoesNotHideWhatTheFormHolds() {
+        val session = session(clock = fixedClock)
+        fun tried(until: Int) = AwayStretch(id(9), LocalDate(2025, 6, 10), LocalDate(2025, 6, until))
+        fun save(until: Int, vararg tries: AwayStretch) = runBlocking {
+            session.save(null, LocalDate(2025, 6, 10), LocalDate(2025, 6, until), AwayKind.Away,
+                draftId = id(9), tried = tries.toList())
+        }
+        save(20)
+        store.fails = true
+        assertTrue(runCatching { save(28, tried(20)) }.isFailure)
+        store.fails = false
+        save(28, tried(20), tried(28))
+
+        assertEquals("2025-06-28", stretches().single().text("until"))
+    }
+
+    @Test
+    fun aNewStretchDeletedElsewhereBeforeTheSecondTryIsNotBroughtBack() {
+        val session = session(clock = fixedClock)
+        val save = suspend {
+            session.save(null, LocalDate(2025, 6, 10), LocalDate(2025, 6, 20), AwayKind.Away, draftId = id(9))
+        }
+        runBlocking {
+            save()
+            session.remove(id(9))
+        }
+        val writes = store.saves.get()
+
+        assertTrue(runCatching { runBlocking { save() } }.exceptionOrNull() is AwayGoneException)
+        assertNotEquals(JsonNull, stretches().single()["deletedAt"])
+        assertEquals(writes, store.saves.get())
+    }
+
+    @Test
+    fun savingReadsADeleteAndTheDaysInTheSpellingTheListReads() {
+        val days = """"from":"2025-06-10","until":"2025-06-12","Until":"2025-06-25","kind":"Away""""
+        val stamp = "2025-06-14T12:00:00Z"
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, days),
+                stretch(2, """$days,"deletedAt":null,"DeletedAt":"$stamp""""),
+                stretch(3, """$days,"deletedAt":"$stamp","DeletedAt":null"""),
+            ))
+        }
+        val session = session(clock = fixedClock)
+        val rows = runBlocking { session.load() }.stretches.associateBy { it.id }
+        assertEquals(setOf(id(1), id(3)), rows.keys)
+        for (n in listOf(1, 3)) {
+            val opened = rows.getValue(id(n))
+            runBlocking { session.save(id(n), LocalDate(2025, 6, 11), opened.until, AwayKind.Away, opened) }
+        }
+        val refused = runCatching {
+            runBlocking { session.save(id(2), LocalDate(2025, 6, 11), LocalDate(2025, 6, 25), AwayKind.Away) }
+        }
+
+        assertTrue(refused.exceptionOrNull() is AwayGoneException)
+        val saved = stretches().first { it.text("id") == id(1) }
+        assertEquals("2025-06-11", saved.text("from"))
+        assertEquals("2025-06-25", saved.text("Until"))
+        assertEquals("2025-06-12", saved.text("until"))
+        // Sync reads the exact name, so the one that is shown must not be sent as deleted
+        val shown = stretches().first { it.text("id") == id(3) }
+        assertEquals("2025-06-11", shown.text("from"))
+        assertEquals(listOf(JsonNull, JsonNull), listOf(shown["deletedAt"], shown["DeletedAt"]))
+    }
+
+    @Test
+    fun aStretchThatSpellsAnotherIdIsListedAndDeletedAsItself() {
+        runBlocking {
+            memory.saveLocal(listOf(
+                stretch(1, """"Id":"${id(2)}","from":"2025-06-10","until":"2025-06-20","kind":"Away""""),
+            ))
+        }
+        val session = session(clock = fixedClock)
+
+        assertEquals(listOf(id(1)), runBlocking { session.load() }.stretches.map { it.id })
+        runBlocking { session.remove(id(1)) }
+        assertTrue(runBlocking { session.load() }.stretches.isEmpty())
     }
 
     @Test

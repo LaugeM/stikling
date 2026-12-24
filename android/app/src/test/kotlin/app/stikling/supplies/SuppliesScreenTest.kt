@@ -1,5 +1,9 @@
 package app.stikling.supplies
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -385,5 +389,21 @@ class SuppliesScreenTest {
         waitFor("LECA")
         tap("Slet LECA")
         waitFor("Annuller")
+    }
+
+    @Test
+    fun theOverviewStaysWhereItWasWhenThePageStartsOver() {
+        val opened = ""","openedOn":"${today.year - 1}-01-10","keepsMonths":3"""
+        save(*(10..49).map { supply(it, "Supply $it", opened) }.toTypedArray())
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        val restart = Restart(app)
+        restart.show { SuppliesScreen(CollectionView(space), onBack = {}) }
+        fun row(n: Int) = hasText("Supply $n", substring = true)
+        app.awaitNode(row(10) or row(49))
+        val far = app.scrollFar(row(10), row(49))
+
+        restart.now()
+
+        app.assertKept(far)
     }
 }

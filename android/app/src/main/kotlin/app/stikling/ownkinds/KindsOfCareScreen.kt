@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
@@ -51,6 +50,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareKind
 import app.stikling.plantform.GuardForm
+import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.MainButton
@@ -177,7 +177,7 @@ internal fun KindsOfCareScreen(
     val activity = LocalActivity.current
     DisposableEffect(model) { onDispose { if (activity?.isChangingConfigurations != true) model.clearResult() } }
 
-    val listState = rememberLazyListState()
+    val listState = rememberKeptListState(collection.space.id, ready = data != null && !model.failed)
     val changedLine = result is OwnKindsResult.CareSaved && result.countsAsChanged && result.alsoChange &&
         result.changedEntries < result.entryCount
     LaunchedEffect(changedLine) {

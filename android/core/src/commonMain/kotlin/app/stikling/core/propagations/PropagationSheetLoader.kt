@@ -79,14 +79,14 @@ class PropagationSheetLoader(
     suspend fun load(batchId: String, role: CollectionRole, personId: String?, language: String): PropagationSheetData? {
         val record = store.find(RecordKey(space, RecordKinds.propagations.name, batchId)) ?: return null
         val fields = record.data
-        if (fields.hasValue("deletedAt")) return null
-        val batch = batch(record)
+        if (fields.batchPresent("deletedAt")) return null
+        val batch = reader.decode<Propagation>(fields) ?: return null
         val places = places()
         val plants = list(RecordKinds.plants.name).mapNotNull { reader.decode<Plant>(it.data) }
         val standing = list(RecordKinds.propagations.name).mapNotNull { raw ->
             // A batch from a newer version still counts towards its room, so only where it stands is read
             val data = raw.data
-            if (data.hasValue("deletedAt")) null else Propagation(raw.key.id, placeId = guid(data["placeId"].string))
+            if (data.batchPresent("deletedAt")) null else Propagation(raw.key.id, placeId = guid(data["placeId"].string))
         }
         val genus = batch.genus?.trim()?.ifEmpty { null }
             ?: guid(fields["parentPlantId"].string)?.let { id -> plants.firstOrNull { it.id == id }?.genus?.trim() }
@@ -157,7 +157,7 @@ class PropagationSheetLoader(
     private suspend fun list(kind: String) = store.list(space, kind)
 
     private suspend fun live(kind: String) =
-        list(kind).map { it.key.id to it.data }.filterNot { (_, data) -> data.hasValue("deletedAt") }
+        list(kind).map { it.key.id to it.data }.filterNot { (_, data) -> data.batchPresent("deletedAt") }
 
     private fun day(text: String) = try { LocalDate.parse(text) } catch (_: IllegalArgumentException) { null }
 
@@ -166,7 +166,7 @@ class PropagationSheetLoader(
 
 /** Whether [person] has chosen inches for lengths. */
 suspend fun RecordStore.usesInches(person: RecordSpace): Boolean = list(person, RecordKinds.settings.name).map { it.data }
-    .filterNot { it.hasValue("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
+    .filterNot { it.batchPresent("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
     ?.get("lengths").string == "Inches"
 
 /** `SoilMix.Recipe`: what is in it, in the order of the mix. */

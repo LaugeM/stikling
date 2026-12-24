@@ -1,5 +1,10 @@
 package app.stikling.careintervals
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
+import app.stikling.settle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -606,5 +611,36 @@ class CareIntervalsScreenTest {
         app.onNodeWithText("Plejeintervaller").assertIsDisplayed()
         app.onNodeWithText("Gød").assertIsDisplayed()
         app.onNodeWithText("Hver 2. uge · april til oktober · Alle planter (1)").assertIsDisplayed()
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val s = store(*(10..49).flatMap {
+            listOf(
+                "feeds" to """{"id":"${TodayRecords.id(it + 100)}","name":"Feed $it","products":[]}""",
+                "careIntervals" to """{"id":"${TodayRecords.id(it + 200)}","kind":"Fertilised","every":2,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01","feedId":"${TodayRecords.id(it + 100)}","createdAt":"2026-12-01T10:$it:00Z"}""",
+            )
+        }.toTypedArray())
+        var gate = CompletableDeferred(Unit)
+        val openStore: suspend () -> RecordStore = { gate.await(); s }
+        val view = CollectionView(space)
+        val active = ActiveRecords()
+        val restart = Restart(app)
+        restart.show {
+            CareIntervalsScreen(view, active, openStore, "en", isCurrent = { true }, saved = {}, onBack = {},
+                clock = clock, zone = TimeZone.UTC)
+        }
+        fun row(n: Int) = hasText("Feed $n", substring = true)
+        app.awaitNode(row(10))
+        val far = app.scrollFar(row(10), row(49))
+
+        // The records are held back, so the page is drawn without them first
+        gate = CompletableDeferred()
+        restart.stop()
+        restart.start()
+        app.settle()
+        gate.complete(Unit)
+
+        app.assertKept(far)
     }
 }

@@ -8,7 +8,6 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.RoundWrites
@@ -43,7 +42,7 @@ object PropagationCareWrites {
         require(batch.key.space == context.space && batch.key.kind == RecordKinds.propagations.name)
         require(role == CollectionRole.Editor || role == CollectionRole.Helper && context.createdBy != null)
         val data = batch.data
-        require(!data.hasValue("deletedAt")) { "The propagation is deleted." }
+        require(!data.batchPresent("deletedAt")) { "The propagation is deleted." }
         val stage = data["stage"].string
         require(stage != PropagationStage.Done.name && stage != PropagationStage.Failed.name) { "The propagation is finished." }
         val today = context.now.toLocalDateTime(context.zone).date
@@ -59,7 +58,7 @@ object PropagationCareWrites {
         if (fed != null) {
             require(fed.key.space == context.space && fed.key.kind == RecordKinds.feeds.name)
             val stored = requireNotNull(RecordReader(context.zone).decode<Feed>(fed.data))
-            require(!stored.isDeleted)
+            require(!stored.isDeleted && !fed.data.batchPresent("deletedAt"))
             doses = FeedWithWatering.doses(stored, products).map { careDose(it) }
             require(doses.all(::validDose))
             name = cleanCareText(stored.name)
@@ -89,7 +88,7 @@ object PropagationCareWrites {
     /** Remove in the sheet's history. A helper can only take away what they added. Empty when it's already gone. */
     fun delete(entry: RawRecord, role: CollectionRole, context: WriteContext): List<RecordWrite> {
         require(entry.key.space == context.space && entry.key.kind == RecordKinds.propagationCareLogs.name)
-        if (entry.data.hasValue("deletedAt")) return emptyList()
+        if (entry.data.batchPresent("deletedAt")) return emptyList()
         require(mayRemove(entry.data["createdBy"].string, role, context.createdBy))
         return RoundWrites.delete(entry, context)
     }

@@ -96,7 +96,7 @@ class PropagationLoader(internal val store: RecordStore, internal val space: Rec
         val reader = RecordReader(zone)
         val batches = store.select(space, RecordKinds.propagations.name) { raw ->
             val fields = raw.data
-            if (fields.hasValue("deletedAt")) return@select null
+            if (fields.batchPresent("deletedAt")) return@select null
             // A future stage stays visible with an unknown label. Never turn it into a finished batch.
             val safe = JsonObject(fields + mapOf(
                 "stage" to JsonPrimitive((fields.value("stage", PropagationStage.Started) ?: PropagationStage.Started).name),
@@ -129,7 +129,7 @@ private inline fun <reified T> RecordReader.read(fields: JsonObject, merges: Boo
     try { decode<T>(fields, merges) } catch (_: IllegalArgumentException) { null }
 
 internal fun JsonObject.ownEntry() =
-    !hasValue("deletedAt") && text("subjectType").equals("Propagation", ignoreCase = true)
+    !batchPresent("deletedAt") && text("subjectType").equals("Propagation", ignoreCase = true)
 
 internal fun JsonObject.text(key: String) = get(key).string?.trim()?.ifEmpty { null }
 internal fun JsonObject.id(key: String) = guid(text(key))
