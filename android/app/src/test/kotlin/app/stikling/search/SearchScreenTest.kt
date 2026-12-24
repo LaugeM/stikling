@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -22,10 +23,12 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
@@ -64,8 +67,12 @@ class SearchScreenTest {
     fun closeStore() = runBlocking { app.records.close() }
 
     private fun await(text: String, substring: Boolean = false) {
-        ui.waitUntil("Shows $text", 10_000) {
-            ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        try {
+            ui.waitUntil("Shows $text", 10_000) {
+                ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("No '$text' on the screen:\n" + ui.onRoot().printToString(), timeout)
         }
     }
 
@@ -291,8 +298,12 @@ class SearchScreenTest {
         assertTrue(ui.activity.resources.configuration.fontScale == 2f)
     }
 
-    private fun seedWishAndProblemNotes() = runBlocking {
-        app.records.open().saveLocal(listOf(
+    private fun seedWishAndProblemNotes(
+        store: RecordStore = runBlocking { app.records.open() },
+        space: RecordSpace = MainSpaces.collection,
+    ) = runBlocking {
+        fun record(kind: String, json: String) = RawRecord.read(space, kind, json)
+        store.saveLocal(listOf(
             record("plants", """{"id":"${id(10)}","nickname":"Fern"}"""),
             record("wishes", """{"id":"${id(40)}","name":"Holey one","notes":"Peru form","createdAt":"2026-10-01T12:00:00Z"}"""),
             record("wishes", """{"id":"${id(41)}","name":"Found one","gotOn":"2026-10-02","createdAt":"2026-10-01T12:00:00Z"}"""),
@@ -305,7 +316,9 @@ class SearchScreenTest {
 
     @Test
     fun findsWishesAndTheNotesOfProblemsAndPestsAndOpensTheirPages() {
-        seedWishAndProblemNotes()
+        val space = RecordSpace(RecordOwner.Collection, "wish-space")
+        val store = MemoryRecordStore()
+        seedWishAndProblemNotes(store, space)
         val pages = mutableListOf<String>()
         val problemPages = mutableListOf<String>()
         ui.activityRule.scenario.onActivity {
@@ -313,8 +326,8 @@ class SearchScreenTest {
                 StiklingTheme {
                     CompositionLocalProvider(LocalOpenProblem provides { page -> problemPages.add(page) }) {
                         SearchScreen(
-                            collection = CollectionView(MainSpaces.collection),
-                            openStore = { app.records.open() },
+                            collection = CollectionView(space),
+                            openStore = { store },
                             media = app.media,
                             onClose = {},
                         ) { opened, close ->
