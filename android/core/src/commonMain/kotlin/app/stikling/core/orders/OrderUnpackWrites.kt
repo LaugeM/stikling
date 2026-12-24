@@ -178,7 +178,8 @@ private fun sellerFor(order: RawRecord, sellers: List<RawRecord>, c: WriteContex
     val resolved = if (id != null || fallback == null) links.find(id) else sellers.filter { it.live(c) &&
         clean(it.data.text("name"))?.let(DotNetText::ignoreCaseKey) == DotNetText.ignoreCaseKey(fallback) }
         .minWithOrNull(compareBy({ it.data.instant("createdAt", c) }, { it.key.id }))?.key?.id ?: links.find(sellerId(fallback))
-    return resolved to (sellers.firstOrNull { it.key.id == resolved }?.data?.text("name") ?: fallback)
+    val last = links.deletedEnd(id)?.let { end -> sellers.firstOrNull { it.key.id == end }?.data?.text("name") }
+    return resolved to (sellers.firstOrNull { it.key.id == resolved }?.data?.text("name") ?: clean(last) ?: fallback)
 }
 
 // NameBasedId.For uses the item's canonical GUID and the same UUID-v5 namespace on both devices.

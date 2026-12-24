@@ -77,7 +77,8 @@ class TodayLoader(
             pestTreatments = reader.read(space, kinds.pestTreatments),
             orders = orderViews(
                 reader.read(space, kinds.orders), reader.read(space, kinds.orderItems),
-                reader.read(space, kinds.sellers, keepMerges = true),
+                // Deleted ones too, for the name an order from one is shown under
+                reader.read(space, kinds.sellers, keepDeleted = true),
             ),
             stocktakeEntries = reader.read(space, kinds.stocktakeEntries),
             backTimelines = backTimelines,
@@ -160,11 +161,11 @@ private class Reading(val store: RecordStore, val zone: TimeZone, val kept: Read
     var unreadable = 0
 
     suspend inline fun <reified T : Any> read(
-        space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false,
+        space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false, keepDeleted: Boolean = false,
         crossinline then: (RawRecord, T) -> T = { _, value -> value },
     ): List<T> {
         val read = kept.read(store, space, zone, kind.name) { raw ->
-            records.decode<T>(raw.data, keepMerges)?.let { then(raw, it) }
+            records.decode<T>(raw.data, keepMerges, keepDeleted)?.let { then(raw, it) }
         }
         unreadable += read.unreadable
         return read.values

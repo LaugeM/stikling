@@ -88,7 +88,7 @@ public sealed class OrderService(
             Order = order,
             Items = list,
             SellerId = seller?.Id,
-            SellerName = seller?.Name ?? SellerName.Clean(order.SellerName),
+            SellerName = sellerList.ShownName(order.SellerId, order.SellerName),
             Prices = prices
         };
     }

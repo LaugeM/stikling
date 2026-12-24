@@ -625,4 +625,8 @@
     <value>Correcting one measurement no longer rounds the other lengths that were measured with it.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026OldOrderSeller" xml:space="preserve">
+    <value>If you rename a seller and delete it later, your orders from it now show the new name, on the device you deleted it on.</value>
+    <comment>A line in What's new, December 2026. Links to the Orders page.</comment>
+  </data>
 </root>

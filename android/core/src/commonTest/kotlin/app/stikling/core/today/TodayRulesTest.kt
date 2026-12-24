@@ -329,6 +329,18 @@ class TodayRulesTest {
         assertEquals(0, board.dueCount)
     }
 
+    @Test
+    fun ordersFromADeletedSellerKeepItsLastName() {
+        fun shown(vararg sellers: Seller) =
+            orderViews(listOf(Order("order", id(35), "Former")), emptyList(), sellers.toList()).single()
+        val renamed = shown(Seller(id(35), "New", deletedAt = now))
+        assertEquals("New" to null, renamed.sellerName to renamed.sellerId)
+        val merged = shown(Seller(id(35), "Old", mergedIntoId = id(36), deletedAt = now), Seller(id(36), "New", deletedAt = now))
+        assertEquals("New" to null, merged.sellerName to merged.sellerId)
+        // The server strips a deleted record, so there is no name to take from it
+        assertEquals("Former", shown(Seller(id(35), deletedAt = now)).sellerName)
+    }
+
     private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
 
     @Test
@@ -370,6 +382,18 @@ class TodayRulesTest {
         assertEquals(listOf(4, 6, 7, 8).map(::id), data.backTimelines.getValue(today).map { it.id })
         assertEquals(id(11), data.newestPhotos[plant]?.id)
         assertEquals(plant, sections(data).photosDue.single().subject.id)
+    }
+
+    @Test
+    fun loaderReadsDeletedSellersForTheNamesOfTheirOrders() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""{
+              "orders":[{"id":"${id(1)}","sellerId":"${id(2)}","sellerName":"Former"}],
+              "sellers":[{"id":"${id(2)}","name":"New","deletedAt":"$now"}]
+            }""").jsonObject)
+
+        val data = TodayLoader(store, store.person).load(store.space, today, zone)
+
+        assertEquals("New" to null, data.orders.single().let { it.sellerName to it.sellerId })
     }
 
     @Test

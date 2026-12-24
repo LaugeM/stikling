@@ -11,7 +11,10 @@ import app.stikling.account.TokenGrant
 import app.stikling.core.media.MediaStore
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.sellers.SellerKind
+import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -25,6 +28,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.tidy.RecentlyRemoved
+import app.stikling.core.today.WriteContext
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundSession
 import app.stikling.storage.FileMediaStore
@@ -47,6 +51,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +94,8 @@ class AppSyncTest {
     private var joined = ""
     private var noCollections = false
     private var incoming = ""
+    /** The records on every page of it before the last. */
+    private var earlier = ""
     /** How many pages the server has for the main collection. */
     private var pages = 1
     private val pushes = CopyOnWriteArrayList<String>()
@@ -118,6 +125,7 @@ class AppSyncTest {
     private var every = 5.minutes
     private var alarms = 0
     private val freeFailures = CopyOnWriteArrayList<Exception>()
+    private val adoptFailures = CopyOnWriteArrayList<Exception>()
     private val widgetClears = CopyOnWriteArrayList<Boolean>()
     private var homeRole = "editor"
     private var settings: String? = null
@@ -152,7 +160,7 @@ class AppSyncTest {
             path == "/collections/$home/records" && request.method == HttpMethod.Get -> {
                 pulls += checkNotNull(request.url.parameters["after"])
                 val next = checkNotNull(request.url.parameters["after"]).toInt() + 1
-                val records = if (next < pages) "" else incoming
+                val records = if (next < pages) earlier else incoming
                 respond("""{"records":[$records],"next":$next,"more":${next < pages}}""")
             }
             path.endsWith("/records") && request.method == HttpMethod.Get ->
@@ -183,6 +191,7 @@ class AppSyncTest {
                 refreshWidgets = { widgetClears += it },
                 every = every,
                 freeFailed = { freeFailures += it },
+                adoptFailed = { adoptFailures += it },
                 forget = { choices.remove(it.id) },
             )
             try {
@@ -2139,10 +2148,12 @@ class AppSyncTest {
         assertTrue(media.fileUploads(own, null, 10).isEmpty())
     }
 
-    private fun emptyBackup() = folder.newFile("backup.zip").also { file ->
+    private fun backup(vararg plants: String) = folder.newFile("backup.zip").also { file ->
         java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
             zip.putNextEntry(java.util.zip.ZipEntry("data.json"))
-            zip.write("""{"version":1,"app":"Stikling","exportedAt":"2026-12-01T12:00:00Z","plants":[]}""".encodeToByteArray())
+            val data = """{"version":1,"app":"Stikling","exportedAt":"2026-12-01T12:00:00Z",
+                "plants":[${plants.joinToString()}]}"""
+            zip.write(data.encodeToByteArray())
             zip.closeEntry()
         }
     }
@@ -2154,7 +2165,7 @@ class AppSyncTest {
         shown()
         assertEquals(1, state.first { it.failed && !it.running }.refusedMedia)
         before = { null }
-        restore(active(), listOf(emptyBackup()))
+        restore(active(), listOf(backup()))
         while (media.fileUploads(own, null, 10).isNotEmpty()) delay(10)
         assertEquals(2, requests.count { "PUT /collections/$home/files/" in it })
     }
@@ -2173,9 +2184,330 @@ class AppSyncTest {
         jobs.clear()
         val before = alarms
         val revision = view.value.revision
-        assertTrue(runCatching { restore(owner, listOf(emptyBackup())) }.exceptionOrNull() is RestoreCleanupException)
+        assertTrue(runCatching { restore(owner, listOf(backup())) }.exceptionOrNull() is RestoreCleanupException)
         assertEquals(listOf("queue"), jobs)
         assertTrue(view.value.revision > revision)
         withTimeout(500) { while (alarms == before) delay(5) }
+    }
+
+    private fun plantFrom(number: Int, source: String) =
+        """{"id":"${id(number)}","updatedAt":"2026-01-02T00:00:00Z","nickname":"P$number","source":"$source"}"""
+
+    private fun onPage(kind: String, vararg data: String) = data.joinToString { """{"kind":"$kind","data":$it}""" }
+
+    /** The id the name makes, which a seller of that name gets on any device. */
+    private fun sellerId(name: String): String {
+        val context = WriteContext(own, Clock.System.now(), TimeZone.UTC, null) { error("The name has an id.") }
+        return checkNotNull(SellerWrites(emptyList(), context, CollectionRole.Editor).choose(name, SellerKind.Shop).sellerId)
+    }
+
+    private fun deletedSeller(name: String) =
+        """{"id":"${sellerId(name)}","updatedAt":"2026-01-02T00:00:00Z","deletedAt":"2026-01-02T00:00:00Z"}"""
+
+    private suspend fun sellerNames(space: RecordSpace = own) =
+        store.list(space, "sellers").mapNotNull { it.data["name"]?.jsonPrimitive?.content }.sorted()
+
+    private suspend fun storedSeller(name: String) = store.find(RecordKey(own, "sellers", sellerId(name)))?.json
+
+    private fun pullsFail(call: String) =
+        HttpStatusCode.ServiceUnavailable.takeIf { call == "first GET /collections/$home/records" }
+
+    /** The phone's records, with [change] run on each list that is read. */
+    private fun listing(change: (String, List<RawRecord>) -> List<RawRecord>) = object : SignInStore by store {
+        override suspend fun listReadable(space: RecordSpace, kind: String) =
+            change(kind, store.listReadable(space, kind))
+    }
+
+    @Test
+    fun aFirstSyncStoppedHalfWayMakesNoSellerThatTheServerHasAlready() = exercise {
+        // One seller was deleted elsewhere and one renamed, and both come after the plants.
+        val deleted = deletedSeller("Corner Nursery")
+        val renamed = """{"id":"${sellerId("Stall")}","updatedAt":"2026-01-02T00:00:00Z","name":"Market Stall"}"""
+        earlier = onPage("plants", plantFrom(8, "Corner Nursery"), plantFrom(9, "Stall"), plantFrom(10, "Swap table"))
+        incoming = onPage("sellers", deleted, renamed)
+        pages = 2
+        before = { call -> pullsFail(call).takeIf { pulls.isNotEmpty() } }
+        shown()
+        state.first { it.failed && !it.running }
+        idle()
+        assertNotNull(store.find(RecordKey(own, "plants", id(8))))
+        assertTrue(store.list(own, "sellers").isEmpty())
+
+        before = { null }
+        assertFalse(refreshed().failed)
+
+        assertEquals(deleted, storedSeller("Corner Nursery"))
+        assertEquals(renamed, storedSeller("Stall"))
+        assertEquals(listOf("Market Stall", "Swap table"), sellerNames())
+        // The one that was made is sent, and neither of the others.
+        until { pushes.isNotEmpty() }
+        assertTrue(sellerId("Swap table") in pushes.single())
+        assertFalse(sellerId("Corner Nursery") in pushes.single())
+        assertFalse(sellerId("Stall") in pushes.single())
+        assertTrue(adoptFailures.isEmpty())
+    }
+
+    @Test
+    fun aRunThatStopsAtItsLimitOfPagesMakesNoSellerYet() = exercise {
+        val deleted = deletedSeller("Corner Nursery")
+        store.saveLocal(listOf(
+            record("plants", plantFrom(8, "Corner Nursery"), own),
+            record("plants", plantFrom(9, "Swap table"), own),
+        ))
+        // A run gives up after 100 pages with nothing on them, and the seller is on the next one.
+        incoming = onPage("sellers", deleted)
+        pages = 101
+        shown()
+        state.first { it.failed && !it.running }
+        idle()
+        assertTrue(store.list(own, "sellers").isEmpty())
+
+        assertTrue(runJob())
+
+        assertEquals(deleted, storedSeller("Corner Nursery"))
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
+    fun plantsThatCameInARunThatStoppedGetTheirSellersAfterTheNext() = exercise {
+        shown()
+        assertFalse(finished().failed)
+        idle()
+
+        // The plant is on the first of two more pages, and the run stops before the second.
+        earlier = onPage("plants", plantFrom(8, "Swap table"))
+        pages = 3
+        before = { call -> pullsFail(call).takeIf { pulls.size > 1 } }
+        assertTrue(refreshed().failed)
+        idle()
+        assertNotNull(store.find(RecordKey(own, "plants", id(8))))
+        assertTrue(sellerNames().isEmpty())
+
+        // The next run brings nothing.
+        before = { null }
+        assertFalse(refreshed().failed)
+
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
+    fun anAccountThatStartsOfflineMakesNoSellerUntilASyncGetsThrough() = exercise {
+        signedInWithAWrite()
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), own)))
+        before = { throw IOException() }
+        shown()
+        state.first { it.failed && !it.running }
+        idle()
+        assertTrue(sellerNames().isEmpty())
+
+        before = { null }
+        assertFalse(refreshed().failed)
+
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
+    fun plantsMovedInAtSignInWaitForTheSellersOfTheAccount() = exercise {
+        val deleted = deletedSeller("Corner Nursery")
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Corner Nursery"))))
+        incoming = onPage("sellers", deleted)
+        before = { pullsFail(it) }
+        shown()
+        state.first { it.failed && !it.running }
+        idle()
+        assertNotNull(store.find(RecordKey(own, "plants", id(8))))
+        assertTrue(store.list(own, "sellers").isEmpty())
+        assertTrue(store.list(MainSpaces.collection, "sellers").isEmpty())
+
+        before = { null }
+        assertFalse(refreshed().failed)
+
+        assertEquals(listOf(deleted), store.list(own, "sellers").map { it.json })
+    }
+
+    @Test
+    fun withNoAccountTheSellersAreMadeOnceAStartAndWaitForARestore() = exercise {
+        tokens.saved = null
+        val space = MainSpaces.collection
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"))))
+        cachedActive()
+        val revision = view.value.revision
+        // A restore holds the same lock, so half of one is never read.
+        betweenRuns(10.seconds) {
+            shown()
+            delay(100.milliseconds)
+            assertTrue(sellerNames(space).isEmpty())
+        }
+        idle()
+        assertEquals(listOf("Swap table"), sellerNames(space))
+        assertTrue(view.value.revision > revision)
+
+        store.saveLocal(listOf(record("plants", plantFrom(9, "Stall"))))
+        hidden()
+        shown()
+        idle()
+
+        assertEquals(listOf("Swap table"), sellerNames(space))
+        assertTrue(requests.isEmpty())
+        assertTrue(adoptFailures.isEmpty())
+    }
+
+    @Test
+    fun aRestoreWithNoAccountMakesItsSellersAtOnce() = exercise {
+        tokens.saved = null
+        shown()
+        val owner = active()
+        idle()
+
+        restore(owner, listOf(backup(plantFrom(8, "Swap table"))))
+
+        assertEquals(listOf("Swap table"), sellerNames(MainSpaces.collection))
+    }
+
+    @Test
+    fun aRestoreIntoAnAccountMakesItsSellersOnceARunGetsThrough() = exercise {
+        shown()
+        val owner = checkNotNull(finished().active)
+        idle()
+        before = { pullsFail(it) }
+
+        restore(owner, listOf(backup(plantFrom(8, "Swap table"))))
+
+        assertTrue(sellerNames().isEmpty())
+        state.first { it.failed && !it.running }
+        idle()
+        assertTrue(sellerNames().isEmpty())
+        before = { null }
+        assertFalse(refreshed().failed)
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
+    fun aHelperOrAViewerMakesNoSellers() = exercise {
+        homeRole = "helper"
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), own)))
+        shown()
+        assertEquals(own, finished().active?.space)
+        idle()
+        assertTrue(sellerNames().isEmpty())
+        homeRole = "viewer"
+        syncAgain()
+        assertTrue(sellerNames().isEmpty())
+
+        homeRole = "editor"
+        syncAgain()
+
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
+    fun anotherCollectionGetsItsSellersWhenItIsOpened() = exercise {
+        role = "editor"
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        val work = collectionSpace(person, shared)
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), work)))
+        shown()
+        val first = checkNotNull(finished().active)
+        idle()
+        assertEquals(own, first.space)
+        assertTrue(sellerNames(work).isEmpty())
+
+        choose(first, shared)
+
+        until { sellerNames(work).isNotEmpty() }
+        assertTrue(sellerNames().isEmpty())
+    }
+
+    @Test
+    fun aRoleLoweredWhileTheSellersWaitedMakesNone() = exercise {
+        role = "editor"
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        val work = collectionSpace(person, shared)
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), work)))
+        shown()
+        val first = checkNotNull(finished().active)
+        idle()
+
+        val held = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        before = { call ->
+            if (call.endsWith(" GET /me")) {
+                held.complete(Unit)
+                release.await()
+            }
+            null
+        }
+        role = "viewer"
+        refresh()
+        held.await()
+        // Opened as the editor the phone still knows, while the run that will say otherwise is under way.
+        choose(first, shared)
+        yield()
+        release.complete(Unit)
+        state.first { !it.running }
+        idle()
+
+        assertEquals(shared, state.value.active?.collectionId)
+        assertFalse(checkNotNull(state.value.active).canEdit)
+        assertTrue(sellerNames(work).isEmpty())
+    }
+
+    @Test
+    fun aStoredSellerThatTheListLeavesOutIsNotReplaced() = exercise {
+        tokens.saved = null
+        val space = MainSpaces.collection
+        val stored = """{"id":"${sellerId("Swap table")}","name":"Renamed since"}"""
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table")), record("sellers", stored)))
+        // As when the stored row can't be read.
+        db = listing { kind, rows -> if (kind == "sellers") emptyList() else rows }
+        shown()
+        active()
+        idle()
+
+        assertEquals(listOf(stored), store.list(space, "sellers").map { it.json })
+        assertTrue(adoptFailures.isEmpty())
+    }
+
+    @Test
+    fun aFailureToMakeSellersIsOnlyNotedAndTheSyncGoesOn() = exercise {
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), own)))
+        var broken = true
+        db = listing { kind, rows -> if (kind == "propagations" && broken) throw IOException() else rows }
+        shown()
+
+        assertFalse(finished().failed)
+
+        assertEquals(1, adoptFailures.size)
+        assertTrue(sellerNames().isEmpty())
+
+        broken = false
+        assertFalse(refreshed().failed)
+
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
+    fun aCancelledMakingIsNoFailureAndIsDoneLater() = exercise {
+        tokens.saved = null
+        val space = MainSpaces.collection
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"))))
+        var cancel = true
+        db = listing { kind, rows ->
+            if (kind == "plants" && cancel) {
+                cancel = false
+                throw CancellationException()
+            }
+            rows
+        }
+        shown()
+        until { !cancel }
+        idle()
+        assertTrue(sellerNames(space).isEmpty())
+        assertTrue(adoptFailures.isEmpty())
+
+        hidden()
+        shown()
+
+        until { sellerNames(space).isNotEmpty() }
     }
 }

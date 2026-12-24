@@ -14,6 +14,19 @@ data class MergeLink(
 class MergeTargets(records: Iterable<MergeLink>) {
     private val byId = records.associateBy { requireNotNull(guid(it.id)) }
 
+    /** The record the merges from [id] end at, when that one was deleted without being merged. */
+    fun deletedEnd(id: String?): String? {
+        var next = guid(id) ?: return null
+        val seen = mutableSetOf<String>()
+        while (seen.add(next)) {
+            val record = byId[next] ?: return null
+            if (!record.deleted) return null
+            if (record.mergedIntoId == null) return next
+            next = guid(record.mergedIntoId) ?: return null
+        }
+        return null
+    }
+
     fun find(id: String?): String? {
         var next = guid(id) ?: return null
         val path = mutableListOf<String>()
