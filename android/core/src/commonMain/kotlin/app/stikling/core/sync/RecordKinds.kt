@@ -135,6 +135,16 @@ object SyncKinds {
         .filter { it.owner == RecordOwner.Person }
         .map { it.name }
 
+    /**
+     * The collection's kinds in the order a device sends them, one group after the other. Other devices make the
+     * sellers and containers they lack out of the text on plants and propagations, so those can't come last.
+     */
+    val sendOrder: List<Set<String>> = run {
+        val named = setOf(RecordKinds.sellers.name, RecordKinds.pots.name)
+        val covers = setOf(RecordKinds.propagations.name, PHOTOS)
+        listOf(named, covers, collection.toSet() - named - covers)
+    }
+
     fun isCollection(kind: String): Boolean = kind in collection
 
     fun isKnown(kind: String): Boolean = kind in all

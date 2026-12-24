@@ -191,80 +191,84 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         // Dropped ones come off the list. One that was changed again meanwhile stays on it, and isn't looked at again in this sync
         var dropped = new HashSet<(string Kind, Guid Id)>();
 
-        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones
-        // after them, and it reaches the end of the list however long that is
-        string? after = null;
-        var more = true;
-
-        while (more)
+        // A device that is stopped part way leaves the server with what came first, see SendOrder
+        foreach (var kinds in SyncKinds.SendOrder)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones
+            // after them, and it reaches the end of the list however long that is
+            string? after = null;
+            var more = true;
 
-            // Everything on the list is read, also what this role can't send, or it would stay on it for good
-            var batch = await store.GetPendingAsync(SyncKinds.All, SyncRules.BatchSize, after);
-            more = batch.Count == SyncRules.BatchSize;
-            if (batch.Count == 0)
-                break;
-            after = $"{batch[^1].Kind}/{batch[^1].Id}";
-
-            var pending = batch.Where(p => !refused.Contains((p.Kind, p.Id)) && !dropped.Contains((p.Kind, p.Id))).ToList();
-            if (pending.Count > 0)
+            while (more)
             {
-                var done = new List<PendingRecord>();
-                var forCollection = new List<PendingRecord>();
-                var cantSend = new List<PendingRecord>();
-                foreach (var record in pending)
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Everything on the list is read, also what this role can't send, or it would stay on it for good
+                var batch = await store.GetPendingAsync(kinds, SyncRules.BatchSize, after);
+                more = batch.Count == SyncRules.BatchSize;
+                if (batch.Count == 0)
+                    break;
+                after = $"{batch[^1].Kind}/{batch[^1].Id}";
+
+                var pending = batch.Where(p => !refused.Contains((p.Kind, p.Id)) && !dropped.Contains((p.Kind, p.Id))).ToList();
+                if (pending.Count > 0)
                 {
-                    // It left the device after it was changed. There's nothing to send, only the entry to clear
-                    if (record.Data is not { } data)
-                        done.Add(record);
-                    else if (record.Kind == SyncKinds.Settings)
+                    var done = new List<PendingRecord>();
+                    var forCollection = new List<PendingRecord>();
+                    var cantSend = new List<PendingRecord>();
+                    foreach (var record in pending)
                     {
-                        if (await SendSettingsAsync(record.Id, data, firstSettings, cancellationToken) is { } savedHere)
-                        {
-                            newer += savedHere;
+                        // It left the device after it was changed. There's nothing to send, only the entry to clear
+                        if (record.Data is not { } data)
                             done.Add(record);
-                            sent++;
-                        }
-                        else
-                            refused.Add((record.Kind, record.Id));
-                    }
-                    else if (HelperSync.MaySend(record.Kind, data, me))
-                        forCollection.Add(record);
-                    else
-                        cantSend.Add(record);
-                }
-
-                if (forCollection.Count > 0)
-                {
-                    var response = await server.PushAsync(collectionId, forCollection.Select(p => new SyncRecord(p.Kind, p.Data!.Value)).ToList());
-                    var turnedAway = response.Refused.GroupBy(r => r.Index).ToDictionary(g => g.Key, g => g.First().Reason);
-                    for (var i = 0; i < forCollection.Count; i++)
-                    {
-                        if (turnedAway.TryGetValue(i, out var reason))
+                        else if (record.Kind == SyncKinds.Settings)
                         {
-                            // The server says this role can't send it, and sending it again wouldn't change that
-                            if (HelperSync.IsHelperReason(reason))
-                                cantSend.Add(forCollection[i]);
+                            if (await SendSettingsAsync(record.Id, data, firstSettings, cancellationToken) is { } savedHere)
+                            {
+                                newer += savedHere;
+                                done.Add(record);
+                                sent++;
+                            }
                             else
-                                refused.Add((forCollection[i].Kind, forCollection[i].Id));
+                                refused.Add((record.Kind, record.Id));
                         }
+                        else if (HelperSync.MaySend(record.Kind, data, me))
+                            forCollection.Add(record);
                         else
-                        {
-                            done.Add(forCollection[i]);
-                            sent++;
-                        }
+                            cantSend.Add(record);
                     }
 
-                    newer += await SaveAsync(response.Newer);
-                }
+                    if (forCollection.Count > 0)
+                    {
+                        var response = await server.PushAsync(collectionId, forCollection.Select(p => new SyncRecord(p.Kind, p.Data!.Value)).ToList());
+                        var turnedAway = response.Refused.GroupBy(r => r.Index).ToDictionary(g => g.Key, g => g.First().Reason);
+                        for (var i = 0; i < forCollection.Count; i++)
+                        {
+                            if (turnedAway.TryGetValue(i, out var reason))
+                            {
+                                // The server says this role can't send it, and sending it again wouldn't change that
+                                if (HelperSync.IsHelperReason(reason))
+                                    cantSend.Add(forCollection[i]);
+                                else
+                                    refused.Add((forCollection[i].Kind, forCollection[i].Id));
+                            }
+                            else
+                            {
+                                done.Add(forCollection[i]);
+                                sent++;
+                            }
+                        }
 
-                await store.MarkSentAsync(done);
-                if (cantSend.Count > 0)
-                {
-                    foreach (var record in cantSend)
-                        dropped.Add((record.Kind, record.Id));
-                    await store.DropPendingAsync(cantSend);
+                        newer += await SaveAsync(response.Newer);
+                    }
+
+                    await store.MarkSentAsync(done);
+                    if (cantSend.Count > 0)
+                    {
+                        foreach (var record in cantSend)
+                            dropped.Add((record.Kind, record.Id));
+                        await store.DropPendingAsync(cantSend);
+                    }
                 }
             }
         }

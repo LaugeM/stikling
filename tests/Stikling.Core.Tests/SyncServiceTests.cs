@@ -472,6 +472,27 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task Sellers_and_containers_are_sent_before_the_plants_that_name_them()
+    {
+        phone.Keep(Plants, Plant("Hoya", Monday));
+        phone.Keep(SyncKinds.Photos, new Photo { CreatedAt = Monday, UpdatedAt = Monday });
+        phone.Keep("propagations", new Propagation { CreatedAt = Monday, UpdatedAt = Monday });
+        phone.Keep("sellers", new Seller { Name = "The nursery", CreatedAt = Monday, UpdatedAt = Monday });
+        phone.Keep("pots", new Pot { CreatedAt = Monday, UpdatedAt = Monday });
+
+        await Sync(phone);
+
+        Assert.Equal(["pots", "sellers", "photos", "propagations", "plants"], server.Pushed.Select(r => r.Kind));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public void Every_kind_is_sent_once()
+    {
+        Assert.Equal(SyncKinds.All.Order(), SyncKinds.SendOrder.SelectMany(kinds => kinds).Order());
+    }
+
+    [Fact]
     public async Task Sending_carries_on_past_one_batch()
     {
         for (var i = 0; i < SyncRules.BatchSize + 5; i++)

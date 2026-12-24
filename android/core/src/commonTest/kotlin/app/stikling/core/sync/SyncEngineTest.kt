@@ -526,7 +526,7 @@ class SyncEngineTest {
         var rounds = 0
         val store = object : RecordStore by phone {
             override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?) =
-                batch.also { rounds++ }
+                if ("plants" in kinds) batch.also { rounds++ } else emptyList()
         }
         val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
         assertTrue(result.more)
@@ -540,6 +540,7 @@ class SyncEngineTest {
         val last = record(refused + 1)
         val store = object : RecordStore by phone {
             override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
+                if ("plants" !in kinds) return emptyList()
                 val start = after?.id?.substringAfterLast('-')?.toInt() ?: 0
                 return (start + 1..minOf(start + max, refused + 1)).map { n ->
                     if (n == refused + 1) PendingChange(last.key, "pending", last)
@@ -590,6 +591,15 @@ class SyncEngineTest {
         }
         assertFailsWith<CancellationException> { coroutineScope { sync() } }
         assertEquals(1, server.calls.size)
+    }
+
+    @Test
+    fun sellersAndContainersAreSentBeforeThePlantsThatNameThem() = runTest {
+        phone.saveLocal(listOf("plants", "photos", "propagations", "sellers", "pots").map { record(kind = it) })
+        assertEquals(SyncResult(0, 5, 0), sync())
+        assertEquals(listOf("pots", "sellers", "photos", "propagations", "plants"), server.batches.flatten().map { it.kind })
+        assertTrue(phone.marks.isEmpty())
+        assertEquals(SyncKinds.collection.sorted(), SyncKinds.sendOrder.flatten().sorted())
     }
 
     @Test

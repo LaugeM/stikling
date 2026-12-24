@@ -226,78 +226,83 @@ class SyncEngine(
         firstSettings: Boolean = false,
     ): SyncResult {
         val personal = space.owner == SpaceOwner.Person
-        val kinds = if (personal) setOf(SyncKinds.SETTINGS) else SyncKinds.collection.toSet()
-        var after: RecordKey? = null
+        // A device that is stopped part way leaves the server with what came first, see sendOrder
+        val groups = if (personal) listOf(setOf(SyncKinds.SETTINGS)) else SyncKinds.sendOrder
         var sent = 0
         var newer = 0
         var refused = 0
         var dropped = 0
-        var more = true
-        while (more) {
-            currentCoroutineContext().ensureActive()
-            val batch = store.pending(space, kinds, SyncRules.BATCH_SIZE, after)
-            if (batch.isEmpty()) {
-                more = false
-                break
-            }
-            // The store returns keys strictly after the cursor, even if refused rows stay pending.
-            // If it repeats a page, do not send those changes twice.
-            if (after != null && compareValuesBy(batch.first().key, after, { it.kind }, { it.id }) <= 0) break
-            more = batch.size == SyncRules.BATCH_SIZE
-            after = batch.last().key
-            val done = mutableListOf<PendingChange>()
-            val denied = mutableListOf<PendingChange>()
-            val refusals = mutableListOf<PendingChange>()
-            val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
-            for (change in batch) {
-                val record = change.record
-                when {
-                    change.unreadable -> refused++
-                    record == null -> done += change
-                    record.json.recordObject() == null -> refusals += change
-                    personal -> {
-                        val kept = server.putSettings(record.json, firstSettings)
-                        if (kept == null) refusals += change else {
-                            newer += saveSettings(space, kept)
-                            if (firstSettings) store.saveSyncState(space, SyncState(SETTINGS_PULLED, knownKinds))
-                            sent++
-                            done += change
-                        }
-                    }
-                    else -> {
-                        val upload = forPush(change.key.kind, record.json, personId, role)
-                        if (upload == null) denied += change else outgoing += change to upload
-                    }
+        var unfinished = false
+        for (kinds in groups) {
+            var after: RecordKey? = null
+            var more = true
+            while (more) {
+                currentCoroutineContext().ensureActive()
+                val batch = store.pending(space, kinds, SyncRules.BATCH_SIZE, after)
+                if (batch.isEmpty()) {
+                    more = false
+                    break
                 }
-            }
-
-            if (outgoing.isNotEmpty()) {
-                val response = server.push(checkNotNull(collectionId), outgoing.map { it.second })
-                val reasons = response.refused.distinctBy { it.index }.associate { it.index to it.reason }
-                outgoing.forEachIndexed { index, (change, _) ->
-                    val reason = reasons[index]
+                // The store returns keys strictly after the cursor, even if refused rows stay pending.
+                // If it repeats a page, do not send those changes twice.
+                if (after != null && compareValuesBy(batch.first().key, after, { it.kind }, { it.id }) <= 0) break
+                more = batch.size == SyncRules.BATCH_SIZE
+                after = batch.last().key
+                val done = mutableListOf<PendingChange>()
+                val denied = mutableListOf<PendingChange>()
+                val refusals = mutableListOf<PendingChange>()
+                val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
+                for (change in batch) {
+                    val record = change.record
                     when {
-                        reason == null -> {
-                            done += change
-                            sent++
+                        change.unreadable -> refused++
+                        record == null -> done += change
+                        record.json.recordObject() == null -> refusals += change
+                        personal -> {
+                            val kept = server.putSettings(record.json, firstSettings)
+                            if (kept == null) refusals += change else {
+                                newer += saveSettings(space, kept)
+                                if (firstSettings) store.saveSyncState(space, SyncState(SETTINGS_PULLED, knownKinds))
+                                sent++
+                                done += change
+                            }
                         }
-                        HelperSync.isHelperReason(reason) -> denied += change
-                        else -> refusals += change
+                        else -> {
+                            val upload = forPush(change.key.kind, record.json, personId, role)
+                            if (upload == null) denied += change else outgoing += change to upload
+                        }
                     }
                 }
-                newer += save(space, response.newer.filter { SyncKinds.isCollection(it.kind) })
+
+                if (outgoing.isNotEmpty()) {
+                    val response = server.push(checkNotNull(collectionId), outgoing.map { it.second })
+                    val reasons = response.refused.distinctBy { it.index }.associate { it.index to it.reason }
+                    outgoing.forEachIndexed { index, (change, _) ->
+                        val reason = reasons[index]
+                        when {
+                            reason == null -> {
+                                done += change
+                                sent++
+                            }
+                            HelperSync.isHelperReason(reason) -> denied += change
+                            else -> refusals += change
+                        }
+                    }
+                    newer += save(space, response.newer.filter { SyncKinds.isCollection(it.kind) })
+                }
+                if (done.isNotEmpty()) store.markSent(done)
+                if (refusals.isNotEmpty()) {
+                    refused += refusals.size
+                    store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
+                }
+                if (denied.isNotEmpty()) {
+                    dropped += denied.size
+                    store.dropPending(denied)
+                }
             }
-            if (done.isNotEmpty()) store.markSent(done)
-            if (refusals.isNotEmpty()) {
-                refused += refusals.size
-                store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
-            }
-            if (denied.isNotEmpty()) {
-                dropped += denied.size
-                store.dropPending(denied)
-            }
+            unfinished = unfinished || more
         }
-        return SyncResult(received + newer, sent, refused, dropped, more = more)
+        return SyncResult(received + newer, sent, refused, dropped, more = unfinished)
     }
 
     private suspend fun saveSettings(space: RecordSpace, data: String) =
