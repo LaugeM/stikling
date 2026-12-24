@@ -495,6 +495,24 @@
   <data name="AccountSignOutExplain" xml:space="preserve">
     <value>Det der er synkroniseret, bliver på Stikling-serveren og kommer tilbage når du logger ind igen. Du kan også beholde en kopi på denne enhed eller fjerne den herfra.</value>
   </data>
+  <data name="ConfirmSync" xml:space="preserve">
+    <value>Synkronisering er sat på pause. Vil du føje det du har på denne enhed, til »{0}«?</value>
+  </data>
+  <data name="ConfirmSyncHint" xml:space="preserve">
+    <value>Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver på denne enhed. Hvis det er en andens data, så log ud og behold dem her.</value>
+  </data>
+  <data name="SyncWith" xml:space="preserve">
+    <value>Synkroniser med »{0}«</value>
+  </data>
+  <data name="SignedOutCollection" xml:space="preserve">
+    <value>Hvis du beholder dine data, åbner »{0}« når du logger ud. Det du ændrer mens du er logget ud, bliver her indtil du synkroniserer med den samling igen.</value>
+  </data>
+  <data name="SignedOutLocal" xml:space="preserve">
+    <value>Hvis du beholder dine data, bliver det du ændrer mens du er logget ud, her indtil du vælger en samling at synkronisere med.</value>
+  </data>
+  <data name="UnconfirmedData" xml:space="preserve">
+    <value>Enheden kan have den eneste kopi af nogle af dine data. Gem en sikkerhedskopi inden du fjerner dem.</value>
+  </data>
   <data name="AccountSendingLatest" xml:space="preserve">
     <value>Sender dine seneste ændringer først…</value>
   </data>

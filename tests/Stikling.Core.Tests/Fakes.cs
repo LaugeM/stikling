@@ -681,8 +681,6 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
-    public Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped) => MarkSentAsync(dropped);
-
     public Task QueueAllAsync()
     {
         foreach (var (key, data) in Records)
@@ -915,6 +913,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
     public HashSet<(Guid Id, PhotoSize Size)> Images { get; } = [];
     public HashSet<Guid> Records { get; } = [];
     public HashSet<Guid> Deleted { get; } = [];
+    public bool Forbidden { get; set; }
     public long Limit { get; set; } = long.MaxValue;
     public List<(Guid Id, PhotoSize Size)> Sent { get; } = [];
     public List<(Guid Id, PhotoSize Size)> Fetched { get; } = [];
@@ -951,6 +950,8 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         Tried.Add((photoId, size));
         if (!device.Images.Contains((photoId, size)))
             outcome = UploadOutcome.NotHere;
+        else if (Forbidden)
+            outcome = UploadOutcome.Forbidden;
         else if (Deleted.Contains(photoId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(photoId))
@@ -1488,6 +1489,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
     public HashSet<Guid> Records { get; } = [];
     public HashSet<Guid> Deleted { get; } = [];
     public HashSet<Guid> Refuses { get; } = [];
+    public bool Forbidden { get; set; }
     public long Limit { get; set; } = long.MaxValue;
     public List<Guid> Sent { get; } = [];
     public List<Guid> Fetched { get; } = [];
@@ -1507,6 +1509,8 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         Tried.Add(fileId);
         if (!device.Bytes.Contains(fileId))
             outcome = UploadOutcome.NotHere;
+        else if (Forbidden)
+            outcome = UploadOutcome.Forbidden;
         else if (Deleted.Contains(fileId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(fileId))

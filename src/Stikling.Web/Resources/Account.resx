@@ -553,6 +553,27 @@
   <data name="AccountSignOutExplain" xml:space="preserve">
     <value>What's synced stays on the Stikling server and comes back when you sign in again. You can keep a copy on this device as well, or remove it from here.</value>
   </data>
+  <data name="ConfirmSync" xml:space="preserve">
+    <value>Sync is paused. Do you want to add the data on this device to “{0}”?</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="ConfirmSyncHint" xml:space="preserve">
+    <value>Everyone in the collection can see what you send. If your role prevents you from sending a change, it stays on this device. If the data belongs to someone else, sign out and keep it here.</value>
+  </data>
+  <data name="SyncWith" xml:space="preserve">
+    <value>Sync with “{0}”</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="SignedOutCollection" xml:space="preserve">
+    <value>If you keep the data, “{0}” opens when you sign out. Changes you make while signed out stay here until you sync with that collection again.</value>
+    <comment>{0} is the name of the collection.</comment>
+  </data>
+  <data name="SignedOutLocal" xml:space="preserve">
+    <value>If you keep the data, changes you make while signed out stay here until you choose a collection to sync with.</value>
+  </data>
+  <data name="UnconfirmedData" xml:space="preserve">
+    <value>This device may have the only copy of some of your data. Save a backup before removing it.</value>
+  </data>
   <data name="AccountSendingLatest" xml:space="preserve">
     <value>Sending your latest changes first…</value>
   </data>

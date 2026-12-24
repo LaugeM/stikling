@@ -452,8 +452,8 @@ public class SyncServiceTests
         Assert.NotNull(await server.GetSettingsAsync());
         Assert.Equal("Monstera", server.Find(collectionId, Plants, plant.Id)?.GetProperty("nickname").GetString());
 
-        // What a viewer can't send comes off the list, and stays here as it is
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Blocked);
+        Assert.Single(phone.Pending);
         Assert.Equal("Edited by the sitter", phone.Get<Plant>(Plants, plant.Id)?.Nickname);
     }
 

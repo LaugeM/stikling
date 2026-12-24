@@ -7,7 +7,7 @@ namespace Stikling.Web.Services;
 
 /// <summary>
 /// The collections this device holds and which one is open. Each collection the person is invited into
-/// has a database of its own on the device, and the main database holds the person's own. Only the open
+/// has a database of its own on the device. The main database can also hold one they handed over. Only the open
 /// one is read, written and synced, and switching reloads the app so nothing keeps state from the other.
 /// The list comes from the server on every sync and is kept in <see cref="DeviceFiles"/>, so it can be
 /// shown offline. Everything that depends on the person's role in the open collection asks
@@ -94,7 +94,7 @@ public sealed class CollectionsService(
 
     /// <summary>
     /// Merges what <c>/me</c> says into the registry and saves it, see <see cref="CollectionRegistry.Merge"/>.
-    /// When the main database's collection is gone it forgets its sync state, so it starts over with the person's own.
+    /// Refreshing this list never changes the database's sync destination.
     /// </summary>
     internal async Task<CollectionRegistry> ApplyMeAsync(Me me)
     {
@@ -113,21 +113,14 @@ public sealed class CollectionsService(
             }
         }
 
-        var storedMain = openId is null ? (await store.GetStateAsync())?.CollectionId : registry?.MainCollectionId;
+        var storedMain = await store.MainCollectionIdAsync();
         var mine = me.Collections
             .Select(c => new RegisteredCollection(c.Id, c.Name, CollectionRoles.Parse(c.Role), c.ManagesPeople, c.IsOwner, c.OwnerName))
             .ToList();
-        var update = CollectionRegistry.Merge(registry, me.PersonId, me.Name, mine, storedMain);
+        var updated = CollectionRegistry.Merge(registry, me.PersonId, me.Name, mine, storedMain);
 
-        // The main database's collection is gone, so it starts over and its data merges into the person's own
-        if (update.ForgetMainState && openId is null)
-        {
-            await store.ForgetStateAsync();
-            await files.SetAsync(await files.KeyForOpenAsync(SyncRunner.LastSyncKey, openId), null);
-        }
-
-        await SaveRegistryAsync(update.Registry);
-        return update.Registry;
+        await SaveRegistryAsync(updated);
+        return updated;
     }
 
     public async Task<CollectionRegistry?> GetRegistryAsync()

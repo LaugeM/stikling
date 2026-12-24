@@ -29,6 +29,19 @@ public class PhotoSyncServiceTests
     }
 
     [Fact]
+    public async Task A_role_change_during_upload_keeps_the_only_copy_pending()
+    {
+        var id = Take();
+        server.Forbidden = true;
+        await Sync();
+
+        Assert.Contains(id, phone.Uploads);
+        server.Forbidden = false;
+        Assert.Equal(1, (await Sync()).Uploaded);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
     public async Task A_new_photo_sends_its_thumbnail_then_its_full_size()
     {
         var id = Take();
@@ -297,7 +310,7 @@ public class PhotoSyncServiceTests
     }
 
     [Fact]
-    public async Task A_helper_only_sends_the_images_of_photos_they_added_and_the_others_come_off_the_list()
+    public async Task A_helper_only_sends_the_images_of_photos_they_added_and_the_others_stay_pending()
     {
         var helper = new MemberAccess(Guid.NewGuid(), CollectionRole.Helper, false, false);
         var mine = phone.Take(by: helper.PersonId);
@@ -309,7 +322,9 @@ public class PhotoSyncServiceTests
 
         Assert.Equal([(mine, PhotoSize.Thumbnail), (mine, PhotoSize.Full)], server.Sent);
         Assert.Equal(1, result.Uploaded);
-        Assert.Empty(phone.Uploads);
+        Assert.Equal(2, phone.Uploads.Count);
+        Assert.Contains(theirs, phone.Uploads);
+        Assert.Contains(unknown, phone.Uploads);
     }
 
     [Fact]

@@ -61,9 +61,12 @@ async function texts() {
     }
 }
 
+export { noteSignIn } from "./db.js";
+
 function state() {
     const user = window.Clerk.user;
     return {
+        subject: user?.id ?? null,
         signedIn: !!user,
         email: user?.primaryEmailAddress?.emailAddress ?? null,
     };

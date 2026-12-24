@@ -26,7 +26,7 @@ public interface IFileServer
     /// <summary>Which of these files have their bytes on the server.</summary>
     Task<IReadOnlyList<Guid>> GetStoredFilesAsync(Guid collectionId, IReadOnlyList<Guid> ids);
 
-    /// <summary>Sends the bytes kept on this device. <see cref="UploadOutcome.Refused"/> or <see cref="UploadOutcome.Forbidden"/> when the server will never take them.</summary>
+    /// <summary>Sends the bytes kept on this device. <see cref="UploadOutcome.Refused"/> or <see cref="UploadOutcome.Forbidden"/> when the server turns them away.</summary>
     Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default);
 
     /// <summary>Fetches the bytes and keeps them on this device. False when the server doesn't have them.</summary>
@@ -86,15 +86,13 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                     return new FileSyncResult(uploaded, true, refused);
                 }
 
-                // Not there yet stays on the list until its record has reached the server, and so does a
-                // file the server won't take. Everything else is final: sent, gone from this device, or
-                // deleted on another one.
+                // Keep bytes that could not be uploaded, including when a role changed during the sync.
                 if (outcome == UploadOutcome.Refused)
                 {
                     refusals.Add(collectionId, id);
                     refused++;
                 }
-                else if (outcome != UploadOutcome.NotYet)
+                else if (outcome is not (UploadOutcome.NotYet or UploadOutcome.Forbidden))
                     done.Add(id);
                 if (outcome == UploadOutcome.Uploaded)
                     uploaded++;

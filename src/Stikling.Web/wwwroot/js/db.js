@@ -544,11 +544,99 @@ export async function saveSyncState(state) {
     await run("syncState", "readwrite", store => store.put({ ...state, id: "state" }));
 }
 
-// For signing out. Signed out the main database is the one that opens, so its state goes too when a
-// shared collection is open.
+// Only a sync of the main database records its destination. The collection list is a cache
+// and can change while a different database is open.
+export async function mainCollectionId() {
+    let state, kept, destination;
+    await changeMain(["syncState"], store => {
+        state = store.get("state");
+        kept = store.get("kept");
+        destination = store.get("destination");
+    }, "readonly");
+    return state.result?.collectionId ?? kept.result?.collectionId ?? destination.result?.collectionId ?? null;
+}
+
+// A different sign-in may make changes even if /me never answers. Keep that doubt until
+// someone agrees to sync. Signing back in as the first person doesn't clear it.
+export async function noteSignIn(subject) {
+    await changeMain(["syncState"], store => {
+        const request = store.get("destination");
+        request.onsuccess = () => {
+            if (request.result && request.result.subject !== subject)
+                store.put({ id: "differentSignIn" });
+        };
+    });
+}
+
+// Check and claim the database in one transaction before even the first pull. A missing
+// destination on older devices is safe only when there is nothing to send. Include deleted
+// records, settings and media, even when the change list is empty.
+export async function prepareSync(openId, target, confirmed) {
+    const db = await openDb();
+    if (db.name !== (openId ? MAIN_DB + "-" + openId : MAIN_DB) || (openId && openId !== target.collectionId))
+        throw new Error("The open database changed before sync");
+
+    const names = Array.from(db.objectStoreNames);
+    return transact(names, "readwrite", tx => {
+        const store = tx.objectStore("syncState");
+        const state = store.get("state");
+        const kept = store.get("kept");
+        const destination = store.get("destination");
+        const different = store.get("differentSignIn");
+        let allowed = false;
+
+        different.onsuccess = () => {
+            const previous = destination.result;
+            const cursor = state.result ?? kept.result;
+            const sameCollection = cursor?.collectionId === target.collectionId;
+            const samePerson = target.subject && previous?.subject === target.subject &&
+                previous.personId === target.personId && previous.collectionId === target.collectionId && !different.result;
+
+            function allow() {
+                allowed = true;
+                if (!openId) {
+                    store.put({ ...target, id: "destination" });
+                    store.delete("differentSignIn");
+                }
+                // Returning to the same collection only needs a fresh pull. Requeuing every
+                // record would count even unchanged server copies as unsent for a viewer.
+                if (!sameCollection) store.delete("state");
+                else if (!state.result) store.put({ ...cursor, id: "state" });
+                store.delete("kept");
+            }
+
+            if (openId || confirmed || (samePerson && sameCollection && (!kept.result || target.isOwner))) {
+                allow();
+                return;
+            }
+
+            // Even the same person must agree before sending signed out work to a collection
+            // that belongs to someone else.
+            const check = samePerson && sameCollection
+                ? ["changes", "photoUploads", "fileUploads"]
+                : names.filter(name => name !== "syncState");
+            const counts = check.map(name => tx.objectStore(name).count());
+            counts.at(-1).onsuccess = () => {
+                if (counts.every(request => request.result === 0)) allow();
+            };
+        };
+        return () => allowed;
+    });
+}
+
+// Signed out the main database opens, even when a shared collection was open. Leave the
+// destination in place and put the reset cursor out of reach of signed out code and old apps.
 export async function forgetSyncState() {
-    await run("syncState", "readwrite", store => store.delete("state"));
-    if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], store => store.delete("state"));
+    function forget(store) {
+        const state = store.get("state");
+        state.onsuccess = () => {
+            if (state.result?.collectionId)
+                store.put({ ...state.result, cursor: 0, id: "kept" });
+            store.delete("state");
+        };
+    }
+    await transact("syncState", "readwrite", tx => forget(tx.objectStore("syncState")));
+    if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], forget);
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,
@@ -763,13 +851,13 @@ export async function clearAll() {
 }
 
 // Does the same to each of the named stores of the main database, or to all of them, in one step
-async function changeMain(stores, change) {
+async function changeMain(stores, change, mode = "readwrite") {
     const inUse = openDatabaseName() === MAIN_DB;
     const db = inUse ? await openDb() : await openNamed(MAIN_DB);
     const names = stores ?? Array.from(db.objectStoreNames);
     try {
         await new Promise((resolve, reject) => {
-            const tx = db.transaction(names, "readwrite");
+            const tx = db.transaction(names, mode);
             for (const name of names) change(tx.objectStore(name));
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));

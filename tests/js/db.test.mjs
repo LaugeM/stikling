@@ -443,3 +443,74 @@ test("a database from version 40 gets the nameChecks store and keeps its promise
     assert.ok([...upgraded.objectStoreNames].includes("promises"));
     assert.deepEqual(fake.storeData("stikling", "promises").get("kept"), { id: "kept", of: "Propagation", madeOn: "2026-11-01", to: "Anna" });
 });
+
+test("signing out from a second database keeps the main destination and resets both cursors", async () => {
+    install();
+    const db = await importFresh(DB, "keep-destination");
+    const target = { personId: "person", subject: "first", collectionId: "main", isOwner: true };
+    assert.equal(await db.prepareSync(null, target, false), true);
+    await db.saveSyncState({ collectionId: "main", cursor: 9, kinds: "plants" });
+    await db.openCollection(COLLECTION);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 5, kinds: "plants" });
+    await db.forgetSyncState();
+    assert.equal(await db.getSyncState(), null);
+    assert.equal(await db.mainCollectionId(), "main");
+
+    await db.openCollection(null);
+    await db.put("plants", { id: "p1" });
+    assert.equal(await db.getSyncState(), null);
+    assert.equal(await db.prepareSync(null, { ...target, collectionId: COLLECTION }, false), false);
+    assert.equal(await db.prepareSync(null, target, false), true);
+    assert.equal((await db.getSyncState()).cursor, 0);
+    assert.equal(await db.countPending(), 1);
+});
+
+test("records kept by an older app need consent even with no change list", async () => {
+    install();
+    const db = await importFresh(DB, "before-destination");
+    await db.saveFromServer("plants", [{ data: { id: "old" }, replaces: null }]);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 2, kinds: "plants" });
+    await db.forgetSyncState();
+    assert.equal(await db.countPending(), 0);
+
+    const target = { personId: "person", subject: "first", collectionId: "elsewhere", isOwner: true };
+    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.mainCollectionId(), COLLECTION);
+    assert.equal(await db.prepareSync(null, target, true), true);
+    assert.equal(await db.mainCollectionId(), "elsewhere");
+    assert.equal(await db.getSyncState(), null);
+    assert.ok(await db.get("plants", "old"));
+});
+
+test("a failed destination check cannot start a sync or change the stored collection", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "failed-prepare");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 2, kinds: "plants" });
+    await db.put("plants", { id: "p1" });
+    fake.indexedDB.dbs.get("stikling").failMode = "quota";
+    await assert.rejects(db.prepareSync(null, { ...target, collectionId: "other" }, true));
+    assert.equal(await db.mainCollectionId(), COLLECTION);
+    assert.equal(await db.countPending(), 1);
+});
+
+test("returning to the previous sign-in cannot clear an intervening sign-in before sync", async () => {
+    install();
+    const db = await importFresh(DB, "different-sign-in");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9, kinds: "plants" });
+    await db.forgetSyncState();
+
+    await db.noteSignIn("second");
+    await db.put("plants", { id: "p1" });
+    await db.forgetSyncState();
+    await db.noteSignIn("first");
+
+    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.prepareSync(null, target, false), false);
+    assert.equal(await db.prepareSync(null, target, true), true);
+    assert.equal(await db.prepareSync(null, target, false), true);
+    assert.equal(await db.countPending(), 1);
+});

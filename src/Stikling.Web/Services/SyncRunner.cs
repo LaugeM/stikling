@@ -84,11 +84,38 @@ public sealed class SyncRunner(
     /// <summary>Changes the server wouldn't keep in the last sync. They are tried again next time.</summary>
     public int Refused { get; private set; }
 
-    /// <summary>
-    /// Changes taken off the change list in the last sync because the person's role no longer lets them send
-    /// them. The records stay on the device, and only their entry on the list is gone.
-    /// </summary>
-    public int Dropped { get; private set; }
+    /// <summary>Changes still waiting because this person's role prevents sending them.</summary>
+    public int Blocked { get; private set; }
+
+    public sealed record SyncChoice(Guid PersonId, Guid CollectionId, string Name, bool IsOwner);
+    public SyncChoice? AwaitingConfirmation { get; private set; }
+    private SyncChoice? confirmed;
+
+    /// <summary>One attempt only, for the person and collection named on the Account page.</summary>
+    public async Task ConfirmSyncAsync(SyncChoice choice)
+    {
+        if (Running || !signedIn || choice != AwaitingConfirmation)
+            return;
+
+        confirmed = choice;
+        try
+        {
+            await SyncNowAsync();
+        }
+        finally
+        {
+            confirmed = null;
+        }
+    }
+
+    /// <summary>The collection that opens after signing out, even when a different one is open now.</summary>
+    public async Task<string?> MainCollectionNameAsync()
+    {
+        var registry = await collections.GetRegistryAsync();
+        return await store.MainCollectionIdAsync() is { } id && registry?.Find(id) is { Gone: false } main
+            ? CollectionText.Name(main)
+            : null;
+    }
 
     /// <summary>Changes here that haven't reached the server yet.</summary>
     public int Pending { get; private set; }
@@ -100,7 +127,7 @@ public sealed class SyncRunner(
     public int RefusedMedia { get; private set; }
 
     /// <summary>True when the last sync left something the person should look at, for the dot on Settings and More in the menu. Nothing counts as a problem while the browser is offline.</summary>
-    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Dropped > 0 || PhotosFull || RefusedMedia > 0);
+    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Blocked > 0 || PhotosFull || RefusedMedia > 0);
 
     private Guid? CollectionId { get; set; }
 
@@ -410,8 +437,7 @@ public sealed class SyncRunner(
 
     /// <summary>
     /// Signs out after any sync that is running. The data stays on the device unless
-    /// <paramref name="keepData"/> is false. Either way the device starts over when someone signs
-    /// in again, so what's here is merged with their collection.
+    /// <paramref name="keepData"/> is false. Keeping it also keeps its sync destination.
     /// </summary>
     /// <exception cref="JSException">Clerk couldn't sign out, usually because there is no connection.</exception>
     public async Task SignOutAsync(bool keepData, string redirectUrl)
@@ -421,6 +447,9 @@ public sealed class SyncRunner(
 
         try
         {
+            // The sign out can navigate away before it returns. Reset the cursor first.
+            // If sign out fails, the next sync can still resume with the same collection.
+            await store.ForgetStateAsync();
             await account.SignOutAsync(redirectUrl);
         }
         catch (JSException)
@@ -434,7 +463,7 @@ public sealed class SyncRunner(
         await notifications.TurnOffAsync(fromServer: false);
         await calendar.ForgetDeviceAsync();
 
-        await ForgetAsync();
+        await ForgetAsync(cursorReset: true);
         await LeaveSharedAsync(keepData);
     }
 
@@ -558,14 +587,18 @@ public sealed class SyncRunner(
         {
             Problem = null;
             adoption.RunStarting();
-            if (!(await account.LoadAsync()).SignedIn)
+            var approval = confirmed;
+            confirmed = null;
+            AwaitingConfirmation = null;
+            var session = await account.LoadAsync();
+            if (!session.SignedIn)
             {
                 signedIn = false;
-                shares.Clear();
-                publicPage.Clear();
+                await ForgetAsync();
                 return;
             }
 
+            account.SyncVerified = false;
             var me = await api.GetMeAsync();
             if (me.Collections.Count == 0)
                 return;
@@ -592,22 +625,33 @@ public sealed class SyncRunner(
             if (collection is null)
                 return;
 
-            CollectionId = collection.Id;
-
             // Removed by someone else. What is on the device stays for the person to look at or save,
             // and nothing syncs
             if (collection.Gone)
             {
                 Refused = 0;
-                Dropped = 0;
+                Blocked = 0;
                 RefusedMedia = 0;
                 return;
             }
 
+            token.ThrowIfCancellationRequested();
+            var choice = new SyncChoice(me.PersonId, collection.Id, CollectionText.Name(collection), collection.IsOwner);
+            if (!await store.PrepareSyncAsync(openId, me.PersonId, session.Subject, collection.Id, collection.IsOwner, approval == choice))
+            {
+                AwaitingConfirmation = choice;
+                Problem = F(Strings.Account.ConfirmSync, choice.Name);
+                CollectionId = null;
+                LastSynced = null;
+                return;
+            }
+
+            CollectionId = collection.Id;
+            account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
             var result = await new SyncService(store, api, time).SyncAsync(collection.Id, access, token);
             Refused = result.Refused;
-            Dropped = result.Dropped;
+            Blocked = result.Blocked;
 
             // One that stopped with more left isn't a finished sync, so it doesn't count as the last one
             if (result.More)
@@ -794,16 +838,19 @@ public sealed class SyncRunner(
         }
     }
 
-    private async Task ForgetAsync()
+    private async Task ForgetAsync(bool cursorReset = false)
     {
-        await store.ForgetStateAsync();
+        if (!cursorReset)
+            await store.ForgetStateAsync();
         await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), null);
         LastSynced = null;
         adoption.Reset();
+        AwaitingConfirmation = null;
+        confirmed = null;
         firstSyncFailed = false;
         Problem = null;
         Refused = 0;
-        Dropped = 0;
+        Blocked = 0;
         PhotosFull = false;
         RefusedMedia = 0;
         refusals.Clear();

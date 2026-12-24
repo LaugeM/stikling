@@ -211,7 +211,7 @@
     <value>Nej. En konto er valgfri, og alt i Stikling virker uden. Vil du oprette en, åbner du Indstillinger, trykker på &lt;em&gt;Log ind&lt;/em&gt; og logger ind med Google, Facebook, Discord eller din e-mail.</value>
   </data>
   <data name="NeedAccountA2" xml:space="preserve">
-    <value>Med en konto har du de samme planter på alle de enheder du logger ind på. Har telefonen allerede planter når du logger ind, bliver de lagt sammen med det din konto har, så intet går tabt.</value>
+    <value>Med en konto har du de samme planter på alle de enheder du logger ind på. Er det uklart om planterne på enheden hører til i samlingen, venter Stikling med at synkronisere indtil du siger ja under Konto.</value>
   </data>
   <data name="WhenSyncQ" xml:space="preserve">
     <value>Hvornår synkroniserer den?</value>
@@ -238,7 +238,7 @@
     <value>Du vælger selv om du vil beholde en kopi på denne enhed eller fjerne den. Det der er synkroniseret, bliver på din konto uanset hvad og kommer tilbage når du logger ind igen. Samlinger der er delt med dig, bliver fjernet fra denne enhed når du fjerner dataene, og kommer tilbage når du logger ind igen.</value>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
-    <value>Når du logger ud, bliver dine seneste ændringer sendt først, og du får besked hvis nogle ændringer eller billeder ikke er nået op på serveren endnu. Fjerner du dataene, bliver de slettet, så gem en sikkerhedskopi først hvis du vil beholde dem.</value>
+    <value>Inden du logger ud, prøver Stikling at sende dine seneste ændringer. Under Konto kan du se hvilken samling der åbner. Du får besked hvis der er ændringer der ikke er sendt, også hvis du ikke har lov til at sende dem. Gem en sikkerhedskopi inden du fjerner dem hvis du vil beholde dem.</value>
   </data>
   <data name="SeeServerHasAboutMeQ" xml:space="preserve">
     <value>Kan jeg se hvad serveren har om mig?</value>

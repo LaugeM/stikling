@@ -30,14 +30,29 @@ else if (account is { SignedIn: true })
             @Strings.Account.AccountSignOut
         </button>
     </div>
-    <p class="settings-hint">
-        @Strings.Account.AccountKeptSame
-    </p>
+    @if (Sync.AwaitingConfirmation is { } choice)
+    {
+        @if (signOut is null && !deleting)
+        {
+            <div class="confirm-card">
+                <p role="alert">@Sync.Problem</p>
+                <p class="settings-hint">@Strings.Account.ConfirmSyncHint</p>
+                <div class="settings-actions">
+                    <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
+                            @onclick="() => Sync.ConfirmSyncAsync(choice)">@F(Strings.Account.SyncWith, choice.Name)</button>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <p class="settings-hint">@Strings.Account.AccountKeptSame</p>
+    }
     @if (photoUsage is { } usage && usage.UsedBytes >= 0.8 * usage.LimitBytes)
     {
         <p class="settings-hint">@F(Strings.Account.AccountPhotoUsage, Labels.Bytes(usage.UsedBytes), Labels.Bytes(usage.LimitBytes))</p>
     }
-    @if (SyncProblem is { } problem)
+    @if (Sync.AwaitingConfirmation is null && SyncProblem is { } problem)
     {
         <p class="settings-message" role="alert">@problem</p>
     }
@@ -55,6 +70,13 @@ else if (account is { SignedIn: true })
             }
             else
             {
+                <p class="settings-hint">
+                    @(unsent.MainName is { } name ? F(Strings.Account.SignedOutCollection, name) : Strings.Account.SignedOutLocal)
+                </p>
+                @if (!Collections.IsSharedOpen && Sync.AwaitingConfirmation is not null)
+                {
+                    <p class="settings-hint">@Strings.Account.UnconfirmedData</p>
+                }
                 @if (unsent.Photos > 0)
                 {
                     <p class="settings-hint">
@@ -207,7 +229,7 @@ else
 
 @code {
     /// <summary>What removing the data at sign-out would lose, once a last sync has had its go.</summary>
-    private sealed record SignOutCheck(bool Checking, int Pending = 0, int Photos = 0);
+    private sealed record SignOutCheck(bool Checking, int Pending = 0, int Photos = 0, string? MainName = null);
 
     private AccountState? account;
     private bool accountChecking;
@@ -370,8 +392,8 @@ else
                 return Sync.Pending > 0
                     ? $"{problem} {Plural.Of(Sync.Pending, Strings.Account.AccountChangesWaiting_One, Strings.Account.AccountChangesWaiting_Other)}"
                     : problem;
-            if (Sync.Dropped > 0)
-                return Plural.Of(Sync.Dropped, Strings.Account.AccountDropped_One, Strings.Account.AccountDropped_Other);
+            if (Sync.Blocked > 0)
+                return Plural.Of(Sync.Blocked, Strings.Account.AccountDropped_One, Strings.Account.AccountDropped_Other);
             if (Sync.Refused > 0)
                 return Plural.Of(Sync.Refused, Strings.Account.AccountRefused_One, Strings.Account.AccountRefused_Other);
             if (Sync.PhotosFull)
@@ -483,8 +505,9 @@ else
 
         await Sync.SyncNowAsync();
         var (pending, photos) = await Sync.CountUnsentAsync();
+        var mainName = await Sync.MainCollectionNameAsync();
         if (signOut is not null)
-            signOut = new SignOutCheck(Checking: false, pending, photos);
+            signOut = new SignOutCheck(Checking: false, pending, photos, mainName);
     }
 
     private async Task SignOutAsync(bool keepData)

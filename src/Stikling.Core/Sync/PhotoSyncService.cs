@@ -44,7 +44,7 @@ public enum UploadOutcome
     /// <summary>The server will never take this image, e.g. it isn't a WebP or a JPEG. Sending it again wouldn't help.</summary>
     Refused,
 
-    /// <summary>The server turned the image away for good, e.g. the person's role no longer lets them send photos. It comes off the list.</summary>
+    /// <summary>The person's role no longer lets them send this image. It stays on the list.</summary>
     Forbidden,
 }
 
@@ -106,16 +106,13 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                 break;
             after = batch[^1];
 
-            // A helper only sends the images of what they added. The server would turn the rest away,
-            // so those come off the list
+            // Leave other people's photos on the list. This device might have the only copy.
             var done = new List<Guid>();
             var ours = batch;
             if (!me.CanEdit)
             {
                 var by = await store.GetCreatedByAsync(batch);
                 ours = [.. batch.Where(id => by.TryGetValue(id, out var who) && who == me.PersonId)];
-                // One without a record yet is still being added, so it stays until the next sync
-                done.AddRange(batch.Where(id => by.TryGetValue(id, out var who) && who != me.PersonId));
             }
 
             // A photo whose images are already there only comes off the list
@@ -159,7 +156,7 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
 
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden)
                     {
-                        turnedAway = false;
+                        keep = outcome == UploadOutcome.Forbidden;
                         break;
                     }
                     if (outcome == UploadOutcome.NotYet)

@@ -18,7 +18,13 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task SaveStateAsync(SyncState state) =>
         await (await Module).InvokeVoidAsync("saveSyncState", state);
 
-    /// <summary>Forgets how far this device got, in the main collection too, so the next sign-in starts over and merges.</summary>
+    public async Task<Guid?> MainCollectionIdAsync() =>
+        await (await Module).InvokeAsync<Guid?>("mainCollectionId");
+
+    public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, Guid collectionId, bool isOwner, bool confirmed) =>
+        await (await Module).InvokeAsync<bool>("prepareSync", openId, new { personId, subject, collectionId, isOwner }, confirmed);
+
+    /// <summary>Resets the cursor on sign out without losing which collection the main database holds.</summary>
     public async Task ForgetStateAsync() =>
         await (await Module).InvokeVoidAsync("forgetSyncState");
 
@@ -33,13 +39,6 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     {
         if (sent.Count > 0)
             await (await Module).InvokeVoidAsync("markSent", sent.Select(p => new { p.Kind, p.Id, p.Mark }));
-    }
-
-    public async Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped)
-    {
-        // The same as after sending: it comes off the list unless it changed again since it was read
-        if (dropped.Count > 0)
-            await (await Module).InvokeVoidAsync("markSent", dropped.Select(p => new { p.Kind, p.Id, p.Mark }));
     }
 
     public async Task QueueAllAsync() =>

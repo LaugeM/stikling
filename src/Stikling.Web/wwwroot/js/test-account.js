@@ -9,8 +9,11 @@ const ISSUER = "stikling-test-sign-in"; // TestSignIn.Issuer in the API
 let person = null; // { name, key } while signed in
 let app = null; // the AccountService that is told about changes
 
+export { noteSignIn } from "./db.js";
+
 function state() {
     return {
+        subject: person ? `test_${person.name}` : null,
         signedIn: !!person,
         email: person ? `${person.name}@test.localhost` : null,
     };

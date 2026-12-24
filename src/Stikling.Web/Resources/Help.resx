@@ -277,7 +277,7 @@
     <comment>Answer to "Do I need an account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="NeedAccountA2" xml:space="preserve">
-    <value>With an account, your plants are kept the same on every device you sign in on. If the phone already has plants on it when you sign in, they are added to what your account has, so nothing is lost.</value>
+    <value>With an account, you have the same plants on every device you sign in on. If Stikling cannot tell whether the plants here belong in the collection, sync waits for you to confirm on the Account page.</value>
     <comment>Answer to "Do I need an account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhenSyncQ" xml:space="preserve">
@@ -313,7 +313,7 @@
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
-    <value>Signing out sends your latest changes first, and tells you if any changes or photos haven't reached the server yet. Removing the data would delete those, so save a backup first if you want to keep them.</value>
+    <value>Before you sign out, Stikling tries to send your latest changes. Account tells you which collection will open and warns you about unsent changes, including ones your role prevents you from sending. Save a backup before removing them if you want to keep them.</value>
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SeeServerHasAboutMeQ" xml:space="preserve">

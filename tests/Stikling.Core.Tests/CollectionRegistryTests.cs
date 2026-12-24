@@ -14,7 +14,7 @@ public class CollectionRegistryTests
         new(id ?? SharedId, name, role, false, false);
 
     private static CollectionRegistry Merge(CollectionRegistry? previous, Guid? storedMain, params RegisteredCollection[] mine) =>
-        CollectionRegistry.Merge(previous, Me, "Anna", mine, storedMain).Registry;
+        CollectionRegistry.Merge(previous, Me, "Anna", mine, storedMain);
 
     [Fact]
     public void The_first_time_the_registry_lists_what_me_says_and_the_own_collection_is_the_main_one()
@@ -72,8 +72,7 @@ public class CollectionRegistryTests
     {
         var update = CollectionRegistry.Merge(null, Me, "Anna", [Own(), Shared()], storedMain: SharedId);
 
-        Assert.Equal(SharedId, update.Registry.MainCollectionId);
-        Assert.False(update.ForgetMainState);
+        Assert.Equal(SharedId, update.MainCollectionId);
     }
 
     [Fact]
@@ -82,22 +81,20 @@ public class CollectionRegistryTests
         var own = CollectionRegistry.Merge(null, Me, "Anna", [Shared(), Own()], storedMain: null);
         var first = CollectionRegistry.Merge(null, Me, "Anna", [Shared(), Shared(Guid.NewGuid())], storedMain: null);
 
-        Assert.Equal(OwnId, own.Registry.MainCollectionId);
-        Assert.False(own.ForgetMainState);
-        Assert.Equal(SharedId, first.Registry.MainCollectionId);
+        Assert.Equal(OwnId, own.MainCollectionId);
+        Assert.Equal(SharedId, first.MainCollectionId);
     }
 
     [Fact]
-    public void A_main_collection_the_person_was_removed_from_is_forgotten_and_dropped_and_the_own_one_takes_over()
+    public void The_registry_suggests_the_own_collection_after_membership_is_lost()
     {
         var before = Merge(null, SharedId, Shared(), Own());
         Assert.Equal(SharedId, before.MainCollectionId);
 
         var update = CollectionRegistry.Merge(before, Me, "Anna", [Own()], storedMain: SharedId);
 
-        Assert.True(update.ForgetMainState);
-        Assert.Equal(OwnId, update.Registry.MainCollectionId);
-        Assert.Null(update.Registry.Find(SharedId));
+        Assert.Equal(OwnId, update.MainCollectionId);
+        Assert.Null(update.Find(SharedId));
     }
 
     [Fact]
@@ -111,12 +108,9 @@ public class CollectionRegistryTests
 
         Assert.NotEqual(CollectionRegistry.KeyFor(Me), CollectionRegistry.KeyFor(other));
         Assert.Equal($"collections-{other}", CollectionRegistry.KeyFor(other));
-        Assert.Equal(other, update.Registry.PersonId);
-        Assert.Equal([otherOwn.Id], update.Registry.Collections.Select(c => c.Id));
-        Assert.Equal(otherOwn.Id, update.Registry.MainCollectionId);
-
-        // The main database's sync state belongs to the person before, so it starts over
-        Assert.True(update.ForgetMainState);
+        Assert.Equal(other, update.PersonId);
+        Assert.Equal([otherOwn.Id], update.Collections.Select(c => c.Id));
+        Assert.Equal(otherOwn.Id, update.MainCollectionId);
     }
 
     [Fact]

@@ -43,12 +43,6 @@ public interface ISyncStore
     /// <summary>Takes the records off the change list, unless they changed again after they were read.</summary>
     Task MarkSentAsync(IReadOnlyList<PendingRecord> sent);
 
-    /// <summary>
-    /// Takes changes off the list without sending them, because this person's role can't send them. The
-    /// records here stay as they are. A change that was made again after it was read stays on the list.
-    /// </summary>
-    Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped);
-
     /// <summary>Puts every record on the device on the change list.</summary>
     Task QueueAllAsync();
 
@@ -89,15 +83,12 @@ public interface ISyncServer
 /// Changes the server wouldn't keep, e.g. one dated in the future by a clock that is wrong. They
 /// stay on the change list and are tried again next time.
 /// </param>
-/// <param name="Dropped">
-/// Changes this person's role can't send, which are taken off the change list instead of being sent,
-/// so the person can be warned that they never reached the server.
-/// </param>
+/// <param name="Blocked">Changes that stay pending because this person's role can't send them.</param>
 /// <param name="More">
 /// True when it stopped with more left to fetch, because the server's answers got nowhere. The next sync
 /// carries on from there, and until then the device and the server aren't the same.
 /// </param>
-public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped = 0, bool More = false);
+public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked = 0, bool More = false);
 
 /// <summary>
 /// Keeps the records on this device and on the server the same. Each record is compared on its
@@ -119,9 +110,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// </summary>
     /// <param name="me">
     /// The person's place in the collection. An editor sends everything, a helper only what they added of the
-    /// kinds helpers may send, and a viewer nothing. Everyone's own settings are sent. A change the role can't
-    /// send is taken off the change list, since the server would only turn it away, and counted in the result's
-    /// Dropped, so the person can be warned.
+    /// kinds helpers may send, and a viewer nothing. Everyone's own settings are sent. Changes that
+    /// the role can't send stay on the list in case the role changes again.
     /// </param>
     /// <param name="cancellationToken">Stops the sync, e.g. when the app closes or signs out.</param>
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
@@ -167,8 +157,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (settings is { } pulled)
             received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
-        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, dropped, moreToFetch);
+        var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
+        return new SyncResult(received + newer, sent, refused, blocked, moreToFetch);
     }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
@@ -180,7 +170,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         return state;
     }
 
-    private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(
+    private async Task<(int Sent, int Newer, int Refused, int Blocked)> SendAsync(
         Guid collectionId, MemberAccess me, bool firstSettings, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
@@ -188,11 +178,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         // Refused ones stay on the list for next time, but aren't sent again in this sync
         var refused = new HashSet<(string Kind, Guid Id)>();
 
-        // Dropped ones come off the list. One that was changed again meanwhile stays on it, and isn't looked at again in this sync
-        var dropped = new HashSet<(string Kind, Guid Id)>();
-
-        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones
-        // after them, and it reaches the end of the list however long that is
+        // The cursor walks past both refused and blocked changes so later ones still get sent.
+        var blocked = 0;
         string? after = null;
         var more = true;
 
@@ -200,19 +187,17 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Everything on the list is read, also what this role can't send, or it would stay on it for good
             var batch = await store.GetPendingAsync(SyncKinds.All, SyncRules.BatchSize, after);
             more = batch.Count == SyncRules.BatchSize;
             if (batch.Count == 0)
                 break;
             after = $"{batch[^1].Kind}/{batch[^1].Id}";
 
-            var pending = batch.Where(p => !refused.Contains((p.Kind, p.Id)) && !dropped.Contains((p.Kind, p.Id))).ToList();
+            var pending = batch.Where(p => !refused.Contains((p.Kind, p.Id))).ToList();
             if (pending.Count > 0)
             {
                 var done = new List<PendingRecord>();
                 var forCollection = new List<PendingRecord>();
-                var cantSend = new List<PendingRecord>();
                 foreach (var record in pending)
                 {
                     // It left the device after it was changed. There's nothing to send, only the entry to clear
@@ -232,7 +217,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                     else if (HelperSync.MaySend(record.Kind, data, me))
                         forCollection.Add(record);
                     else
-                        cantSend.Add(record);
+                        blocked++;
                 }
 
                 if (forCollection.Count > 0)
@@ -245,7 +230,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                         {
                             // The server says this role can't send it, and sending it again wouldn't change that
                             if (HelperSync.IsHelperReason(reason))
-                                cantSend.Add(forCollection[i]);
+                                blocked++;
                             else
                                 refused.Add((forCollection[i].Kind, forCollection[i].Id));
                         }
@@ -260,16 +245,10 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 }
 
                 await store.MarkSentAsync(done);
-                if (cantSend.Count > 0)
-                {
-                    foreach (var record in cantSend)
-                        dropped.Add((record.Kind, record.Id));
-                    await store.DropPendingAsync(cantSend);
-                }
             }
         }
 
-        return (sent, newer, refused.Count, dropped.Count);
+        return (sent, newer, refused.Count, blocked);
     }
 
     /// <summary>Sends the settings and saves what the server kept. Says how many were saved here, or null when it refused them.</summary>

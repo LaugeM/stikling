@@ -28,6 +28,19 @@ public class FileSyncServiceTests
     }
 
     [Fact]
+    public async Task A_role_change_during_upload_keeps_the_only_copy_pending()
+    {
+        var id = Add();
+        server.Forbidden = true;
+        await Sync();
+
+        Assert.Contains(id, phone.Uploads);
+        server.Forbidden = false;
+        Assert.Equal(1, (await Sync()).Uploaded);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
     public async Task A_new_file_is_sent_and_comes_off_the_list()
     {
         var id = Add();

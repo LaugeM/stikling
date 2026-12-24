@@ -40,7 +40,7 @@ public sealed record GoogleSettings(string? ClientId)
 }
 
 /// <summary>Who is signed in on this device, as Clerk reports it.</summary>
-public sealed record AccountState(bool SignedIn, string? Email);
+public sealed record AccountState(bool SignedIn, string? Email, string? Subject = null);
 
 /// <summary>A passkey the signed-in person has added, as Clerk reports it.</summary>
 public sealed record PasskeyInfo(string Id, string? Name, DateTimeOffset? CreatedAt, DateTimeOffset? LastUsedAt);
@@ -245,8 +245,20 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
     [JSInvokable]
     public void Navigate(string url, bool replace) => nav.NavigateTo(url, replace: replace);
 
-    private Task RememberAsync(AccountState state) =>
-        files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
+    // A notification or calendar entry can contain plant names too. Wait for sync to
+    // check the collection before sending anything made from the records on this device.
+    internal bool SyncVerified { get; set; }
+    private string? subject;
+
+    private async Task RememberAsync(AccountState state)
+    {
+        if (!state.SignedIn || state.Subject != subject)
+            SyncVerified = false;
+        if (state.SignedIn && (subject is null || state.Subject != subject))
+            await (await Module).InvokeVoidAsync("noteSignIn", state.Subject);
+        subject = state.Subject;
+        await files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
+    }
 
     /// <summary>Once a test person has signed out, the next sign-in goes through Clerk again.</summary>
     private async Task EndTestSignInAsync()
