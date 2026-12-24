@@ -30,11 +30,13 @@ import app.stikling.SyncStatus
 import app.stikling.Waiting
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -363,5 +365,31 @@ class RemoveFromPhoneTest {
         failing.refresh()
         withTimeout(5_000) { failing.state.first { it.people == people } }
         assertFalse(failing.state.value.failed)
+    }
+
+    @Test
+    fun aSlowOldAnswerDoesNotReplaceANewerOne() = runBlocking {
+        val reads = SupervisorJob()
+        val started = CompletableDeferred<Unit>()
+        val slow = CompletableDeferred<Unit>()
+        val calls = AtomicInteger()
+        val phone = RemoveFromPhone(CoroutineScope(reads + Dispatchers.Default), session, {
+            if (calls.incrementAndGet() == 1) {
+                started.complete(Unit)
+                slow.await()
+                people
+            } else emptyList()
+        }) { _, _ -> Waiting() }
+        withTimeout(5_000) {
+            phone.refresh()
+            started.await()
+            phone.refresh()
+            // Time for the second read to overtake the first, if it could
+            delay(100)
+            slow.complete(Unit)
+            reads.children.forEach { it.join() }
+        }
+        assertEquals(2, calls.get())
+        assertTrue(phone.state.value.people.isEmpty())
     }
 }
