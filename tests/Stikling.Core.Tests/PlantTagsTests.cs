@@ -186,4 +186,21 @@ public class PlantTagsTests
 
         Assert.Equal("No longer tagged Flowering", Assert.Single(timeline.Entries).Text);
     }
+
+    [Fact]
+    public void Plants_with_the_tags_that_live_with_someone_else_are_found_by_name()
+    {
+        Plant[] plants =
+        [
+            new() { Nickname = "Second", Tags = ["Rare", "Variegated"], LivesElsewhere = true },
+            new() { Nickname = "First", Tags = ["variegated ", "rare"], LivesElsewhere = true },
+            new() { Nickname = "Only one of the tags", Tags = ["Rare"], LivesElsewhere = true },
+            new() { Nickname = "At home", Tags = ["Rare", "Variegated"] },
+            new() { Nickname = "Deleted", Tags = ["Rare", "Variegated"], LivesElsewhere = true, DeletedAt = Now },
+            new() { Nickname = "Died there", Tags = ["Rare", "Variegated"], LivesElsewhere = true, Status = PlantStatus.Died },
+        ];
+
+        Assert.Equal(["First", "Second"], PlantTags.LivingElsewhere(plants, ["Rare", "Variegated"]).Select(p => p.DisplayName));
+        Assert.Empty(PlantTags.LivingElsewhere(plants, []));
+    }
 }
