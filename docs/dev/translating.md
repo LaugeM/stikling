@@ -143,7 +143,7 @@ Read the English for what it means, then write the sentence the way a Dane would
 
 Keep "Stikling" as the name of the app.
 
-`always-wrong.da.txt` in this folder lists Danish that is wrong in every sentence, like a misspelling or a noun with the wrong gender, and a test fails when a Danish text has one. Add a phrase there when you fix one. A word that is right in some sentences and wrong in others goes in the word list above instead.
+`always-wrong.da.txt` in this folder lists Danish that is wrong in every sentence, like a misspelling or a noun with the wrong gender. `TranslationFileTests` checks `.da.resx` files against it and `tests/python/test_android_texts.py` checks Android's `values-da/*.xml` files against it too. Add a phrase there when you fix one. A word that is right in some sentences and wrong in others goes in the word list above instead.
 
 ## For developers
 

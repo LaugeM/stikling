@@ -24,6 +24,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   debug:
     runs-on: ubuntu-latest
@@ -45,9 +49,9 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ github.job }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ github.job }}-
-      - name: Test, lint and build the debug APK
+      - name: Test and lint
         working-directory: android
-        run: ./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug
       # The log names only the first line of an error. The reports have all of it, also one that another test left behind.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -60,8 +64,8 @@ jobs:
           if-no-files-found: ignore
 
   # The release build never needs Node. This job turns on the JavaScript target in :core
-  # and :storage-contract and runs the shared tests, the storage contract included, on Node
-  # as well as the JVM.
+  # and :storage-contract and runs the shared tests, the storage contract included, on Node.
+  # The debug job already runs both suites on the JVM.
   core-js:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -85,11 +89,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Run the core and storage-contract tests on the JVM and JavaScript
+      - name: Run the core and storage-contract tests on JavaScript
         working-directory: android
-        run: ./gradlew :core:allTests :storage-contract:allTests -Pstikling.js=true
+        run: ./gradlew :core:jsTest :storage-contract:jsTest -Pstikling.js=true
 
-  # The debug app for the emulators below. The debug job makes the same one, but only after its tests.
+  # The debug app for the emulators below, built in parallel with the unit tests.
   emulator-apk:
     runs-on: ubuntu-latest
     steps:

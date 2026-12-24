@@ -1,5 +1,6 @@
 # Danish that is wrong in every sentence it could be in.
-# TranslationFileTests fails when a .da.resx value has one of these phrases.
+# TranslationFileTests checks .da.resx files against these phrases, and
+# tests/python/test_android_texts.py checks Android's values-da/*.xml files against them too.
 #
 # One phrase per line: phrase | write instead | why
 # A phrase matches whole words and ignores case, so "et plante" doesn't match "et plantenavn".

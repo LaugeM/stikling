@@ -43,7 +43,7 @@ The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Stor
 
 ### Android
 
-The native app builds separately with JDK 21 and the Android SDK. From `android/`, run `./gradlew :core:jvmTest :app:lintDebug :app:assembleDebug`. See [android/README.md](android/README.md) for setup and how to run it on a device.
+The native app builds separately with JDK 21 and the Android SDK. From `android/`, run `./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, and from the repository root run `python -m unittest`. See [android/README.md](android/README.md) for setup, the JavaScript target, live sync tests and how to run the app on a device.
 
 ### The sync API
 
