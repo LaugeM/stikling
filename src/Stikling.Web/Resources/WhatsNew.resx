@@ -622,7 +622,7 @@
     <comment>A line in What's new, December 2026. Links to the stock page.</comment>
   </data>
   <data name="Dec2026TaggedElsewhere" xml:space="preserve">
-    <value>When you pick a tag in your plant list, the plants with that tag that live with someone else are named under the list.</value>
+    <value>When you pick a tag in your plant list, the plants with that tag that live with someone else are named above the list.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026MeasureDecimals" xml:space="preserve">

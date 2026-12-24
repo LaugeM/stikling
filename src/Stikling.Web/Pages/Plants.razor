@@ -443,6 +443,18 @@ else
         </div>
     }
 
+    @if (taggedElsewhere.Count > 0)
+    {
+        <p class="tagged-elsewhere">
+            @(Strings.Plants.ListTaggedElsewhere + " ")
+            @for (var i = 0; i < taggedElsewhere.Count; i++)
+            {
+                var plant = taggedElsewhere[i];
+                <a href="plants/@plant.Id">@plant.DisplayName</a>@(i < taggedElsewhere.Count - 1 ? ", " : null)
+            }
+        </p>
+    }
+
     @if (visible.Count == 0)
     {
         <div class="empty-state">
@@ -524,17 +536,6 @@ else
                 }
             }
         </ul>
-    }
-    @if (taggedElsewhere.Count > 0)
-    {
-        <p class="tagged-elsewhere">
-            @Strings.Plants.ListTaggedElsewhere
-            @for (var i = 0; i < taggedElsewhere.Count; i++)
-            {
-                var plant = taggedElsewhere[i];
-                <a href="plants/@plant.Id">@plant.DisplayName</a>@(i < taggedElsewhere.Count - 1 ? ", " : null)
-            }
-        </p>
     }
     </div>
     @if (HasPane && paneId is { } openId)
@@ -1041,7 +1042,7 @@ else
     private Guid? spot;
     private IReadOnlyList<TagCount> tags = [];
     private IReadOnlyList<Plant> livingElsewhere = [];
-    private IReadOnlyList<Plant> taggedElsewhere = []; // with the picked tags, named under the list since it leaves them out
+    private IReadOnlyList<Plant> taggedElsewhere = []; // with the picked tags, named above the list since it leaves them out
     private readonly HashSet<string> pickedTags = new(StringComparer.OrdinalIgnoreCase);
     private bool quarantine;
     private bool dormant;

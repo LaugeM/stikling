@@ -242,7 +242,7 @@
   </data>
   <data name="ListTaggedElsewhere" xml:space="preserve">
     <value>Living with someone else, so not in the list:</value>
-    <comment>Under the plant list when a tag is picked. The names of the plants with that tag follow, as links.</comment>
+    <comment>Above the plant list when a tag is picked. The names of the plants with that tag follow, as links.</comment>
   </data>
   <data name="ListClearFilters" xml:space="preserve">
     <value>Clear filters</value>
