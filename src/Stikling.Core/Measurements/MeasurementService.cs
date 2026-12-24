@@ -278,9 +278,11 @@ public sealed class MeasurementService(
                 draft.OwnKindIsLength = null;
             }
 
-            draft.Value = draft.IsLength
-                ? Math.Round(value.Value, 1, MidpointRounding.AwayFromZero)
-                : value.Value;
+            // A value that was not changed keeps the decimals it has
+            if (current is null || current.Value != value.Value)
+                draft.Value = draft.IsLength
+                    ? Math.Round(value.Value, 1, MidpointRounding.AwayFromZero)
+                    : value.Value;
             if (draft.Validate().FirstOrDefault() is { } error)
                 throw new InvalidOperationException(error);
 

@@ -148,6 +148,19 @@ public sealed class MeasurementTests : IDisposable
     }
 
     [Fact]
+    public async Task A_value_that_was_not_changed_keeps_its_decimals()
+    {
+        var entry = Note();
+        await service.SetForEntryAsync(entry, [MeasureValue.Of(MeasureKind.Height, 30)]);
+        Live(entry.Id).Single().Value = 12.345m;
+
+        await service.SetForEntryAsync(entry, [MeasureValue.Of(MeasureKind.Height, 12.345m), MeasureValue.Of(MeasureKind.Width, 8.26m)]);
+
+        Assert.Equal(12.345m, Live(entry.Id).Single(m => m.Kind == MeasureKind.Height).Value);
+        Assert.Equal(8.3m, Live(entry.Id).Single(m => m.Kind == MeasureKind.Width).Value);
+    }
+
+    [Fact]
     public async Task A_value_that_is_not_valid_saves_nothing()
     {
         var entry = Note();
