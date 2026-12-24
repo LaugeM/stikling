@@ -28,6 +28,17 @@ class PhotoDestinationsTest {
     }
 
     @Test
+    fun theLastSpellingDecidesWhatIsOffered() = runTest {
+        val collection = wireJson.parseToJsonElement(
+            """{"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"Old","Nickname":"New",
+                "collectionNumber":"A1","CollectionNumber":"B2","deletedAt":"2026-01-01T00:00:00Z","DeletedAt":null}]}""",
+        ) as JsonObject
+        val offered = load(collection)
+        assertEquals(listOf("New"), offered.all.map { it.subject.nickname })
+        assertEquals(1, offered.search("b2").size)
+    }
+
+    @Test
     fun aRecordThatCannotBeReadIsLeftOutAndChosenCoversAreKept() = runTest {
         val collection = wireJson.parseToJsonElement(
             """{"plants":[

@@ -2,7 +2,7 @@ package app.stikling.core.measurements
 
 import app.stikling.core.plantform.formEpoch
 import app.stikling.core.plantform.formStamp
-import app.stikling.core.plantform.formUpdated
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.storage.*
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.*
@@ -51,14 +51,8 @@ internal fun makeRecord(kind: String, body: JsonObjectBuilder.() -> Unit, key: S
 
 internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave: Boolean = true, deleting: Boolean = false): RecordWrite.Edit {
     val old = row.data
-    val webTime = old.instant("updatedAt", c)
-    val webText = old.text("updatedAt")
-    val syncText = old["updatedAt"].string
-    val syncTime = timestamp(syncText, c.zone)
-    // Correct each clock separately: a wildly wrong one must not hide a small, usable lead in the other.
-    val webNext = SyncRules.nextUpdatedAt(webTime, c.now)
-    val syncNext = syncTime?.let { SyncRules.nextUpdatedAt(it, c.now) }
-    val next = formUpdated(if (syncNext != null && syncNext > webNext) syncText else webText, c)
+    old.instant("updatedAt", c) // Refuses a time that can't be read
+    val next = updatedPast(old, c)
     val changes = buildMap<String, JsonElement> {
         for ((key, value) in fields) if (value != (old.webField(key) ?: JsonNull)) put(key, value)
         if (firstSave && old.instant("createdAt", c) == formEpoch) put("createdAt", JsonPrimitive(formStamp(c.now)))

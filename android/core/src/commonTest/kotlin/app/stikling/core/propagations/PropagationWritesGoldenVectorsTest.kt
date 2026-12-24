@@ -108,13 +108,19 @@ class PropagationWritesGoldenVectorsTest {
     }
 
     @Test
-    fun aDeletedBatchCannotBeChangedWhenOnlyOneStoredSpellingHasADate() {
+    fun theLastSpellingDecidesWhetherABatchIsDeleted() {
         val ctx = context("2026-01-15T09:00:00Z")
         val day = LocalDate(2026, 1, 15)
         val whenDeleted = JsonPrimitive("2026-01-14T09:00:00Z")
-        for ((exact, alias) in listOf(whenDeleted to JsonNull, JsonNull to whenDeleted)) {
+        val restored = RawRecord.read(space, "propagations", JsonObject(batch().data +
+            mapOf("deletedAt" to whenDeleted, "DeletedAt" to JsonNull)).toString())
+        val saved = restored.editToSave(PropagationWrites.setStage(restored, PropagationStage.Rooting, true,
+            CollectionRole.Editor, ctx).filterIsInstance<RecordWrite.Edit>().single().edits).data
+        assertEquals(JsonNull, saved["deletedAt"])
+        assertEquals(JsonNull, saved["DeletedAt"])
+        run {
             val row = RawRecord.read(space, "propagations", JsonObject(batch().data +
-                mapOf("deletedAt" to exact, "DeletedAt" to alias)).toString())
+                mapOf("deletedAt" to JsonNull, "DeletedAt" to whenDeleted)).toString())
             assertFailsWith<IllegalArgumentException> {
                 PropagationWrites.setStage(row, PropagationStage.Rooting, true, CollectionRole.Editor, ctx)
             }

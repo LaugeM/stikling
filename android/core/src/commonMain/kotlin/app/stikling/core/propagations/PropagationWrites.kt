@@ -134,8 +134,7 @@ object PropagationWrites {
                 }
             } ?: PropagationStage.Started
             set(value) { set("stage", JsonPrimitive(value.name)) }
-        // The web reads the last spelling, but sync uses the exact wire name for a tombstone.
-        val deleted get() = original.hasValue("deletedAt") || original.webField("deletedAt")?.let { it != JsonNull } == true
+        val deleted get() = original.webField("deletedAt")?.let { it != JsonNull } == true
         fun requireLive() = require(!deleted) { "The propagation is deleted." }
         fun requireActive() = require(stage != PropagationStage.Done && stage != PropagationStage.Failed) { "The propagation is finished." }
 

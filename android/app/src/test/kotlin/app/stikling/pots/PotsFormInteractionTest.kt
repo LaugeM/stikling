@@ -258,6 +258,33 @@ class PotsFormInteractionTest {
     }
 
     @Test
+    fun aContainerChangedElsewhereSinceItWasStoredIsCalledAContainer() {
+        val store = testStore()
+        show()
+        waitFor("No nursery pots yet.")
+        app.onNodeWithText("Propagation").performClick()
+        waitFor("+ Add a container")
+        app.onNodeWithText("+ Add a container").performClick()
+        waitFor("Add a container")
+        type("Name", "Clear box")
+        store.failsAfter = true
+        app.onNodeWithText("Add container").performScrollTo().performClick()
+        waitFor("Couldn't save that. Try again.")
+        store.failsAfter = false
+        runBlocking {
+            val records = application.records.open()
+            records.saveLocal(listOf(records.list(space, "pots").single().edit(listOf(
+                JsonEdit.Set(listOf(JsonStep.Field("owned")), JsonPrimitive(6)),
+                JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive("2030-01-01T00:00:00Z")),
+            ))))
+        }
+
+        app.onNodeWithText("Add container").performScrollTo().performClick()
+
+        waitFor("This container was already saved and has since been changed on another device.")
+    }
+
+    @Test
     fun aNewPotThatWasStoredAlreadyIsSavedWhenItIsSentAgain() {
         saveNewPotThatFailsAfterStoring()
         val stored = pots().single()

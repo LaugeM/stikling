@@ -226,7 +226,7 @@ private suspend fun PlantReader.careChoices(reader: RecordReader, language: Stri
         feeds = typed(RecordKinds.feeds) { reader.decode<Feed>(it) }.mapNotNull { feed ->
             CareChoice(feed.id, feed.name?.trim()?.ifEmpty { null } ?: return@mapNotNull null, FeedWithWatering.doses(feed, products))
         }.sortedBy { it.name.sortName(language) },
-        products = products.filterNot { it.data.hasValue("deletedAt") }.mapNotNull { row ->
+        products = products.filterNot { it.data.isDeleted() }.mapNotNull { row ->
             val name = row.data.text("name") ?: return@mapNotNull null
             CareChoice(row.key.id, name, listOf(careDose(JsonObject(mapOf(
                 "productId" to JsonPrimitive(row.key.id), "name" to JsonPrimitive(name),

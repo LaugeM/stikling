@@ -18,6 +18,21 @@ class SettingsWritesTest {
     private val now = Instant.parse("2026-11-01T12:00:00.1234567Z")
     private val local = WriteContext(MainSpaces.person, now, TimeZone.UTC, null) { error("No id may be allocated.") }
 
+    @Test
+    fun aClockFarAheadDoesNotHideASmallLeadInTheOtherSpelling() {
+        val ahead = "2026-11-01T12:01:00Z"
+        val far = "2099-01-01T00:00:00Z"
+        for ((exact, alias) in listOf(ahead to far, far to ahead)) {
+            val row = RawRecord.read(MainSpaces.person, "settings",
+                """{"id":"$SETTINGS_ID","updatedAt":"$exact","UpdatedAt":"$alias","theme":"Dark"}""")
+            val write = SettingsWrites(local, row).setTheme(ThemeMode.Light) as RecordWrite.Edit
+            val saved = row.editToSave(write.edits).data
+            assertEquals(saved.getValue("updatedAt"), saved.getValue("UpdatedAt"))
+            val stamp = Instant.parse(saved.getValue("updatedAt").jsonPrimitive.content)
+            assertTrue(stamp > Instant.parse(ahead) && stamp < Instant.parse(far), "$exact $alias")
+        }
+    }
+
     private fun apply(s: SettingsWrites, field: String, v: JsonElement) = when (field) {
         "theme" -> s.setTheme(ThemeMode.valueOf(v.jsonPrimitive.content))
         "lengths" -> s.setLengths(LengthUnit.valueOf(v.jsonPrimitive.content))

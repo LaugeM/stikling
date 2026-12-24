@@ -4,6 +4,8 @@ import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.PlantStatus
+import app.stikling.core.model.inAnyCase
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.guid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
@@ -65,6 +67,21 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
     companion object {
         val defaults = newPlantFormDefaults()
     }
+}
+
+/**
+ * A plant's record with its fields under the names the app writes them by, as the web reads it: the last spelling
+ * decides. It is for reading the plant and working out a change, never for saving: a change goes on the stored record.
+ * updatedAt stays as it is stored, since each of its spellings is a clock that a new time has to pass.
+ */
+fun plantAsRead(record: RawRecord): RawRecord {
+    val data = record.data
+    val read = data.inAnyCase(plantNames)
+    return if (read === data) record else RawRecord.read(record.key.space, record.key.kind, read.toString())
+}
+
+private val plantNames by lazy {
+    PlantRecordRules.changeable + PlantRow.defaults.keys + "createdAt" + "deletedAt" - "id" - "updatedAt"
 }
 
 internal object PlantRecordRules {

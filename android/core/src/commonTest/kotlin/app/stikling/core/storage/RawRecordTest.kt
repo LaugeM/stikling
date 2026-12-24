@@ -176,6 +176,20 @@ class RawRecordTest {
     }
 
     @Test
+    fun aSaveWritesEverySpellingOfTheFieldsItWrites() {
+        fun saved(json: String, vararg edits: JsonEdit) =
+            RawRecord.read(collection, "plants", """{"id":"$id",$json}""").editToSave(edits.toList()).data - "id"
+        fun names(vararg pairs: Pair<String, String>) = pairs.associate { (name, value) -> name to JsonPrimitive(value) }
+
+        assertEquals(names("name" to "Ivy", "Name" to "Ivy"), saved(""""name":"Fern","Name":"Hoya"""", set("name", "Ivy")))
+        // The exact name says it already, and the pages read the other one
+        assertEquals(names("name" to "Ivy", "Name" to "Ivy"), saved(""""name":"Ivy","Name":"Hoya"""", set("name", "Ivy")))
+        // A spelling the save takes away stays away
+        assertEquals(names("Name" to "Ivy"), saved(""""name":"Fern","Name":"Hoya"""",
+            JsonEdit.Remove(listOf(field("name"))), set("Name", "Ivy")))
+    }
+
+    @Test
     fun webFieldMatchesWithoutRegardToCaseAndLastSpellingWins() {
         val exact = RawRecord.read(collection, "plants", """{"id":"$id","name":"Fern"}""").data
         assertEquals(JsonPrimitive("Fern"), exact.webField("name"))

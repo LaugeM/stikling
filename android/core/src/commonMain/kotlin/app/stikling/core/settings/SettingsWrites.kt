@@ -1,5 +1,6 @@
 package app.stikling.core.settings
 
+import app.stikling.core.plantform.updatedPast
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.Weekday
@@ -117,14 +118,7 @@ class SettingsWrites(private val context: WriteContext, private val stored: RawR
     fun hideYear(value: Int): RecordWrite = write("yearHiddenFor", JsonPrimitive(value))
     fun setEasyDay(value: LocalDate?): RecordWrite = write("easyDay", JsonPrimitive(value?.also { require(it.year in 1..9999) }?.toString()))
 
-    // Sync reads the exact wire name; the typed web model reads the last alias. Beat both.
-    private fun updated(row: RawRecord?): String {
-        val data = row?.data
-        val last = data?.webField("updatedAt")?.jsonPrimitive?.content
-        val exact = data?.get("updatedAt")?.jsonPrimitive?.content
-        val previous = listOfNotNull(last, exact).maxByOrNull { timestamp(it, context.zone) ?: formEpoch }
-        return formUpdated(previous, context)
-    }
+    private fun updated(row: RawRecord?): String = updatedPast(row?.data ?: JsonObject(emptyMap()), context)
 
     private fun write(field: String, value: JsonElement): RecordWrite {
         val row = live

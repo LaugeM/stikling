@@ -56,11 +56,12 @@ class PhotoWrites(private val context: WriteContext, private val role: Collectio
             else -> throw IllegalArgumentException("Photos are added to a plant, a propagation or a wish.")
         }
         val data = subject.data
-        require(!data.hasValue("deletedAt")) { "The plant, propagation or wish is deleted." }
+        require(data.webField("deletedAt").let { it == null || it == JsonNull }) { "The plant, propagation or wish is deleted." }
         require(day == null || day <= context.now.toLocalDateTime(context.zone).date) { "A photo can't be from a day to come." }
         val owner = became ?: subject
         val ownerType = if (became == null) type else {
-            require(type == SubjectType.Wish && became.key.space == context.space && !became.data.hasValue("deletedAt"))
+            require(type == SubjectType.Wish && became.key.space == context.space &&
+                became.data.webField("deletedAt").let { it == null || it == JsonNull })
             when (became.key.kind) {
                 RecordKinds.plants.name -> SubjectType.Plant
                 RecordKinds.propagations.name -> SubjectType.Propagation

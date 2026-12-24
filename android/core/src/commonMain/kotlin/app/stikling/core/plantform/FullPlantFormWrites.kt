@@ -84,8 +84,10 @@ object FullPlantFormWrites {
      * The status sheet on the plant's page: saves the change and gives the plants in its pot the new status.
      * [others] are the stored plants of the collection. Like the web page, it names no pots or places.
      */
-    fun setStatus(before: RawRecord, changes: JsonObject, others: List<RawRecord>, role: CollectionRole,
+    fun setStatus(plant: RawRecord, changes: JsonObject, plants: List<RawRecord>, role: CollectionRole,
                   ctx: WriteContext): List<RecordWrite> {
+        val before = plantAsRead(plant)
+        val others = plants.map(::plantAsRead)
         val draft = draft(before, changes, sheet, role, ctx)
         val writes = update(before, draft, PlantLookups(), ctx)
         val saved = PlantRow(applied(before, writes))
@@ -167,7 +169,7 @@ object FullPlantFormWrites {
         val stored = record.data
         val created = (stored["createdAt"] as? JsonPrimitive)?.contentOrNull
         if ((timestamp(created, ctx.zone) ?: formEpoch) == formEpoch) set("createdAt", formStamp(ctx.now))
-        set("updatedAt", formUpdated((stored["updatedAt"] as? JsonPrimitive)?.contentOrNull, ctx))
+        set("updatedAt", updatedPast(stored, ctx))
         // A field the record lacks is only written when it gets another value than the default
         val edits = after.filter { (key, value) -> value != (stored[key] ?: PlantRow.defaults[key]) }
             .map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) }
