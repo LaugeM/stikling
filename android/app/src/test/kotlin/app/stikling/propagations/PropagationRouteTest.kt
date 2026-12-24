@@ -16,6 +16,8 @@ import app.stikling.core.propagations.BatchPhoto
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
 import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.After
@@ -62,6 +64,9 @@ class PropagationRouteTest {
         app.collectionView.value = CollectionView(revision = 1)
         waitFor("Basil")
         ui.onNodeWithText("Germinating").assertExists()
+        // The day count is one label, the number with its word
+        val days = ChronoUnit.DAYS.between(LocalDate.parse("2026-03-01"), LocalDate.now())
+        ui.onNodeWithText("$days days").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("Mint")
         ui.onNodeWithText("No propagations match.").assertExists()
         ui.onNodeWithText("Clear search").performClick()

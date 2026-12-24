@@ -19,6 +19,7 @@ import app.stikling.core.names.NameSuggester
 import app.stikling.core.orders.OpenOrder
 import app.stikling.core.orders.OrderPageData
 import app.stikling.core.orders.ParcelChoice
+import app.stikling.core.storage.RecordStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,7 @@ internal data class OrderJob(
 internal class OrdersViewModel(
     private val app: StiklingApplication, private val active: ActiveRecords, private val language: String, private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val open: suspend () -> RecordStore = { app.records.open() },
 ) : ViewModel() {
     val space get() = active.space
     var data by mutableStateOf<OrderPageData?>(null)
@@ -74,9 +76,24 @@ internal class OrdersViewModel(
                 throw e
             } catch (e: Exception) {
                 log(e)
-                failed = data == null
+                // A form that waits for latest() has to keep its way to try again
+                failed = data == null || failed
             }
         }
+    }
+
+    /** What is stored now, or null when it can't be read, and then the page says so. */
+    suspend fun latest(): OrderPageData? = try {
+        val session = session()
+        val read = withContext(Dispatchers.Default) { session.load() }
+        today = clock.now().toLocalDateTime(zone()).date
+        read
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log(e)
+        failed = true
+        null
     }
 
     fun save(from: String, form: OpenOrder) = run(from, OrderWork.Save) { it.save(form); 0 }
@@ -139,7 +156,7 @@ internal class OrdersViewModel(
     }
 
     private suspend fun session(): OrderSession = session ?: OrderSession(
-        app.records.open(), active, clock, zone, language, isCurrent = { app.sync.state.value.active == active },
+        open(), active, clock, zone, language, isCurrent = { app.sync.state.value.active == active },
         saved = { app.sync.localWrite(active) },
     ).also { session = it }
 

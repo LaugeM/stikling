@@ -338,15 +338,14 @@ class SellersScreenTest {
     fun aDeleteAsksAndRemoves() {
         show(seller(1, "Plant shop"))
         openSeller("Plant shop")
-        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("TIDY UP", substring = true))
-        app.onNodeWithText("Delete").performClick()
+        tap("Delete")
         waitFor("Delete Plant shop?")
         // Cancel keeps the seller
         app.onNodeWithText("Cancel").performClick()
         app.waitForIdle()
         assertEquals(1, rows("sellers").size)
         // Delete asks once more and then removes
-        app.onNodeWithText("Delete").performClick()
+        tap("Delete")
         waitFor("Delete Plant shop?")
         // In delete mode the confirm Delete replaces the link; scroll to it and tap
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Delete"))
@@ -647,8 +646,7 @@ class SellersScreenTest {
     fun aDeleteResultOpensTheListAndClears() {
         show(seller(1, "Plant shop"), seller(2, "Garden centre"))
         openSeller("Plant shop")
-        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("TIDY UP", substring = true))
-        app.onNodeWithText("Delete").performClick()
+        tap("Delete")
         waitFor("Delete Plant shop?")
         app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Delete"))
         app.onNodeWithText("Delete").performClick()
@@ -804,7 +802,7 @@ class SellersScreenTest {
     }
 
     @Test
-    fun anOrderRowLeavesRoomForTheCountAtLargeText() {
+    fun anOrderRowPutsTheCountUnderTheDateAtLargeText() {
         RuntimeEnvironment.setFontScale(2f)
         show(seller(1, "Plant shop"), RawRecord.read(space, "orders",
             """{"id":"${id(31)}","sellerId":"${id(1)}","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}"""))
@@ -813,7 +811,67 @@ class SellersScreenTest {
         val state = app.onNode(hasText("· arrived", substring = true) or hasText("· on the way", substring = true),
             useUnmergedTree = true).fetchSemanticsNode()
         val count = app.onNodeWithText("0 plants", useUnmergedTree = true).fetchSemanticsNode()
-        assertTrue(count.size.width > state.size.width)
+        // Side by side they took width from each other, and the date was split over three lines
+        assertEquals(state.boundsInRoot.left, count.boundsInRoot.left, 0.5f)
+        assertTrue(count.boundsInRoot.top >= state.boundsInRoot.bottom)
+    }
+
+    // Orders
+
+    private fun order(n: Int, seller: Int) = RawRecord.read(space, "orders",
+        """{"id":"${id(n)}","sellerId":"${id(seller)}","orderedOn":"2026-12-01","createdAt":"2026-12-01T00:00:00.0000000+00:00","updatedAt":"2026-12-01T00:00:00.0000000+00:00","deletedAt":null}""")
+
+    private fun sellerBox(name: String) = app.waitUntil(10_000) {
+        app.onAllNodes(hasSetTextAction() and hasText("Seller") and hasText(name)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun anOrderRowOpensTheOrderAndBackLeadsToTheSeller() {
+        show(seller(1, "Plant shop"), order(31, 1))
+        openSeller("Plant shop")
+        app.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("0 plants", substring = true))
+        app.onNodeWithText("0 plants", substring = true).performClick()
+        waitFor("Order from Plant shop")
+        pressBack()
+        waitForGone("Order from Plant shop")
+        waitFor("New order")
+    }
+
+    @Test
+    fun aNewOrderStartsWithTheSellerAndAsksBeforeItIsLeft() {
+        showGuarded(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        tap("New order")
+        sellerBox("Plant shop")
+        field("Shipping").performTextReplacement("5")
+        app.waitForIdle()
+        pressBack()
+        waitFor("Leave without saving?")
+        app.onNodeWithText("Keep editing").performClick()
+        app.onNodeWithText("Save").performClick()
+        await { rows("orders").size == 1 }
+        assertEquals(id(1), rows("orders").single().text("sellerId"))
+        // The order is shown where its form was, and Back leads to the seller
+        waitFor("Order from Plant shop")
+        pressBack()
+        waitForGone("Order from Plant shop")
+        waitFor("New order")
+    }
+
+    @Test
+    fun aNewOrderTakesTheNameTheSellerHasNow() {
+        show(seller(1, "Plant shop"))
+        openSeller("Plant shop")
+        tap("New order")
+        sellerBox("Plant shop")
+        pressBack()
+        waitFor("HOW THEY HAVE DONE")
+        field("Name").performTextReplacement("Garden centre")
+        tap("Save changes")
+        await { rows("sellers").single().text("name") == "Garden centre" }
+        waitFor("Garden centre")
+        tap("New order")
+        sellerBox("Garden centre")
     }
 
     // Point 8: a viewer sees no form
@@ -834,6 +892,7 @@ class SellersScreenTest {
         app.onNode(hasSetTextAction()).assertDoesNotExist()
         app.onNodeWithText("Save changes").assertDoesNotExist()
         app.onNodeWithText("Merge into…").assertDoesNotExist()
+        app.onNodeWithText("New order").assertDoesNotExist()
     }
 }
 

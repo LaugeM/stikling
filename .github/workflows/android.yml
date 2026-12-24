@@ -185,14 +185,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # Maven Central now and then fails to answer, and this job has no Gradle cache to fall back on
+      # Maven Central now and then fails to answer, and this job has no Gradle cache to fall back on.
+      # Each try gets a process of its own, since a daemon that failed once fails again within a second.
       - name: Fetch the Gradle plugins
         working-directory: android
         shell: bash
         run: |
-          for attempt in 1 2 3; do
-            ./gradlew --no-build-cache --refresh-dependencies -q help && exit 0
-            sleep $((attempt * 20))
+          for attempt in 1 2 3 4 5; do
+            ./gradlew --no-daemon --no-build-cache --refresh-dependencies -q help && exit 0
+            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 30)); fi
           done
           exit 1
       - name: Build the unsigned release APK

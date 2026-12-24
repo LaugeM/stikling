@@ -41,7 +41,7 @@
     <comment>Error on the form for promising something to someone.</comment>
   </data>
   <data name="ErrNotOpen" xml:space="preserve">
-    <value>Only a promise that isn't kept yet can be handed over.</value>
+    <value>Only a promise that is still open can be handed over.</value>
     <comment>Error when handing over a promise that was already handed over, sold or dropped.</comment>
   </data>
   <data name="ErrHandOverItself" xml:space="preserve">

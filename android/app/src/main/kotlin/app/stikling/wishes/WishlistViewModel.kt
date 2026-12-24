@@ -14,6 +14,7 @@ import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.wishes.WishFallbacks
 import app.stikling.core.wishes.WishNames
 import app.stikling.core.wishes.WishScreenData
@@ -34,6 +35,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
     private val app get() = getApplication<StiklingApplication>()
 
     var clock: Clock = Clock.System
+    var openStore: suspend () -> RecordStore = { app.records.open() }
 
     private var read by mutableStateOf<Pair<RecordSpace, WishScreenData>?>(null)
     var failed by mutableStateOf(false)
@@ -78,7 +80,7 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
             try {
                 val current = if (owner != active) {
                     WishSession(
-                        app.records.open(), active, clock, TimeZone.currentSystemDefault(),
+                        openStore(), active, clock, TimeZone.currentSystemDefault(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
                     ).also {

@@ -19,7 +19,9 @@ import app.stikling.account.Login
 import app.stikling.core.orders.OrderPageRules
 import app.stikling.core.orders.ParcelChoice
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalUnsavedForms
@@ -28,10 +30,12 @@ import app.stikling.plantform.UnsavedForms
 import app.stikling.pressBackInSheet
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -398,6 +402,40 @@ class OrdersScreenTest {
     }
 
     @Test
+    fun aNewOrderFromASellerCanBeTriedAgainUntilTheReadWorks() {
+        put("sellers" to """{"id":"${id(5)}","name":"Leaf shop","kind":"Shop","createdAt":"2026-12-01T00:00:00Z"}""")
+        val failing = AtomicBoolean()
+        val failures = AtomicInteger()
+        val store = runBlocking { app.records.open() }
+        val flaky = object : RecordStore by store {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (failing.get()) {
+                    failures.incrementAndGet()
+                    throw IOException()
+                }
+                return store.list(space, kind)
+            }
+        }
+        val model = OrdersViewModel(app, open(), "en", open = { flaky })
+        ui.runOnUiThread { model.refresh() }
+        awaitState { model.data != null }
+
+        // The orders were read, and the read for the seller's name then fails
+        failing.set(true)
+        show { OrderForm(model, null, "form", R.string.back, {}, {}, {}, seller = id(5)) }
+        await(button("Try again"))
+        val before = failures.get()
+        press("Try again")
+        awaitState { failures.get() > before }
+        ui.waitForIdle()
+        await(button("Try again"))
+
+        failing.set(false)
+        press("Try again")
+        await(box("Seller") and hasText("Leaf shop"))
+    }
+
+    @Test
     fun theOrdersForgetTheirFormsWhenTheyAreGone() {
         val guard = UnsavedForms({})
         guard.draw(UnsavedForm("box", FormPlace.More, "space", null, false), true) {}
@@ -435,8 +473,13 @@ class OrdersScreenTest {
             val data = checkNotNull(model.data)
             UnpackSheet(model, data, checkNotNull(data.parcel(id(1))), input, orderText(), {}, { closed = true })
         }
+        ui.waitForIdle()
 
-        awaitState { closed }
+        // The sheet closes itself once it is drawn, which running the looper alone doesn't bring about
+        ui.waitUntil(15_000) {
+            ui.waitForIdle()
+            closed
+        }
     }
 
     @Test

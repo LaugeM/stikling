@@ -45,6 +45,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -389,6 +390,26 @@ class AwayScreenTest {
 
         waitFor("februar")
         app.onNodeWithText("En måned").assertIsSelected()
+    }
+
+    @Test
+    fun aReadCancelledWhileTheStoreOpensDoesNotStopTheNextOne() {
+        val model = model()
+        val never = CompletableDeferred<Unit>()
+        var opened = 0
+        model.openStore = {
+            if (++opened == 1) never.await()
+            application.records.open()
+        }
+        app.waitUntil(10_000) { application.sync.state.value.active != null }
+
+        app.runOnUiThread { model.load(view) }
+        app.waitUntil(10_000) { pump(); opened == 1 }
+        app.runOnUiThread { model.load(view) }
+        waitForData(model)
+
+        assertFalse(model.failed)
+        assertEquals(2, opened)
     }
 
     @Test
