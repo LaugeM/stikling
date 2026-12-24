@@ -2269,6 +2269,28 @@ class AppSyncTest {
     }
 
     @Test
+    fun plantsThatCameInARunThatStoppedGetTheirSellersAfterTheNext() = exercise {
+        shown()
+        assertFalse(finished().failed)
+        idle()
+
+        // The plant is on the first of two more pages, and the run stops before the second.
+        earlier = onPage("plants", plantFrom(8, "Swap table"))
+        pages = 3
+        before = { call -> pullsFail(call).takeIf { pulls.size > 1 } }
+        assertTrue(refreshed().failed)
+        idle()
+        assertNotNull(store.find(RecordKey(own, "plants", id(8))))
+        assertTrue(sellerNames().isEmpty())
+
+        // The next run brings nothing.
+        before = { null }
+        assertFalse(refreshed().failed)
+
+        assertEquals(listOf("Swap table"), sellerNames())
+    }
+
+    @Test
     fun anAccountThatStartsOfflineMakesNoSellerUntilASyncGetsThrough() = exercise {
         signedInWithAWrite()
         store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), own)))
@@ -2449,13 +2471,19 @@ class AppSyncTest {
     @Test
     fun aFailureToMakeSellersIsOnlyNotedAndTheSyncGoesOn() = exercise {
         store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), own)))
-        db = listing { kind, rows -> if (kind == "propagations") throw IOException() else rows }
+        var broken = true
+        db = listing { kind, rows -> if (kind == "propagations" && broken) throw IOException() else rows }
         shown()
 
         assertFalse(finished().failed)
 
         assertEquals(1, adoptFailures.size)
         assertTrue(sellerNames().isEmpty())
+
+        broken = false
+        assertFalse(refreshed().failed)
+
+        assertEquals(listOf("Swap table"), sellerNames())
     }
 
     @Test

@@ -525,6 +525,8 @@ internal class AppSync(
             synchronized(this) { adopted.remove(active.space) }
             throw e
         } catch (e: Exception) {
+            // Tried again after the next sync, or when the collection is opened again
+            synchronized(this) { adopted.remove(active.space) }
             adoptFailed(e)
         }
     }
@@ -719,7 +721,7 @@ internal class AppSync(
 
     /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */
     private suspend fun sync(expected: Login): RunEnd {
-        synchronized(this) { pulled.clear() }
+        val before = synchronized(this) { pulled.toSet().also { pulled.clear() } }
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
         var members: List<Membership>? = null
@@ -777,7 +779,7 @@ internal class AppSync(
             val counted = run.settled() && run.collections.values.none { it.media?.collectionFull == true }
             update(expected) { it.copy(refusedMedia = if (counted) refused else maxOf(refused, it.refusedMedia)) }
             changed = mover.changed || !done || run.received()
-            makeSellersPulled(me.personId, run, mover.changed)
+            makeSellersPulled(me.personId, run, mover.changed, before)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -814,14 +816,15 @@ internal class AppSync(
     }
 
     // A run that stopped on the way through a collection can have brought plants and not yet their
-    // sellers, so only those it got to the end of count.
-    private suspend fun makeSellersPulled(person: String, run: SyncRun, moved: Boolean) {
+    // sellers, so only those it got to the end of count. A collection that isn't in [before], the ones
+    // the run before this got to the end of, can hold plants that came in a run that stopped.
+    private suspend fun makeSellersPulled(person: String, run: SyncRun, moved: Boolean, before: Set<RecordSpace>) {
         synchronized(this) {
             for ((id, result) in run.collections) {
                 if (result.more) continue
                 val space = collectionSpace(person, id)
                 pulled += space
-                if (moved || result.received > 0) adopted.remove(space)
+                if (moved || result.received > 0 || space !in before) adopted.remove(space)
             }
         }
         state.value.active?.let { makeSellers(it) }

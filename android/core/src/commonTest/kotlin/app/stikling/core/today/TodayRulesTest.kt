@@ -385,6 +385,18 @@ class TodayRulesTest {
     }
 
     @Test
+    fun loaderReadsDeletedSellersForTheNamesOfTheirOrders() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""{
+              "orders":[{"id":"${id(1)}","sellerId":"${id(2)}","sellerName":"Former"}],
+              "sellers":[{"id":"${id(2)}","name":"New","deletedAt":"$now"}]
+            }""").jsonObject)
+
+        val data = TodayLoader(store, store.person).load(store.space, today, zone)
+
+        assertEquals("New" to null, data.orders.single().let { it.sellerName to it.sellerId })
+    }
+
+    @Test
     fun aRecordWithAnUnknownEnumValueIsLeftOutAndCounted() = runTest {
         val store = TodayStore(Json.parseToJsonElement("""{
               "settings":{"id":"$SETTINGS_ID","wateringReminder":true,"notifyOn":"Future"},
