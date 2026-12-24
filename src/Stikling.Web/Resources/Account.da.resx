@@ -679,7 +679,7 @@
     <value>Privatliv</value>
   </data>
   <data name="PrivacyUpdated" xml:space="preserve">
-    <value>Sidst ændret 15. december 2026</value>
+    <value>Sidst ændret 24. december 2026</value>
   </data>
   <data name="PrivacyIntro" xml:space="preserve">
     <value>Stikling er en gratis app som jeg laver og driver som et hobbyprojekt. Jeg er &lt;a href="https://github.com/LaugeM"&gt;LaugeM på GitHub&lt;/a&gt;, og du kan skrive til mig på &lt;a href="mailto:support@stikling.app"&gt;support@stikling.app&lt;/a&gt;. Denne side fortæller hvad der sker med det du lægger i appen.</value>
@@ -751,7 +751,7 @@
     <value>Hvor længe det gemmes</value>
   </data>
   <data name="PrivacyKept1" xml:space="preserve">
-    <value>Det du sletter i appen, fx en plante, en plejelog eller et billede, bliver fjernet fra serveren så snart sletningen er synkroniseret. Kun id'et og datoerne for hvornår det blev tilføjet, ændret og slettet, bliver gemt, så dine andre enheder ved at de også skal slette det. Et billedes filer bliver slettet helt. Databasens automatiske sikkerhedskopier har stadig den tidligere version i op til 7 dage. Når du slår to rum eller pladser sammen, bliver det der forsvinder, gemt som det var, fordi appen stadig bruger det til at finde ud af hvor tingene blev af.</value>
+    <value>Det du sletter i appen, fx en plante, en plejelog eller et billede, bliver fjernet fra serveren så snart sletningen er synkroniseret. Kun id'et og datoerne for hvornår det blev tilføjet, ændret og slettet, bliver gemt, så dine andre enheder ved at de også skal slette det. En plejetype eller en type måling du selv har tilføjet, beholder også sit navn, fordi det du har logget med den, stadig vises under det navn. Et billedes filer bliver slettet helt. Databasens automatiske sikkerhedskopier har stadig den tidligere version i op til 7 dage. Når du slår to rum, pladser eller sælgere sammen, bliver det der forsvinder, gemt som det var, fordi appen stadig bruger det til at finde ud af hvor tingene blev af.</value>
   </data>
   <data name="PrivacyKept2" xml:space="preserve">
     <value>Alt andet bliver gemt så længe du har kontoen. Når du sletter den på siden Konto i Indstillinger, bliver dine planter, billeder og indstillinger slettet fra serveren med det samme, og Clerk sletter dit login. Databasens automatiske sikkerhedskopier har stadig en kopi i op til 7 dage, og så er den væk. Serveren gemmer det id dit login havde hos Clerk, så en enhed der stadig er logget ind, ikke kan uploade det hele igen. Når Clerk har slettet dit login, fører det id ikke længere til noget. Siden &lt;a href="deletion"&gt;sådan sletter du dine data&lt;/a&gt; viser trinene.</value>

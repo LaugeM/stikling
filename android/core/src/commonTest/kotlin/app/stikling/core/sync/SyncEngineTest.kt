@@ -4,6 +4,7 @@ import app.stikling.core.backup.BackupFile
 import app.stikling.core.backup.BackupMerge
 import app.stikling.core.backup.BackupRestore
 import app.stikling.core.goldenVectors
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.reminders.DailyReminders
@@ -385,6 +386,29 @@ class SyncEngineTest {
         assertEquals(1, sync().sent)
         assertEquals(1, sync(other).received)
         assertEquals(restored.toSave.single().json, other.find(plant.key)?.json)
+    }
+
+    @Test
+    fun aRemovedOwnKindReachesTheOtherDevicesWithItsLastName() = runTest {
+        val kinds = listOf("ownCareKinds", "ownMeasureKinds").map { record(name = "Misted", kind = it, extra = ""","isLength":true""") }
+        phone.saveLocal(kinds)
+        sync()
+        sync(other)
+        val at = JsonPrimitive("2026-11-02T12:00:00Z")
+        for (kind in kinds) phone.edit(kind.key, listOf(
+            JsonEdit.Set(listOf(JsonStep.Field("name")), JsonPrimitive("Fogged")),
+            JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), at),
+            JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), at),
+        ))
+        sync()
+        assertEquals(2, sync(other).received)
+        for (kind in kinds) {
+            val here = other.find(kind.key)!!
+            assertEquals(setOf("id", "updatedAt", "deletedAt", "name"), here.data.keys)
+            assertEquals(mapOf(kind.key.id to "Fogged"), MeasurementForm.kindNames(listOf(here)))
+        }
+        assertEquals(0, sync(other).sent)
+        assertEquals(0, sync().received)
     }
 
     @Test

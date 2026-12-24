@@ -33,7 +33,7 @@ public sealed class Measurement : Entity
 
     public Guid? OwnKindId { get; set; }
 
-    /// <summary>The own kind's name as it was when this was written, since the server keeps nothing but the id and dates of a deleted kind.</summary>
+    /// <summary>The own kind's name as it was when this was written, for when the kind can't be found or has no name left. A deleted kind keeps its last name, see <see cref="Sync.SyncRules.NamedWhenDeletedKinds"/>.</summary>
     public string? OwnKindName { get; set; }
 
     /// <summary>Whether the own kind is a length (in cm) and not a count, copied like the name.</summary>

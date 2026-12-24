@@ -325,7 +325,7 @@
     <comment>Answer to "Can I see what the server has about me?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SeeServerHasAboutMeA2" xml:space="preserve">
-    <value>When you delete something, the server removes it and only keeps a note that it was deleted, so your other devices delete it too.</value>
+    <value>When you delete something, the server removes it and only keeps a note that it was deleted, so your other devices delete it too. A kind of care or measurement you added yourself also keeps its name, since what you logged with it is still shown under that name. When you merge two rooms, spots or sellers, the one merged away is kept as it was.</value>
     <comment>Answer to "Can I see what the server has about me?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="DeleteAccountQ" xml:space="preserve">

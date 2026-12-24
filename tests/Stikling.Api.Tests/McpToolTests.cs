@@ -147,6 +147,30 @@ public class McpToolTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Recent_care_names_an_entry_by_the_last_name_its_removed_kind_had()
+    {
+        var person = await PersonAsync(ApiFactory.McpPilot);
+        var plantId = await AddPlantAsync(person, Word());
+        var kindId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await PushAsync(person, new("ownCareKinds", JsonSerializer.SerializeToElement(
+            new { id = kindId, createdAt = now, updatedAt = now, name = "Misted" }, ApiFactory.Json)));
+        await PushAsync(person, new("careLogs", JsonSerializer.SerializeToElement(
+            new
+            {
+                id = Guid.NewGuid(), createdAt = now, updatedAt = now, plantId, occurredOn = Today.ToString("yyyy-MM-dd"),
+                kind = "Rotated", ownKindId = kindId, ownKindName = "Misted",
+            }, ApiFactory.Json)));
+        var later = now.AddSeconds(1);
+        await PushAsync(person, new("ownCareKinds", JsonSerializer.SerializeToElement(
+            new { id = kindId, createdAt = now, updatedAt = later, deletedAt = later, name = "Fogged" }, ApiFactory.Json)));
+
+        var care = await CallJsonAsync(ApiFactory.McpPilot, "recent_care", new { plantId });
+
+        Assert.Equal("Fogged", Assert.Single(care.GetProperty("entries").EnumerateArray()).GetProperty("kind").GetString());
+    }
+
+    [Fact]
     public async Task Recent_care_for_an_unknown_plant_says_so()
     {
         await PersonAsync(ApiFactory.McpPilot);

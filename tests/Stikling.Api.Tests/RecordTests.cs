@@ -171,6 +171,43 @@ public class RecordTests(ApiFactory api)
         Assert.Equal(id, record.Data.GetProperty("id").GetGuid());
     }
 
+    [Theory]
+    [InlineData("ownCareKinds")]
+    [InlineData("ownMeasureKinds")]
+    public async Task A_removed_own_kind_keeps_its_name_too_and_is_not_a_new_change_when_sent_again(string kind)
+    {
+        var me = await SignIn();
+        var removed = new SyncRecord(kind, JsonSerializer.SerializeToElement(
+            new { id = Guid.NewGuid(), createdAt = Monday, updatedAt = Monday, deletedAt = Monday, name = "Tåget 🌱", isLength = true, onHistory = true },
+            ApiFactory.Json));
+        await PushOk(me.Client, me.CollectionId, removed);
+        var pulled = await Pull(me.Client, me.CollectionId);
+
+        var record = Assert.Single(pulled.Records);
+        Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt", "name"], record.Data.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("Tåget 🌱", record.Data.GetProperty("name").GetString());
+
+        // The full copy and the one another device was given are both the version already here
+        var again = await PushOk(me.Client, me.CollectionId, removed, record);
+        Assert.Empty(again.Newer);
+        Assert.Empty((await Pull(me.Client, me.CollectionId, pulled.Next)).Records);
+    }
+
+    [Fact]
+    public async Task A_removed_own_kind_with_a_name_that_cannot_be_read_is_kept_without_it()
+    {
+        var me = await SignIn();
+        // Half a surrogate pair, sent as text since the client here can't write it either
+        var body = $$"""{"records":[{"kind":"ownCareKinds","data":{"id":"{{Guid.NewGuid()}}","updatedAt":"{{Monday:O}}","deletedAt":"{{Monday:O}}","name":"\ud800"} }]}""";
+
+        var response = await me.Client.PostAsync($"/collections/{me.CollectionId}/records",
+            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var record = Assert.Single((await Pull(me.Client, me.CollectionId)).Records);
+        Assert.False(record.Data.TryGetProperty("name", out _));
+    }
+
     [Fact]
     public async Task The_same_deletion_sent_again_in_full_is_not_a_new_change()
     {

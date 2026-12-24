@@ -26,11 +26,11 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 
 | File | What to check |
 | --- | --- |
-| `sync-rules.json` | Read the constants with no input. The time limit is in seconds and the length limit counts UTF-16 code units. The two lists give the fields kept on deletion and the kinds that can merge. |
+| `sync-rules.json` | Read the constants with no input. The time limit is in seconds and the length limits count UTF-16 code units. The lists give the fields kept on deletion, the kinds that can merge and the kinds that keep their name too, up to `maxKeptNameLength`. |
 | `first-settings.json` | Start two devices without settings. Merge `local`, a record with every field, onto `theirs` as `SyncService` does after a 412. Compare every field but `updatedAt`. The first case also lists the default of each setting. |
 | `replaces.json` | Read both stamps and pass the original `incoming` and `current` strings to the equivalent of `SyncRules.Replaces`. True means the incoming version wins. Ties include nested objects, arrays, escapes and repeated keys. |
 | `problem.json` | Check `data` at `now` with `SyncRules.Problem`. The result is the exact refusal text or null. The two long strings exercise the size limit and one character beyond it. |
-| `as-stored.json` | Apply `SyncRules.AsStored` to `kind` and `data`. Compare the server's stored record, including any fields left on a merged place or seller. |
+| `as-stored.json` | Apply `SyncRules.AsStored` to `kind` and `data`. Compare the server's stored record, including any fields left on a merged place or seller and the name left on a person's own kind of care or measurement. |
 | `returning-deletion.json` | Start with `current` on a synced device with no pending edits. Pull `incoming` once. Compare the number of records applied (`received`) and the local record (`kept`). This covers the private `SyncService.IsOwnDeletionComingBack` check. |
 | `main-collection.json` | Choose the main collection id from the current memberships and the stored main id as `CollectionRegistry.Merge` does. |
 | `may-send.json` | Call `HelperSync.MaySend` for `personId` and each role in the result, with both management and ownership flags false. This checks the method in isolation. Sync sends personal settings separately. |

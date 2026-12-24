@@ -1,5 +1,5 @@
 {
-  "description": "Limits, fields kept on deletion and kinds that support merging.",
+  "description": "Limits, fields kept on deletion, kinds that support merging and kinds that keep their name.",
   "cases": [
     {
       "name": "shared rules",
@@ -16,7 +16,12 @@
         "mergeableKinds": [
           "places",
           "sellers"
-        ]
+        ],
+        "namedWhenDeletedKinds": [
+          "ownCareKinds",
+          "ownMeasureKinds"
+        ],
+        "maxKeptNameLength": 60
       }
     }
   ]

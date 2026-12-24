@@ -128,6 +128,28 @@ class SyncRulesTest {
     }
 
     @Test
+    fun aRemovedOwnKindKeepsOnlyANameThatCanBeShown() {
+        val stamps = """"id":"$id","updatedAt":"$time","deletedAt":"$time""""
+        fun kept(fields: String) = SyncRules.asStored("ownCareKinds", """{$stamps,"color":1,$fields}""", zone)
+        val named = """{$stamps,"name":"Fogged"}"""
+        for (fields in listOf(
+            """"name":"Fogged"""", """"NAME":"Fogged"""", """"name":"Misted","Name":"Fogged"""",
+            """"name":"Misted","name":"Fogged"""", """"\ud800":1,"name":"Fogged"""",
+        )) assertEquals(named, kept(fields), fields)
+        for (fields in listOf(
+            """"name":null""", """"name":"Misted","Name":null""", """"name":" \u00a0"""", """"name":42""",
+            """"name":["Fogged"]""", """"name":"\ud800"""", """"name":"${"x".repeat(61)}"""", """"notes":"Fogged"""",
+        )) assertEquals("{$stamps}", kept(fields), fields)
+        assertEquals(named, SyncRules.asStored("ownMeasureKinds", named, zone))
+        assertEquals("{$stamps}", SyncRules.asStored("ownFields", named, zone))
+
+        // Without a name it wins the tie in either order, so the two never replace each other in turn
+        assertTrue(SyncRules.replaces("{$stamps}", named, zone))
+        assertFalse(SyncRules.replaces(named, "{$stamps}", zone))
+        assertFalse(SyncRules.shouldApplyPull("{$stamps}", named, zone))
+    }
+
+    @Test
     fun pullPreservesLocalDetailsOnlyForTheSameDeletion() {
         val local = """{"id":"$id","updatedAt":"$time","deletedAt":"$time","nickname":"Fern"}"""
         val remote = SyncRules.asStored("plants", local, zone)

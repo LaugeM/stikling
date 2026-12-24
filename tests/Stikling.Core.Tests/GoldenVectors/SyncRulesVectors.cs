@@ -10,11 +10,12 @@ public partial class GoldenVectors
     [Fact]
     public void SyncLimitsAndFields()
     {
-        Check("sync-rules.json", "Limits, fields kept on deletion and kinds that support merging.", [
+        Check("sync-rules.json", "Limits, fields kept on deletion, kinds that support merging and kinds that keep their name.", [
             new Case("shared rules", new { }, new
             {
                 maxAheadSeconds = (long)SyncRules.MaxAhead.TotalSeconds,
-                SyncRules.MaxRecordLength, SyncRules.KeptWhenDeleted, SyncRules.MergeableKinds
+                SyncRules.MaxRecordLength, SyncRules.KeptWhenDeleted, SyncRules.MergeableKinds,
+                SyncRules.NamedWhenDeletedKinds, SyncRules.MaxKeptNameLength
             })
         ]);
     }
@@ -124,7 +125,23 @@ public partial class GoldenVectors
             Store("merged seller", "sellers", merged),
             Store("unrelated kind with a merge target", "plants", merged),
             Store("kind is case sensitive", "Places", merged),
-            Store("non-null target is not validated here", "places", new { id, updatedAt, deletedAt, mergedIntoId = 42 })
+            Store("non-null target is not validated here", "places", new { id, updatedAt, deletedAt, mergedIntoId = 42 }),
+            Store("own care kind keeps its name", "ownCareKinds", full),
+            Store("own measurement kind keeps its name", "ownMeasureKinds", full),
+            Store("a merge target does not keep an own kind whole", "ownCareKinds", merged),
+            Store("own kinds are case sensitive", "OwnCareKinds", full),
+            Store("live own kind", "ownCareKinds", new { id, updatedAt, name = "Misting", color = 3 }),
+            Store("name in another casing", "ownCareKinds", new Dictionary<string, object?> { ["id"] = id, ["updatedAt"] = updatedAt, ["deletedAt"] = deletedAt, ["Name"] = "Misting" }),
+            Store("last spelling of the name counts", "ownCareKinds", new Dictionary<string, object?> { ["id"] = id, ["updatedAt"] = updatedAt, ["deletedAt"] = deletedAt, ["name"] = "Old", ["NAME"] = "New" }),
+            Store("last spelling counts when it is null", "ownCareKinds", new Dictionary<string, object?> { ["id"] = id, ["updatedAt"] = updatedAt, ["deletedAt"] = deletedAt, ["name"] = "Old", ["NAME"] = null }),
+            Store("name absent", "ownCareKinds", new { id, updatedAt, deletedAt }),
+            Store("name null", "ownMeasureKinds", new { id, updatedAt, deletedAt, name = (string?)null }),
+            Store("name empty", "ownMeasureKinds", new { id, updatedAt, deletedAt, name = "" }),
+            Store("name blank", "ownMeasureKinds", new { id, updatedAt, deletedAt, name = " \t\u00a0" }),
+            Store("name is not text", "ownMeasureKinds", new { id, updatedAt, deletedAt, name = new { notes = "Hidden" } }),
+            Store("name keeps its spaces and letters", "ownCareKinds", new { id, updatedAt, deletedAt, name = " Støv \ud83c\udf31 \"af\" " }),
+            Store("name at the limit", "ownCareKinds", new { id, updatedAt, deletedAt, name = new string('x', SyncRules.MaxKeptNameLength) }),
+            Store("name over the limit", "ownCareKinds", new { id, updatedAt, deletedAt, name = new string('x', SyncRules.MaxKeptNameLength + 1) })
         ]);
     }
 
