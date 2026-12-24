@@ -160,6 +160,32 @@ class OrderPageTest {
     }
 
     @Test
+    fun aPlantAddedInTheFormGetsTheOrdersSellerAsItIsNow() {
+        val plant = raw("plants",17,"status" to JsonPrimitive("Active"),"createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"),"nickname" to JsonPrimitive("P"))
+        val gone = "deletedAt" to JsonPrimitive("2026-12-10T00:00:00Z")
+        val name = "name" to JsonPrimitive("Moss Cellar")
+        fun added(vararg sellers: RawRecord, typed: String? = null): List<RecordWrite> {
+            val rows = OrderRows(listOf(order("sellerId" to JsonPrimitive(id(7)))),plants=listOf(plant),sellers=sellers.toList())
+            val form = edit(rows)
+            val line = OrderLineDraft(id(30),"P",plantId=id(17),state=OrderLineIs.Plant)
+            return save(form.copy(draft=form.draft.copy(seller=typed ?: form.draft.seller,lines=listOf(line))),rows)
+        }
+        fun given(writes: List<RecordWrite>) = fields(writes.single { it is RecordWrite.Edit && it.key.kind == "plants" })
+        fun seller(n: Int, text: String) = mapOf<String,JsonElement>("sellerId" to JsonPrimitive(id(n)),"source" to JsonPrimitive(text))
+        fun only(text: String) = mapOf<String,JsonElement>("source" to JsonPrimitive(text))
+
+        assertEquals(seller(7,"Moss Cellar"),given(added(raw("sellers",7,name))))
+        assertEquals(seller(8,"Moss Cellar"),given(added(raw("sellers",7,gone,"mergedIntoId" to JsonPrimitive(id(8))),raw("sellers",8,name))))
+        assertEquals(only("Moss Cellar"),given(added(raw("sellers",7,name,gone))))
+        assertEquals(only("Leaf"),given(added(raw("sellers",7,gone))))
+        assertEquals(seller(7,"Leaf"),given(added()))
+
+        val writes = added(raw("sellers",7,name,gone),typed="New Stall")
+        val made = writes.filterIsInstance<RecordWrite.New>().single { it.record.key.kind == "sellers" }.record
+        assertEquals(mapOf<String,JsonElement>("sellerId" to JsonPrimitive(made.key.id),"source" to JsonPrimitive("New Stall")),given(writes))
+    }
+
+    @Test
     fun thousandsInAnOrderFormAreReadInThePersonsLanguage() {
         val rows = OrderRows(listOf(order()),listOf(item(2,"A")))
         for ((language, typed) in listOf("da" to "1.250", "en" to "1,250")) {

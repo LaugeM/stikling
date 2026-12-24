@@ -2397,6 +2397,40 @@ class AppSyncTest {
     }
 
     @Test
+    fun aRoleLoweredWhileTheSellersWaitedMakesNone() = exercise {
+        role = "editor"
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        val work = collectionSpace(person, shared)
+        store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), work)))
+        shown()
+        val first = checkNotNull(finished().active)
+        idle()
+
+        val held = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        before = { call ->
+            if (call.endsWith(" GET /me")) {
+                held.complete(Unit)
+                release.await()
+            }
+            null
+        }
+        role = "viewer"
+        refresh()
+        held.await()
+        // Opened as the editor the phone still knows, while the run that will say otherwise is under way.
+        choose(first, shared)
+        yield()
+        release.complete(Unit)
+        state.first { !it.running }
+        idle()
+
+        assertEquals(shared, state.value.active?.collectionId)
+        assertFalse(checkNotNull(state.value.active).canEdit)
+        assertTrue(sellerNames(work).isEmpty())
+    }
+
+    @Test
     fun aStoredSellerThatTheListLeavesOutIsNotReplaced() = exercise {
         tokens.saved = null
         val space = MainSpaces.collection

@@ -510,8 +510,10 @@ internal class AppSync(
      * collection of an account is once a run has pulled all of it.
      */
     private suspend fun makeSellers(active: ActiveRecords) {
+        // The role can have changed, or another collection been opened, while this waited its turn
         val due = synchronized(this) {
-            active.canEdit && (active.login == null || active.space in pulled) && adopted.add(active.space)
+            active == status.value.active && active.canEdit && (active.login == null || active.space in pulled) &&
+                adopted.add(active.space)
         }
         if (!due) return
         try {
