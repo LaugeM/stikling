@@ -1,9 +1,17 @@
 package app.stikling.pots
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -14,10 +22,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.core.pots.LibraryPot
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import kotlinx.coroutines.runBlocking
@@ -228,4 +239,69 @@ class PotsScreenTest {
         app.onNodeWithText("Edit pot").assertDoesNotExist()
     }
 
+    /** Opens the page on one pot. What it returns starts the page over, as after a stop by Android. */
+    private fun showFound(shownId: String, vararg records: RawRecord): () -> Unit {
+        runBlocking { application.records.open().saveLocal(records.toList()) }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        var reads by mutableStateOf(0)
+        var open by mutableStateOf(true)
+        app.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    val saved = rememberSaveableStateHolder()
+                    if (open) saved.SaveableStateProvider("pots") {
+                        // Each start has a view model of its own, so the pots are read again
+                        val model: PotsViewModel = viewModel(key = "pots$reads", factory = PotsViewModel.Factory)
+                        val resources = LocalResources.current
+                        val text = remember(resources) { PotsText(resources, danish = false, inches = false) }
+                        val generatedName: (LibraryPot) -> String = remember(text) { { pot -> text.generatedName(pot) } }
+                        LaunchedEffect(model) { model.load(CollectionView(space), "en", generatedName) }
+                        PotsScreen(application, model, CollectionView(space), ActiveRecords(), "en", text, generatedName, shownId) {}
+                    }
+                }
+            }
+        }
+        return {
+            app.runOnIdle { open = false }
+            app.runOnIdle {
+                reads++
+                open = true
+            }
+        }
+    }
+
+    private fun row(size: String) = app.onNodeWithText(size, substring = true)
+
+    private fun manyPots() = Array(30) { n ->
+        pot(n + 1, """"name":"Pot ${(n + 1).toString().padStart(2, '0')}","group":"Inner","topCm":"${n + 11}"""")
+    }
+
+    @Test
+    fun aFoundPotIsShownWithItsNameAbove() {
+        showFound(id(20), *manyPots())
+
+        waitFor("30 cm")
+        app.onNodeWithText("Pot 20").assertIsDisplayed()
+        row("30 cm").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFoundPotFarDownInItsFamilyIsStillShown() {
+        showFound(id(25), *Array(30) { n -> pot(n + 1, """"name":"Clear pot","group":"Inner","topCm":"${n + 11}"""") })
+
+        waitFor("35 cm")
+        row("35 cm").assertIsDisplayed()
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val restart = showFound(id(20), *manyPots())
+        waitFor("30 cm")
+
+        restart()
+
+        waitFor("30 cm")
+        app.onNodeWithText("Pot 20").assertIsDisplayed()
+        row("30 cm").assertIsDisplayed()
+    }
 }

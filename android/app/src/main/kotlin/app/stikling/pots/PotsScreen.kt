@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -91,6 +90,7 @@ import app.stikling.plantform.FoldRow
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.TextBox
 import app.stikling.plantform.Tick
+import app.stikling.rememberKeptListState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
@@ -385,7 +385,7 @@ internal fun PotsScreen(
 
     val readFailed = model.readError(collection.space)
     val gone = model.goneError(collection.space)
-    val list = rememberLazyListState()
+    val list = rememberKeptListState(collection.space.id, ready = data != null && !model.failed)
     LaunchedEffect(saveFailed, readFailed, gone, sheetRow == null) {
         // To the tabs, which the message stands under. Further down the list it isn't composed.
         if ((saveFailed || readFailed || gone) && sheetRow == null && draft == null) list.animateScrollToItem(3)
@@ -411,7 +411,13 @@ internal fun PotsScreen(
         for (family in families) {
             val row = family.rows.indexOfFirst { it.potId == shownId }
             if (row >= 0) {
-                list.scrollToItem(index + 1 + row)
+                // The heading is the pot's name, so it comes along when the pot fits on the screen under it
+                list.scrollToItem(index)
+                val layout = list.layoutInfo
+                val fits = layout.visibleItemsInfo.any {
+                    it.key == shownId && it.offset + it.size <= layout.viewportEndOffset
+                }
+                if (!fits) list.scrollToItem(index + 1 + row)
                 found = true
                 break
             }
