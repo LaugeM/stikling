@@ -86,7 +86,7 @@ internal class PlantPageViewModel(
     override fun messageSeen() { session?.messageSeen() }
     override fun water(kind: CareKind) = write { water(kind) }
     override fun undoWatering(logId: String) = write { undoWatering(logId) }
-    override fun addNote(text: String, day: LocalDate, measures: MeasureDraft) = write { addNote(text, day, measures) }
+    override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) = write { addNote(text, day, measures, id) }
     override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
     override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
     override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = write { correctCare(logId, correct) }
@@ -104,7 +104,7 @@ internal interface PlantPageActions {
     fun messageSeen()
     fun water(kind: CareKind)
     fun undoWatering(logId: String)
-    fun addNote(text: String, day: LocalDate, measures: MeasureDraft)
+    fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String)
     fun logCare(entry: PlantCareEntry)
     fun logReservoir(level: Int, day: LocalDate, notes: String?)
     /** [correct] gets the entry as it is stored when the correction is saved, which can be later than what the page shows. */

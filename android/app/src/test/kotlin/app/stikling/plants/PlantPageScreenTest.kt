@@ -58,7 +58,7 @@ class PlantPageScreenTest {
         override fun messageSeen() { state = state.copy(saved = null, problem = null) }
         override fun water(kind: CareKind) { asked += "water $kind" }
         override fun undoWatering(logId: String) { asked += "undo $logId" }
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft) {
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) {
             asked += "note $text $day" + measures.typed.entries.joinToString("") { " ${it.key}=${it.value}" }
         }
         override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }

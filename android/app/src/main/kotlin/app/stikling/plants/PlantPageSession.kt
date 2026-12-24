@@ -5,6 +5,7 @@ import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.measurements.MeasurementEntries
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.plantform.FullPlantFormWrites
 import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plantform.PlantActionOutcome
@@ -33,6 +34,7 @@ import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WateringForms
 import app.stikling.core.today.WriteContext
+import app.stikling.measures.noteOnce
 import app.stikling.round.RecordGoneException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -180,18 +182,24 @@ internal class PlantPageSession(
 
     fun messageSeen() = update { it.copy(saved = null, problem = null, refusal = null) }
 
-    suspend fun addNote(text: String, day: LocalDate, measures: MeasureDraft = MeasureDraft()) = write { context ->
-        val log = PlantLogWrites(context, role)
+    /** A note, its measurements, or both. [id] is the entry's, which stays the same when the sheet is sent again. */
+    suspend fun addNote(text: String, day: LocalDate, measures: MeasureDraft = MeasureDraft(), id: String = "") = write { context ->
         require(day <= today())
         // Another device can have deleted it while the sheet was open
         val plant = store.find(key)
-        if (plant == null || (plant.data["deletedAt"] ?: JsonNull) != JsonNull) throw RecordGoneException()
-        if (!measures.hasInput) return@write log.addNote(listOf(plantId), text, log.moment(day)) to JustSaved.Note
-        val entries = MeasurementEntries(context, role, language == "da")
-        val kinds = list(RecordKinds.ownMeasureKinds)
-        if (text.isBlank()) return@write entries.alone(SubjectType.Plant, plantId, measures, kinds, day) to JustSaved.Measured
-        val note = log.addNote(listOf(plantId), text, log.moment(day)).single() as RecordWrite.New
-        entries.withNote(note, measures, kinds) to JustSaved.Note
+        if (plant == null || MeasurementForm.isDeleted(plant)) throw RecordGoneException()
+        val kinds = if (measures.hasInput) list(RecordKinds.ownMeasureKinds) else emptyList()
+        val writes = store.noteOnce(context, id.ifEmpty { context.newId() }, "$day|$text|${measures.typed}", day) { own ->
+            val log = PlantLogWrites(own, role)
+            fun note() = log.addNote(listOf(plantId), text, log.moment(day))
+            val entries = MeasurementEntries(own, role, language == "da")
+            when {
+                !measures.hasInput -> note()
+                text.isBlank() -> entries.alone(SubjectType.Plant, plantId, measures, kinds, day)
+                else -> entries.withNote(note().single() as RecordWrite.New, measures, kinds)
+            }
+        }
+        writes to if (measures.hasInput && text.isBlank()) JustSaved.Measured else JustSaved.Note
     }
 
     /**

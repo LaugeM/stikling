@@ -108,6 +108,52 @@ class PlantMeasureSessionTest {
     }
 
     @Test
+    fun aSaveWhoseAnswerWasLostIsNotMadeTwice() = runBlocking {
+        for ((number, text) in listOf("A note." to tall, "" to tall, "Only words." to MeasureDraft()).withIndex()) {
+            val (words, draft) = text
+            val kept = MemoryRecordStore()
+            kept.put("plants", fern)
+            val entry = id(700 + number)
+            assertTrue(page(kept).addNote(words, day(0), draft, entry))
+            // The app was stopped before it heard, and the sheet is restored with the same id
+            assertTrue(page(kept).addNote(words, day(0), draft, entry))
+
+            assertEquals(1, kept.list(MainSpaces.collection, "timeline").size)
+            assertEquals(if (draft.hasInput) 1 else 0, kept.list(MainSpaces.collection, "measurements").size)
+        }
+    }
+
+    @Test
+    fun whatWasChangedAfterALostAnswerIsAnEntryOfItsOwnAndADeletedOneStaysDeleted() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+        assertTrue(page.addNote("A note.", day(0), tall, id(700)))
+        val other = MeasureDraft(typed = mapOf("Height" to "13"))
+
+        assertTrue(page.addNote("A note.", day(0), other, id(700)))
+        assertTrue(page.addNote("A note.", day(0), other, id(700)))
+
+        assertEquals(2, rows("timeline").size)
+        assertEquals(2, rows("measurements").size)
+        store.put("timeline", """{"id":"${id(701)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"Gone",
+            "deletedAt":"2026-12-17T08:00:00Z"}""")
+        assertTrue(page.addNote("Gone", day(0), tall, id(701)))
+        assertEquals(3, rows("timeline").size)
+        assertEquals(2, rows("measurements").size)
+    }
+
+    @Test
+    fun aPlantDeletedUnderAnotherSpellingGetsNothing() = runBlocking {
+        store.put("plants", fern)
+        val page = page()
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","DeletedAt":"2026-12-17T08:00:00Z"}""")
+
+        assertFalse(page.addNote("Text", day(0), tall))
+
+        assertTrue(rows("timeline").isEmpty())
+    }
+
+    @Test
     fun aSecondTapWhileTheFirstIsSavedMakesOneEntry() = runBlocking {
         store.put("plants", fern)
         val gate = CompletableDeferred<Unit>()

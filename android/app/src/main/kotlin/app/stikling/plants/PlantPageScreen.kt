@@ -67,6 +67,7 @@ import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.PropagationText
 import app.stikling.settings.LocalUnits
 import app.stikling.today.SubjectNames
+import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -265,12 +266,19 @@ private fun Ready(
     val id = which.substringAfter(':', "")
     val entry = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
     when {
-        which == "note" && canLog -> NoteSheet(drafts.note.text, drafts.note.date, today, text, busy, state.problem,
-            { words, day -> drafts.note = drafts.note.copy(text = words, day = day?.toString()) }, close,
-            measures = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, emptyList(), drafts.note.measure) {
-                drafts.note = drafts.note.copy(measure = it)
-            }, space = space) {
-            send { actions.addNote(drafts.note.text, drafts.note.date ?: today, if (canMeasure) drafts.note.measure else MeasureDraft()) }
+        which == "note" && canLog -> {
+            // The entry's id is made with the sheet and kept with the text, so a note sent twice is saved once
+            if (drafts.note.id.isEmpty()) SideEffect { drafts.note = drafts.note.copy(id = Uuid.random().toString()) }
+            NoteSheet(drafts.note.text, drafts.note.date, today, text, busy, state.problem,
+                { words, day -> drafts.note = drafts.note.copy(text = words, day = day?.toString()) }, close,
+                measures = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, emptyList(), drafts.note.measure) {
+                    drafts.note = drafts.note.copy(measure = it)
+                }, space = space) {
+                send {
+                    actions.addNote(drafts.note.text, drafts.note.date ?: today,
+                        if (canMeasure) drafts.note.measure else MeasureDraft(), drafts.note.id)
+                }
+            }
         }
         which == "care" && canLog && page.row.active -> {
             val form = drafts.care ?: CareForm.new(page, language == "da")
@@ -336,7 +344,11 @@ private fun Ready(
 private fun PlantPage.dayOf(entry: DiaryEntry) = diary.find { day -> day.entries.any { it.id == entry.id } }?.day
 
 @Serializable
-private data class NoteDraft(val text: String = "", val day: String? = null, val measure: MeasureDraft = MeasureDraft()) {
+private data class NoteDraft(
+    val text: String = "", val day: String? = null, val measure: MeasureDraft = MeasureDraft(),
+    /** The id the entry of a new note gets. Empty in a correction. */
+    val id: String = "",
+) {
     /** Null is today, also when midnight passes while the note is written. */
     val date get() = day?.let(LocalDate::parse)
 

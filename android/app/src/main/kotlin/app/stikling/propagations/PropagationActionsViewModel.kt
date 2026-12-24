@@ -65,13 +65,15 @@ internal class NoteInput {
     var earlier by mutableStateOf(false)
     var day by mutableStateOf<LocalDate?>(null)
     var measure by mutableStateOf(MeasureDraft())
+    /** The id the entry gets, kept with the text so a note sent twice is saved once. */
+    var id = Uuid.random().toString()
 }
 
 /** A note that isn't saved, for when Android stops the app. */
 @Serializable
 private data class SavedNote(
-    val batchId: String, val space: String, val person: String?, val text: String, val earlier: Boolean, val day: LocalDate?,
-    val measure: MeasureDraft,
+    val batchId: String, val space: String, val person: String?, val text: String = "", val earlier: Boolean = false,
+    val day: LocalDate? = null, val measure: MeasureDraft = MeasureDraft(), val id: String = "",
 )
 
 internal class StageInput {
@@ -221,7 +223,7 @@ internal class PropagationActionsViewModel(
     private var restoring by mutableStateOf(savedState.get<String>(NOTE)?.let { Json.decodeFromString<SavedNote>(it) })
 
     private fun unsavedNote(): SavedNote? = restoring ?: sheet?.takeIf { it.kind == SheetKind.Note && it.isChanged }?.let {
-        SavedNote(it.batchId, it.owner.space.id, it.owner.personId, it.note.text, it.note.earlier, it.note.day, it.note.measure)
+        SavedNote(it.batchId, it.owner.space.id, it.owner.personId, it.note.text, it.note.earlier, it.note.day, it.note.measure, it.note.id)
     }
 
     fun createdBatchOpened() {
@@ -242,6 +244,7 @@ internal class PropagationActionsViewModel(
                     it.earlier = saved.earlier
                     it.day = saved.day
                     it.measure = saved.measure
+                    if (saved.id.isNotEmpty()) it.id = saved.id
                 }
             }
         }
@@ -379,7 +382,8 @@ internal class PropagationActionsViewModel(
         val measure = if (sheet?.owner?.canEdit == true) input.measure else MeasureDraft()
         if (text.isBlank() && !measure.hasInput) return
         val day = input.day.takeIf { input.earlier }
-        act({ addNote(it, text, day, measure) }) { _, _ -> sheet = null }
+        val id = input.id
+        act({ addNote(it, text, day, measure, id) }) { _, _ -> sheet = null }
     }
 
     fun logCare(kind: PropagationCareKind, moisture: Int? = null) {

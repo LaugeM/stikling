@@ -4,9 +4,12 @@ import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.string
+import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The measurement boxes of a note sheet or a correction, as writes. [measurements] and [kinds] are read fresh, and the
@@ -50,7 +53,28 @@ class MeasurementEntries(private val c: WriteContext, private val role: Collecti
         val now = entry.after()
         val becameMeasured = now.data["event"].string == "Measured" && entry.data["event"].string != "Measured"
         if (!draft.isChanged && !becameMeasured) return emptyList()
-        val rows = MeasurementForm.readable(measurements.map { it.after() })
+        // Ordered as stored: moving the day gives them all the same new time, and the older of two could then win
+        val rows = MeasurementForm.newestFirst(MeasurementForm.readable(measurements), c.zone).map { it.after() }
         return writes.set(now, values(entry.key.id, draft, rows, kinds), rows, kinds)
     }
+}
+
+/**
+ * True when [planned], the writes of a note from [day], is saved as [stored] already, because it went through and the
+ * answer was lost. Also when it was deleted since, so it isn't brought back.
+ */
+fun isNoteSaved(
+    stored: RawRecord, planned: List<RecordWrite>, measurements: List<RawRecord>, day: LocalDate, c: WriteContext,
+): Boolean {
+    if (MeasurementForm.isDeleted(stored)) return true
+    val rows = planned.filterIsInstance<RecordWrite.New>().map { it.record }
+    val entry = rows.first { it.key.kind == "timeline" }.data
+    fun date(data: JsonObject, name: String) = timestamp(data.webField(name).string, c.zone)?.toLocalDateTime(c.zone)?.date
+    fun values(of: List<RawRecord>) = MeasurementForm.byEntry(of, c.zone, false)[stored.key.id].orEmpty()
+        .associate { it.key to it.value.content }
+    val on = date(stored.data, "occurredAt")
+    // A note of today that is sent again after midnight is still the one that was written
+    val sameDay = on == day || day == c.now.toLocalDateTime(c.zone).date && on == date(stored.data, "createdAt")
+    return sameDay && stored.data.webField("text").string == entry.webField("text").string &&
+        values(rows.filter { it.key.kind == "measurements" }) == values(measurements)
 }

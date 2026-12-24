@@ -81,7 +81,7 @@ class PlantActionsScreenTest {
         override fun messageSeen() = session.messageSeen()
         override fun water(kind: CareKind) = run { water(kind) }
         override fun undoWatering(logId: String) = run { undoWatering(logId) }
-        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft) = run { addNote(text, day, measures) }
+        override fun addNote(text: String, day: LocalDate, measures: MeasureDraft, id: String) = run { addNote(text, day, measures, id) }
         override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
         override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
         override fun correctCare(logId: String, correct: (DiaryCare) -> PlantCareEntry) = run { correctCare(logId, correct) }

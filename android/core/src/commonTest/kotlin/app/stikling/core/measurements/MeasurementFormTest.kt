@@ -117,6 +117,58 @@ class MeasurementFormTest {
     }
 
     @Test
+    fun movingTheDayDoesNotLetTheOlderOfTwoValuesWin() {
+        val before = listOf(measurement(1, "Height", "10"), measurement(2, "Height", "15", "2026-12-11T10:00:00Z"))
+        val c = context()
+        val corrected = PlantLogWrites(c, CollectionRole.Editor)
+            .correctEntry(plant, measured, null, LocalDate(2026, 12, 8), before)
+        val draft = MeasurementForm.type(leaves, "3", stored(before), MeasureDraft(), false, false)
+
+        val writes = MeasurementEntries(c, CollectionRole.Editor, false).correct(measured, corrected, draft, before, emptyList())
+
+        assertEquals(mapOf("Height" to "15", "Leaves" to "3"), values(applied(before, corrected + writes)))
+    }
+
+    @Test
+    fun aBoxTypedBackToWhatItFirstShowedFollowsANewerValue() {
+        val opened = stored(listOf(measurement(1, "Height", "10")))
+        val now = stored(listOf(measurement(1, "Height", "15")))
+        val changed = MeasurementForm.type(height, "11", opened, MeasureDraft(), false, false)
+
+        val back = MeasurementForm.type(height, "10", now, changed, false, false)
+
+        assertFalse(back.isChanged)
+        assertEquals("15", MeasurementForm.text(height, now, back, false, false))
+        assertEquals("15", MeasurementForm.read(emptyList(), now, back).values.single().value.content)
+    }
+
+    @Test
+    fun theOtherBoxesKeepTheUnitSomethingWasTypedIn() {
+        val boxes = stored(listOf(measurement(1, "Height", "25.4")))
+        val draft = MeasurementForm.type(leaves, "3", boxes, MeasureDraft(), true, false)
+
+        assertEquals("10", MeasurementForm.text(height, boxes, draft, false, false))
+    }
+
+    @Test
+    fun zerosAfterTheDecimalsDoNotKeepALengthInCentimetres() {
+        assertEquals("10", MeasurementForm.shown(true, JsonPrimitive("25.40000000000"), true, false))
+    }
+
+    @Test
+    fun aCommaOrAPointIsTheDecimalSignAndThereAreNoThousands() {
+        for (danish in listOf(false, true)) {
+            fun read(field: MeasureField, text: String) =
+                MeasurementForm.read(emptyList(), emptyList(), typed(field to text, danish = danish))
+            for ((text, value) in listOf("12,5" to "12.5", "12.5" to "12.5", "1.250" to "1.3", "1,250" to "1.3")) {
+                assertEquals(value, read(height, text).values.single().value.content, text)
+            }
+            assertEquals(MeasureError.NotANumber, read(height, "1.250,5").errors[height.key])
+            assertEquals(MeasureError.NotWhole, read(leaves, "1,5").errors[leaves.key])
+        }
+    }
+
+    @Test
     fun aCorrectionAddsAndRemovesMeasurements() {
         val before = listOf(measurement(1, "Height", "10"))
         val boxes = stored(before)

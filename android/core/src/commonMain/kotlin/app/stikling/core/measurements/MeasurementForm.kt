@@ -44,6 +44,8 @@ data class MeasureDraft(
     val danish: Boolean = false,
     /** The own kinds that were typed in, so their boxes stay if another device removes them. */
     val kinds: Map<String, TypedKind> = emptyMap(),
+    /** What each box showed when it was first typed in. */
+    val before: Map<String, String> = emptyMap(),
 ) {
     val hasInput get() = typed.values.any { it.isNotBlank() }
     val isChanged get() = typed.isNotEmpty()
@@ -66,6 +68,11 @@ object MeasurementForm {
                 }
             }
     }
+
+    /** The order in which the first of two values of a kind is the one that counts. */
+    fun newestFirst(rows: List<RawRecord>, zone: TimeZone) = rows.sortedByDescending { it.updated(zone) ?: Instant.DISTANT_PAST }
+
+    fun isDeleted(row: RawRecord) = row.data.webField("deletedAt").let { it != null && it != JsonNull }
 
     /** The rows a correction may change. One whose value can't be read is left alone. */
     fun readable(rows: List<RawRecord>) = rows.filter { read(it) != null }
@@ -108,21 +115,28 @@ object MeasurementForm {
         return fields.distinctBy { it.key }
     }
 
-    /** What a box shows. */
-    fun text(field: MeasureField, stored: List<EntryMeasure>, draft: MeasureDraft, inches: Boolean, danish: Boolean): String =
-        draft.typed[field.key] ?: stored.find { it.key == field.key }?.let { shown(field.length, it.value, inches, danish) }.orEmpty()
+    /** What a box shows. Once something is typed, every box keeps the unit and language of that. */
+    fun text(field: MeasureField, stored: List<EntryMeasure>, draft: MeasureDraft, inches: Boolean, danish: Boolean): String {
+        draft.typed[field.key]?.let { return it }
+        val unit = if (draft.typed.isEmpty()) inches else draft.inches
+        val language = if (draft.typed.isEmpty()) danish else draft.danish
+        return stored.find { it.key == field.key }?.let { shown(field.length, it.value, unit, language) }.orEmpty()
+    }
 
-    /** The draft after [text] was typed in a box. Typing what is stored leaves the value as it is. */
+    /** The draft after [text] was typed in a box. Typing what the box showed at first leaves the value as it is. */
     fun type(field: MeasureField, text: String, stored: List<EntryMeasure>, draft: MeasureDraft, inches: Boolean, danish: Boolean): MeasureDraft {
         // The boxes typed in earlier keep the unit they were typed in
         val unit = if (draft.typed.isEmpty()) inches else draft.inches
         val language = if (draft.typed.isEmpty()) danish else draft.danish
-        val before = stored.find { it.key == field.key }?.let { shown(field.length, it.value, unit, language) }.orEmpty()
+        val before = draft.before[field.key]
+            ?: stored.find { it.key == field.key }?.let { shown(field.length, it.value, unit, language) }.orEmpty()
         val typed = if (text == before) draft.typed - field.key else draft.typed + (field.key to text)
+        val shownFirst = if (field.key in typed) draft.before + (field.key to before) else draft.before - field.key
         val id = field.ownKindId
         val kinds = if (id == null) draft.kinds else if (field.key in typed && text.isNotBlank())
             draft.kinds + (id to TypedKind(field.name.orEmpty(), field.length)) else draft.kinds - id
-        return draft.copy(typed = typed, inches = unit, danish = language, kinds = kinds)
+        return draft.copy(typed = typed, inches = typed.isNotEmpty() && unit, danish = typed.isNotEmpty() && language,
+            kinds = kinds, before = shownFirst)
     }
 
     /**
@@ -140,7 +154,7 @@ object MeasurementForm {
                 continue
             }
             if (typed.isBlank()) continue
-            val number = PlantFormUnits(danish = draft.danish).inOwnMarks(typed)
+            val number = number(typed)
             if (number == null) {
                 errors[field.key] = MeasureError.NotANumber
                 continue
@@ -162,6 +176,10 @@ object MeasurementForm {
         return MeasureRead(values, errors)
     }
 
+    // A box takes no thousands, unlike a price: one comma or point is the decimal sign in both languages
+    private fun number(typed: String): String? =
+        if (typed.count { it == ',' || it == '.' } > 1) null else PlantFormUnits(danish = false).inOwnMarks(typed.replace(',', '.'))
+
     /** A length in the box of its unit, or a count, with the language's decimal sign. */
     fun shown(length: Boolean, value: JsonPrimitive, inches: Boolean, danish: Boolean): String {
         val amount = MeasurementAmount.readStored(value)
@@ -175,10 +193,11 @@ object MeasurementForm {
 
     // MeasureText.ToInput: two decimals with halves to even, then one with halves away from zero
     private fun inInches(cm: MeasurementAmount): String {
-        val digits = (cm.whole + cm.fraction).trimStart('0').ifEmpty { "0" }
-        if (digits.length > 14 || cm.fraction.length > 10) return cm.display
+        val fraction = cm.fraction.trimEnd('0')
+        val digits = (cm.whole + fraction).trimStart('0').ifEmpty { "0" }
+        if (digits.length > 14 || fraction.length > 10) return cm.display
         var scale = 254L
-        repeat(cm.fraction.length) { scale *= 10 }
+        repeat(fraction.length) { scale *= 10 }
         val numerator = digits.toLong() * 10_000
         var hundredths = numerator / scale
         val twice = numerator % scale * 2
