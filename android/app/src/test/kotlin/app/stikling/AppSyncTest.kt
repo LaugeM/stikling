@@ -2250,7 +2250,11 @@ class AppSyncTest {
     @Test
     fun aRunThatStopsAtItsLimitOfPagesMakesNoSellerYet() = exercise {
         val deleted = deletedSeller("Corner Nursery")
-        earlier = onPage("plants", plantFrom(8, "Corner Nursery"), plantFrom(9, "Swap table"))
+        store.saveLocal(listOf(
+            record("plants", plantFrom(8, "Corner Nursery"), own),
+            record("plants", plantFrom(9, "Swap table"), own),
+        ))
+        // A run gives up after 100 pages with nothing on them, and the seller is on the next one.
         incoming = onPage("sellers", deleted)
         pages = 101
         shown()
@@ -2377,7 +2381,7 @@ class AppSyncTest {
     @Test
     fun anotherCollectionGetsItsSellersWhenItIsOpened() = exercise {
         role = "editor"
-        joined = ""","{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
         val work = collectionSpace(person, shared)
         store.saveLocal(listOf(record("plants", plantFrom(8, "Swap table"), work)))
         shown()
