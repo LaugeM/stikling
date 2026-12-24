@@ -62,7 +62,7 @@ public sealed class SearchService(
         var recipesTask = recipes.GetAllAsync();
         var careLogsTask = careLogs.GetAllAsync();
         var timelineTask = timeline.GetSinceAsync(DateTimeOffset.MinValue);
-        var ownCareKindsTask = ownCareKinds.GetAllAsync();
+        var ownCareKindsTask = ownCareKinds.GetStoredAsync();
         var propagationCareLogsTask = propagationCareLogs.GetAllAsync();
         var problemsTask = problems.GetAllAsync();
         var problemUpdatesTask = problemUpdates.GetAllAsync();
@@ -287,7 +287,7 @@ public sealed class SearchService(
                 entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, null, shown);
         }
 
-        var ownKinds = CareLabels.Lookup(allOwnCareKinds);
+        var ownKinds = CareLabels.Names(allOwnCareKinds);
         foreach (var log in plantCareLogs)
         {
             if (plantsById.TryGetValue(log.PlantId, out var plant))

@@ -4,6 +4,7 @@
 @inject IPlantRepository PlantRepository
 @inject ITimelineRepository TimelineRepository
 @inject ICareLogRepository CareLogRepository
+@inject IOwnCareKindRepository OwnKindRepository
 @inject IPestCaseRepository PestCaseRepository
 @inject IPlaceReadingRepository PlaceReadingRepository
 @inject IPhotoRepository PhotoRepository
@@ -191,7 +192,7 @@ else
                                         <a class="leadup-text" href="plants/@plant.Id?entry=@entry.Id">@HistoryText.Show(entry, Labels.For, Labels.English, System.Globalization.CultureInfo.CurrentUICulture)</a>
                                         break;
                                     case LeadUpKind.Fed:
-                                        <span class="leadup-text">@CareService.Describe(item.Care!, Labels.For)</span>
+                                        <span class="leadup-text">@CareService.Describe(item.Care!, Labels.For, ownKindNames)</span>
                                         break;
                                     case LeadUpKind.PestNearby:
                                         var pestCase = item.PestCase!;
@@ -350,6 +351,7 @@ else
     private IReadOnlyList<ProblemLogItem> log = [];
     private IReadOnlyList<PastProblem> past = [];
     private IReadOnlyList<LeadUpItem> leadUp = [];
+    private IReadOnlyDictionary<Guid, OwnCareKind> ownKindNames = new Dictionary<Guid, OwnCareKind>();
     private IReadOnlyList<Photo> photos = [];
     private Dictionary<Guid, int> photoIndex = [];
     private Places places = Places.None;
@@ -414,6 +416,8 @@ else
         log = ProblemService.Log(problem, updates, entries);
         places = await RoomService.GetPlacesAsync();
         past = ProblemService.PastOfSameKind(problem, await ProblemService.AllAsync(), await ProblemService.AllUpdatesAsync(), plants);
+
+        ownKindNames = CareLabels.Names(await OwnKindRepository.GetStoredAsync());
 
         // What happened before the problem started, worked out from what is already stored
         leadUp = problem.IsOpen

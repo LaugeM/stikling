@@ -107,7 +107,7 @@ public sealed class OwnCareKindService(IOwnCareKindRepository kinds, ICareLogRep
     public async Task<int> EntryCountAsync(Guid id) =>
         (await logs.GetAllAsync()).Count(l => l.OwnKindId == id);
 
-    /// <summary>Removes a kind. Entries already logged are left alone and show the name they were logged with.</summary>
+    /// <summary>Removes a kind. Entries already logged are left alone and show the last name the kind had.</summary>
     public Task RemoveAsync(Guid id) => kinds.DeleteAsync(id);
 
     private static bool SameName(string a, string b) =>

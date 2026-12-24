@@ -147,16 +147,33 @@ class PlantPageTest {
     }
 
     @Test
-    fun anOwnKindIsCalledWhatItIsCalledNowUntilItIsRemoved() = runTest {
+    fun anOwnKindIsCalledByItsLastNameAlsoWhenRemoved() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         put("ownCareKinds", 60, """"name":"Showered"""")
         put("ownCareKinds", 61, """"name":"Polished","deletedAt":"2026-12-14T09:00:00Z"""")
         care(2, "2026-12-12", """"kind":"Rotated","ownKindId":"${id(60)}","ownKindName":"Misted"""")
         care(3, "2026-12-11", """"kind":"Rotated","ownKindId":"${id(61)}","ownKindName":"Dusted"""")
+        put("ownCareKinds", 62, """"deletedAt":"2026-12-14T09:00:00Z"""")
+        care(4, "2026-12-10", """"kind":"Rotated","ownKindId":"${id(62)}","ownKindName":"Wiped"""")
 
         val logged = page()!!.diary.flatMap { it.entries }.filterIsInstance<DiaryCare>()
-        assertEquals(listOf("Showered", null), logged.map { it.currentName })
-        assertEquals(listOf<String?>("Misted", "Dusted"), logged.map { it.ownName })
+        assertEquals(listOf("Showered", "Polished", null), logged.map { it.currentName })
+        assertEquals(listOf<String?>("Misted", "Dusted", "Wiped"), logged.map { it.ownName })
+    }
+
+    @Test
+    fun measurementsOfARemovedKindShowItsLastName() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        put("ownMeasureKinds", 60, """"name":"Knuder","deletedAt":"2026-12-14T09:00:00Z"""")
+        put("ownMeasureKinds", 61, """"deletedAt":"2026-12-14T09:00:00Z"""")
+        entry(2, "2026-12-10T10:00:00Z", """"kind":"Change","event":"Measured"""")
+        for ((n, kind, name) in listOf(Triple(3, 60, "Nodes"), Triple(4, 61, "Spikes"))) {
+            put("measurements", n, """"plantId":"${id(1)}","subjectType":"Plant","subjectId":"${id(1)}","entryId":"${id(2)}","ownKindId":"${id(kind)}","ownKindName":"$name","value":3""")
+        }
+
+        val note = page()!!.diary.flatMap { it.entries }.filterIsInstance<DiaryNote>().single()
+
+        assertEquals(listOf<String?>("Knuder", "Spikes"), note.measures.map { it.name })
     }
 
     @Test
