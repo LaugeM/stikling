@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -28,6 +29,7 @@ import app.stikling.plantform.FormPlace
 import app.stikling.plantform.LocalFormPlace
 import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.plantform.UnsavedForms
+import app.stikling.plantform.UnsavedFormsDialog
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -89,12 +91,13 @@ class PlantPageScreenTest {
     fun closeStore() = runBlocking { app.records.close() }
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
-        noteDeleted: Boolean = false): PlantPage {
+        noteDeleted: Boolean = false, ownMeasure: String? = null): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
             store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
+            if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
     }
@@ -107,6 +110,7 @@ class PlantPageScreenTest {
                 StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants) {
                     PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
                         canMeasure = role == CollectionRole.Editor)
+                    UnsavedFormsDialog(forms)
                 } }
             }
         }
@@ -372,6 +376,52 @@ class PlantPageScreenTest {
         ui.onNode(hasSetTextAction()).assertTextContains("New leaf")
     }
 
+    private fun closeSheet() {
+        ui.pressBackInSheet()
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun tapBack() = ui.onNodeWithContentDescription(app.getString(R.string.plants_back)).performClick()
+
+    @Test
+    fun leavingThePageAsksAboutANoteWhoseSheetWasClosed() {
+        show()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Half written")
+        closeSheet()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+        ui.onNodeWithText("Keep editing").performClick()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).assertTextContains("Half written")
+        closeSheet()
+
+        // The phone's own Back asks too
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertTrue(asked.isEmpty())
+        ui.onNodeWithText("Leave").performClick()
+        ui.runOnIdle { assertEquals(listOf("back"), asked) }
+        ui.runOnIdle { assertFalse(forms.knows("plant-note|${id(1)}")) }
+    }
+
+    @Test
+    fun leavingThePageAsksAboutCareWhoseSheetWasClosed() {
+        show()
+        button("Note").performClick()
+        closeSheet()
+        tapBack()
+        // Nothing was typed
+        ui.runOnIdle { assertEquals(listOf("back"), asked) }
+        button("Care").performClick()
+        ui.onAllNodes(hasSetTextAction()).onLast().performScrollTo().performTextInput("Rain water")
+        closeSheet()
+        tapBack()
+        ui.onNodeWithText("Leave without saving?").assertExists()
+        assertEquals(listOf("back"), asked)
+    }
+
     @Test
     fun aCorrectionOfAnEntryDeletedElsewhereClosesAndSaysSo() {
         show()
@@ -415,6 +465,15 @@ class PlantPageScreenTest {
     }
 
     private fun box(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
+
+    @Test
+    fun anOddLastBoxHasTheWholeRow() {
+        show()
+        state = state.copy(page = page(ownMeasure = "Longest aerial root"))
+        button("Note").performClick()
+        ui.onNodeWithText("Measure").performClick()
+        box("Longest aerial root (cm)").performScrollTo().assertWidthIsAtLeast(340.dp)
+    }
 
     @Test
     fun measurementsAreSentWithoutANote() {

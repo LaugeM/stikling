@@ -76,6 +76,7 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
         Text(stringResource(R.string.measure_hint), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         val columns = if (largeText()) 1 else 2
+        // An odd last box has the whole row, which a longer name of one's own has use for
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = columns) {
             for (field in fields) key(field.key) {
                 val name = fieldName(field)
@@ -101,7 +102,6 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
                     keyboardOptions = KeyboardOptions(keyboardType = if (field.length) KeyboardType.Decimal else KeyboardType.Number),
                 )
             }
-            if (columns == 2 && fields.size % 2 == 1) Spacer(Modifier.weight(1f))
         }
         TextButton({ adding = true }, Modifier.heightIn(min = 48.dp), enabled && space != null,
             contentPadding = PaddingValues(horizontal = 4.dp)) {

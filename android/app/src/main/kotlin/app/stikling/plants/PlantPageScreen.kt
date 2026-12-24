@@ -1,5 +1,6 @@
 package app.stikling.plants
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.storage.RecordSpace
 import app.stikling.measures.rememberMeasureBoxes
 import app.stikling.plantform.GuardForm
+import app.stikling.plantform.LocalUnsavedForms
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
 import app.stikling.problems.LocalOpenProblem
@@ -80,7 +82,10 @@ internal class PlantLinks(
     val edit: (() -> Unit)? = null, val young: (() -> Unit)? = null,
     /** Starts a propagation from it. */
     val propagate: (() -> Unit)? = null,
-)
+) {
+    /** The same with another way [back]. */
+    fun goingBack(back: () -> Unit) = PlantLinks(back, backLabel, plant, room, propagation, edit, young, propagate)
+}
 
 @Composable
 internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) {
@@ -141,7 +146,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 
 @Composable
 private fun Ready(
-    page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
+    page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, leads: PlantLinks,
     canMeasure: Boolean, space: RecordSpace?, addPhoto: @Composable (Modifier) -> Unit,
 ) {
     val resources = LocalResources.current
@@ -159,6 +164,13 @@ private fun Ready(
     val drafts = rememberDrafts()
     val acting = rememberActionDraft()
     val unsaved = rememberUnsaved()
+    // A note and care stay when their sheet is closed, so it is the way back from the page that would lose them
+    val formId = "plant-note|${page.row.plant.id}"
+    val typed = drafts.isUnsaved(page)
+    val forms = LocalUnsavedForms.current
+    val leavePage = { if (forms == null) leads.back() else forms.ask({ form, _ -> form.id == formId }, leads.back) }
+    val links = leads.goingBack(leavePage)
+    BackHandler(enabled = typed, onBack = leavePage)
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var writes by rememberSaveable { mutableIntStateOf(0) }
     // The entry being corrected was deleted elsewhere, and what was typed went with it
@@ -214,10 +226,10 @@ private fun Ready(
         note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
     )
 
-    // A note that isn't saved is asked about before its page is left
-    GuardForm("plant-note|${page.row.plant.id}", space?.id.orEmpty(), makes = null, unsaved = drafts.isUnsaved, photos = false,
+    // What isn't saved is asked about before the page is left
+    GuardForm(formId, space?.id.orEmpty(), makes = null, unsaved = typed, photos = false,
         leave = {
-            drafts.clearNotes()
+            drafts.clearDiary()
             sheet = null
         }, saving = state.busy && sent != null)
 
@@ -400,16 +412,18 @@ private class Drafts(
     }
 
     var note by note
-    /** Something typed for a note or a correction that isn't saved. */
-    val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected)
+    /** Something typed for a note, care or a correction that isn't saved. */
+    fun isUnsaved(page: PlantPage) = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected) ||
+        care.let { it != null && it != CareForm.new(page, it.danish) }
 
     /** Opening the boxes changes nothing. */
     fun isCorrected(id: String) = changes(id).let { changes ->
         changes.keys.any { it != "measure" } || "typed" in (changes["measure"] as? JsonObject).orEmpty()
     }
 
-    fun clearNotes() {
+    fun clearDiary() {
         note = NoteDraft()
+        care = null
         corrections = emptyMap()
     }
     /** What was changed in each entry that is being corrected, by the entry's id and the name of the field. */
