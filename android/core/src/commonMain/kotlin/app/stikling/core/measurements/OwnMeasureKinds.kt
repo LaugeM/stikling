@@ -13,21 +13,33 @@ import kotlin.uuid.Uuid
 /** The selected measurement kind and the local writes needed to create or restore it. */
 data class MeasurementResult(val id: String?, val writes: List<RecordWrite>)
 
+/** True when [a] and [b] are the same kind name in [danish], as the web compares them. */
+fun sameMeasureName(a: String?, b: String, danish: Boolean): Boolean {
+    val x = DotNetText.trim(a.orEmpty())
+    val y = DotNetText.trim(b)
+    fun expansions(s: String) = s.count { it in "ßẞÆæŒœĲĳ" }
+    // ICU treats Danish aa as the historical spelling of å. The JVM collator does not.
+    fun comparisonKey(name: String): String = DotNetText.lower(name).let { if (danish) it.replace("aa", "å") else it }
+    return expansions(x) == expansions(y) && compareNames(comparisonKey(x), comparisonKey(y), danish) == 0
+}
+
+/** The names every version has, in the language of the view and as the enum names them. */
+fun builtInMeasureNames(danish: Boolean): List<String> =
+    (if (danish) listOf("Højde","Bredde","Blade","Rodlængde") else listOf("Height","Width","Leaves","Root length")) +
+        MeasureKind.entries.map { it.name }
+
+/** True when [name] is one of the kinds that are always there, so no own kind may take it. */
+fun isBuiltInMeasureName(name: String, danish: Boolean): Boolean =
+    builtInMeasureNames(danish).any { sameMeasureName(it, name, danish) }
+
 class OwnMeasureKinds(private val c: WriteContext, private val role: CollectionRole, private val danish: Boolean = false) {
     private val store = "ownMeasureKinds"
     private fun rows(stored: List<RawRecord>) = stored.scoped(c, store)
     private fun trimmed(value: String?) = DotNetText.trim(value.orEmpty())
-    private fun same(a: String?, b: String): Boolean {
-        val x = trimmed(a)
-        fun expansions(s: String) = s.count { it in "ßẞÆæŒœĲĳ" }
-        // ICU treats Danish aa as the historical spelling of å. The JVM collator does not.
-        fun comparisonKey(name: String): String = DotNetText.lower(name).let { if (danish) it.replace("aa", "å") else it }
-        return expansions(x) == expansions(b) && compareNames(comparisonKey(x), comparisonKey(b), danish) == 0
-    }
+    private fun same(a: String?, b: String) = sameMeasureName(a, b, danish)
 
     private fun allowed(name: String) {
-        val localized = if (danish) listOf("Højde","Bredde","Blade","Rodlængde") else listOf("Height","Width","Leaves","Root length")
-        require((localized + MeasureKind.entries.map { it.name }).none { same(it, name) }) { "The name is already built in." }
+        require(builtInMeasureNames(danish).none { same(it, name) }) { "The name is already built in." }
     }
 
     /** The namespace, normalized name and UUID byte order match OwnMeasureKind.IdFor. */

@@ -106,6 +106,17 @@ class DiaryTextTest {
     }
 
     @Test
+    fun anOwnKindHasItsNameOfToday() {
+        val care = DiaryCare("1", TodayRecords.now, day(0), CareKind.Rotated, "own", "Misted", null, null, null, emptyList(),
+            null, null, null, null, null, null, true)
+        fun title(care: DiaryCare) = text().title(care, WateringForm.TopWatered)
+        assertEquals("Showered", title(care.copy(currentName = "Showered")))
+        assertEquals("Misted", title(care))
+        assertEquals("Pleje", title(care.copy(ownName = null)))
+        assertEquals("Drejet", title(care.copy(ownKindId = null, ownName = null)))
+    }
+
+    @Test
     fun aDoseIsWorkedOutForTheWater() {
         val dose = CareDose("Grøn", "5", "Millilitres", "4", "Litres")
         assertEquals("2,5 ml", text().measured(dose, "2"))

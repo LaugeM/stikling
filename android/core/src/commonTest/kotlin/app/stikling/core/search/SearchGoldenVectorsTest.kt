@@ -34,6 +34,7 @@ class SearchGoldenVectorsTest {
                 assertGroup(label, "plants", entry.getValue("plants").jsonArray, actual.plants)
                 assertGroup(label, "propagations", entry.getValue("propagations").jsonArray, actual.propagations)
                 assertGroup(label, "notes", entry.getValue("notes").jsonArray, actual.notes)
+                assertGroup(label, "wishes", entry.getValue("wishes").jsonArray, actual.wishes)
             }
         }
     }
@@ -138,7 +139,7 @@ class SearchGoldenVectorsTest {
                 val actNote = assertNotNull(act.note, "$prefix note should not be null")
                 assertEquals(expNote.getValue("source").jsonPrimitive.content, actNote.source.name, "$prefix note.source")
                 assertEquals(Instant.parse(expNote.getValue("date").jsonPrimitive.content), actNote.date, "$prefix note.date")
-                assertEquals(expNote["ownerType"]?.jsonPrimitive?.contentOrNull, actNote.ownerType.name, "$prefix note.ownerType")
+                assertEquals(expNote["ownerType"]?.jsonPrimitive?.contentOrNull, actNote.ownerType?.name, "$prefix note.ownerType")
                 assertEquals(expNote.getValue("ownerId").jsonPrimitive.content, actNote.ownerId, "$prefix note.ownerId")
                 assertEquals(expNote.getValue("ownerName").jsonPrimitive.content, actNote.ownerName, "$prefix note.ownerName")
                 assertEquals(expNote.getValue("label").jsonPrimitive.content, actNote.label, "$prefix note.label")

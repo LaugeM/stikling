@@ -80,4 +80,14 @@ class OwnCareKindWritesTest {
         val row = RawRecord.read(RecordSpace(RecordOwner.Collection,"other"),"ownCareKinds","""{"id":"00000000-0000-0000-0000-000000000001"}""")
         assertFailsWith<IllegalArgumentException> { OwnCareKindWrites(context,CollectionRole.Editor).remove(listOf(row),row.key.id) }
     }
+
+    @Test
+    fun aKindThatCountsAsSomethingElseCannotBeRenamedOrToggledButCanBeRemoved() {
+        // "Rotated" reads as a CareKind, but an own kind may only count as nothing, watering or feed.
+        val row = RawRecord.read(space,"ownCareKinds","""{"id":"00000000-0000-0000-0000-000000000001","name":"Mist","countsAs":"Rotated","onHistory":false,"createdAt":"2026-03-01T00:00:00.0000000+00:00","updatedAt":"2026-03-01T00:00:00.0000000+00:00","deletedAt":null}""")
+        val writes = OwnCareKindWrites(context,CollectionRole.Editor)
+        assertFailsWith<IllegalArgumentException> { writes.rename(listOf(row),row.key.id,"Dew") }
+        assertFailsWith<IllegalArgumentException> { writes.setOnHistory(listOf(row),row.key.id,true) }
+        assertEquals(1,writes.remove(listOf(row),row.key.id).size)
+    }
 }

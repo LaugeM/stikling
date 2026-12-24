@@ -348,6 +348,45 @@ class UnsavedFormsTest {
         noQuestion()
     }
 
+    /** A kind is typed in a sheet, which covers the bottom bar, so the way out is from outside the app. */
+    private fun aKindAsksUntilItIsSaved(page: String, open: String, label: String) {
+        val name = hasSetTextAction() and hasText(label)
+        fun startOne() {
+            tapTab("More")
+            await(page)
+            ui.onNodeWithText(page).performScrollTo().performClick()
+            await(hasText(open) and hasClickAction())
+            tap(open)
+            await(name)
+            ui.onNode(name).performScrollTo().performTextInput("Misted")
+        }
+        fun closed() = ui.waitUntil(20_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            ui.onAllNodes(name).fetchSemanticsNodes().isEmpty()
+        }
+
+        startOne()
+        ui.activityRule.scenario.recreate()
+        await(name)
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        ui.onNode(name).assertTextContains("Misted")
+        tapWidget()
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        closed()
+        tapTab("More")
+        noQuestion()
+
+        startOne()
+        ui.onNode(hasText("Add") and hasClickAction()).performScrollTo().performClick()
+        closed()
+        tapWidget()
+        ui.waitForIdle()
+        noQuestion()
+    }
+
     private val every = hasSetTextAction() and hasText("Every")
 
     private fun newCareInterval() {
@@ -384,6 +423,12 @@ class UnsavedFormsTest {
         tapTab("Plants")
         noQuestion()
     }
+
+    @Test
+    fun aKindOfCareThatIsTypedAsks() = aKindAsksUntilItIsSaved("Kinds of care", "Add a kind of care", "Name")
+
+    @Test
+    fun aKindOfMeasurementThatIsTypedAsks() = aKindAsksUntilItIsSaved("Measurements", "Add a kind", "Name of the kind")
 
     @Test
     fun aCareIntervalWithNothingToLoseIsNotAskedAbout() {
@@ -476,6 +521,38 @@ class UnsavedFormsTest {
         ui.onNode(button).performClick()
         closed()
         tapWidget()
+        ui.waitForIdle()
+        noQuestion()
+    }
+
+    @Test
+    fun aPotThatIsTypedAsksUntilItIsSaved() {
+        val name = hasSetTextAction() and hasText("Name (optional)")
+        fun startOne() {
+            tapTab("More")
+            await("Pots")
+            ui.onNodeWithText("Pots").performScrollTo().performClick()
+            await("+ Add a nursery pot")
+            tap("+ Add a nursery pot")
+            await(name)
+            type("Name (optional)", "Clear pot")
+        }
+
+        startOne()
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Name (optional)").assertTextContains("Clear pot")
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(name).fetchSemanticsNodes().isEmpty() }
+        noQuestion()
+
+        startOne()
+        ui.onNode(hasText("Add pot") and hasClickAction()).performScrollTo().performClick()
+        await("+ Add a nursery pot")
+        tapTab("Plants")
         ui.waitForIdle()
         noQuestion()
     }

@@ -90,6 +90,7 @@ import app.stikling.photos.ShareActivity
 import app.stikling.plants.ControlShape
 import app.stikling.plants.OpenPages
 import app.stikling.plants.PlantsScreen
+import app.stikling.pots.PotsScreen
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.KeepPage
 import app.stikling.plantform.LocalFormPlace
@@ -117,6 +118,8 @@ import app.stikling.today.TodayAwayState
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
+import app.stikling.ownkinds.KindsOfCareScreen
+import app.stikling.ownkinds.MeasurementKindsScreen
 import app.stikling.supplies.SuppliesScreen
 import app.stikling.sellers.SellersScreen
 import app.stikling.wishes.WishlistScreen
@@ -387,6 +390,9 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var wishlistOpen by rememberSaveable { mutableStateOf(false) }
+    var potsOpen by rememberSaveable { mutableStateOf(false) }
+    var careKindsOpen by rememberSaveable { mutableStateOf(false) }
+    var measureKindsOpen by rememberSaveable { mutableStateOf(false) }
     var ordersOpen by rememberSaveable { mutableStateOf(false) }
     var awayOpen by rememberSaveable { mutableStateOf(false) }
     var awayEditId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -448,6 +454,9 @@ internal fun StiklingApp(
             roomsOpen = false
             careIntervalsOpen = false
             wishlistOpen = false
+            potsOpen = false
+            careKindsOpen = false
+            measureKindsOpen = false
             ordersOpen = false
             awayOpen = false
             awayEditId = null
@@ -477,6 +486,9 @@ internal fun StiklingApp(
             roomsOpen -> roomsOpen = false
             careIntervalsOpen -> careIntervalsOpen = false
             wishlistOpen -> wishlistOpen = false
+            potsOpen -> potsOpen = false
+            careKindsOpen -> careKindsOpen = false
+            measureKindsOpen -> measureKindsOpen = false
             ordersOpen -> ordersOpen = false
             awayOpen -> closeAway()
             sellersOpen -> sellersOpen = false
@@ -545,8 +557,9 @@ internal fun StiklingApp(
                     todayPages = listOf(page)
                     return
                 }
-                // Another page of problems takes the place of the one under the search, with what was typed on it
-                val replaces = searchOpen && problems != null && problems != page
+                // A tap in or under the search leads to the page it names, so what was open in the problems under it goes,
+                // with what was typed there, also when it was that same page
+                val replaces = searchOpen && problems != null
                 unsaved.ask({ form, _ ->
                     searchOpen && form.place == FormPlace.Search || replaces && form.place == FormPlace.Problems
                 }) {
@@ -623,7 +636,7 @@ internal fun StiklingApp(
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
                                     careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay)
                             }
-                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || ordersOpen ||
+                            sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || potsOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
                                 awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)
                             current == Tab.Plants -> plants(addPlant) { addPlant = false }
                             current == Tab.Propagate -> PropagationRoute(collection, startNew = startPropagation, onStarted = { startPropagation = false }) { add ->
@@ -636,6 +649,15 @@ internal fun StiklingApp(
                             }
                             wishlistOpen -> key(sync.active?.space) {
                                 WishlistScreen(collection, onBack = { wishlistOpen = false })
+                            }
+                            potsOpen -> key(sync.active?.space) {
+                                PotsScreen(collection, onBack = { potsOpen = false })
+                            }
+                            careKindsOpen -> key(sync.active?.space) {
+                                KindsOfCareScreen(collection, onBack = { careKindsOpen = false })
+                            }
+                            measureKindsOpen -> key(sync.active?.space) {
+                                MeasurementKindsScreen(collection, onBack = { measureKindsOpen = false })
                             }
                             ordersOpen -> key(sync.active?.space) {
                                 OrdersScreen(collection, checkNotNull(sync.active), onBack = { ordersOpen = false })
@@ -672,6 +694,9 @@ internal fun StiklingApp(
                                 onHelp = { help = it },
                                 onOpenCareIntervals = { careIntervalsOpen = true },
                                 onOpenWishlist = { wishlistOpen = true },
+                                onOpenPots = { potsOpen = true },
+                                onOpenCareKinds = { careKindsOpen = true },
+                                onOpenMeasureKinds = { measureKindsOpen = true },
                                 onOpenOrders = { ordersOpen = true },
                                 onOpenAway = { openAway(false) },
                                 onOpenSupplies = { suppliesOpen = true },

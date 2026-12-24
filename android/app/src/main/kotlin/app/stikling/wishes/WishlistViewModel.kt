@@ -78,16 +78,19 @@ internal class WishlistViewModel(application: Application) : AndroidViewModel(ap
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                if (owner != active) {
-                    session = WishSession(
+                val current = if (owner != active) {
+                    WishSession(
                         openStore(), active, clock, TimeZone.currentSystemDefault(),
                         isCurrent = { app.sync.state.value.active == active },
                         saved = { app.sync.localWrite(active) },
-                    )
-                    // Last, so a read that is cancelled while the store opens leaves the next one to make the session
-                    owner = active
+                    ).also {
+                        session = it
+                        owner = active
+                    }
+                } else {
+                    checkNotNull(session)
                 }
-                val loaded = withContext(Dispatchers.Default) { session!!.load(language, fallbacks) }
+                val loaded = withContext(Dispatchers.Default) { current.load(language, fallbacks) }
                 read = view.space to loaded
                 failed = false
             } catch (cancelled: CancellationException) {

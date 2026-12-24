@@ -7,6 +7,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.plants.*
 import app.stikling.core.today.HarvestUnit
+import app.stikling.core.timeline.HistoryText
 import app.stikling.core.today.ProblemText
 import app.stikling.core.care.WateringForm
 import java.math.BigDecimal
@@ -88,7 +89,10 @@ internal class DiaryText(private val resources: Resources, private val language:
     })
 
     fun title(entry: DiaryCare, form: WateringForm): String =
-        if (entry.isReservoirReading) text(R.string.plant_page_level) else entry.ownName ?: care(entry.kind, form)
+        if (entry.isReservoirReading) text(R.string.plant_page_level)
+        else entry.currentName ?: entry.ownName
+            // An own kind that counts as nothing is stored as Rotated, which isn't what was done
+            ?: if (entry.ownKindId != null && entry.kind == CareKind.Rotated) text(R.string.plant_page_care) else care(entry.kind, form)
 
     /** What a care entry says besides what was done, without the person's own note. */
     fun details(entry: DiaryCare): String = listOfNotNull(
@@ -167,20 +171,16 @@ internal class DiaryText(private val resources: Resources, private val language:
     fun body(entry: DiaryNote): String? {
         if (entry.kind == TimelineKind.Note || entry.kind == TimelineKind.Photo) return entry.text
         if (entry.isMeasured) entry.lines.singleOrNull()?.let(::measurements)?.let { return it }
-        return lines(entry.text, entry.lines)
+        return lines(entry.text, entry.lines, entry.kind, entry.event)
     }
 
-    fun body(line: DiaryLine): String? = lines(line.saved, line.lines)
+    fun body(line: DiaryLine): String? = lines(line.saved, line.lines, event = line.event)
 
-    /** The saved text is English with lengths in centimetres. A line this version doesn't know is shown as it was saved. */
-    fun lines(saved: String?, lines: List<JsonObject>): String? {
-        val english = language == "en"
-        if (english && !inches || lines.isEmpty()) return saved
-        val stored = saved.orEmpty().split('\n')
-        return lines.mapIndexed { i, line ->
-            line(line) ?: if (!english && stored.size == lines.size) stored[i] else return saved
-        }.joinToString("\n")
-    }
+    /** The saved text is English with lengths in centimetres. [HistoryText.show] has what is shown when. */
+    fun lines(
+        saved: String?, lines: List<JsonObject>, kind: TimelineKind? = null, event: TimelineEvent? = null,
+        render: (JsonObject) -> String? = ::line,
+    ): String? = HistoryText.show(saved, lines, kind, event, language == "en", inches, render)
 
     private fun toInches(value: BigDecimal, perInch: String) = value.divide(BigDecimal(perInch), MathContext.DECIMAL128)
 

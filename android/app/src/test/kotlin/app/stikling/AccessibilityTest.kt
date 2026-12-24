@@ -213,6 +213,8 @@ class AccessibilityTest {
     fun savingABackupIsReadOut() {
         app.onNodeWithText("More").performClick()
         app.onNodeWithText("Settings").performScrollTo().performClick()
+        // The row is only there once the records have been opened in the background
+        app.waitUntil(10_000) { app.onAllNodesWithText("Backup").fetchSemanticsNodes().isNotEmpty() }
         app.onNodeWithText("Backup").performClick()
         app.onNodeWithText("Make a backup").performClick()
 

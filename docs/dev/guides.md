@@ -87,6 +87,10 @@ The plant group guides have three photos: a hoya's old peduncle, an orchid keiki
 | cornell | Fischer and Fox, *Propagation of House Plants*, Cornell University, 1969, reprinted by Cornell Cooperative Extension Suffolk County, 2025. https://s3.amazonaws.com/assets.cce.cornell.edu/attachments/75540/Propagation_Of_Houseplants.pdf |
 | pavlis | Pavlis, *Wick Watering: How It Works & Common Myths*, Garden Myths. Written by a gardener with a science background, drawing on substrate research in HortScience 49(6). https://www.gardenmyths.com/wick-watering-how-it-works-common-myths/ |
 | costa | Costa Farms, *Wick & Grow* (the maker of a wick pot). https://help.costafarms.com/en/knowledge/wick-grow |
+| rhs-leaf | *Leaf cuttings*, Royal Horticultural Society. https://www.rhs.org.uk/propagation/leaf-cuttings |
+| iastate-tip | Steil, *How to Propagate Houseplants by Stem Tip Cuttings*, Iowa State University Extension and Outreach, reviewed 2025. https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-stem-tip-cuttings |
+| iastate-petiole | Steil, *How to Propagate Houseplants by Leaf Petiole Cuttings*, Iowa State University Extension and Outreach, reviewed 2026. https://yardandgarden.extension.iastate.edu/how-to/how-propagate-houseplants-leaf-petiole-cuttings |
+| uf-leaf | *Leaf Cuttings*, University of Florida, UF/IFAS, with the University of Kentucky and Texas A&M University, 2023. https://propg.ifas.ufl.edu/05-cuttings/02-types/05-cuttingtypes-leaf.html |
 | uf-sphagnum | Hildinger, *Rooting Spider Plants in Sphagnum Moss*, Therapeutic Horticulture Activity Database, UF/IFAS, 2024. https://hos.ifas.ufl.edu/media/hosifasufledu/therapeutic-horticulture-activities-database/pdfs/Rooting-Spider-Plants-in-Sphagnum.pdf |
 | ucipm | *Pest Notes: Houseplant Problems*, UC ANR Publication 74172, University of California, updated 2020. The only one of the UC notes written for houseplants. https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/ |
 | ucipm-thrips | Bethke, Dreistadt and Varela, *Pest Notes: Thrips*, UC ANR Publication 7429, 2014. https://ipm.ucanr.edu/PMG/PESTNOTES/pn7429.html |
@@ -187,6 +191,16 @@ The switch starts on: the propagation's medium (Water, Soil or Perlite as Cuttin
 - Wear gloves: a rare skin infection has been linked to sphagnum moss, and a mask is advised when handling it dry. [uf-sphagnum]
 - Watch for: moss kept dripping wet, which rots the stem. *growers*
 
+**Why won't my cutting root?**
+
+It may just need longer. Counted from the day you took it, the RHS says roots take 3 to 4 weeks and Iowa State University 3 to 6, [rhs-cuttings, iastate-tip] and some growers have waited months. Many growers leave a cutting alone while the stem is firm and the leaves look healthy, also when a new leaf comes before the roots. *growers* If nothing happens, look at these:
+
+- No node where it should root. At least one node has to be under the water or in the mix, and a piece of stem won't root upside down. [iastate-tip]
+- Too cold or too dark. Cuttings root faster in the warm, best at 18 to 24°C. In too little light they may rot or dry out before the roots come. [iastate-tip]
+- It loses more water than it can take up, since it has no roots yet. Cover it loosely with a clear bag, and take off some of the leaves if they are large. [iastate-tip] Many growers leave succulents uncovered. *growers*
+- A soft, brown stem end is rot. Many growers cut back to firm stem and start again in clean water or fresh mix. *growers*
+- Not every plant roots in water. [unr] Some growers move a cutting that is still firm after weeks without roots to a mix or moss. *growers*
+
 **Potting it up**
 
 Sources differ on how long to wait, and both ways are common:
@@ -197,6 +211,21 @@ Sources differ on how long to wait, and both ways are common:
 Pot each one into a small pot, 8 to 10 cm, of peat-free multipurpose compost. [rhs-cuttings] Some growers keep the compost a little moister than usual for the first week or two while the roots get used to it, then water as normal. Others add a spoonful of compost to the water over a few days before the move. *growers*
 
 See Mixing soil.
+
+**Can a leaf without a node become a plant?**
+
+It depends on the plant. The leaf has to grow both roots and a new shoot, and only some plants can do that. [uf-leaf] Roots alone don't mean a new plant is on its way. [iastate-hoya]
+
+- These can: African violets, peperomias, snake plants, ZZ plants, rex begonias and many succulents, like echeveria and the jade plant. Small new plants form at the base of the leaf or where it was cut. [rhs-leaf, iastate-petiole, uf-leaf, illinois] A variegated snake plant or peperomia can come up plain green. [uf-leaf]
+- Hoyas can't. A leaf without a node often roots, but it stays a single leaf and never grows into a vine. [iastate-hoya]
+- Philodendrons and pothos are grown from a leaf that still has the bud where it meets the stem, at the node. [cornell] (Cornell calls pothos Scindapsus, its old name.) Many growers say monstera needs the node too. *growers*
+- Growers don't all agree about fiddle leaf figs and monsteras. Some have had a whole plant from a leaf they thought had no node, and others put that down to a bit of stem that came off with the leaf. *growers*
+
+For leaves from succulents, see Cacti and succulents. For leaves from begonias, see Begonias.
+
+The Danish text also says that a knude is called a nodie, since many growers use that word.
+
+The growers lines in this section and in Why won't my cutting root were checked against threads in r/propagation and r/houseplants, read Dec 24 2026.
 
 **In Stikling.** Mark the propagation Rooting when the first root shows and Rooted when it is ready, and Pot up when it goes into a pot. The days it took are then counted for you.
 

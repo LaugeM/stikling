@@ -34,6 +34,14 @@ public partial class GoldenVectors
         PropagationCareKind.Watered => da ? "Vandet" : "Watered",
         PropagationCareKind.ChangedWater => da ? "Skiftede vandet" : "Changed the water",
         PropagationCareKind.MoistureReading => da ? "Fugtmåling" : "Moisture reading",
+        Pest.SpiderMites => da ? "Spindemider" : "Spider mites",
+        Pest.Thrips => da ? "Trips" : "Thrips",
+        Pest.FungusGnats => da ? "Sørgemyg" : "Fungus gnats",
+        Pest.Mealybugs => da ? "Uldlus" : "Mealybugs",
+        Pest.Scale => da ? "Skjoldlus" : "Scale",
+        Pest.Aphids => da ? "Bladlus" : "Aphids",
+        Pest.Whitefly => da ? "Hvide fluer" : "Whitefly",
+        Pest.Other => da ? "Andet" : "Other",
         _ => value.ToString(),
     };
 
@@ -69,7 +77,11 @@ public partial class GoldenVectors
         JsonElement[] ownCareKindRecords,
         JsonElement[] propagationCareLogRecords,
         JsonElement[] problemRecords,
-        string?[] queries)
+        string?[] queries,
+        JsonElement[]? wishRecords = null,
+        JsonElement[]? problemUpdateRecords = null,
+        JsonElement[]? pestCaseRecords = null,
+        JsonElement[]? pestTreatmentRecords = null)
     {
         var plants = new FakePlantRepository();
         var propagations = new FakePropagationRepository();
@@ -80,6 +92,10 @@ public partial class GoldenVectors
         var ownCareKinds = new FakeOwnCareKindRepository();
         var propagationCareLogs = new FakePropagationCareLogRepository();
         var problems = new FakeProblemRepository();
+        var problemUpdates = new FakeProblemUpdateRepository();
+        var pestCases = new FakePestCaseRepository();
+        var pestTreatments = new FakePestTreatmentRepository();
+        var wishes = new FakeWishRepository();
 
         foreach (var item in plantRecords.Select(Read<Plant>))
             plants.Plants[item.Id] = item;
@@ -99,6 +115,14 @@ public partial class GoldenVectors
             propagationCareLogs.Logs.Add(item);
         foreach (var item in problemRecords.Select(Read<Problem>))
             problems.Problems[item.Id] = item;
+        foreach (var item in (problemUpdateRecords ?? []).Select(Read<ProblemUpdate>))
+            problemUpdates.Updates[item.Id] = item;
+        foreach (var item in (pestCaseRecords ?? []).Select(Read<PestCase>))
+            pestCases.Cases[item.Id] = item;
+        foreach (var item in (pestTreatmentRecords ?? []).Select(Read<PestTreatment>))
+            pestTreatments.Treatments[item.Id] = item;
+        foreach (var item in (wishRecords ?? []).Select(Read<Wish>))
+            wishes.Wishes[item.Id] = item;
 
         var da = language == "da";
         var culture = CultureInfo.GetCultureInfo(da ? "da-DK" : "en-US");
@@ -110,8 +134,8 @@ public partial class GoldenVectors
         {
             var service = new SearchService(
                 plants, propagations, timeline, careLogs, propagationCareLogs, problems,
-                new FakeProblemUpdateRepository(), new FakePestCaseRepository(), new FakePestTreatmentRepository(),
-                new FakeTreatmentRecipeRepository(), new FakeWishRepository(), new FakePotRepository(),
+                problemUpdates, pestCases, pestTreatments,
+                new FakeTreatmentRecipeRepository(), wishes, new FakePotRepository(),
                 new FakeSoilMixRepository(), new FakeFeedRepository(), new FakeProductRepository(),
                 places, ownCareKinds, ownFields, Time);
 
@@ -120,15 +144,14 @@ public partial class GoldenVectors
             return queries.Select(query =>
             {
                 var found = index.Find(query);
-                var appNotes = found.Notes.Where(n => n.Note!.Source is
-                    NoteSource.Timeline or NoteSource.PlantCare or NoteSource.PropagationCare).ToList();
                 return new
                 {
                     query,
                     places = found.Places.Select(SearchItemJson).ToList(),
                     plants = found.Plants.Select(SearchItemJson).ToList(),
                     propagations = found.Propagations.Select(SearchItemJson).ToList(),
-                    notes = appNotes.Select(SearchItemJson).ToList(),
+                    notes = found.Notes.Select(SearchItemJson).ToList(),
+                    wishes = found.Of(SearchKind.Wish).Select(SearchItemJson).ToList(),
                 };
             }).ToList();
         }
@@ -435,6 +458,123 @@ public partial class GoldenVectors
         }, await RunSearchCase("da", plants2, propagations2, places2, [], timeline2, careLogs2, [],
             propagationCareLogs2, [], queries2)));
 
-        Check("search.json", "SearchService and SearchIndex across places, plants, propagations and notes in English and Danish.", cases);
+        // Cases 3 and 4: wishes, and the notes of problems and pests, in both languages
+        JsonElement[] plants3 =
+        [
+            Record(("id", Id(80)), ("nickname", "Velvet one"), ("genus", "Anthurium")),
+            Record(("id", Id(81)), ("nickname", "Second one")),
+            Record(("id", Id(82)), ("nickname", "Removed one"), ("deletedAt", Now)),
+        ];
+
+        JsonElement[] propagations3 =
+        [
+            Record(("id", Id(90)), ("nickname", "Hoya cutting"), ("medium", "Water")),
+        ];
+
+        JsonElement[] wishes3 =
+        [
+            Record(("id", Id(600)), ("genus", "monstera"), ("species", "Obliqua"), ("foundAt", "Plant market"),
+                ("notes", "Peru form")),
+            Record(("id", Id(601)), ("name", "  Holey one  "), ("notes", "Ask at the market")),
+            Record(("id", Id(602)), ("genus", "Hoya"), ("species", "carnosa"), ("nameQualifier", "Cf"),
+                ("cultivar", "Krimson Queen"), ("nameNote", "EPC 123"), ("gotOn", new DateOnly(2026, 10, 1))),
+            Record(("id", Id(603)), ("nameQualifier", "Unknown"), ("notes", "Seen at the market")),
+            Record(("id", Id(604)), ("notes", "No name at all, market")),
+            Record(("id", Id(605)), ("name", "Deleted wish market"), ("deletedAt", Now)),
+        ];
+
+        JsonElement[] problems3 =
+        [
+            Record(("id", Id(700)), ("subjectType", "Plant"), ("subjectId", Id(80)),
+                ("startedOn", new DateOnly(2026, 10, 10)), ("note", "crispy  edges\non top")),
+            Record(("id", Id(701)), ("subjectType", "Propagation"), ("subjectId", Id(90)),
+                ("startedOn", new DateOnly(2026, 10, 11)), ("note", "crispy stem")),
+            Record(("id", Id(702)), ("subjectType", "Plant"), ("subjectId", Id(82)),
+                ("startedOn", new DateOnly(2026, 10, 12)), ("note", "crispy on a removed plant")),
+            Record(("id", Id(703)), ("subjectType", "Plant"), ("subjectId", Id(80)),
+                ("startedOn", new DateOnly(2026, 10, 13)), ("note", "crispy and deleted"), ("deletedAt", Now)),
+        ];
+
+        JsonElement[] problemUpdates3 =
+        [
+            Record(("id", Id(710)), ("problemId", Id(700)), ("occurredOn", new DateOnly(2026, 10, 14)), ("note", "less crispy now")),
+            Record(("id", Id(711)), ("problemId", Id(703)), ("occurredOn", new DateOnly(2026, 10, 15)), ("note", "crispy, deleted problem")),
+            Record(("id", Id(712)), ("problemId", Id(700)), ("occurredOn", new DateOnly(2026, 10, 16)), ("note", "crispy, deleted update"),
+                ("deletedAt", Now)),
+        ];
+
+        JsonElement[] pestCases3 =
+        [
+            Record(("id", Id(800)), ("pest", "Thrips"), ("startedOn", new DateOnly(2026, 10, 20)),
+                ("plantIds", new[] { Id(80) }), ("notes", "silver streaks")),
+            Record(("id", Id(801)), ("pest", "Mealybugs"), ("startedOn", new DateOnly(2026, 10, 21)),
+                ("plantIds", new[] { Id(80), Id(81) }), ("notes", "white fluff, streaks")),
+            Record(("id", Id(802)), ("pest", "FungusGnats"), ("startedOn", new DateOnly(2026, 10, 22)),
+                ("notes", "streaks in the soil")),
+            Record(("id", Id(803)), ("pest", "Scale"), ("startedOn", new DateOnly(2026, 10, 23)),
+                ("plantIds", new[] { Id(82) }), ("notes", "streaks on a removed plant")),
+            Record(("id", Id(804)), ("pest", "Aphids"), ("startedOn", new DateOnly(2026, 10, 24)),
+                ("plantIds", new[] { Id(81) }), ("notes", "streaks, deleted case"), ("deletedAt", Now)),
+        ];
+
+        JsonElement[] pestTreatments3 =
+        [
+            Record(("id", Id(810)), ("caseId", Id(800)), ("occurredOn", new DateOnly(2026, 10, 25)),
+                ("what", "Predatory mites"), ("method", "Sprinkled"), ("notes", "streaks fading")),
+            Record(("id", Id(811)), ("caseId", Id(801)), ("occurredOn", new DateOnly(2026, 10, 26)), ("what", "Soap spray")),
+            Record(("id", Id(812)), ("caseId", Id(803)), ("occurredOn", new DateOnly(2026, 10, 27)), ("what", "Soap spray, removed plant")),
+            Record(("id", Id(813)), ("caseId", Id(804)), ("occurredOn", new DateOnly(2026, 10, 28)), ("what", "Soap spray, deleted case")),
+        ];
+
+        string?[] queries3 =
+        [
+            "monstera",
+            "obliqua",
+            "holey",
+            "market",
+            "plant market",
+            "peru",
+            "hoya",
+            "cf",
+            "epc 123",
+            "unnamed",
+            "unknown",
+            "uden navn",
+            "ukendt",
+            "crispy",
+            "crispy edges",
+            "streaks",
+            "streaks thrips",
+            "streaks trips",
+            "fluff mealybugs",
+            "fluff uldlus",
+            "soil gnats",
+            "mites",
+            "sprinkled",
+            "soap",
+        ];
+
+        foreach (var (language, name) in new[] { ("en", "english"), ("da", "danish") })
+        {
+            cases.Add(new($"{name} wishes and the notes of problems and pests", new
+            {
+                now = Now,
+                language,
+                collection = new
+                {
+                    plants = plants3,
+                    propagations = propagations3,
+                    wishes = wishes3,
+                    problems = problems3,
+                    problemUpdates = problemUpdates3,
+                    pestCases = pestCases3,
+                    pestTreatments = pestTreatments3,
+                },
+                queries = queries3,
+            }, await RunSearchCase(language, plants3, propagations3, [], [], [], [], [], [], problems3, queries3,
+                wishes3, problemUpdates3, pestCases3, pestTreatments3)));
+        }
+
+        Check("search.json", "SearchService and SearchIndex across places, plants, propagations, wishes and notes in English and Danish.", cases);
     }
 }

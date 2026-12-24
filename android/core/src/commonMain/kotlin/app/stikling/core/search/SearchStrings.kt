@@ -2,6 +2,7 @@ package app.stikling.core.search
 
 import app.stikling.core.care.CareKind
 import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.Pest
 import app.stikling.core.model.PropagationCareKind
 
 /**
@@ -21,6 +22,11 @@ internal object SearchStrings {
         "SearchSpotIn" to ("Spot in {0}" to "Plads i {0}"),
         "SearchLabelNote" to ("Note" to "Note"),
         "SearchLabelUpdate" to ("Update" to "Opdatering"),
+        "SearchLabelProblem" to ("Problem" to "Problem"),
+        "SearchLabelPests" to ("Pests" to "Skadedyr"),
+        "SearchPest" to ("Pest: {0}" to "Skadedyr: {0}"),
+        "WishUnnamed" to ("Unnamed wish" to "Ønske uden navn"),
+        "WishNameUnknown" to ("Name unknown" to "Navn ukendt"),
         "LabelCare" to ("Care" to "Pleje"),
         "ReservoirReadingName" to ("Reservoir level" to "Vandstand"),
         "ReservoirReadingNamed" to ("Reservoir: {0}" to "Reservoir: {0}"),
@@ -67,6 +73,17 @@ internal object SearchStrings {
         PropagationCareKind.Watered -> if (isDanish(language)) "Vandet" else "Watered"
         PropagationCareKind.ChangedWater -> if (isDanish(language)) "Skiftede vandet" else "Changed the water"
         PropagationCareKind.MoistureReading -> if (isDanish(language)) "Fugtmåling" else "Moisture reading"
+    }
+
+    fun pest(language: String, pest: Pest): String = when (pest) {
+        Pest.SpiderMites -> if (isDanish(language)) "Spindemider" else "Spider mites"
+        Pest.Thrips -> if (isDanish(language)) "Trips" else "Thrips"
+        Pest.FungusGnats -> if (isDanish(language)) "Sørgemyg" else "Fungus gnats"
+        Pest.Mealybugs -> if (isDanish(language)) "Uldlus" else "Mealybugs"
+        Pest.Scale -> if (isDanish(language)) "Skjoldlus" else "Scale"
+        Pest.Aphids -> if (isDanish(language)) "Bladlus" else "Aphids"
+        Pest.Whitefly -> if (isDanish(language)) "Hvide fluer" else "Whitefly"
+        Pest.Other -> if (isDanish(language)) "Andet" else "Other"
     }
 
     fun reservoirLevel(language: String, level: Int): String = when {
