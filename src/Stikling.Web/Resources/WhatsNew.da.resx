@@ -495,6 +495,9 @@
   <data name="Dec2026MeasureDecimals" xml:space="preserve">
     <value>Når du retter en måling, bliver de andre længder, der blev målt sammen med den, ikke længere afrundet.</value>
   </data>
+  <data name="Dec2026RemovedKindName" xml:space="preserve">
+    <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, står det nye navn nu på alt du har logget med den, på alle dine enheder.</value>
+  </data>
   <data name="Dec2026OldOrderSeller" xml:space="preserve">
     <value>Hvis du omdøber en sælger og senere sletter den, viser dine bestillinger derfra nu det nye navn på den enhed, du slettede den på.</value>
   </data>
