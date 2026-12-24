@@ -161,7 +161,10 @@ private fun Ready(
     val unsaved = rememberUnsaved()
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var writes by rememberSaveable { mutableIntStateOf(0) }
+    // The entry being corrected was deleted elsewhere, and what was typed went with it
+    var lost by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.writes) {
+        if (state.writes > writes) lost = false
         // Only the form that was sent closes. One that was opened while another tap was being saved stays.
         if (state.writes > writes && sent != null) {
             drafts.clear(sent!!)
@@ -178,6 +181,7 @@ private fun Ready(
     }
     LaunchedEffect(state.problem, state.refusal) { if (state.problem != null) sent = null }
     fun open(name: String) {
+        lost = false
         actions.messageSeen()
         sheet = name
     }
@@ -222,6 +226,7 @@ private fun Ready(
         showWhenEmpty = doing.standing?.spare != null && page.row.active)
     PromisesSheets(promises)
 
+    val shown = if (lost) state.copy(saved = null, problem = state.problem ?: SaveProblem.Gone) else state
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
@@ -233,7 +238,7 @@ private fun Ready(
             LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
                     Column(Modifier.widthIn(max = 520.dp).padding(bottom = 16.dp)) {
-                        StatusLine(state, page, sheet == null, text, actions)
+                        StatusLine(shown, page, sheet == null, text, actions)
                         ActionRow(bar, page, text)
                     }
                 }
@@ -252,7 +257,7 @@ private fun Ready(
             if (canLog) Surface {
                 Column {
                     HorizontalDivider()
-                    StatusLine(state, page, sheet == null, text, actions, Modifier.padding(start = 16.dp, end = 8.dp))
+                    StatusLine(shown, page, sheet == null, text, actions, Modifier.padding(start = 16.dp, end = 8.dp))
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ActionRow(bar, page, text) }
                 }
             }
@@ -336,8 +341,12 @@ private fun Ready(
                 send { actions.setStatus(form.changes) }
             }
         }
-        // The entry is gone, or the person may no longer change it
-        else -> LaunchedEffect(which) { sheet = null }
+        // The entry is gone, or the person may no longer change it. What was typed can't be saved, so it isn't asked about.
+        else -> LaunchedEffect(which) {
+            lost = entry == null && drafts.isCorrected(id)
+            if (which.startsWith("correct:")) drafts.clear(which)
+            sheet = null
+        }
     }
 }
 
@@ -392,8 +401,12 @@ private class Drafts(
 
     var note by note
     /** Something typed for a note or a correction that isn't saved. */
-    val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput ||
-        corrections.values.any { changes -> changes.keys.any { it != "measure" } || "typed" in (changes["measure"] as? JsonObject).orEmpty() }
+    val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected)
+
+    /** Opening the boxes changes nothing. */
+    fun isCorrected(id: String) = changes(id).let { changes ->
+        changes.keys.any { it != "measure" } || "typed" in (changes["measure"] as? JsonObject).orEmpty()
+    }
 
     fun clearNotes() {
         note = NoteDraft()

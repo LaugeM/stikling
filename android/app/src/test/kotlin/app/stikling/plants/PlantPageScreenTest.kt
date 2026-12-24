@@ -1,6 +1,7 @@
 package app.stikling.plants
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -23,6 +24,10 @@ import app.stikling.core.plants.page
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.PlantCareEntry
+import app.stikling.plantform.FormPlace
+import app.stikling.plantform.LocalFormPlace
+import app.stikling.plantform.LocalUnsavedForms
+import app.stikling.plantform.UnsavedForms
 import app.stikling.pressBackInSheet
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
@@ -36,6 +41,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +57,7 @@ class PlantPageScreenTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val app get() = ui.activity.application as StiklingApplication
     private val asked = mutableListOf<String>()
+    private val forms = UnsavedForms({})
     private var state by mutableStateOf(PlantPageState(today = TodayRecords.today))
 
     private val actions = object : PlantPageActions {
@@ -81,11 +88,12 @@ class PlantPageScreenTest {
     @After
     fun closeStore() = runBlocking { app.records.close() }
 
-    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain"): PlantPage {
+    private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
+        noteDeleted: Boolean = false): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
-            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
@@ -96,8 +104,10 @@ class PlantPageScreenTest {
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
-                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
-                    canMeasure = role == CollectionRole.Editor) }
+                StiklingTheme { CompositionLocalProvider(LocalUnsavedForms provides forms, LocalFormPlace provides FormPlace.Plants) {
+                    PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {}),
+                        canMeasure = role == CollectionRole.Editor)
+                } }
             }
         }
     }
@@ -360,6 +370,33 @@ class PlantPageScreenTest {
         // What was dropped isn't there the next time
         menu("Note", "Correct entry")
         ui.onNode(hasSetTextAction()).assertTextContains("New leaf")
+    }
+
+    @Test
+    fun aCorrectionOfAnEntryDeletedElsewhereClosesAndSaysSo() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        ui.runOnIdle { assertTrue(forms.knows("plant-note|${id(1)}")) }
+        state = state.copy(page = page(noteDeleted = true))
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertExists()
+
+        // Nothing of it is left to ask about
+        ui.runOnIdle { assertFalse(forms.knows("plant-note|${id(1)}")) }
+        button("Note").performClick()
+        ui.pressBackInSheet()
+        ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertDoesNotExist()
+        assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun anUntouchedCorrectionOfAnEntryDeletedElsewhereJustCloses() {
+        show()
+        menu("Note", "Correct entry")
+        state = state.copy(page = page(noteDeleted = true))
+        ui.waitUntil(5_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("It wasn't saved, because the entry is no longer here.").assertDoesNotExist()
     }
 
     @Test
