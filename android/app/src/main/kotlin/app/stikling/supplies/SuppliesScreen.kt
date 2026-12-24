@@ -63,6 +63,7 @@ import app.stikling.core.stock.SuppliesPageData
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.plants.Retry
+import app.stikling.rememberKeptGridState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
@@ -125,7 +126,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOp
                 page == SuppliesPage.Stock && stock != null ->
                     StockPage(model, stock, text, back, show = open?.substringAfter(':', "")?.ifEmpty { null }) { go(SHOPPING) }
                 page == SuppliesPage.Shopping && shopping != null -> ShoppingPage(model, shopping, text, back) { go(STOCK) }
-                else -> Overview(model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, onOpenSellers)
+                else -> Overview(collection.space.id, model, read?.overview.takeIf { page == SuppliesPage.Overview }, page, text, back, load, ::go, onOpenSellers)
             }
         }
     }
@@ -133,7 +134,7 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOp
 
 @Composable
 private fun Overview(
-    model: SuppliesViewModel, data: SuppliesPageData?, page: SuppliesPage, text: StockText, back: () -> Unit, retry: () -> Unit, open: (String) -> Unit,
+    collection: String, model: SuppliesViewModel, data: SuppliesPageData?, page: SuppliesPage, text: StockText, back: () -> Unit, retry: () -> Unit, open: (String) -> Unit,
     onOpenSellers: () -> Unit,
 ) {
     val title = when (page) {
@@ -141,7 +142,8 @@ private fun Overview(
         SuppliesPage.Stock -> R.string.supplies_stock_shopping_stock_link
         SuppliesPage.Shopping -> R.string.supplies_stock_shopping_page_title
     }
-    PageGrid(title, back) {
+    val list = rememberKeptGridState(collection, ready = data != null)
+    PageGrid(title, back, list) {
         when {
             data != null -> {
                 wide { Hint(stringResource(R.string.supplies_supplies_supplies_intro)) }

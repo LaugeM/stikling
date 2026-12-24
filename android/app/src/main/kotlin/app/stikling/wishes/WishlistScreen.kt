@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectableGroup
@@ -60,6 +59,7 @@ import app.stikling.plants.LocalPhoto
 import app.stikling.plants.Meta
 import app.stikling.plants.OpenPages
 import app.stikling.plants.Retry
+import app.stikling.rememberKeptGridState
 import app.stikling.rooms.Hint
 import app.stikling.rooms.LinkButton
 import app.stikling.rooms.Message
@@ -108,7 +108,6 @@ internal fun WishlistScreen(
     var level by rememberSaveable { mutableStateOf<WishPriority?>(null) }
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var shareOpen by rememberSaveable { mutableStateOf(false) }
-    val scroll = rememberLazyGridState()
     val role = if (active?.canEdit == true) CollectionRole.Editor else active?.role ?: CollectionRole.Viewer
     val data = model.data(collection.space)
     LaunchedEffect(model, language) { model.loadNames(language) }
@@ -116,6 +115,7 @@ internal fun WishlistScreen(
     val listing = remember(data, search, level, language, role, names) {
         data?.list(language, role, search, level, names)
     }
+    val scroll = rememberKeptGridState(collection.space.id, ready = listing != null && !model.failed)
     val dateFormat = remember(resources) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withLocale(resources.configuration.locales[0])

@@ -1,5 +1,10 @@
 package app.stikling.wishes
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
+import app.stikling.settle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -282,5 +287,29 @@ class WishlistScreenTest {
     fun theEmptyListShowsTheFirstRunCard() {
         show()
         waitFor("Keep the plants you're after here")
+    }
+
+    @Test
+    fun theListStaysWhereItWasWhenThePageStartsOver() {
+        val wishes = (10..49).map { wish(it, """"genus":"Genus$it","priority":"Maybe","createdAt":"2026-10-01T12:$it:00Z"""") }
+        runBlocking { application.records.open().saveLocal(wishes) }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        val restart = Restart(app)
+        restart.show { WishlistScreen(CollectionView(space), onBack = {}) }
+        fun row(n: Int) = hasText("Genus$n", substring = true)
+        app.awaitNode(row(10) or row(49))
+        val far = app.scrollFar(row(10), row(49))
+
+        // The records are held back, so the page is drawn without them first
+        val gate = CompletableDeferred<Unit>()
+        restart.stop()
+        restart.start { owner ->
+            ViewModelProvider(owner, WishlistViewModel.Factory)[WishlistViewModel::class.java].openStore =
+                { gate.await(); application.records.open() }
+        }
+        app.settle()
+        gate.complete(Unit)
+
+        app.assertKept(far)
     }
 }

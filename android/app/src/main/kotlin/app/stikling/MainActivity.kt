@@ -626,7 +626,7 @@ internal fun StiklingApp(
                                         if (sync.active == null) CollectionUnavailable(sync)
                                         else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                             canEdit = canEdit, careActions = careActions, awayActions = awayActions, tooOld = sync.tooOld,
-                                            missingPhotos = photosLine, easyDay = easyDay)
+                                            missingPhotos = photosLine, easyDay = easyDay, collection = sync.active?.space?.id)
                                     }
                                 } else TodayScreen(todayState, start, onOnePlant = one, onAddPlant = addNewPlant, onStartPropagation = startNew,
                                     canEdit = canEdit, onBackup = {
@@ -634,7 +634,8 @@ internal fun StiklingApp(
                                     settingsOpen = true
                                     backupOpen = true
                                 }, signInEnded = signIn.takeIf { signedOut?.ended == true }, signIn = signIn,
-                                    careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay)
+                                    careActions = careActions, awayActions = awayActions, missingPhotos = photosLine, easyDay = easyDay,
+                                    collection = sync.active?.space?.id)
                             }
                             sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen || wishlistOpen || potsOpen || careKindsOpen || measureKindsOpen || ordersOpen ||
                                 awayOpen || suppliesOpen || sellersOpen) -> CollectionUnavailable(sync)

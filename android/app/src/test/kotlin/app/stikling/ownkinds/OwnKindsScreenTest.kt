@@ -1,5 +1,10 @@
 package app.stikling.ownkinds
 
+import app.stikling.Restart
+import app.stikling.scrollFar
+import app.stikling.assertKept
+import app.stikling.awaitNode
+import app.stikling.settle
 import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -751,4 +756,38 @@ class OwnKindsScreenTest {
         override suspend fun refresh(refreshToken: String, onSent: () -> Unit): TokenGrant = error("No server in a test")
         override suspend fun revoke(refreshToken: String) {}
     }
+
+    /** Scrolls far down the page, starts it over while its records are held back, and looks for the same row. */
+    private fun assertKeepsItsPlace(records: List<RawRecord>, content: @Composable () -> Unit) {
+        runBlocking { application.records.open().saveLocal(records) }
+        application.collectionView.value = CollectionView(space, revision = System.nanoTime())
+        val restart = Restart(app)
+        restart.show { content() }
+        fun row(n: Int) = hasText("Kind $n", substring = true)
+        app.awaitNode(row(10) or row(49))
+        val far = app.scrollFar(row(10), row(49))
+
+        val gate = CompletableDeferred<Unit>()
+        restart.stop()
+        restart.start { owner ->
+            ViewModelProvider(owner, OwnKindsViewModel.Factory)[OwnKindsViewModel::class.java].openStore =
+                { gate.await(); application.records.open() }
+        }
+        app.settle()
+        gate.complete(Unit)
+
+        app.assertKept(far)
+    }
+
+    @Test
+    fun theKindsOfCareStayWhereTheyWereWhenThePageStartsOver() =
+        assertKeepsItsPlace((10..49).map { careKind(it, """"name":"Kind $it","countsAs":null,"onHistory":false""") }) {
+            KindsOfCareScreen(CollectionView(space), onBack = {})
+        }
+
+    @Test
+    fun theKindsOfMeasurementStayWhereTheyWereWhenThePageStartsOver() =
+        assertKeepsItsPlace((10..49).map { measureKind(it, """"name":"Kind $it","isLength":false""") }) {
+            MeasurementKindsScreen(CollectionView(space), onBack = {})
+        }
 }
