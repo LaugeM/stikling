@@ -544,8 +544,11 @@ export async function saveSyncState(state) {
     await run("syncState", "readwrite", store => store.put({ ...state, id: "state" }));
 }
 
+// For signing out. Signed out the main database is the one that opens, so its state goes too when a
+// shared collection is open.
 export async function forgetSyncState() {
     await run("syncState", "readwrite", store => store.delete("state"));
+    if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], store => store.delete("state"));
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,
@@ -755,22 +758,27 @@ export async function countFileUploads() {
 // Empties every store of the main database, for signing out and removing the data from this device.
 // The databases of other collections are deleted instead, see deleteCollectionDatabase.
 export async function clearAll() {
+    await changeMain(null, store => store.clear());
+    forgetData();
+}
+
+// Does the same to each of the named stores of the main database, or to all of them, in one step
+async function changeMain(stores, change) {
     const inUse = openDatabaseName() === MAIN_DB;
     const db = inUse ? await openDb() : await openNamed(MAIN_DB);
-    const names = Array.from(db.objectStoreNames);
+    const names = stores ?? Array.from(db.objectStoreNames);
     try {
         await new Promise((resolve, reject) => {
             const tx = db.transaction(names, "readwrite");
-            for (const name of names) tx.objectStore(name).clear();
+            for (const name of names) change(tx.objectStore(name));
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
             tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
         });
     } finally {
-        // A database that isn't the one in use is closed again, also when clearing failed
+        // A database that isn't the one in use is closed again, also when the change failed
         if (!inUse) db.close();
     }
-    forgetData();
 }
 
 // Deletes the database of a collection, with everything in it. Never the main one. Rejects when

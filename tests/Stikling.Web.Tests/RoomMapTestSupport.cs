@@ -297,7 +297,7 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
 
     // The runner only has its Received event used, so nothing it is built from is touched
     private static SyncRunner Sync() =>
-        new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, Clock);
+        new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, Clock);
 }
 
 /// <summary>The rooms and spots of a test, kept the way the app keeps them.</summary>
