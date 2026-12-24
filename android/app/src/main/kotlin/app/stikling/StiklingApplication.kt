@@ -9,6 +9,7 @@ import app.stikling.account.RemoveFromPhone
 import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.timeline.HistoryText
 import app.stikling.reminders.DailyReminderScheduler
 import app.stikling.reminders.ReminderNotification
 import app.stikling.reminders.ReminderPreferences
@@ -91,6 +92,8 @@ open class StiklingApplication : Application() {
         sync
         val started = System.currentTimeMillis()
         reminderScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
+        // Ahead of the first history that needs them, so no screen waits for it
+        reminderScope.launch(Dispatchers.Default) { HistoryText.prepare() }
     }
 
     // Reading everything again takes a moment the next time, but it keeps the app from being stopped.

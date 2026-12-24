@@ -38,8 +38,8 @@ class SearchCatalog(
 /**
  * Loads one collection's searchable records once into an in-memory [SearchCatalog].
  *
- * Kinds that have no page in the Android app (wishes, pots, soil mixes, feeds, products,
- * treatment recipes, tags, and problem or pest notes) are left out.
+ * Kinds that have no page in the Android app (pots, soil mixes, feeds, products, treatment
+ * recipes and tags) are left out.
  */
 class SearchLoader(
     private val store: RecordStore,
@@ -47,7 +47,8 @@ class SearchLoader(
     private val zone: TimeZone,
     private val now: () -> Instant = Clock.System::now,
     /** What the app wrote in the history of a plant or a propagation, in the reader's language. It is saved in English. */
-    private val written: (SubjectType, saved: String?, lines: List<JsonObject>) -> String? = { _, saved, _ -> saved },
+    private val written: (SubjectType, saved: String?, lines: List<JsonObject>, TimelineEvent?) -> String? =
+        { _, saved, _, _ -> saved },
 ) {
     init {
         require(space.owner == RecordOwner.Collection)
@@ -113,6 +114,7 @@ class SearchLoader(
             SearchKind.Place to placeDocs(places, language),
             SearchKind.Plant to plants.map { plantDoc(it, textFields, language) },
             SearchKind.Propagation to propagations.map { propagationDoc(it, language) },
+            SearchKind.Wish to live(RecordKinds.wishes.name) { id, data -> wishDoc(id, data, language) },
         )
 
         val notes = loadNotes(
@@ -279,6 +281,35 @@ class SearchLoader(
         return SearchIndex.Doc(item, names, extras)
     }
 
+    private fun wishDoc(id: String, data: JsonObject, language: String): SearchIndex.Doc {
+        // Only its names are read into a plant, which writes a botanical name the same way
+        val wish = Plant(
+            id = id,
+            genus = data.text("genus"),
+            species = data.text("species"),
+            cultivar = data.text("cultivar"),
+            nameQualifier = DotNetEnum.parse(data.text("nameQualifier") ?: "", NameQualifier.entries),
+            nameNote = data.text("nameNote"),
+        )
+        val botanical = botanicalName(wish)
+        val name = data.text("name")
+        val title = botanical ?: name ?: SearchStrings.format(
+            language,
+            if (wish.nameQualifier == NameQualifier.Unknown) "WishNameUnknown" else "WishUnnamed",
+        )
+        val item = SearchItem(kind = SearchKind.Wish, id = id, title = title, gone = data.day("gotOn") != null)
+        val names = foldNames(
+            title, name, wish.genus, wish.species, wish.cultivar, wish.nameNote, botanical, data.text("foundAt"),
+        )
+        val notes = data.rawText("notes")
+        val extras = if (notes.isNullOrBlank()) {
+            emptyList()
+        } else {
+            listOf(SearchIndex.Extra(containsFolded(notes), SearchStrings.format(language, "SearchInNotes"), isNotes = true))
+        }
+        return SearchIndex.Doc(item, names, extras)
+    }
+
     private fun placeDocs(places: Places, language: String): List<SearchIndex.Doc> = buildList {
         for (room in places.rooms) {
             val meta = SearchStrings.format(language, if (room.roomId != null) "SearchSpot" else "SearchRoom")
@@ -344,16 +375,18 @@ class SearchLoader(
             id: String,
             source: NoteSource,
             date: Instant,
-            ownerType: SubjectType,
+            ownerType: SubjectType?,
             ownerId: String,
             ownerName: String,
             label: String,
             text: String?,
+            extras: List<SearchIndex.Extra> = emptyList(),
+            opens: String = ownerId,
         ) {
             if (text.isNullOrBlank()) return
             val joined = SearchIndex.collapse(text)
             if (joined.isNotEmpty()) {
-                notes += SearchIndex.NoteDoc(id, source, date, ownerType, ownerId, ownerName, label, joined)
+                notes += SearchIndex.NoteDoc(id, source, date, ownerType, ownerId, ownerName, label, joined, extras, opens)
             }
         }
 
@@ -372,7 +405,8 @@ class SearchLoader(
             if (entry.kind != TimelineKind.Note && entry.kind != TimelineKind.Change) continue
             if (entry.event == TimelineEvent.Problem || entry.subjectType == SubjectType.Pot) continue
             val (ownerType, ownerName) = owner(entry.subjectType, entry.subjectId) ?: continue
-            val shown = entry.text ?: ""
+            val shown = if (entry.kind == TimelineKind.Note) entry.text.orEmpty()
+                else written(ownerType, entry.text, entry.lines, entry.event).orEmpty()
             if (entry.kind == TimelineKind.Change && entry.subjectType == SubjectType.Plant) {
                 val folded = SearchText.fold(SearchIndex.collapse(shown))
                 val day = entry.occurredAt.toLocalDateTime(zone).date
@@ -383,8 +417,7 @@ class SearchLoader(
                 language,
                 if (entry.kind == TimelineKind.Note) "SearchLabelNote" else "SearchLabelUpdate",
             )
-            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label,
-                if (entry.kind == TimelineKind.Note) shown else written(ownerType, shown, entry.lines))
+            addNote(entry.id, NoteSource.Timeline, entry.occurredAt, ownerType, entry.subjectId, ownerName, label, shown)
         }
 
         for (log in careLogs) {
@@ -405,6 +438,58 @@ class SearchLoader(
             if (!cutting.isActive) continue
             val label = SearchStrings.propagationCareKind(language, log.kind)
             addNote(log.id, NoteSource.PropagationCare, momentOn(log.occurredOn), SubjectType.Propagation, cutting.id, name, label, log.notes)
+        }
+
+        val problemLabel = SearchStrings.format(language, "SearchLabelProblem")
+        val problems = live(RecordKinds.problems.name) { id, data ->
+            val subjectId = guid(data.text("subjectId")) ?: return@live null
+            val subjectType = data.enumOrDefault("subjectType", SubjectType.Plant) ?: return@live null
+            val (ownerType, ownerName) = owner(subjectType, subjectId) ?: return@live null
+            val day = data.day("startedOn") ?: return@live null
+            ProblemData(id, ownerType, subjectId, ownerName, day, data.rawText("note"))
+        }
+        for (problem in problems) {
+            addNote(problem.id, NoteSource.Problem, momentOn(problem.startedOn), problem.ownerType, problem.ownerId,
+                problem.ownerName, problemLabel, problem.note, opens = problem.id)
+        }
+
+        val problemsById = problems.associateBy { it.id }
+        live(RecordKinds.problemUpdates.name) { id, data ->
+            val problem = problemsById[guid(data.text("problemId"))] ?: return@live null
+            val day = data.day("occurredOn") ?: return@live null
+            Triple(id, problem, day to data.rawText("note"))
+        }.forEach { (id, problem, update) ->
+            addNote(id, NoteSource.ProblemUpdate, momentOn(update.first), problem.ownerType, problem.ownerId,
+                problem.ownerName, problemLabel, update.second, opens = problem.id)
+        }
+
+        val pestsLabel = SearchStrings.format(language, "SearchLabelPests")
+        val cases = live(RecordKinds.pestCases.name) { id, data ->
+            val pest = data.enumOrDefault("pest", Pest.SpiderMites) ?: return@live null
+            val day = data.day("startedOn") ?: return@live null
+            val pestName = SearchStrings.pest(language, pest)
+            val plantIds = (data["plantIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
+            // A case with one plant is named for the plant, and left out when that plant is gone
+            val only = plantIds.singleOrNull()
+            val ownerName = if (only == null) pestName else plantsById[only] ?: return@live null
+            PestData(id, only?.let { SubjectType.Plant }, only ?: id, ownerName, pestName, day, data.rawText("notes"))
+        }
+        for (case in cases) {
+            val extra = SearchIndex.Extra(containsFolded(case.pestName), SearchStrings.format(language, "SearchPest", case.pestName))
+            addNote(case.id, NoteSource.PestCase, momentOn(case.startedOn), case.ownerType, case.ownerId, case.ownerName,
+                pestsLabel, case.notes, listOf(extra), opens = case.id)
+        }
+
+        val casesById = cases.associateBy { it.id }
+        live(RecordKinds.pestTreatments.name) { id, data ->
+            val case = casesById[guid(data.text("caseId"))] ?: return@live null
+            val day = data.day("occurredOn") ?: return@live null
+            val text = listOfNotNull(data.rawText("notes"), data.rawText("what"), data.rawText("method"))
+                .filter { it.isNotBlank() }.joinToString(" ")
+            Triple(id, case, day to text)
+        }.forEach { (id, case, treatment) ->
+            addNote(id, NoteSource.PestTreatment, momentOn(treatment.first), case.ownerType, case.ownerId, case.ownerName,
+                pestsLabel, treatment.second, opens = case.id)
         }
 
         return notes
@@ -455,6 +540,25 @@ private class TimelineData(
     val occurredAt: Instant,
     val text: String?,
     val lines: List<JsonObject>,
+)
+
+private class ProblemData(
+    val id: String,
+    val ownerType: SubjectType,
+    val ownerId: String,
+    val ownerName: String,
+    val startedOn: LocalDate,
+    val note: String?,
+)
+
+private class PestData(
+    val id: String,
+    val ownerType: SubjectType?,
+    val ownerId: String,
+    val ownerName: String,
+    val pestName: String,
+    val startedOn: LocalDate,
+    val notes: String?,
 )
 
 private class PropCareData(

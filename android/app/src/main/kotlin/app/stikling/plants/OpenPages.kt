@@ -27,6 +27,7 @@ import app.stikling.plantform.PlantFormSubject
 import app.stikling.propagations.PropagationRoute
 import app.stikling.rooms.RoomsScreen
 import app.stikling.wishes.WishFormRoute
+import app.stikling.wishes.WishlistScreen
 import app.stikling.wishes.WishFormSubject
 import kotlin.uuid.Uuid
 
@@ -131,6 +132,8 @@ internal fun OpenPages(
                 }, addPlant = { parent -> form("new", parent.orEmpty()) })
             }
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
+            // For someone who can't edit a wish, who gets the list in place of its form
+            "wishlist" -> WishlistScreen(view, back)
             // "wish-edit" with the wish, or "wish-new" for a new one with the id its photos wait for
             "wish-edit", "wish-new" -> {
                 val (about, formId) = id.split('|', limit = 2)

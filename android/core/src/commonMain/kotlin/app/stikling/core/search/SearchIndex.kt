@@ -36,12 +36,13 @@ class SearchIndex internal constructor(
         val recordId: String,
         val source: NoteSource,
         val date: Instant,
-        val ownerType: SubjectType,
+        val ownerType: SubjectType?,
         val ownerId: String,
         val ownerName: String,
         val label: String,
         val text: String,
         val extras: List<Extra> = emptyList(),
+        val opens: String = ownerId,
     ) {
         val folded: FoldedText = FoldedText.from(text)
     }
@@ -119,6 +120,7 @@ class SearchIndex internal constructor(
                     label = note.label,
                     snippet = snippet.text,
                     ranges = snippet.ranges,
+                    opens = note.opens,
                 ),
             )
         }

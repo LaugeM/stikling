@@ -221,8 +221,9 @@ private fun Entry(entry: BatchEntry, text: PropagationText, modifier: Modifier) 
         Text(listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · "),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         val measured = measureLine(entry.measures)
+        val body = remember(entry, text) { text.body(entry) }
         // The line of an entry of measurements says what the values below it say
-        if (entry.event != TimelineEvent.Measured || measured == null) text.body(entry)?.let { Text(it) }
+        if (entry.event != TimelineEvent.Measured || measured == null) body?.let { Text(it) }
         measured?.let { Text(it) }
     }
 }

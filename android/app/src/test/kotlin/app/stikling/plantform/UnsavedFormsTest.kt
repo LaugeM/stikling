@@ -526,6 +526,38 @@ class UnsavedFormsTest {
     }
 
     @Test
+    fun aPotThatIsTypedAsksUntilItIsSaved() {
+        val name = hasSetTextAction() and hasText("Name (optional)")
+        fun startOne() {
+            tapTab("More")
+            await("Pots")
+            ui.onNodeWithText("Pots").performScrollTo().performClick()
+            await("+ Add a nursery pot")
+            tap("+ Add a nursery pot")
+            await(name)
+            type("Name (optional)", "Clear pot")
+        }
+
+        startOne()
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Keep editing").performClick()
+        box("Name (optional)").assertTextContains("Clear pot")
+        tapTab("Plants")
+        await(question)
+        ui.onNodeWithText("Leave").performClick()
+        ui.waitUntil(20_000) { ui.onAllNodes(name).fetchSemanticsNodes().isEmpty() }
+        noQuestion()
+
+        startOne()
+        ui.onNode(hasText("Add pot") and hasClickAction()).performScrollTo().performClick()
+        await("+ Add a nursery pot")
+        tapTab("Plants")
+        ui.waitForIdle()
+        noQuestion()
+    }
+
+    @Test
     fun everyWayOutOfTheSearchAsksAboutAFormUnderAnotherPage() {
         seed()
         for (way in listOf<() -> Unit>({ tapIcon("Close search") }, { tapTab("Plants") }, ::tapWidget)) {

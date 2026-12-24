@@ -1,7 +1,10 @@
 """Tests for the Python scripts in the repository. Run from the repository root with: python -m unittest"""
 import base64
+import contextlib
 import hashlib
+import http.client
 import importlib.util
+import io
 import json
 import pathlib
 import re
@@ -11,6 +14,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -27,6 +31,7 @@ merge = load("merge_keep_both", "tools/git/merge-keep-both.py")
 phone = load("phone", "tools/phone/phone.py")
 authors = load("check_commit_authors", ".github/scripts/check-commit-authors.py")
 apks = load("compare_apks", ".github/scripts/compare-apks.py")
+indexnow = load("indexnow", ".github/scripts/indexnow.py")
 
 # The guides llms.txt links to, which prepare-pages.py requires to be listed there
 GUIDE_IDS = re.findall(
@@ -581,6 +586,88 @@ class IndexNowKey(unittest.TestCase):
         keys = [entry for entry in wwwroot.iterdir() if re.fullmatch(r"[0-9a-f]{32}\.txt", entry.name)]
         self.assertEqual(1, len(keys))
         self.assertEqual(keys[0].name[: -len(".txt")], keys[0].read_text(encoding="utf-8"))
+        self.assertEqual(indexnow.KEY, keys[0].name[: -len(".txt")])
+
+
+class IndexNowPages(unittest.TestCase):
+    """A deploy only tells IndexNow about the pages it changed, and about any page it can't tell for."""
+
+    OLD, NEW = "a" * 40, "b" * 40
+    ONE, TWO = f"{indexnow.SITE}guides/", f"{indexnow.SITE}da/guides/"
+
+    def page(self, sha=OLD, title="Thrips", description="Silvery leaves", body="<p>Look under the leaves.</p>", script="1", data="{}"):
+        return (
+            f'<html lang="en"><head><meta http-equiv="Content-Security-Policy" content="script-src {script}" />'
+            f'<meta name="description" content="{description}" /><title>{title}</title>'
+            f'<meta name="stikling-release" content="{sha}" /><style>p {{ margin: {script}px }}</style>'
+            f'<link rel="stylesheet" href="css/app.{script}.css" /><script type="application/ld+json">{data}</script></head>'
+            f'<body>{body}<script src="_framework/blazor.{script}.js"></script><script>start({script});</script></body></html>'
+        )
+
+    def run_deploy(self, before, after, note=True):
+        """What is sent when the live site goes from one set of pages to another. The sitemap lists the pages there are."""
+        sent, site = [], {}
+
+        def fetch(url):
+            if url == f"{indexnow.SITE}sitemap.xml":
+                locs = "".join(f"<url><loc>{page}</loc></url>" for page in site if page != indexnow.SITE)
+                return f'<urlset xmlns="{indexnow.NAMESPACE["s"]}">{locs}</urlset>'
+            if isinstance(site[url], Exception):
+                raise site[url]
+            return site[url]
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(indexnow, "fetch", fetch), \
+                mock.patch.object(indexnow, "send", sent.extend), \
+                mock.patch.object(indexnow.time, "sleep"), \
+                mock.patch.dict("os.environ", GITHUB_SHA=self.NEW), \
+                contextlib.redirect_stdout(io.StringIO()):
+            file = str(pathlib.Path(tmp) / "before.json")
+            site.update({indexnow.SITE: self.page(self.OLD), **before})
+            if note:
+                indexnow.main(["indexnow.py", "before", file])
+            site.clear()
+            site.update({indexnow.SITE: self.page(self.NEW), **after})
+            indexnow.main(["indexnow.py", "after", file])
+        return sent
+
+    def test_a_deploy_that_only_changes_the_app_sends_nothing(self):
+        before = {self.ONE: self.page(), self.TWO: self.page()}
+        after = {url: self.page(self.NEW, script="2") for url in before}
+        self.assertEqual([], self.run_deploy(before, after))
+
+    def test_only_the_page_that_reads_differently_is_sent(self):
+        before = {self.ONE: self.page(), self.TWO: self.page()}
+        for change in (
+            {"title": "Thrips on houseplants"},
+            {"description": "Black droppings"},
+            {"body": "<p>Look on top of the leaves.</p>"},
+            {"body": "<h2>Look under the leaves.</h2>"},
+            {"body": '<p>Look under the <a href="guides/scale">leaves</a>.</p>'},
+            {"data": '{"@type": "Article"}'},
+        ):
+            with self.subTest(change=change):
+                after = {self.ONE: self.page(self.NEW), self.TWO: self.page(self.NEW, **change)}
+                self.assertEqual([self.TWO], self.run_deploy(before, after))
+
+    def test_new_and_removed_pages_are_sent(self):
+        new, gone = f"{indexnow.SITE}guides/new", f"{indexnow.SITE}guides/gone"
+        before = {self.ONE: self.page(), self.TWO: self.page(), gone: self.page()}
+        after = {self.ONE: self.page(self.NEW), self.TWO: self.page(self.NEW), new: self.page(self.NEW)}
+        self.assertEqual([new, gone], self.run_deploy(before, after))
+
+    def test_a_page_that_cant_be_compared_is_sent(self):
+        same = {self.ONE: self.page(self.NEW), self.TWO: self.page(self.NEW)}
+        for error in (OSError("no answer"), http.client.IncompleteRead(b"")):
+            with self.subTest(error=error):
+                self.assertEqual([self.TWO], self.run_deploy({self.ONE: self.page(), self.TWO: error}, same))
+                self.assertEqual([self.TWO], self.run_deploy({self.ONE: self.page(), self.TWO: self.page()}, {**same, self.TWO: error}))
+        # Still the old page from the cache when the waiting ends
+        self.assertEqual([self.TWO], self.run_deploy({self.ONE: self.page(), self.TWO: self.page()}, {**same, self.TWO: self.page()}))
+
+    def test_every_page_is_sent_without_a_note_from_before(self):
+        after = {self.ONE: self.page(self.NEW), self.TWO: self.page(self.NEW)}
+        self.assertEqual([self.ONE, self.TWO], self.run_deploy(after, after, note=False))
 
 
 class CommitAuthors(unittest.TestCase):
