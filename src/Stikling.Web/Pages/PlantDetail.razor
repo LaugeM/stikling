@@ -1019,7 +1019,7 @@ else
       @if (careEditing is not null)
       {
         <div class="sheet-section">
-            <CareEntryEditor @key="careEditing.Id" Entry="careEditing" OwnKinds="ownKindLookup"
+            <CareEntryEditor @key="careEditing.Id" Entry="careEditing" OwnKinds="ownKindNames"
                              OnDone="CareFixedAsync" OnBack="() => careEditing = null" />
         </div>
       }
@@ -1123,8 +1123,8 @@ else
                             @if (Access.CanChangeEntry(entry))
                             {
                                 <button type="button" class="care-entry care-editable" title="@Strings.PlantDetail.FixOrDeleteShort" @onclick="() => careEditing = entry"
-                                        aria-label="@F(Strings.PlantDetail.FixOrDelete, CareService.Describe(entry, Labels.For, ownKindLookup), Labels.Date(entry.OccurredOn))">
-                                    <span class="care-what">@CareService.Describe(entry, Labels.For, ownKindLookup)<ByName CreatedBy="entry.CreatedBy" /></span>
+                                        aria-label="@F(Strings.PlantDetail.FixOrDelete, CareService.Describe(entry, Labels.For, ownKindNames), Labels.Date(entry.OccurredOn))">
+                                    <span class="care-what">@CareService.Describe(entry, Labels.For, ownKindNames)<ByName CreatedBy="entry.CreatedBy" /></span>
                                     <span class="care-when">@Labels.Date(entry.OccurredOn)</span>
                                     <svg class="care-edit-hint" viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
                                 </button>
@@ -1132,7 +1132,7 @@ else
                             else
                             {
                                 <div class="care-entry">
-                                    <span class="care-what">@CareService.Describe(entry, Labels.For, ownKindLookup)<ByName CreatedBy="entry.CreatedBy" /></span>
+                                    <span class="care-what">@CareService.Describe(entry, Labels.For, ownKindNames)<ByName CreatedBy="entry.CreatedBy" /></span>
                                     <span class="care-when">@Labels.Date(entry.OccurredOn)</span>
                                 </div>
                             }
@@ -2259,6 +2259,8 @@ else
     private HarvestYear? harvestYear;
     private LastCare? lastWater;
     private IReadOnlyDictionary<Guid, OwnCareKind> ownKindLookup = new Dictionary<Guid, OwnCareKind>();
+    // Removed kinds too, for naming the entries that were logged with them
+    private IReadOnlyDictionary<Guid, OwnCareKind> ownKindNames = new Dictionary<Guid, OwnCareKind>();
     private MoistureReading? moisture;
     private ReservoirReading? reservoir;
     private CareCalendar? careCalendar;
@@ -3264,7 +3266,8 @@ else
             return;
         lostTrackOffered = LostTrack.Offered(plant, all, await AwayService.GetAllAsync(), Today);
         care = CareSummary.For(all, plant.Id);
-        ownKindLookup = CareLabels.Lookup(await OwnKindRepository.GetAllAsync());
+        ownKindNames = CareLabels.Names(await OwnKindRepository.GetStoredAsync());
+        ownKindLookup = CareLabels.Lookup(ownKindNames.Values);
         // Always show the headline kinds, even the ones never done, so "never watered" is visible. Flushing only
         // belongs to a reservoir plant, or one that has been flushed, so soil plants don't show "Flushed: Never".
         // Water comes first in the way the plant gets it now (watered, or refilled and topped up),
