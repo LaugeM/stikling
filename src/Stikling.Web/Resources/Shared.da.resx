@@ -1568,4 +1568,22 @@ Måske</value>
   <data name="TagsPageTitle" xml:space="preserve">
     <value>Tags · Stikling</value>
   </data>
+  <data name="UnreadableTitle" xml:space="preserve">
+    <value>Nogle oplysninger kunne ikke læses</value>
+  </data>
+  <data name="UnreadablePage" xml:space="preserve">
+    <value>Denne version af Stikling kan ikke læse alt hvad der er brug for her. De oplysninger der ikke kan læses, er stadig gemt. Se om der er en opdatering.</value>
+  </data>
+  <data name="LeftOutNotice" xml:space="preserve">
+    <value>Denne version af Stikling kan ikke læse alle oplysninger. De er stadig gemt. Her ser du en kortere liste og kan ikke ændre noget.</value>
+  </data>
+  <data name="UnreadableSettings" xml:space="preserve">
+    <value>Stikling kan ikke læse dine indstillinger. De er stadig gemt på enheden.</value>
+  </data>
+  <data name="LeftOutSearch" xml:space="preserve">
+    <value>Der mangler noget i søgeresultaterne. Denne version af Stikling kan ikke læse alle oplysninger, men de er stadig gemt.</value>
+  </data>
+  <data name="ShowMoreRecords" xml:space="preserve">
+    <value>Vis flere</value>
+  </data>
 </root>

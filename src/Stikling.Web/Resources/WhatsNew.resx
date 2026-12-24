@@ -637,4 +637,7 @@
     <value>In the Android app, a note can now be set to come back, and notes that are due show on Today under Notes coming back.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Unreadable" xml:space="preserve">
+    <value>If Stikling can’t read a record, you can still see the rest of your plants and cuttings. A message tells you when something is missing.</value>
+  </data>
 </root>

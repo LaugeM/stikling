@@ -1,0 +1,33 @@
+@inherits ErrorBoundaryBase
+@using Stikling.Core
+
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else
+{
+    <ReloadOnSync Reload="Recover" />
+    <ReadOnlyPage @key="Route" Route="Route" />
+}
+
+@code {
+    [CascadingParameter] public RouteData Route { get; set; } = default!;
+
+    private RouteData? failedRoute;
+
+    protected override Task OnErrorAsync(Exception exception)
+    {
+        if (exception is not UnreadableRecordException)
+            return Task.FromException(exception);
+
+        failedRoute = Route;
+        return Task.CompletedTask;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (CurrentException is not null && failedRoute != Route)
+            Recover();
+    }
+}

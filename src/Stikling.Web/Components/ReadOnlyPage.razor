@@ -1,0 +1,59 @@
+@inject IServiceProvider Services
+
+@if (!loaded)
+{
+    <p class="text-body-secondary">@Strings.Shared.Loading</p>
+}
+else
+{
+    <PageTitle>@(page?.Title ?? Strings.Shared.UnreadableTitle)</PageTitle>
+    <h1>@(page?.Title ?? Strings.Shared.UnreadableTitle)</h1>
+    <p class="settings-message" role="alert">@(page is null ? Strings.Shared.UnreadablePage : Strings.Shared.LeftOutNotice)</p>
+}
+
+@if (page is not null)
+{
+    @if (!string.IsNullOrWhiteSpace(page.Notes))
+    {
+        <p class="detail-notes">@(page.Notes)</p>
+    }
+    <div class="settings-rows">
+        @foreach (var row in rows.Take(shown))
+        {
+            @if (row.Href is { } href)
+            {
+                <SettingsRow Href="@href" Title="@row.Title" Detail="@row.Detail" />
+            }
+            else
+            {
+                <div class="item-card">
+                    <div class="item-text">
+                        <div class="item-name">@row.Title</div>
+                        <div class="detail-notes">@row.Detail</div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+    @if (rows.Count > shown)
+    {
+        <button type="button" class="btn btn-outline-primary mt-3" @onclick="() => shown += PageSize">@Strings.Shared.ShowMoreRecords</button>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public RouteData Route { get; set; } = default!;
+
+    private const int PageSize = 50;
+    private int shown = PageSize;
+    private bool loaded;
+    private IndexedDb.DisplayCollection.Page? page;
+    private List<IndexedDb.DisplayCollection.Row> rows = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        page = await IndexedDb.DisplayCollection.PageAsync(Services, Route);
+        rows = page?.Rows.ToList() ?? [];
+        loaded = true;
+    }
+}

@@ -759,7 +759,7 @@ else
         : day == Today.AddDays(-1) ? Strings.Propagations.TlYesterday
         : Labels.Date(day);
 
-    private static string KindLabel(TimelineEntry entry) => TimelineEvents.Of(entry) switch
+    internal static string KindLabel(TimelineEntry entry) => TimelineEvents.Of(entry) switch
     {
         // Photos a helper added are notes without text, since a helper can't send entries of the kind Photo
         _ when entry.Kind == TimelineKind.Note && string.IsNullOrWhiteSpace(entry.Text) && entry.PhotoIds.Count > 0 => Strings.Propagations.TlKindPhoto,

@@ -2083,4 +2083,22 @@ Maybe</value>
     <value>Tags · Stikling</value>
     <comment>Title of the browser tab on the page where tags are made and renamed.</comment>
   </data>
+  <data name="UnreadableTitle" xml:space="preserve">
+    <value>Some records couldn’t be read</value>
+  </data>
+  <data name="UnreadablePage" xml:space="preserve">
+    <value>This version of Stikling can’t read everything it needs here. The records it can’t read are still saved. Check for an update.</value>
+  </data>
+  <data name="LeftOutNotice" xml:space="preserve">
+    <value>This version of Stikling can’t read some records. They’re still saved. This page shows a shorter list and you can’t make changes here.</value>
+  </data>
+  <data name="UnreadableSettings" xml:space="preserve">
+    <value>Stikling can’t read your saved settings. They’re still on this device.</value>
+  </data>
+  <data name="LeftOutSearch" xml:space="preserve">
+    <value>Some records are missing from these results. This version of Stikling can’t read them, but they’re still saved.</value>
+  </data>
+  <data name="ShowMoreRecords" xml:space="preserve">
+    <value>Show more</value>
+  </data>
 </root>

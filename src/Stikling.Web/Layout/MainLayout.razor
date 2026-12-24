@@ -31,7 +31,13 @@
     </header>
 
     <main class="app-content @((updateReady || FirstSyncNotice) && !Tour.Active ? "with-banner" : null) @(Tour.Active ? "with-tour" : null) @(Tour.State.IsClosing ? "tour-closing" : null)">
-        @Body
+        <RecordBoundary>
+            @if (settingsUnavailable)
+            {
+                <p class="settings-message" role="status">@Strings.Shared.UnreadableSettings</p>
+            }
+            @Body
+        </RecordBoundary>
     </main>
 
     @* While the tour is on, a card sits above the bottom navigation on every page *@
@@ -157,6 +163,7 @@
     // again when a store that can change it is written, when sync brings changes and when a backup is restored.
     // Saving a case or a problem goes to a page or back to the plant, so that covers opening and closing them.
     private int pestCount;
+    private bool settingsUnavailable;
 
     protected override async Task OnInitializedAsync()
     {
@@ -197,7 +204,14 @@
 
     private async Task RefreshAsync()
     {
-        await Covers.RefreshAsync();
+        try
+        {
+            await Covers.RefreshAsync();
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            // The page that needs the photos shows the notice. Still refresh the menu.
+        }
         await CheckPestsAsync();
     }
 
@@ -227,7 +241,16 @@
     private async Task CheckPestsAsync()
     {
         var gen = ++pestCheckGen;
-        var open = await Pests.CountAsync();
+        int open;
+        try
+        {
+            open = await Pests.CountAsync();
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            // Hide the badge instead of showing an incomplete count on every page.
+            open = 0;
+        }
         if (gen != pestCheckGen)
             return;
 
@@ -304,10 +327,18 @@
             return;
 
         // The saved theme counts, the copy in localStorage is only for the first paint
-        await Theme.ApplySavedAsync();
-        await Look.ApplySavedAsync();
-        await Language.ApplySavedAsync();
-        await Display.ApplySavedAsync();
+        try
+        {
+            await Theme.ApplySavedAsync();
+            await Look.ApplySavedAsync();
+            await Language.ApplySavedAsync();
+            await Display.ApplySavedAsync();
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            settingsUnavailable = true;
+            StateHasChanged();
+        }
 
         try
         {

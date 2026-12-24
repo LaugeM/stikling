@@ -293,7 +293,7 @@
             if (made.MissingFiles > 0)
                 message += " " + Plural.Of(made.MissingFiles, Strings.Account.BackupFilesLeftOut_One, Strings.Account.BackupFilesLeftOut_Other);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Saving the backup failed");
             message = Strings.Account.BackupSaveFailed;
@@ -327,7 +327,7 @@
                     ? " " + Plural.Of(summary.Skipped, Strings.Account.BackupPhotosMissing_One, Strings.Account.BackupPhotosMissing_Other)
                     : "");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Downloading the photos failed");
             photoMessage = Strings.Account.BackupPhotosFailed;
@@ -362,7 +362,7 @@
             hasData = await Backup.HasAnythingToSaveAsync();
             message = null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Reading the backup file failed");
             message = Strings.Account.BackupReadFailed;
@@ -402,7 +402,7 @@
                     };
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
             {
                 Logger.LogError(ex, "Saving a backup before restoring failed");
                 message = Strings.Account.BackupSaveFirstFailed;
@@ -440,7 +440,7 @@
             if (savedAs is not null)
                 message += " " + savedAs;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not Stikling.Core.UnreadableRecordException)
         {
             Logger.LogError(ex, "Restoring the backup failed");
             message = Strings.Account.BackupRestoreFailed;

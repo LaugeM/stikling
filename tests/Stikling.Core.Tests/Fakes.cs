@@ -57,14 +57,36 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
     {
     }
 
+    public HashSet<Guid> Unreadable { get; } = [];
+
+    // IndexedDB decodes the whole store before the repository filters out soft deletes.
+    protected IEnumerable<T> Stored
+    {
+        get
+        {
+            if (Unreadable.Overlaps(Records.Keys))
+                throw new UnreadableRecordException(RecordKinds.All.Single(k => k.Type == typeof(T)).Name);
+            return Records.Values;
+        }
+    }
+
+    protected T? Read(Guid id)
+    {
+        if (Unreadable.Contains(id) && Records.ContainsKey(id))
+            throw new UnreadableRecordException(RecordKinds.All.Single(k => k.Type == typeof(T)).Name);
+        return Records.GetValueOrDefault(id);
+    }
+
     public Task<IReadOnlyList<T>> GetAllAsync() =>
-        Task.FromResult<IReadOnlyList<T>>(Records.Values.Where(r => !r.IsDeleted).ToList());
+        Task.FromResult<IReadOnlyList<T>>(Stored.Where(r => !r.IsDeleted).ToList());
 
     public Task<T?> GetAsync(Guid id) =>
-        Task.FromResult(Records.TryGetValue(id, out var item) && !item.IsDeleted ? item : null);
+        Task.FromResult(Read(id) is { IsDeleted: false } item ? item : null);
 
     public virtual Task SaveAsync(T item)
     {
+        if (Unreadable.Count != 0)
+            Read(item.Id);
         Check(item);
         Saves++;
         if (stampsDates)
@@ -79,7 +101,7 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
 
     public virtual Task DeleteAsync(Guid id)
     {
-        if (Records.TryGetValue(id, out var item))
+        if (Read(id) is { IsDeleted: false } item)
         {
             if (stampsDates)
                 item.DeletedAt = item.UpdatedAt = clock = clock.AddSeconds(1);
@@ -96,7 +118,7 @@ internal sealed class FakePlantRepository(bool stampsDates = false) : FakeReposi
     public Dictionary<Guid, Plant> Plants => Records;
 
     public Task<bool> IsDeletedAsync(Guid id) =>
-        Task.FromResult(Plants.TryGetValue(id, out var p) && p.IsDeleted);
+        Task.FromResult(Read(id) is { IsDeleted: true });
 
     protected override void Check(Plant plant)
     {
@@ -111,7 +133,7 @@ internal sealed class FakePropagationRepository : FakeRepository<Propagation>, I
     public Dictionary<Guid, Propagation> Propagations => Records;
 
     public Task<bool> IsDeletedAsync(Guid id) =>
-        Task.FromResult(Propagations.TryGetValue(id, out var p) && p.IsDeleted);
+        Task.FromResult(Read(id) is { IsDeleted: true });
 
     protected override void Check(Propagation propagation)
     {
@@ -154,7 +176,7 @@ internal sealed class FakeOwnCareKindRepository : FakeRepository<OwnCareKind>, I
     public Dictionary<Guid, OwnCareKind> Kinds => Records;
 
     public Task<IReadOnlyList<OwnCareKind>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<OwnCareKind>>(Kinds.Values.ToList());
+        Task.FromResult<IReadOnlyList<OwnCareKind>>(Stored.ToList());
 
     protected override void Check(OwnCareKind kind)
     {
@@ -172,7 +194,7 @@ internal sealed class FakeMeasurementRepository : FakeRepository<Measurement>, I
     public Dictionary<Guid, Measurement> Measurements => Records;
 
     public Task<IReadOnlyList<Measurement>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<Measurement>>(Measurements.Values.ToList());
+        Task.FromResult<IReadOnlyList<Measurement>>(Stored.ToList());
 
     protected override void Check(Measurement measurement)
     {
@@ -186,7 +208,7 @@ internal sealed class FakeOwnMeasureKindRepository : FakeRepository<OwnMeasureKi
     public Dictionary<Guid, OwnMeasureKind> Kinds => Records;
 
     public Task<IReadOnlyList<OwnMeasureKind>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<OwnMeasureKind>>(Kinds.Values.ToList());
+        Task.FromResult<IReadOnlyList<OwnMeasureKind>>(Stored.ToList());
 
     protected override void Check(OwnMeasureKind kind)
     {
@@ -200,7 +222,7 @@ internal sealed class FakeOwnFieldRepository : FakeRepository<OwnField>, IOwnFie
     public Dictionary<Guid, OwnField> Fields => Records;
 
     public Task<IReadOnlyList<OwnField>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<OwnField>>(Fields.Values.ToList());
+        Task.FromResult<IReadOnlyList<OwnField>>(Stored.ToList());
 
     protected override void Check(OwnField field)
     {
@@ -356,7 +378,7 @@ internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
 {
     public Dictionary<Guid, Pot> Pots => Records;
 
-    public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Pots.Values));
+    public Task<ContainerList> GetContainersAsync() => Task.FromResult(new ContainerList(Stored));
 
     protected override void Check(Pot pot)
     {
@@ -365,31 +387,22 @@ internal sealed class FakePotRepository : FakeRepository<Pot>, IPotRepository
     }
 }
 
-internal sealed class FakePlaceRepository : IPlaceRepository
+internal sealed class FakePlaceRepository : FakeRepository<Place>, IPlaceRepository
 {
     // Each new place is a second newer than the last, so "oldest first" is the order they were made
     private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
-    public Dictionary<Guid, Place> Places { get; } = [];
+    public Dictionary<Guid, Place> Places => Records;
 
     public Task<Places> GetPlacesAsync() =>
-        Task.FromResult(new Places(Places.Values.Where(p => !p.IsDeleted || p.MergedIntoId is not null)));
+        Task.FromResult(new Places(Stored.Where(p => !p.IsDeleted || p.MergedIntoId is not null)));
 
-    public Task SaveAsync(Place place)
+    protected override void Check(Place place)
     {
         if (place.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
         if (place.CreatedAt == default)
             place.CreatedAt = clock = clock.AddSeconds(1);
-        Places[place.Id] = place;
-        return Task.CompletedTask;
-    }
-
-    public Task DeleteAsync(Guid id)
-    {
-        if (Places.TryGetValue(id, out var place))
-            place.DeletedAt = DateTimeOffset.UtcNow;
-        return Task.CompletedTask;
     }
 
     /// <summary>Every place as it stands now.</summary>
@@ -511,7 +524,7 @@ internal sealed class FakeReceivedHistoryRepository : FakeRepository<ReceivedHis
     public Dictionary<Guid, ReceivedHistory> Histories => Records;
 
     public Task<ReceivedHistory?> GetForAsync(Guid subjectId) =>
-        Task.FromResult(Histories.Values.Where(h => h.SubjectId == subjectId && !h.IsDeleted).OrderByDescending(h => h.UpdatedAt).FirstOrDefault());
+        Task.FromResult(Stored.Where(h => h.SubjectId == subjectId && !h.IsDeleted).OrderByDescending(h => h.UpdatedAt).FirstOrDefault());
 }
 
 internal sealed class FakeTreatmentRecipeRepository : FakeRepository<TreatmentRecipe>, ITreatmentRecipeRepository
@@ -1413,7 +1426,7 @@ internal sealed class FakeNameNoteRepository() : FakeRepository<NameNote>(stamps
     public Dictionary<Guid, NameNote> Notes => Records;
 
     public Task<IReadOnlyList<NameNote>> GetStoredAsync() =>
-        Task.FromResult<IReadOnlyList<NameNote>>(Records.Values.ToList());
+        Task.FromResult<IReadOnlyList<NameNote>>(Stored.ToList());
 
     protected override void Check(NameNote note)
     {

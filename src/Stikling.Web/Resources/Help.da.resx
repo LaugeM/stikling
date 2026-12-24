@@ -2196,4 +2196,10 @@
   <data name="GroupYourPublicPage" xml:space="preserve">
     <value>Din offentlige side</value>
   </data>
+  <data name="UnreadableQ" xml:space="preserve">
+    <value>Hvorfor står der at nogle oplysninger ikke kunne læses?</value>
+  </data>
+  <data name="UnreadableA1" xml:space="preserve">
+    <value>En nyere version kan have gemt noget som denne version ikke forstår. Oplysningerne ligger stadig på enheden. Du kan se en kortere liste over dine planter og stiklinger og læse deres historik. Du kan ikke rette i dem fra listen. Se om der er en opdatering før du prøver igen. Undlad at rydde data i browseren.</value>
+  </data>
 </root>

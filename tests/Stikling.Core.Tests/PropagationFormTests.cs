@@ -70,6 +70,20 @@ public class PropagationFormTests
     }
 
     [Fact]
+    public async Task A_broken_place_cannot_be_cleared_by_editing_a_cutting()
+    {
+        var room = places.Add("Kitchen");
+        var cutting = await StoredPropagation(p => p.PlaceId = room.Id);
+        places.Unreadable.Add(room.Id);
+
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => Forms().EditAsync(cutting.Id, Label));
+
+        Assert.Equal(1, propagations.Saves);
+        Assert.Equal(room.Id, cutting.PlaceId);
+        Assert.Empty(timeline.Entries);
+    }
+
+    [Fact]
     public async Task A_parent_gives_its_names_place_and_the_next_letter_of_its_number()
     {
         var spot = places.Add("Living room");

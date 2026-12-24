@@ -3,6 +3,7 @@
    through QueryChanged; in the overlay the address never changes. *@
 @using System.Globalization
 @implements IAsyncDisposable
+@inject IServiceProvider Services
 @inject CoverPhotos Covers
 @inject SearchService SearchService
 @inject IPlantRepository PlantRepository
@@ -15,6 +16,11 @@
 @inject AccountService Account
 
 <ReloadOnSync Reload="LoadAsync" />
+
+@if (leftOut)
+{
+    <p class="settings-message" role="status">@Strings.Shared.LeftOutSearch</p>
+}
 
 <div class="search-box">
     <input type="search" class="form-control" placeholder="@Strings.Shared.SearchPlaceholder" aria-label="@Strings.Shared.SearchPlaceholder"
@@ -358,7 +364,27 @@
         await LoadAsync();
     }
 
+    private bool leftOut;
+
     private async Task LoadAsync()
+    {
+        try
+        {
+            await LoadIndexAsync();
+            leftOut = false;
+        }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            leftOut = true;
+            suggester = null;
+            dictionaryBrowser = null;
+            covers = new Dictionary<Guid, Guid?>();
+            index = await IndexedDb.DisplayCollection.SearchAsync(Services);
+            Refresh();
+        }
+    }
+
+    private async Task LoadIndexAsync()
     {
         everyday = await Names.GetEverydayNamesAsync();
         index = await SearchService.LoadAsync(e => Labels.For(e), Labels.English, (genus, species, cultivar) => everyday?.For(genus, species, cultivar));
