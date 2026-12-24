@@ -1,0 +1,403 @@
+{
+  "description": "Typed records accepted or refused by the web JSON reader before soil batch actions.",
+  "cases": [
+    {
+      "name": "soilBatches: only defaults",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "soilBatches: unknown date string",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "UsedUpOn": "ikke-en-dato",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilBatches: valid null flag",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "UsedUpOn": null,
+          "DeletedAt": "2026-10-29T12:00:00.1234567+00:00",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "soilBatches: null first date",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "mixedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilBatches: number for name",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "mixName": 2,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilBatches: invalid original id",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "soilMixId": "bad",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilBatches: null creation time",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "createdAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilBatches: invalid notes",
+      "input": {
+        "kind": "soilBatches",
+        "raw": {
+          "notes": {
+            "shape": 1
+          },
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "batchMixings: object for litres",
+      "input": {
+        "kind": "batchMixings",
+        "raw": {
+          "LiTrEs": {
+            "shape": 1
+          },
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "batchMixings: null for litres",
+      "input": {
+        "kind": "batchMixings",
+        "raw": {
+          "litres": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "batchMixings: missing litres",
+      "input": {
+        "kind": "batchMixings",
+        "raw": {
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "batchMixings: quoted decimal",
+      "input": {
+        "kind": "batchMixings",
+        "raw": {
+          "litres": "2.50",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "batchMixings: impossible day",
+      "input": {
+        "kind": "batchMixings",
+        "raw": {
+          "mixedOn": "2026-02-30",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "supplyEntries: object for amount",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "amount": {
+            "shape": 1
+          },
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "supplyEntries: null amount",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "amount": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "supplyEntries: invalid price",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "price": "large",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "supplyEntries: invalid seller",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "sellerId": 7,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "supplyEntries: null supply",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "supplyId": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "supplyEntries: invalid moment",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "at": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "supplyEntries: null price and unknown mark",
+      "input": {
+        "kind": "supplyEntries",
+        "raw": {
+          "price": null,
+          "kind": {
+            "shape": 1
+          },
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "soilMixes: invalid ingredient supply",
+      "input": {
+        "kind": "soilMixes",
+        "raw": {
+          "ingredients": [
+            {
+              "supplyId": 7
+            }
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilMixes: invalid retired date",
+      "input": {
+        "kind": "soilMixes",
+        "raw": {
+          "retiredOn": "2026-02-30",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": false
+      }
+    },
+    {
+      "name": "soilMixes: null ingredients",
+      "input": {
+        "kind": "soilMixes",
+        "raw": {
+          "ingredients": null,
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    },
+    {
+      "name": "soilMixes: null ingredient element",
+      "input": {
+        "kind": "soilMixes",
+        "raw": {
+          "ingredients": [
+            null
+          ],
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "later": {
+            "note": "keep"
+          }
+        }
+      },
+      "expected": {
+        "readable": true
+      }
+    }
+  ]
+}

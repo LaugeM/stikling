@@ -1,0 +1,1171 @@
+{
+  "description": "Compare the live field list, order, choices and counts produced by OwnFieldService.",
+  "cases": [
+    {
+      "name": "da-DK",
+      "input": {
+        "culture": "da-DK",
+        "fields": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Ål",
+            "kind": "FutureKind",
+            "isLink": true,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Aal",
+            "kind": "Choice",
+            "isLink": false,
+            "severalPicks": true,
+            "choices": [
+              "East",
+              "West"
+            ],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Zen",
+            "kind": "Number",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Removed",
+            "kind": "Date",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Date",
+            "kind": "2",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Ål",
+            "kind": 2,
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "name": "Sorta",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "name": "Sort-z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Sort z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Type-1",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Type A",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Rosé-frø",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Rose-jord",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "Rosé z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "name": "Rose a",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "name": "Rose-j",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "name": "Rosé-j",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Rosé-j",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "ROSE-J",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "name": "Sort_z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "name": "Sort.z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "name": "Sort,z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "name": "Sort/z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": " 2,50 ",
+              "abcdef00-1234-4567-89ab-000000000011": " 2,50 "
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "2024-02-29",
+              "abcdef00-1234-4567-89ab-000000000011": "2024-02-29"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "2025-02-29",
+              "abcdef00-1234-4567-89ab-000000000011": "2025-02-29"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "",
+              "abcdef00-1234-4567-89ab-000000000011": ""
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": " \u0085",
+              "abcdef00-1234-4567-89ab-000000000011": " \u0085"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "East\n\nWest",
+              "abcdef00-1234-4567-89ab-000000000011": "East\n\nWest"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "East\nEast",
+              "abcdef00-1234-4567-89ab-000000000011": "East\nEast"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "79228162514264337593543950336",
+              "abcdef00-1234-4567-89ab-000000000011": "79228162514264337593543950336"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "unused"
+            },
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000014",
+          "name": "Date",
+          "kind": "Date",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000028",
+          "name": "Rose a",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000027",
+          "name": "Rosé z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000025",
+          "name": "Rosé-frø",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000029",
+          "name": "Rose-j",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000032",
+          "name": "ROSE-J",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000030",
+          "name": "Rosé-j",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000031",
+          "name": "Rosé-j",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000026",
+          "name": "Rose-jord",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "name": "Sort z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000033",
+          "name": "Sort_z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "name": "Sort-z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000035",
+          "name": "Sort,z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000034",
+          "name": "Sort.z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000036",
+          "name": "Sort/z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000020",
+          "name": "Sorta",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000024",
+          "name": "Type A",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "name": "Type-1",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000012",
+          "name": "Zen",
+          "kind": "Number",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000010",
+          "name": "Ål",
+          "kind": "Text",
+          "holdsLink": true,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 7,
+          "multiple": 2,
+          "notNumber": 6,
+          "notDate": 6
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000011",
+          "name": "Aal",
+          "kind": "Choice",
+          "holdsLink": false,
+          "takesSeveral": true,
+          "choices": [
+            "East",
+            "West"
+          ],
+          "uses": 7,
+          "multiple": 2,
+          "notNumber": 6,
+          "notDate": 6
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000015",
+          "name": "Ål",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        }
+      ]
+    },
+    {
+      "name": "en-US",
+      "input": {
+        "culture": "en-US",
+        "fields": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "name": "Ål",
+            "kind": "FutureKind",
+            "isLink": true,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "name": "Aal",
+            "kind": "Choice",
+            "isLink": false,
+            "severalPicks": true,
+            "choices": [
+              "East",
+              "West"
+            ],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "name": "Zen",
+            "kind": "Number",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "name": "Removed",
+            "kind": "Date",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "name": "Date",
+            "kind": "2",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Ål",
+            "kind": 2,
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "name": "Sorta",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "name": "Sort-z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "name": "Sort z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "name": "Type-1",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "name": "Type A",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Rosé-frø",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "name": "Rose-jord",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "Rosé z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "name": "Rose a",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000029",
+            "name": "Rose-j",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000030",
+            "name": "Rosé-j",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "name": "Rosé-j",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "name": "ROSE-J",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "name": "Sort_z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000034",
+            "name": "Sort.z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000035",
+            "name": "Sort,z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000036",
+            "name": "Sort/z",
+            "kind": "Text",
+            "isLink": false,
+            "severalPicks": false,
+            "choices": [],
+            "future": 43,
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": " 2,50 ",
+              "abcdef00-1234-4567-89ab-000000000011": " 2,50 "
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "2024-02-29",
+              "abcdef00-1234-4567-89ab-000000000011": "2024-02-29"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "2025-02-29",
+              "abcdef00-1234-4567-89ab-000000000011": "2025-02-29"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "",
+              "abcdef00-1234-4567-89ab-000000000011": ""
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": " \u0085",
+              "abcdef00-1234-4567-89ab-000000000011": " \u0085"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000106",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "East\n\nWest",
+              "abcdef00-1234-4567-89ab-000000000011": "East\n\nWest"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "East\nEast",
+              "abcdef00-1234-4567-89ab-000000000011": "East\nEast"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "79228162514264337593543950336",
+              "abcdef00-1234-4567-89ab-000000000011": "79228162514264337593543950336"
+            },
+            "nickname": "Test plant"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "ownFields": {
+              "abcdef00-1234-4567-89ab-000000000010": "unused"
+            },
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000011",
+          "name": "Aal",
+          "kind": "Choice",
+          "holdsLink": false,
+          "takesSeveral": true,
+          "choices": [
+            "East",
+            "West"
+          ],
+          "uses": 7,
+          "multiple": 2,
+          "notNumber": 6,
+          "notDate": 6
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000010",
+          "name": "Ål",
+          "kind": "Text",
+          "holdsLink": true,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 7,
+          "multiple": 2,
+          "notNumber": 6,
+          "notDate": 6
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000015",
+          "name": "Ål",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000014",
+          "name": "Date",
+          "kind": "Date",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000028",
+          "name": "Rose a",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000027",
+          "name": "Rosé z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000025",
+          "name": "Rosé-frø",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000029",
+          "name": "Rose-j",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000032",
+          "name": "ROSE-J",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000030",
+          "name": "Rosé-j",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000031",
+          "name": "Rosé-j",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000026",
+          "name": "Rose-jord",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "name": "Sort z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000033",
+          "name": "Sort_z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "name": "Sort-z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000035",
+          "name": "Sort,z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000034",
+          "name": "Sort.z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000036",
+          "name": "Sort/z",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000020",
+          "name": "Sorta",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000024",
+          "name": "Type A",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000023",
+          "name": "Type-1",
+          "kind": "Text",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000012",
+          "name": "Zen",
+          "kind": "Number",
+          "holdsLink": false,
+          "takesSeveral": false,
+          "choices": [],
+          "uses": 0,
+          "multiple": 0,
+          "notNumber": 0,
+          "notDate": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "description": "Compare the page's edit gate and the order within each nonempty group.",
+  "cases": [
+    {
+      "name": "Open as Viewer",
+      "input": {
+        "role": "Viewer",
+        "kinds": [
+          "Note",
+          "Plant",
+          "Note",
+          "Photo"
+        ]
+      },
+      "expected": {
+        "canEdit": false,
+        "groups": []
+      }
+    },
+    {
+      "name": "Open as Helper",
+      "input": {
+        "role": "Helper",
+        "kinds": [
+          "Note",
+          "Plant",
+          "Note",
+          "Photo"
+        ]
+      },
+      "expected": {
+        "canEdit": false,
+        "groups": []
+      }
+    },
+    {
+      "name": "Open as Editor",
+      "input": {
+        "role": "Editor",
+        "kinds": [
+          "Note",
+          "Plant",
+          "Note",
+          "Photo"
+        ]
+      },
+      "expected": {
+        "canEdit": true,
+        "groups": [
+          {
+            "kind": "Plant",
+            "ids": [
+              "abcdef00-1234-4567-89ab-000000000002"
+            ]
+          },
+          {
+            "kind": "Photo",
+            "ids": [
+              "abcdef00-1234-4567-89ab-000000000004"
+            ]
+          },
+          {
+            "kind": "Note",
+            "ids": [
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000003"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

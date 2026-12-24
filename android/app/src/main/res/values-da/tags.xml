@@ -1,0 +1,21 @@
+<resources>
+    <string name="tags_cant_change_here">Du kan ikke ændre det her i %1$s. %2$s kan give dig flere rettigheder.</string>
+    <string name="tags_cant_change_here_no_owner">Du kan ikke ændre det her i %1$s. Ejeren kan give dig flere rettigheder.</string>
+    <string name="tags_cant_change_title">Ikke tilgængelig her</string>
+    <string name="tags_part_tag_rename_hint">Sider for dette tag følger med til det nye navn. Slår du to tags sammen, viser de planterne fra begge tags.</string>
+    <string name="tags_rooms_no_plant_matches">Ingen planter passer på søgningen.</string>
+    <string name="tags_rooms_no_plants_to_tag">Du har ingen planter at tagge endnu.</string>
+    <string name="tags_rooms_put_it_on">Sæt det på</string>
+    <string name="tags_rooms_tag_already">%1$s havde allerede %2$s.</string>
+    <string name="tags_rooms_tag_error">Kunne ikke tilføje tagget: %1$s</string>
+    <string name="tags_rooms_tag_label">Tag</string>
+    <string name="tags_rooms_tag_merged">%1$s har nu tagget %2$s, som du allerede brugte.</string>
+    <string name="tags_rooms_tag_nothing_changed">Ingen ændringer. %1$s er som før.</string>
+    <string name="tags_rooms_tag_placeholder">fx sjælden</string>
+    <string name="tags_rooms_tag_renamed">Omdøbt til %1$s på %2$s.</string>
+    <string name="tags_rooms_tagged">%1$s tagget.</string>
+    <string name="tags_rooms_tags_empty">Der er ingen tags endnu.</string>
+    <string name="tags_rooms_tags_empty_hint">Tags er dine egne mærker, fx \"sjælden\" eller \"til bytte\". Lav et her, eller tilføj det når du redigerer en plante.</string>
+    <string name="tags_rooms_tags_hint">Lav et tag her ved at vælge de planter det skal på, eller tilføj det når du redigerer en plante. Omdøber du et tag, ændres det på alle planter der har det, og giver du det navnet på et tag du allerede bruger, bliver de to slået sammen.</string>
+    <string name="tags_tags_page_title">Tags · Stikling</string>
+</resources>

@@ -1,0 +1,47 @@
+<resources>
+    <string name="treatment_plans_plans_page_title">Treatment plans · Stikling</string>
+    <string name="treatment_plans_plans_title">Treatment plans</string>
+    <string name="treatment_plans_plans_intro">A set of treatments in order, like a spray, the same spray again after 3 days, and predatory mites after 10 more. Start one on a pest case and the case is due each step in turn. A case keeps its own copy of the steps, so editing a plan here doesn\'t change one that\'s running.</string>
+    <string name="treatment_plans_plans_add_a_plan">Add a plan</string>
+    <string name="treatment_plans_plans_none">No plans yet.</string>
+    <string name="treatment_plans_plans_none_hint">Treatments often come in a sequence: spray, spray again after 3 days, then release predatory mites after 10. Save it once as a plan and start it on a pest case.</string>
+    <string name="treatment_plans_plans_your_plans">Your plans</string>
+    <string name="treatment_plans_plans_step_later">%1$s, %2$s later</string>
+    <string name="treatment_plans_round_page_title">Today\'s treatment</string>
+    <string name="treatment_plans_tick_page_title">Tick off plants</string>
+    <string name="treatment_plans_tick_back_to_case">Back to the case</string>
+    <string name="treatment_plans_tick_gone">That treatment doesn\'t exist or was deleted.</string>
+    <plurals name="treatment_plans_tick_progress">
+        <item quantity="one">%1$d of %2$d plant</item>
+        <item quantity="other">%1$d of %2$d plants</item>
+    </plurals>
+    <string name="treatment_plans_round_what">What are you using?</string>
+    <string name="treatment_plans_treat_recipes">Recipes</string>
+    <string name="treatment_plans_tick_no_plants">This case doesn\'t cover any plants right now.</string>
+    <string name="treatment_plans_tick_found_on">Found on</string>
+    <string name="treatment_plans_round_untick_all">Untick all</string>
+    <string name="treatment_plans_round_tick_all">Tick all %1$d</string>
+    <string name="treatment_plans_tick_failed">Couldn\'t save that tick: %1$s</string>
+    <string name="treatment_plans_plans_edit_plan">Edit plan</string>
+    <string name="treatment_plans_plans_name_placeholder">e.g. Spider mites, three rounds</string>
+    <string name="treatment_plans_plans_steps">Steps</string>
+    <string name="treatment_plans_plans_first_step">First step</string>
+    <string name="treatment_plans_plans_days_after">Days after the step before</string>
+    <string name="treatment_plans_plans_move_up">Move step %1$d up</string>
+    <string name="treatment_plans_plans_move_down">Move step %1$d down</string>
+    <string name="treatment_plans_plans_remove_step">Remove step %1$d</string>
+    <string name="treatment_plans_plans_recipes_for_step">Recipes for step %1$d</string>
+    <string name="treatment_plans_plans_what_placeholder">e.g. Release predatory mites</string>
+    <string name="treatment_plans_plans_note_placeholder">e.g. Hang the sachets near the worst plants</string>
+    <string name="treatment_plans_plans_add_step">Add a step</string>
+    <string name="treatment_plans_plans_repeat">Start over after the last step</string>
+    <string name="treatment_plans_plans_repeat_days">Days before step 1 again</string>
+    <string name="treatment_plans_plans_notes_placeholder">e.g. What this plan is for</string>
+    <string name="treatment_plans_plans_add_plan">Add plan</string>
+    <string name="treatment_plans_plans_delete_confirm">Delete %1$s? Cases following it keep their steps.</string>
+    <string name="treatment_plans_plan_needs_name">Give the plan a name.</string>
+    <string name="treatment_plans_plan_repeat_too_short">A plan that starts over waits at least a day before step 1 comes again.</string>
+    <string name="treatment_plans_plan_needs_step">Add at least one step.</string>
+    <string name="treatment_plans_plan_steps_apart">A step after the first comes at least a day later.</string>
+    <string name="treatment_plans_plan_step_needs_what">Say what each step uses.</string>
+</resources>
