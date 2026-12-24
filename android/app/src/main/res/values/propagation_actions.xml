@@ -119,4 +119,7 @@
     <string name="act_pot_size_in">%1$s, %2$s in</string>
     <string name="act_potup_what">What is pot up?</string>
     <string name="act_potup_help">Rooted ones become plants of their own. You can pot each in its own pot, put them all in one pot as one plant, or pot them into a plant you already have. The propagation keeps its history, and the new plants link back to it.</string>
+    <string name="act_entry_clears_root">The first root date goes too.</string>
+    <string name="act_entry_clears_leaf">The first leaf date goes too.</string>
+    <string name="act_entry_clears_both">The first root and first leaf dates go too.</string>
 </resources>

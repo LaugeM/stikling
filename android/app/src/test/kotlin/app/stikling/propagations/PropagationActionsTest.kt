@@ -581,4 +581,93 @@ class PropagationActionsTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText("Add a note").fetchSemanticsNodes().isEmpty() }
         assertTrue(list("timeline").isEmpty())
     }
+
+    private val entryId = "abcdef00-1234-4567-89ab-000000000070"
+
+    private fun entry(extra: String = "", kind: String = "Note", on: String = "2026-03-05") = RawRecord.read(main, "timeline",
+        """{"id":"$entryId","subjectType":"Propagation","subjectId":"$id","kind":"$kind","text":"Roots showing",
+            "occurredAt":"${on}T12:00:00Z","createdAt":"2026-03-05T12:00:00Z","updatedAt":"2026-03-05T12:00:00Z"$extra}""")
+
+    private fun save(record: RawRecord) = runBlocking { app.records.open().saveLocal(listOf(record)) }
+
+    /** Opens the menu of the history's one entry and picks [item]. */
+    private fun entryMenu(item: String) {
+        val dots = hasContentDescription("More about this entry", substring = true)
+        ui.waitUntil(10_000) { ui.onAllNodes(dots).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(dots).performScrollTo().performClick()
+        ui.onNodeWithText(item).performClick()
+    }
+
+    /** The sheet can be saved once it has read what is stored. */
+    private fun waitToSave() = ui.waitUntil(10_000) {
+        ui.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun openCorrection() {
+        save(entry())
+        openProfile()
+        entryMenu("Correct entry")
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun anEntryIsCorrectedAndWhatWasTypedSurvivesTurningThePhone() {
+        openCorrection()
+        ui.onNode(hasSetTextAction()).assertTextContains("Roots showing").performTextReplacement("Two roots")
+        ui.activityRule.scenario.recreate()
+        waitFor("Two roots")
+        waitToSave()
+        // A sync elsewhere gives it another day in the meantime, which the correction of its text keeps
+        save(entry(on = "2026-03-06"))
+        press("Save")
+        ui.waitUntil(10_000) { text(list("timeline").single()["text"]) == "Two roots" }
+        assertTrue(text(list("timeline").single()["occurredAt"])!!.startsWith("2026-03-06"))
+        ui.waitUntil(10_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        waitFor("Two roots")
+    }
+
+    @Test
+    fun anEntryDeletedElsewhereWhileItIsCorrectedIsNotBroughtBack() {
+        openCorrection()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        waitToSave()
+        save(entry(""","deletedAt":"2026-03-07T00:00:00Z""""))
+        press("Save")
+        waitFor("the entry is no longer here")
+        val stored = list("timeline").single()
+        assertEquals("Roots showing", text(stored["text"]))
+        assertEquals("2026-03-07T00:00:00Z", text(stored["deletedAt"]))
+    }
+
+    @Test
+    fun aCorrectionThatCanNotBeSavedKeepsWhatWasTyped() {
+        openCorrection()
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two roots")
+        waitToSave()
+        runBlocking { app.records.close() }
+        press("Save")
+        waitFor("What you wrote is still here")
+        ui.onNode(hasSetTextAction()).assertTextContains("Two roots")
+    }
+
+    @Test
+    fun deletingAnEntryFirstSaysThatTheFirstRootGoesWithIt() {
+        // Linked to a plant, so it is more than a quiet line and can be deleted, though not corrected
+        save(entry(
+            ""","lines":[{"key":"FirstRootOnDay","args":[{"number":4}]}],"relatedId":"$entryId","relatedType":"Plant"""",
+            kind = "Change",
+        ))
+        openProfile(batch(""","firstRootOn":"2026-03-05""""))
+        entryMenu("Delete entry")
+        waitFor("The first root date goes too.")
+        ui.onNodeWithText("Correct entry").assertDoesNotExist()
+        ui.activityRule.scenario.recreate()
+        waitFor("The first root date goes too.")
+        ui.onNodeWithText("Delete").performClick()
+        ui.waitUntil(10_000) { text(list("timeline").single()["deletedAt"]) != null }
+        assertNull(text(list("propagations").single()["firstRootOn"]))
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithText("The first root date goes too.", substring = true).fetchSemanticsNodes().isEmpty()
+        }
+    }
 }

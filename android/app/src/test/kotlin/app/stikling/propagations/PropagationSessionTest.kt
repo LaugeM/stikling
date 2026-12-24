@@ -12,6 +12,7 @@ import app.stikling.core.propagations.BatchEndChange
 import app.stikling.core.propagations.OutcomeFailure
 import app.stikling.core.propagations.PotUpRequest
 import app.stikling.core.propagations.PropagationDate
+import app.stikling.core.propagations.PropagationMilestone
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -473,5 +474,122 @@ class PropagationSessionTest {
         assertTrue(runCatching { session().addNote(id(600), "Words", null) }.exceptionOrNull() is BatchGoneException)
 
         assertTrue(store.list(MainSpaces.collection, "timeline").isEmpty())
+    }
+
+    private suspend fun entry(
+        number: Int, extra: String = "", kind: String = "Note", on: String = "2026-12-05",
+        active: ActiveRecords = ActiveRecords(),
+    ) =
+        put("timeline", """{"id":"${id(number)}","subjectType":"Propagation","subjectId":"${id(1)}","kind":"$kind",
+            "text":"Words","occurredAt":"${on}T12:00:00Z","createdAt":"2026-12-05T12:00:00Z",
+            "updatedAt":"2026-12-05T12:00:00Z"$extra}""", active)
+
+    private suspend fun storedEntry(number: Int, active: ActiveRecords = ActiveRecords()) =
+        store.find(RecordKey(active.space, "timeline", id(number)))!!
+
+    @Test
+    fun aCorrectionIsMadeFromWhatIsStoredNow() = runBlocking {
+        batch()
+        entry(70)
+        // Another device rewrote the text after the sheet was opened, and only the day was changed here
+        entry(70, ""","Text":"Newer words","unknown":{"number":1.00}""")
+
+        session().correctEntry(id(1), id(70)) { it.text to LocalDate(2026, 12, 7) }
+
+        val data = storedEntry(70).data
+        assertEquals("Newer words", session().entry(id(1), id(70))!!.text)
+        assertTrue(text(data["occurredAt"])!!.startsWith("2026-12-07"))
+        assertTrue(storedEntry(70).json.contains(""""unknown":{"number":1.00}"""))
+        assertEquals(1, saves)
+
+        session().correctEntry(id(1), id(70)) { it.text to it.day!! }
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun theMeasurementsOfAnEntryAreCorrectedAndOutliveItsText() = runBlocking {
+        batch()
+        val day = LocalDate(2026, 12, 5)
+        session().addNote(id(1), "Words", day, MeasureDraft(typed = mapOf("Height" to "12", "Leaves" to "3")), id(70))
+        suspend fun values() = list("measurements").filter { text(it["deletedAt"]) == null }
+            .associate { text(it["kind"]) to text(it["value"]) }
+
+        session().correctEntry(id(1), id(70), MeasureDraft(typed = mapOf("Height" to "14"))) { it.text to day }
+        assertEquals(mapOf("Height" to "14", "Leaves" to "3"), values())
+
+        session().correctEntry(id(1), id(70)) { "" to day }
+        val corrected = session().entry(id(1), id(70))!!
+        assertTrue(corrected.isMeasured && corrected.canCorrect)
+        assertEquals(mapOf("Height" to "14", "Leaves" to "3"), values())
+
+        session().deleteEntry(id(1), id(70))
+        assertNull(session().entry(id(1), id(70)))
+        assertTrue(values().isEmpty())
+    }
+
+    @Test
+    fun anEntryDeletedElsewhereIsGoneAndIsNotBroughtBack() = runBlocking {
+        batch()
+        entry(70, ""","deletedAt":null,"DeletedAt":"2026-12-20T08:00:00Z"""")
+        val before = storedEntry(70).json
+
+        assertNull(session().entry(id(1), id(70)))
+        assertTrue(
+            runCatching { session().correctEntry(id(1), id(70)) { "Other" to today } }.exceptionOrNull() is EntryGoneException,
+        )
+        session().deleteEntry(id(1), id(70))
+
+        assertEquals(before, storedEntry(70).json)
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun deletingTheEntryThatSawTheFirstRootTakesItsDateOffAndSaysSoFirst() = runBlocking {
+        batch(""","firstRootOn":"2026-12-22"""")
+        // Linked to a plant, so it is more than a quiet line and can be deleted, though not corrected
+        entry(
+            70, ""","lines":[{"key":"FirstRootOnDay","args":[{"number":20}]}],"relatedId":"${id(20)}","relatedType":"Plant"""",
+            kind = "Change", on = "2026-12-22",
+        )
+        val opened = session().entry(id(1), id(70))!!
+        assertTrue(opened.canChange && !opened.canCorrect)
+
+        assertEquals(listOf(PropagationMilestone.FirstRoot), session().undoneByDelete(id(1), id(70)))
+        assertEquals("2026-12-22", text(stored().data["firstRootOn"]))
+
+        session().deleteEntry(id(1), id(70))
+        assertEquals(JsonNull, stored().data["firstRootOn"])
+        assertEquals("Started", text(stored().data["stage"]))
+        assertNotNull(text(storedEntry(70).data["deletedAt"]))
+        assertEquals(1, saves)
+
+        // A retry after a stop finds it deleted and leaves the batch alone
+        session().deleteEntry(id(1), id(70))
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun aHelperChangesOnlyTheirOwnNoteAndAViewerNothing() = runBlocking {
+        val helper = helper()
+        batch(active = helper)
+        entry(70, ""","createdBy":"$person"""", active = helper)
+        entry(71, ""","createdBy":"${id(902)}"""", active = helper)
+
+        assertTrue(session(helper).entry(id(1), id(70))!!.canCorrect)
+        assertFalse(session(helper).entry(id(1), id(71))!!.canChange)
+        fails { session(helper).correctEntry(id(1), id(71)) { "Mine now" to today } }
+        fails { session(helper).deleteEntry(id(1), id(71)) }
+        session(helper).correctEntry(id(1), id(70)) { "Mine" to it.day!! }
+        session(helper).deleteEntry(id(1), id(70))
+        assertEquals("Mine", text(storedEntry(70, helper).data["text"]))
+        assertNotNull(text(storedEntry(70, helper).data["deletedAt"]))
+        assertNull(text(storedEntry(71, helper).data["deletedAt"]))
+
+        val viewer = viewer()
+        batch(active = viewer)
+        entry(72, ""","createdBy":"$person"""", active = viewer)
+        fails { session(viewer).correctEntry(id(1), id(72)) { "No" to today } }
+        fails { session(viewer).deleteEntry(id(1), id(72)) }
+        assertEquals("Words", text(storedEntry(72, viewer).data["text"]))
     }
 }

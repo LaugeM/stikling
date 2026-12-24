@@ -46,6 +46,7 @@ import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.measurements.MeasureDraft
 import app.stikling.core.storage.RecordSpace
+import app.stikling.measures.measureLine
 import app.stikling.measures.rememberMeasureBoxes
 import app.stikling.plantform.GuardForm
 import app.stikling.plantform.LocalOpenForms
@@ -327,7 +328,9 @@ private fun Ready(
             val boxes = if (!canMeasure) null else rememberMeasureBoxes(page.ownMeasureKinds, entry.measures, note.measure) {
                 keep(note.copy(measure = it))
             }
-            CorrectNoteSheet(entry, note.text, note.date ?: today, today, text, busy, state.problem,
+            val line = if (entry.isMeasured) measureLine(entry.measures) ?: text.body(entry) else null
+            CorrectNoteSheet(entry.isMeasured, entry.photos.isNotEmpty(), line, note.text, note.date ?: today, today, text, busy,
+                state.problem,
                 { words, day -> keep(note.copy(text = words, day = day.toString())) },
                 // Opening the boxes changes nothing
                 note.copy(measure = note.measure.copy(open = null)) != stored, close, boxes, space) {
@@ -348,7 +351,11 @@ private fun Ready(
                 send { actions.correctCare(entry.id) { now -> changes.over(CareForm.of(now, openedInDanish), CareForm.serializer()).entry(today) } }
             }
         }
-        which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
+        which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(stringResource(when {
+            entry is DiaryCare -> R.string.plant_page_delete_confirm_care
+            entry is DiaryNote && entry.photos.isNotEmpty() -> R.string.plant_page_delete_confirm_photos
+            else -> R.string.plant_page_delete_confirm
+        }), busy, state.problem, close) {
             send { actions.delete(entry) }
         }
         isAction(which) && links.edit != null -> if (which.startsWith("act:")) PlantActionSheet(which, doing) else PlantActionsMenu(which, doing, state.departure?.takeIf { canMark }?.let { stored ->

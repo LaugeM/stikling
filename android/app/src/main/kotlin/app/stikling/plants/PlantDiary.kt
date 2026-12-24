@@ -105,7 +105,7 @@ private fun Entry(
                 is DiaryNote -> text.title(entry)
             }
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (entry.canChange) EntryMenu(entry, title, actions)
+            if (entry.canChange) EntryMenu(title, entry.canCorrect, { actions.correct(entry) }, { actions.delete(entry) })
         }
         when (entry) {
             is DiaryCare -> Care(entry, text)
@@ -114,8 +114,9 @@ private fun Entry(
     }
 }
 
+/** The three dots on an entry of a history, on a plant's page and a propagation's. */
 @Composable
-private fun EntryMenu(entry: DiaryEntry, title: String, actions: DiaryActions) {
+internal fun EntryMenu(title: String, canCorrect: Boolean, correct: () -> Unit, delete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.slim(12.dp)) {
         IconButton(onClick = { open = true }) {
@@ -123,13 +124,13 @@ private fun EntryMenu(entry: DiaryEntry, title: String, actions: DiaryActions) {
                 modifier = Modifier.size(iconSize(24)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(open, { open = false }) {
-            if (entry.canCorrect) DropdownMenuItem({ Text(stringResource(R.string.plant_page_correct)) }, {
+            if (canCorrect) DropdownMenuItem({ Text(stringResource(R.string.plant_page_correct)) }, {
                 open = false
-                actions.correct(entry)
+                correct()
             })
             DropdownMenuItem({ Text(stringResource(R.string.plant_page_delete), color = MaterialTheme.colorScheme.error) }, {
                 open = false
-                actions.delete(entry)
+                delete()
             })
         }
     }

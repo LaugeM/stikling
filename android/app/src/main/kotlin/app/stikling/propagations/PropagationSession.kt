@@ -12,6 +12,7 @@ import app.stikling.core.propagations.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.PlantLogWrites
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import app.stikling.storage.saveWrites
@@ -24,6 +25,9 @@ import kotlinx.datetime.toLocalDateTime
 
 /** A record a sheet was going to change is not stored any more. */
 internal class BatchGoneException : Exception()
+
+/** The entry a sheet was going to change is not in the propagation's history any more. */
+internal class EntryGoneException : Exception()
 
 /** The propagation isn't as it was when the person chose what to do. */
 internal class BatchChangedException : Exception()
@@ -151,6 +155,51 @@ internal class PropagationSession(
             PropagationCareWrites.delete(entry, role, context()) to Unit
         }
     }
+
+    /** An entry of the history as it is stored now, or null when it is gone. */
+    suspend fun entry(batchId: String, entryId: String): BatchEntry? =
+        PropagationLoader(store, space, zone).entry(batchId, entryId, language == "da", active.personId, role)
+
+    /** [correct] makes the correction from the entry as it is stored now. */
+    suspend fun correctEntry(
+        batchId: String, entryId: String, measures: MeasureDraft = MeasureDraft(),
+        correct: (BatchEntry) -> Pair<String?, LocalDate>,
+    ) {
+        write {
+            if (MeasurementForm.isDeleted(batch(batchId))) throw BatchGoneException()
+            val now = entry(batchId, entryId) ?: throw EntryGoneException()
+            val entry = timeline(entryId) ?: throw EntryGoneException()
+            require(now.canCorrect)
+            val (text, day) = correct(now)
+            val context = context()
+            val entries = MeasurementEntries(context, role, language == "da")
+            val measurements = list(RecordKinds.measurements.name)
+            val kinds = list(RecordKinds.ownMeasureKinds.name)
+            val corrected = PlantLogWrites(context, role).correctEntry(batchId, entry, text, day,
+                list(RecordKinds.photos.name) + measurements, entries.keeps(entryId, measures, measurements, kinds),
+                SubjectType.Propagation)
+            corrected + entries.correct(entry, corrected, measures, measurements, kinds) to Unit
+        }
+    }
+
+    /** What deleting the entry would take off the propagation, to say before it is done. */
+    suspend fun undoneByDelete(batchId: String, entryId: String): List<PropagationMilestone> =
+        removal(batchId, timeline(entryId) ?: throw EntryGoneException()).cleared
+
+    /** One that is deleted already is left as it is. */
+    suspend fun deleteEntry(batchId: String, entryId: String) {
+        write {
+            if (entry(batchId, entryId) == null) emptyList<RecordWrite>() to Unit
+            else removal(batchId, checkNotNull(timeline(entryId))).writes to Unit
+        }
+    }
+
+    private suspend fun removal(batchId: String, entry: RawRecord) = PropagationOutcomes(context(), role).deleteEntry(
+        store.find(RecordKey(space, RecordKinds.propagations.name, batchId)), entry,
+        list(RecordKinds.photos.name) + list(RecordKinds.measurements.name),
+    )
+
+    private suspend fun timeline(id: String) = store.find(RecordKey(space, RecordKinds.timeline.name, id))
 
     /** [place] is what the sheet's room picker holds. A room or spot that isn't there yet is made with the plants. */
     suspend fun potUp(batchId: String, request: PotUpRequest, place: String?): PottedUp = write {

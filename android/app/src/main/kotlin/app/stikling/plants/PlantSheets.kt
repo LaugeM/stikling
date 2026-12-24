@@ -30,7 +30,6 @@ import app.stikling.core.plants.*
 import app.stikling.core.storage.RecordSpace
 import app.stikling.measures.MeasureBoxes
 import app.stikling.measures.MeasureFields
-import app.stikling.measures.measureLine
 import app.stikling.core.today.HarvestUnit
 import app.stikling.lowScreen
 import kotlin.time.Instant
@@ -117,19 +116,22 @@ internal fun NoteSheet(
 
 @Composable
 internal fun CorrectNoteSheet(
-    entry: DiaryNote, text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
+    isMeasured: Boolean, hasPhotos: Boolean,
+    /** What an entry of measurements says, for someone who can't change them. */
+    line: String?,
+    text: String, day: LocalDate, today: LocalDate, words: DiaryText, busy: Boolean, problem: SaveProblem?,
     change: (String, LocalDate) -> Unit, changed: Boolean, close: () -> Unit,
     measures: MeasureBoxes? = null, space: RecordSpace? = null, submit: () -> Unit,
 ) {
     // An entry of measurements keeps at least one
-    val ready = if (entry.isMeasured) measures?.any ?: true
-        else text.isNotBlank() || entry.photos.isNotEmpty() || measures?.any == true
+    val ready = if (isMeasured) measures?.any ?: true
+        else text.isNotBlank() || hasPhotos || measures?.any == true
     Sheet(stringResource(R.string.plant_page_correct), stringResource(R.string.plant_page_save),
         ready, busy, problem, close, { if (measures?.check() != false) submit() }, changed) {
         // The line of an entry of measurements is written from them
-        if (!entry.isMeasured) WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null,
+        if (!isMeasured) WordsField(text, { change(it, day) }, R.string.plant_page_corrected_note, null,
             focused = measures == null || measures.tries == 0)
-        else if (measures == null) (measureLine(entry.measures) ?: words.body(entry))?.let { Text(it) }
+        else if (measures == null) line?.let { Text(it) }
         measures?.let { MeasureFields(it, space, !busy) }
         DayField(R.string.plant_page_happened_on, day, today, words) { change(text, it) }
     }
@@ -366,7 +368,7 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
 }
 
 @Composable
-internal fun DeleteDialog(entry: DiaryEntry, busy: Boolean, problem: SaveProblem?, close: () -> Unit, delete: () -> Unit) {
+internal fun DeleteDialog(message: String, busy: Boolean, problem: SaveProblem?, close: () -> Unit, delete: () -> Unit) {
     AlertDialog(close, confirmButton = {
         TextButton(delete, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
             Text(stringResource(R.string.plant_page_delete_yes))
@@ -375,11 +377,7 @@ internal fun DeleteDialog(entry: DiaryEntry, busy: Boolean, problem: SaveProblem
         title = { Text(stringResource(R.string.plant_page_delete), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(when {
-                    entry is DiaryCare -> R.string.plant_page_delete_confirm_care
-                    entry is DiaryNote && entry.photos.isNotEmpty() -> R.string.plant_page_delete_confirm_photos
-                    else -> R.string.plant_page_delete_confirm
-                }))
+                Text(message)
                 problem?.let { ProblemLine(stringResource(if (it == SaveProblem.Failed) R.string.plant_page_problem_failed_tap else it.inForm)) }
             }
         }, containerColor = MaterialTheme.colorScheme.surface)

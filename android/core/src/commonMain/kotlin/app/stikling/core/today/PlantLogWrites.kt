@@ -119,9 +119,11 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>,
         /** The entry has measurements after this, so a note without text or photos becomes an entry of them. */
         keepsMeasurements: Boolean = false,
+        /** A propagation's entry is corrected the same way, and [plantId] is then the propagation. */
+        subjectType: SubjectType = SubjectType.Plant,
     ): List<RecordWrite> {
         val data = entry.dataAsRead()
-        checkEntry(plantId, entry)
+        checkEntry(plantId, entry, subjectType)
         val kind = data["kind"].string
         val measured = kind == "Change" && data["event"].string == "Measured"
         require(!entry.set("deletedAt") && (measured || kind == "Note" || kind == "Photo"))
@@ -164,10 +166,10 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         }
         val writes = mutableListOf(RecordWrite.Edit(entry.key, edits))
         if (!sameDay) {
-            writes += photos.map { RecordWrite.Edit(it.key, listOf(set("takenAt", at), set("updatedAt", nextStamp(it)))) }
-            writes += measurementsOf(entry, stored).map {
-                RecordWrite.Edit(it.key, listOf(set("measuredAt", at), set("updatedAt", nextStamp(it))))
-            }
+            fun moved(row: RawRecord, field: String) =
+                RecordWrite.Edit(row.key, row.data.setEdits(field, at) + row.data.setEdits("updatedAt", nextStamp(row)))
+            writes += photos.map { moved(it, "takenAt") }
+            writes += measurementsOf(entry, stored).map { moved(it, "measuredAt") }
         }
         return writes
     }
@@ -196,10 +198,11 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         }
     }
 
-    private fun checkEntry(plantId: String, entry: RawRecord) {
+    private fun checkEntry(plantId: String, entry: RawRecord, subjectType: SubjectType = SubjectType.Plant) {
         require(entry.key.space == context.space && entry.key.kind == "timeline")
         val data = entry.dataAsRead()
-        require(guid(data["subjectId"].string) == validId(plantId) && (data["subjectType"].string ?: "Plant") == "Plant")
+        require(guid(data["subjectId"].string) == validId(plantId) &&
+            (data["subjectType"].string ?: "Plant").equals(subjectType.name, ignoreCase = true))
         require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
     }
 

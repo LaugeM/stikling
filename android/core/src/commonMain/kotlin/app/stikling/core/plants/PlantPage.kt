@@ -102,10 +102,23 @@ data class DiaryNote(
     override val canChange: Boolean,
     val measures: List<EntryMeasure> = emptyList(),
 ) : DiaryEntry {
-    val isMeasured get() = kind == TimelineKind.Change && event == TimelineEvent.Measured
-    /** Other entries copy something stored elsewhere, so they can only be deleted. */
-    val canCorrect get() = canChange && (kind == TimelineKind.Note || kind == TimelineKind.Photo || isMeasured)
+    val isMeasured get() = measuredEntry(kind, event)
+    val canCorrect get() = canChange && correctableEntry(kind, event)
 }
+
+internal fun measuredEntry(kind: TimelineKind?, event: TimelineEvent?) =
+    kind == TimelineKind.Change && event == TimelineEvent.Measured
+
+/** Other entries copy something stored elsewhere, so they can only be deleted. */
+internal fun correctableEntry(kind: TimelineKind?, event: TimelineEvent?) =
+    kind == TimelineKind.Note || kind == TimelineKind.Photo || measuredEntry(kind, event)
+
+/** A line the app wrote about a change. It is history, and nothing opens from it. */
+internal fun writtenByApp(data: JsonObject, kind: TimelineKind?, event: TimelineEvent?) =
+    (kind == TimelineKind.Change || kind == TimelineKind.Created || kind == TimelineKind.Propagated) &&
+        event != TimelineEvent.Measured && (data["photoIds"] as? JsonArray).orEmpty().none { guid(it.string) != null } &&
+        (data["mentions"] as? JsonArray).orEmpty().none { (it as? JsonObject)?.text("name") != null } &&
+        !data.hasValue("relatedId") && !data.hasValue("pestCaseId")
 
 data class DiaryCare(
     override val id: String,
@@ -312,9 +325,7 @@ private fun readEntry(
     val lines = (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
     val ids = (data["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
     val names = (data["mentions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("name") }
-    val writtenByApp = (kind == TimelineKind.Change || kind == TimelineKind.Created || kind == TimelineKind.Propagated) &&
-        event != TimelineEvent.Measured && ids.isEmpty() && names.isEmpty() && !data.hasValue("relatedId") && !data.hasValue("pestCaseId")
-    if (writtenByApp) return DiaryLine(id, at, event, text, lines)
+    if (writtenByApp(data, kind, event)) return DiaryLine(id, at, event, text, lines)
 
     val photos = ids.distinct().mapNotNull(pictures::get)
     // Its photos are gone or are references, which have their own place
