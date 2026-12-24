@@ -39,7 +39,7 @@ class MeasurementFormTest {
 
     private fun measurement(id: Int, kind: String, value: String, updated: String = "2026-12-10T10:00:00Z") = RawRecord.read(
         space, "measurements",
-        """{"id":"abcdef00-1234-4567-89ab-0000000005$id","entryId":"$entryId","subjectType":"Plant","subjectId":"$plant",
+        """{"id":"abcdef00-1234-4567-89ab-00000000050$id","entryId":"$entryId","subjectType":"Plant","subjectId":"$plant",
             "kind":"$kind","value":$value,"measuredAt":"2026-12-10T10:00:00Z","updatedAt":"$updated","deletedAt":null,"future":true}""",
     )
 
