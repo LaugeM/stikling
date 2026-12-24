@@ -780,6 +780,18 @@ class SyncEngineTest {
     }
 
     @Test
+    fun firstSettingsGetTheSameDateInEverySpelling() = runTest {
+        val local = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"System","photoReminder":true}"""
+        val theirs = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","deletedAt":null,"theme":"Dark","UpdatedAt":"$now"}"""
+
+        val merged = afterFirstRace(local, theirs)
+
+        assertEquals(JsonPrimitive(true), merged["photoReminder"])
+        assertTrue(RecordStamp.read(merged, zone)!!.updatedAt > now)
+        assertEquals(merged["updatedAt"], merged["UpdatedAt"])
+    }
+
+    @Test
     fun firstSettingsUnderAnotherIdLeaveOnlyTheMergedRecord() = runTest {
         assertEquals(SyncResult(0, 0, 0), engine().syncSettings(person))
         val json = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","notifyAt":"09:30:00"}"""
