@@ -141,6 +141,14 @@ public sealed class BackupData
         List(RecordKinds.NameChecks, d => d.NameChecks, (d, l) => d.NameChecks = l),
     ];
 
+    /// <summary>
+    /// The lists in the order a restore saves them. Sellers and containers come first, since the app makes
+    /// the ones it lacks out of the text on plants and cuttings. A restore that stopped in between would
+    /// otherwise leave the text without them, and one made then is newer than the backup's own.
+    /// </summary>
+    public static IReadOnlyList<BackupList> RestoreOrder { get; } =
+        [.. Lists.OrderBy(l => l.Kind == RecordKinds.Sellers || l.Kind == RecordKinds.Pots ? 0 : 1)];
+
     private static BackupList<T> List<T>(RecordKind<T> kind, Func<BackupData, List<T>> get, Action<BackupData, List<T>> set)
         where T : Entity => new(kind, get, set);
 

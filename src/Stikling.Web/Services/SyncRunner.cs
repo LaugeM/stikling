@@ -619,9 +619,9 @@ public sealed class SyncRunner(
             }
 
             // The records are in, and this run still has the lock, so no other tab can save a seller
-            // between the reading and the writing
-            token.ThrowIfCancellationRequested();
-            var adopted = await adoption.AfterRecordsAsync(result, access);
+            // between the reading and the writing. A run cut short here leaves it to the next one, and the
+            // pages still hear about the records that came
+            var adopted = !token.IsCancellationRequested && await adoption.AfterRecordsAsync(result, access);
 
             // Never throws, so a problem with the links can't stop the photos
             await shares.RefreshAsync(collection.Id);

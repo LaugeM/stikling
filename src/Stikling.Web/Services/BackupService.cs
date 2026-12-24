@@ -389,7 +389,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var counts = new MergeCounts();
         var now = time.GetUtcNow();
         MergeResult<Photo>? photoMeta = null;
-        foreach (var list in BackupData.Lists)
+        foreach (var list in BackupData.RestoreOrder)
         {
             if (ReferenceEquals(list, BackupData.PhotoList))
             {
