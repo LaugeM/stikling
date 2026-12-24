@@ -7,6 +7,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.plants.*
 import app.stikling.core.today.HarvestUnit
+import app.stikling.core.timeline.HistoryText
 import app.stikling.core.today.ProblemText
 import app.stikling.core.care.WateringForm
 import java.math.BigDecimal
@@ -167,20 +168,16 @@ internal class DiaryText(private val resources: Resources, private val language:
     fun body(entry: DiaryNote): String? {
         if (entry.kind == TimelineKind.Note || entry.kind == TimelineKind.Photo) return entry.text
         if (entry.isMeasured) entry.lines.singleOrNull()?.let(::measurements)?.let { return it }
-        return lines(entry.text, entry.lines)
+        return lines(entry.text, entry.lines, entry.kind, entry.event)
     }
 
-    fun body(line: DiaryLine): String? = lines(line.saved, line.lines)
+    fun body(line: DiaryLine): String? = lines(line.saved, line.lines, event = line.event)
 
-    /** The saved text is English with lengths in centimetres. A line this version doesn't know is shown as it was saved. */
-    fun lines(saved: String?, lines: List<JsonObject>): String? {
-        val english = language == "en"
-        if (english && !inches || lines.isEmpty()) return saved
-        val stored = saved.orEmpty().split('\n')
-        return lines.mapIndexed { i, line ->
-            line(line) ?: if (!english && stored.size == lines.size) stored[i] else return saved
-        }.joinToString("\n")
-    }
+    /** The saved text is English with lengths in centimetres. [HistoryText.show] has what is shown when. */
+    fun lines(
+        saved: String?, lines: List<JsonObject>, kind: TimelineKind? = null, event: TimelineEvent? = null,
+        render: (JsonObject) -> String? = ::line,
+    ): String? = HistoryText.show(saved, lines, kind, event, language == "en", inches, render)
 
     private fun toInches(value: BigDecimal, perInch: String) = value.divide(BigDecimal(perInch), MathContext.DECIMAL128)
 

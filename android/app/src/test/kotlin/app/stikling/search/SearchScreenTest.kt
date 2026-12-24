@@ -1,6 +1,8 @@
 package app.stikling.search
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,11 +36,13 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.problems.LocalOpenProblem
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,7 +105,7 @@ class SearchScreenTest {
         await("Search everything")
         ui.onNodeWithText("Search").assert(heading)
         ui.onNode(hasSetTextAction()).assertIsFocused()
-        ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertIsDisplayed()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, rooms and spots.").assertIsDisplayed()
 
         // Search plants and open one, then go back and keep the query.
         ui.onNode(hasSetTextAction()).performTextInput("monstera")
@@ -262,7 +266,7 @@ class SearchScreenTest {
 
         current = CollectionView(spaceB, 2)
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Aloe").fetchSemanticsNodes().isEmpty() }
-        ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertExists()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, rooms and spots.").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("basil")
         await("Basil")
     }
@@ -285,6 +289,78 @@ class SearchScreenTest {
         await("Ingen resultater for 'ukendt'.")
         ui.onNodeWithText("Tjek stavningen, eller prøv med færre ord.").assertIsDisplayed()
         assertTrue(ui.activity.resources.configuration.fontScale == 2f)
+    }
+
+    private fun seedWishAndProblemNotes() = runBlocking {
+        app.records.open().saveLocal(listOf(
+            record("plants", """{"id":"${id(10)}","nickname":"Fern"}"""),
+            record("wishes", """{"id":"${id(40)}","name":"Holey one","notes":"Peru form","createdAt":"2026-10-01T12:00:00Z"}"""),
+            record("wishes", """{"id":"${id(41)}","name":"Found one","gotOn":"2026-10-02","createdAt":"2026-10-01T12:00:00Z"}"""),
+            record("problems", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(10)}","startedOn":"2026-10-01","signs":["Spots"],"note":"crispy edges"}"""),
+            record("problemUpdates", """{"id":"${id(51)}","problemId":"${id(50)}","occurredOn":"2026-10-03","note":"less crispy"}"""),
+            record("pestCases", """{"id":"${id(60)}","pest":"Thrips","startedOn":"2026-10-04","plantIds":[],"notes":"silver streaks"}"""),
+            record("pestTreatments", """{"id":"${id(61)}","caseId":"${id(60)}","occurredOn":"2026-10-05","what":"Soap spray"}"""),
+        ))
+    }
+
+    @Test
+    fun findsWishesAndTheNotesOfProblemsAndPestsAndOpensTheirPages() {
+        seedWishAndProblemNotes()
+        val pages = mutableListOf<String>()
+        val problemPages = mutableListOf<String>()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalOpenProblem provides { page -> problemPages.add(page) }) {
+                        SearchScreen(
+                            collection = CollectionView(MainSpaces.collection),
+                            openStore = { app.records.open() },
+                            media = app.media,
+                            onClose = {},
+                        ) { opened, close ->
+                            if (opened.isNotEmpty()) {
+                                pages.addAll(opened)
+                                LaunchedEffect(opened) { close(emptyList()) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        await("Search everything")
+
+        ui.onNode(hasSetTextAction()).performTextInput("one")
+        await("WISHES · 2")
+        ui.onNodeWithText("WISHES · 2").assert(heading)
+        ui.onNodeWithText("Got").assertExists()
+        ui.onNodeWithText("Holey one").performClick()
+        ui.waitUntil(5_000) { pages.isNotEmpty() }
+        assertTrue(pages.first().startsWith("wish-edit:${id(40)}|"))
+
+        fun open(query: String, snippet: String, page: String) {
+            ui.onNode(hasSetTextAction()).performTextReplacement(query)
+            await(snippet)
+            problemPages.clear()
+            ui.onNodeWithText(snippet).performClick()
+            ui.waitUntil(5_000) { problemPages.isNotEmpty() }
+            assertEquals(listOf(page), problemPages.toList())
+        }
+        open("edges", "crispy edges", "problem:${id(50)}")
+        open("less", "less crispy", "problem:${id(50)}")
+        open("streaks", "silver streaks", "case:${id(60)}")
+        open("soap", "Soap spray", "case:${id(60)}")
+    }
+
+    @Test
+    fun aWishOpensItsPageAndBackLeadsToTheResults() {
+        seedWishAndProblemNotes()
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("peru")
+        await("WISHES · 1")
+        ui.onNodeWithText("Holey one").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("WISHES · 1").fetchSemanticsNodes().isEmpty() }
+        await("Holey one")
     }
 
     @Test

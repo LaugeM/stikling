@@ -142,11 +142,11 @@ internal class PropagationText(private val resources: Resources, inches: Boolean
     // The web saves the English text alongside the lines. Keep it when a line is newer than this reader.
     fun body(entry: BatchEntry): String? {
         if (entry.kind == TimelineKind.Note) return entry.text
-        return lines(entry.text, entry.lines)
+        return lines(entry.text, entry.lines, entry.kind, entry.event)
     }
 
-    fun lines(saved: String?, lines: List<JsonObject>): String? =
-        if (lines.isEmpty()) saved else lines.map { line(it) ?: diary.line(it) ?: return saved }.joinToString("\n")
+    fun lines(saved: String?, lines: List<JsonObject>, kind: TimelineKind? = null, event: TimelineEvent? = null): String? =
+        diary.lines(saved, lines, kind, event) { line(it) ?: diary.line(it) }
 
     private fun line(line: JsonObject): String? {
         val key = (line["key"] as? JsonPrimitive)?.content
