@@ -1519,7 +1519,7 @@ else
         pickedTags.Clear();
         foreach (var tag in filters.Tags)
             if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase))
-                || PlantTags.LivingElsewhere(livingElsewhere, [tag]).Count > 0)
+                || livingElsewhere.Any(p => PlantTags.Has(p, tag)))
                 pickedTags.Add(tag);
         picks.Clear();
         foreach (var pick in filters.Picks)
