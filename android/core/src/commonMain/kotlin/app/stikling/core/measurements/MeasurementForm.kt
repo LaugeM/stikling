@@ -57,11 +57,17 @@ enum class MeasureError { NotANumber, Negative, NotWhole, KindGone }
 data class MeasureRead(val values: List<MeasureValue>, val errors: Map<String, MeasureError>)
 
 object MeasurementForm {
-    /** The live values of each entry, one for each kind (the newest if a merge made two), in the web's order. */
-    fun byEntry(rows: List<RawRecord>, zone: TimeZone, danish: Boolean): Map<String, List<EntryMeasure>> {
+    /**
+     * The live values of each entry, one for each kind (the newest if a merge made two), in the web's order.
+     * To show them, give [kindNames] so own kinds go by the last name they had.
+     */
+    fun byEntry(
+        rows: List<RawRecord>, zone: TimeZone, danish: Boolean, kindNames: Map<String, String> = emptyMap(),
+    ): Map<String, List<EntryMeasure>> {
         val names = FieldNames(danish)
         return rows.mapNotNull { row -> read(row)?.let { it to (row.updated(zone) ?: Instant.DISTANT_PAST) } }
             .sortedByDescending { it.second }.map { it.first }.distinctBy { it.entryId to it.key }
+            .map { value -> value.ownKindId?.let(kindNames::get)?.let { value.copy(name = it) } ?: value }
             .groupBy { it.entryId }.mapValues { (_, values) ->
                 values.sortedWith { a, b ->
                     (a.kind?.ordinal ?: Int.MAX_VALUE).compareTo(b.kind?.ordinal ?: Int.MAX_VALUE)
@@ -69,6 +75,11 @@ object MeasurementForm {
                 }
             }
     }
+
+    /** The name of every stored own kind by id, removed ones too. One stored without a name is left out. */
+    fun kindNames(rows: List<RawRecord>): Map<String, String> = rows.mapNotNull { row ->
+        row.data.webField("name").string?.takeIf { it.isNotBlank() }?.let { row.key.id to it }
+    }.toMap()
 
     /** The order in which the first of two values of a kind is the one that counts. */
     fun newestFirst(rows: List<RawRecord>, zone: TimeZone) = rows.sortedByDescending { it.updated(zone) ?: Instant.DISTANT_PAST }
