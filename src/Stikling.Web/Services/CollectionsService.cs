@@ -100,12 +100,18 @@ public sealed class CollectionsService(
     {
         await LoadAsync();
 
+        // Signing out forgets which collection the main database syncs with, and their list still says. Only
+        // when this person was the last one here: after someone else, the database holds that one's data too
+        var person = me.PersonId.ToString("D");
+        var heldByMain = await files.GetAsync(PersonKey) == person
+            ? (await ReadRegistryAsync(person))?.MainCollectionId
+            : null;
+
         // Someone else is signed in than the person whose list this was. Theirs is read, and the shared
         // collection that was open isn't in it, so the main database opens
         if (registry?.PersonId != me.PersonId)
         {
-            registry = await ReadRegistryAsync(me.PersonId.ToString("D"));
-            await files.SetAsync(PersonKey, me.PersonId.ToString("D"));
+            registry = await ReadRegistryAsync(person);
             if (openId is { } open && registry?.Find(open) is null)
             {
                 openId = null;
@@ -113,7 +119,9 @@ public sealed class CollectionsService(
             }
         }
 
-        var storedMain = openId is null ? (await store.GetStateAsync())?.CollectionId : registry?.MainCollectionId;
+        var storedMain = openId is null
+            ? (await store.GetStateAsync())?.CollectionId ?? heldByMain
+            : registry?.MainCollectionId;
         var mine = me.Collections
             .Select(c => new RegisteredCollection(c.Id, c.Name, CollectionRoles.Parse(c.Role), c.ManagesPeople, c.IsOwner, c.OwnerName))
             .ToList();
@@ -127,6 +135,8 @@ public sealed class CollectionsService(
         }
 
         await SaveRegistryAsync(update.Registry);
+        // After the list is saved, so an older one of theirs is never read as that of the last one here
+        await files.SetAsync(PersonKey, person);
         return update.Registry;
     }
 

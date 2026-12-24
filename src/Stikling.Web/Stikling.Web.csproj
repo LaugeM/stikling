@@ -38,4 +38,8 @@
     <ProjectReference Include="..\Stikling.Core\Stikling.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Stikling.Web.Tests" />
+  </ItemGroup>
+
 </Project>

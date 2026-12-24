@@ -121,7 +121,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// The person's place in the collection. An editor sends everything, a helper only what they added of the
     /// kinds helpers may send, and a viewer nothing. Everyone's own settings are sent. A change the role can't
     /// send is taken off the change list, since the server would only turn it away, and counted in the result's
-    /// Dropped, so the person can be warned.
+    /// Dropped, so the person can be warned. Not counted when the server has that version already, as happens to
+    /// records queued again when the device starts over.
     /// </param>
     /// <param name="cancellationToken">Stops the sync, e.g. when the app closes or signs out.</param>
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
@@ -138,6 +139,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         var received = 0;
         var moreToFetch = true;
         var startedOver = false;
+
+        // The versions fetched in this run, to tell a change that can't be sent from a record that was only queued again
+        var onServer = new Dictionary<(string Kind, Guid Id), DateTimeOffset>();
 
         // It ends because the cursor only moves forward. An answer that doesn't move it, or a second one
         // that starts over, would come back the same for ever
@@ -156,6 +160,11 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
             var moved = page.Next > state.Cursor;
             received += await SaveAsync(page.Records);
+            foreach (var record in page.Records)
+            {
+                if (!me.CanEdit && RecordStamp.TryRead(record.Data, out var stamp))
+                    onServer[(record.Kind, stamp.Id)] = stamp.UpdatedAt;
+            }
             state = state with { Cursor = page.Next };
             await store.SaveStateAsync(state);
             moreToFetch = page.More;
@@ -167,7 +176,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (settings is { } pulled)
             received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
-        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
+        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, firstSettings: settings is null, onServer, cancellationToken);
         return new SyncResult(received + newer, sent, refused, dropped, moreToFetch);
     }
 
@@ -181,9 +190,10 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     }
 
     private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(
-        Guid collectionId, MemberAccess me, bool firstSettings, CancellationToken cancellationToken)
+        Guid collectionId, MemberAccess me, bool firstSettings,
+        IReadOnlyDictionary<(string Kind, Guid Id), DateTimeOffset> onServer, CancellationToken cancellationToken)
     {
-        int sent = 0, newer = 0;
+        int sent = 0, newer = 0, unchanged = 0;
 
         // Refused ones stay on the list for next time, but aren't sent again in this sync
         var refused = new HashSet<(string Kind, Guid Id)>();
@@ -263,13 +273,19 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 if (cantSend.Count > 0)
                 {
                     foreach (var record in cantSend)
+                    {
                         dropped.Add((record.Kind, record.Id));
+                        if (RecordStamp.TryRead(record.Data!.Value, out var stamp)
+                            && onServer.TryGetValue((record.Kind, stamp.Id), out var there) && there == stamp.UpdatedAt)
+                            unchanged++;
+                    }
+
                     await store.DropPendingAsync(cantSend);
                 }
             }
         }
 
-        return (sent, newer, refused.Count, dropped.Count);
+        return (sent, newer, refused.Count, dropped.Count - unchanged);
     }
 
     /// <summary>Sends the settings and saves what the server kept. Says how many were saved here, or null when it refused them.</summary>

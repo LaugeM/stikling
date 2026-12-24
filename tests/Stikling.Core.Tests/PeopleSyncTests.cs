@@ -231,6 +231,63 @@ public class PeopleSyncTests
         Assert.Equal(me, phone.Get<CareLog>("careLogs", log.Id)?.CreatedBy);
     }
 
+    /// <summary>A device that has synced the collection, then signed out and in, so everything on it is queued again.</summary>
+    private async Task SignInAgainAfter(Action whileSignedOut)
+    {
+        await Sync(CollectionRole.Editor);
+        phone.State = null;
+        whileSignedOut();
+        server.Pushed.Clear();
+    }
+
+    [Theory]
+    [InlineData(CollectionRole.Helper)]
+    [InlineData(CollectionRole.Viewer)]
+    public async Task What_the_server_already_has_isnt_counted_as_dropped(CollectionRole role)
+    {
+        var plant = Plant("Monstera");
+        var deleted = Plant("Pothos");
+        deleted.DeletedAt = Monday;
+        var log = Log(Guid.NewGuid());
+        phone.Save(Plants, plant);
+        phone.Save(Plants, deleted);
+        phone.Save("careLogs", log);
+        server.Caller = me;
+        await SignInAgainAfter(() => { });
+
+        var result = await Sync(role);
+
+        Assert.Equal(0, result.Dropped);
+        Assert.Equal(0, result.Sent);
+        Assert.Empty(phone.Pending);
+    }
+
+    [Theory]
+    [InlineData(CollectionRole.Editor, 2, 0)]
+    [InlineData(CollectionRole.Helper, 1, 1)]
+    [InlineData(CollectionRole.Viewer, 0, 2)]
+    public async Task Changes_made_while_signed_out_are_sent_as_far_as_the_role_allows(CollectionRole role, int sent, int dropped)
+    {
+        var plant = Plant("Monstera");
+        var log = Log(me);
+        phone.Save(Plants, plant);
+        await SignInAgainAfter(() =>
+        {
+            plant.Nickname = "Big Monstera";
+            plant.UpdatedAt = Monday.AddHours(1);
+            phone.Save(Plants, plant);
+            phone.Save("careLogs", log);
+        });
+
+        var result = await Sync(role);
+
+        // An editor's sync sends the unchanged records again too, and there are none here
+        Assert.Equal(sent, result.Sent);
+        Assert.Equal(dropped, result.Dropped);
+        Assert.Empty(phone.Pending);
+        Assert.Equal("Big Monstera", phone.Get<Plant>(Plants, plant.Id)!.Nickname);
+    }
+
     /// <summary>A device whose record is changed again between reading the change list and dropping it.</summary>
     private sealed class ChangesAfterReading(FakeSyncStore inner, Plant plant) : ISyncStore
     {
