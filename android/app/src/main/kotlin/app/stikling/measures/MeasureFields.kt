@@ -96,7 +96,9 @@ internal fun MeasureFields(boxes: MeasureBoxes, space: RecordSpace?, enabled: Bo
                 OutlinedTextField(
                     MeasurementForm.text(field, boxes.stored, boxes.draft, boxes.inches, boxes.danish),
                     { boxes.change(MeasurementForm.type(field, it, boxes.stored, boxes.draft, boxes.inches, boxes.danish)) },
-                    Modifier.weight(1f).focusRequester(requester).semantics { if (wrong != null) error(wrong) },
+                    // The width is what a box asks for when the rows are laid out, and the weight then stretches it.
+                    // Without it a text field asks for 280 dp, and no phone has room for two
+                    Modifier.weight(1f).width(140.dp).focusRequester(requester).semantics { if (wrong != null) error(wrong) },
                     enabled = enabled, label = { Text(label) }, isError = wrong != null, singleLine = true, shape = ControlShape,
                     supportingText = wrong?.let { { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
                     keyboardOptions = KeyboardOptions(keyboardType = if (field.length) KeyboardType.Decimal else KeyboardType.Number),
