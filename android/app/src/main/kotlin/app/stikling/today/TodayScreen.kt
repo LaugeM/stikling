@@ -312,6 +312,13 @@ private fun LazyListScope.comingBack(notes: List<ComingBackUi>, actions: TodayCo
     item(key = "coming-back:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
 }
 
+private fun spokenNote(text: String): String {
+    val flat = text.replace(Regex("\\s+"), " ").trim()
+    if (flat.length <= 60) return flat
+    val cut = if (flat[60].isLowSurrogate() && flat[59].isHighSurrogate()) 59 else 60
+    return flat.take(cut) + "…"
+}
+
 /** One note: whose it is, which opens that page, what was written and when, and the two answers. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -352,15 +359,20 @@ private fun ComingBackCard(
             Text(note.written, Modifier.padding(top = 4.dp, bottom = 6.dp), style = metaStyle())
         }
         if (note.canChange && actions != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val spoken = spokenNote(note.note)
+            val about = listOfNotNull(note.name, spoken.takeIf { it.isNotEmpty() }, note.written).joinToString(", ")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 val idle = actions.state.busy == null
                 val done = stringResource(R.string.today_coming_back_done)
                 val again = stringResource(R.string.today_coming_back_again)
                 // Several notes have the same two buttons, so a screen reader also hears which note it is
                 OutlineButton(done, { actions.answer(note, again = false) },
-                    Modifier.semantics { contentDescription = "$done, ${note.name}, ${note.written}" }, idle)
+                    Modifier.semantics { contentDescription = "$done, $about" }, idle)
                 OutlineButton(again, { actions.answer(note, again = true) },
-                    Modifier.semantics { contentDescription = "$again, ${note.name}, ${note.written}" }, idle)
+                    Modifier.semantics { contentDescription = "$again, $about" }, idle)
             }
             if (actions.state.failed == note.id) {
                 Message(stringResource(R.string.plant_page_problem_failed_tap), error = true)

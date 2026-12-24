@@ -95,19 +95,19 @@ class PlantPageScreenTest {
     fun closeStore() = runBlocking { app.records.close() }
 
     private fun page(role: CollectionRole = CollectionRole.Editor, plant: String = "", note: String = "New leaf", noted: Int = -1, care: String = "Rain",
-        noteDeleted: Boolean = false, ownMeasure: String? = null): PlantPage {
+        noteDeleted: Boolean = false, ownMeasure: String? = null, comingBack: String = ""): PlantPage {
         val store = MemoryRecordStore()
         return runBlocking {
             store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
-            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"$note","occurredAt":"${day(noted)}T10:00:00Z"${if (noteDeleted) ""","deletedAt":"${day(0)}T10:00:00Z"""" else ""}$comingBack}""")
             store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"$care"}""")
             if (ownMeasure != null) store.put("ownMeasureKinds", """{"id":"${id(60)}","name":"$ownMeasure","isLength":true}""")
             PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
         }
     }
 
-    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "") {
-        state = PlantPageState(PlantPagePhase.Ready, page(role, plant), TodayRecords.today)
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "", comingBack: String = "") {
+        state = PlantPageState(PlantPagePhase.Ready, page(role, plant, comingBack = comingBack), TodayRecords.today)
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
@@ -262,6 +262,15 @@ class PlantPageScreenTest {
         menu("Note", "Correct entry")
         ui.onNode(hasSetTextAction()).performTextInput("!")
         ui.onNode(hasSetTextAction()).assertTextContains("New leaf!")
+    }
+
+    @Test
+    fun aNoteAnsweredWithDoneSaysItCameBack() {
+        show(comingBack = ""","comesBackOn":"2027-12-24","cameBackDoneOn":"2026-12-17"""")
+
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Came back on 24 December 2027"))
+        ui.onNodeWithText("Came back on 24 December 2027").assertExists()
+        ui.onNodeWithText("Comes back on 24 December 2027").assertDoesNotExist()
     }
 
     @Test

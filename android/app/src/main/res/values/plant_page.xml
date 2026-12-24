@@ -45,6 +45,7 @@
     <string name="plant_page_ph">pH %1$s</string>
     <string name="plant_page_edited">edited</string>
     <string name="plant_page_comes_back">Comes back on %1$s</string>
+    <string name="plant_page_came_back">Came back on %1$s</string>
     <string name="plant_page_earlier_versions">Earlier versions</string>
     <string name="plant_page_version">Dated %1$s</string>
     <string name="plant_page_no_text">No text</string>

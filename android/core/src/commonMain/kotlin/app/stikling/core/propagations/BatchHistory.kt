@@ -33,6 +33,8 @@ data class BatchEntry(
     val canChange: Boolean = false,
     /** The day a note comes back, also after it is ticked Done. */
     val comesBackOn: LocalDate? = null,
+    /** Whether it has come back and been ticked Done. */
+    val cameBack: Boolean = false,
 ) {
     val isMeasured get() = measuredEntry(kind, event)
     val canCorrect get() = canChange && day != null && correctableEntry(kind, event)
@@ -101,7 +103,9 @@ private fun PropagationLoader.batchEntry(raw: RawRecord, batchId: String, person
     return BatchEntry(raw.key.id, occurred?.toLocalDateTime(zone)?.date, occurred,
         timestamp(data.text("createdAt"), zone), data.text("text"), kind, event,
         (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>(), canChange = canChange,
-        comesBackOn = data.day("comesBackOn").takeIf { kind == TimelineKind.Note })
+        comesBackOn = data.day("comesBackOn").takeIf { kind == TimelineKind.Note },
+        cameBack = kind == TimelineKind.Note &&
+            data.day("comesBackOn") != null && data.day("cameBackDoneOn") != null)
 }
 
 private fun photoIds(raw: RawRecord) = (timelineFields(raw.data)["photoIds"] as? JsonArray).orEmpty().map { guid(it.string) }
