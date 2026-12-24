@@ -86,8 +86,9 @@ class SearchLoader(
             }
         }
 
-        val ownCareKinds = live(RecordKinds.ownCareKinds.name) { id, data ->
-            data.text("name")?.let { id to it }
+        // Removed kinds too, so their entries show the last name they had
+        val ownCareKinds = store.select(space, RecordKinds.ownCareKinds.name) { record ->
+            record.data.text("name")?.let { record.key.id to it }
         }.toMap()
 
         val plants = live(RecordKinds.plants.name) { id, data -> readPlant(id, data) }

@@ -12,8 +12,15 @@ public static class CareLabels
         kinds.Where(k => !k.IsDeleted).GroupBy(k => k.Id).ToDictionary(g => g.Key, g => g.First());
 
     /// <summary>
-    /// The current name of the entry's own kind when it still exists, else the name copied onto the
-    /// entry, else the built-in label. An entry with an own kind is never called Rotated, which is
+    /// Every stored own kind by id, removed ones too, for naming entries. A removed kind is still off
+    /// everywhere else, see <see cref="Lookup"/>.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, OwnCareKind> Names(IEnumerable<OwnCareKind> stored) =>
+        stored.GroupBy(k => k.Id).ToDictionary(g => g.Key, g => g.First());
+
+    /// <summary>
+    /// The name of the entry's own kind, the last one it had when it is removed (with <see cref="Names"/>),
+    /// else the name copied onto the entry, else the built-in label. An entry with an own kind is never called Rotated, which is
     /// only what it is stored as.
     /// </summary>
     public static string For(CareLog entry, IReadOnlyDictionary<Guid, OwnCareKind>? ownKinds, Func<Enum, string> label) =>
@@ -30,7 +37,7 @@ public static class CareLabels
 
         if (entry.OwnKindId is { } id)
         {
-            if (ownKinds is not null && ownKinds.TryGetValue(id, out var kind) && !kind.IsDeleted
+            if (ownKinds is not null && ownKinds.TryGetValue(id, out var kind)
                 && !string.IsNullOrWhiteSpace(kind.Name))
                 return kind.Name.Trim();
             if (!string.IsNullOrWhiteSpace(entry.OwnKindName))

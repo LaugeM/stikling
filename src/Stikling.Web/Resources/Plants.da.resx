@@ -204,6 +204,9 @@
   <data name="ListNoMatch" xml:space="preserve">
     <value>Ingen planter passer.</value>
   </data>
+  <data name="ListTaggedElsewhere" xml:space="preserve">
+    <value>Bor hos en anden og er derfor ikke på listen:</value>
+  </data>
   <data name="ListClearFilters" xml:space="preserve">
     <value>Ryd filtre</value>
   </data>
