@@ -17,6 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Stikling.Core.Tests\Fakes.cs" Link="CoreFakes.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Stikling.Web\Stikling.Web.csproj" />
   </ItemGroup>
 

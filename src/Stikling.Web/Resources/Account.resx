@@ -553,6 +553,9 @@
   <data name="AccountSignOutExplain" xml:space="preserve">
     <value>What's synced stays on the Stikling server and comes back when you sign in again. You can keep a copy on this device as well, or remove it from here.</value>
   </data>
+  <data name="AccountKeptGoesToThisCollection" xml:space="preserve">
+    <value>This collection belongs to someone else. If you keep a copy here, what you add or change while signed out goes into it when you sign in again.</value>
+  </data>
   <data name="AccountSendingLatest" xml:space="preserve">
     <value>Sending your latest changes first…</value>
   </data>

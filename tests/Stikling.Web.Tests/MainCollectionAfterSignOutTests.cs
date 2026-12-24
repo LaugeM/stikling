@@ -1,6 +1,9 @@
 using Microsoft.JSInterop;
+using Stikling.Core.Care;
+using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Sync;
+using Stikling.Core.Tests;
 using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
@@ -14,7 +17,10 @@ public class MainCollectionAfterSignOutTests
     private static readonly Guid Theirs = Guid.NewGuid();
     private static readonly Guid OthersOwn = Guid.NewGuid();
 
+    private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);
+
     private readonly Device device = new();
+    private readonly FakeSyncServer server = new();
 
     private static Me SignedIn(params MeCollection[] collections) => new(Me, [.. collections], "Anna");
 
@@ -37,18 +43,69 @@ public class MainCollectionAfterSignOutTests
 
     private void SignOut() => device.State = null;
 
+    /// <summary>Brings the list up to date and syncs the main database's collection as far as the role there allows, as a sync run does.</summary>
+    private async Task<SyncResult> SignedInSync(Me me)
+    {
+        var registry = await SyncAs(me);
+        var main = registry.Find(registry.MainCollectionId!.Value)!;
+        return await new SyncService(device.Records, server).SyncAsync(main.Id, main.AccessFor(me.PersonId));
+    }
+
+    private Plant AddPlant()
+    {
+        var plant = new Plant { Id = Guid.NewGuid(), Nickname = "Monstera", CreatedAt = Monday, UpdatedAt = Monday };
+        device.Records.Save("plants", plant);
+        return plant;
+    }
+
+    /// <summary>A care entry as the signed out app writes it, with nobody as who added it.</summary>
+    private CareLog AddCareLog(Plant plant)
+    {
+        var log = new CareLog
+        {
+            Id = Guid.NewGuid(),
+            PlantId = plant.Id,
+            OccurredOn = new DateOnly(2026, 9, 28),
+            Kind = CareKind.Watered,
+            CreatedAt = Monday,
+            UpdatedAt = Monday,
+        };
+        device.Records.Save("careLogs", log);
+        return log;
+    }
+
+    [Fact]
+    public async Task What_an_editor_adds_signed_out_goes_into_the_handed_over_collection()
+    {
+        await SyncedThenHandedOver();
+        SignOut();
+        var plant = AddPlant();
+
+        var result = await SignedInSync(SignedIn(Own(), HandedOver()));
+
+        Assert.Equal(0, result.Dropped);
+        Assert.NotNull(server.Find(Theirs, "plants", plant.Id));
+        Assert.Null(server.Find(Mine, "plants", plant.Id));
+    }
+
     [Theory]
-    [InlineData("Editor")]
     [InlineData("Helper")]
     [InlineData("Viewer")]
-    public async Task It_stays_the_same_collection_for_the_person_who_is_still_in_it(string role)
+    public async Task What_a_helper_or_viewer_adds_signed_out_goes_into_their_own(string role)
     {
         await SyncedThenHandedOver(role);
         SignOut();
+        var plant = AddPlant();
+        var log = AddCareLog(plant);
 
-        var registry = await SyncAs(SignedIn(Own(), HandedOver(role)));
+        var result = await SignedInSync(SignedIn(Own(), HandedOver(role)));
 
-        Assert.Equal(Theirs, registry.MainCollectionId);
+        Assert.Equal(0, result.Dropped);
+        Assert.NotNull(server.Find(Mine, "plants", plant.Id));
+        Assert.NotNull(server.Find(Mine, "careLogs", log.Id));
+        Assert.Null(server.Find(Theirs, "plants", plant.Id));
+        Assert.Null(server.Find(Theirs, "careLogs", log.Id));
+        Assert.Empty(device.Records.Pending);
     }
 
     [Fact]
@@ -89,19 +146,16 @@ public class MainCollectionAfterSignOutTests
         Assert.Equal(Mine, registry.MainCollectionId);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_first_sync_that_stopped_half_way_goes_on_with_the_same_collection(bool stateSaved)
+    [Fact]
+    public async Task A_sync_that_stopped_before_saving_its_state_goes_on_with_the_same_collection()
     {
-        await SyncAs(SignedIn(HandedOver(), Own()));
-        if (stateSaved)
-            device.State = new SyncState(Mine, 0, "plants");
+        await SyncedThenHandedOver();
         SignOut();
+        await SyncAs(SignedIn(Own(), HandedOver()));
 
-        var registry = await SyncAs(SignedIn(HandedOver(), Own()));
+        var registry = await SyncAs(SignedIn(Own(), HandedOver()));
 
-        Assert.Equal(Mine, registry.MainCollectionId);
+        Assert.Equal(Theirs, registry.MainCollectionId);
     }
 
     [Fact]
@@ -125,7 +179,15 @@ public class MainCollectionAfterSignOutTests
     {
         private readonly Dictionary<string, string> values = [];
 
-        public SyncState? State { get; set; }
+        /// <summary>The records and their change list, which also hold the sync state.</summary>
+        public FakeSyncStore Records { get; } = new();
+
+        public SyncState? State
+        {
+            get => Records.State;
+            set => Records.State = value;
+        }
+
         public bool FailNextStateRead { get; set; }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)

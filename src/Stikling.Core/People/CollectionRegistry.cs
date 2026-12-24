@@ -81,8 +81,8 @@ public sealed record CollectionRegistry(
     /// <param name="mine">The collections <c>/me</c> lists, with only what it says about them.</param>
     /// <param name="storedMain">
     /// The collection the main database syncs with, from its sync state. When a shared database is open and
-    /// the main one can't be read, or signing out has forgotten the state and the same person signs in again,
-    /// the registry's own record of it. Null when neither says.
+    /// the main one can't be read, or signing out has forgotten the state and the same person signs in again
+    /// as an editor of it, the registry's own record of it. Null when neither says.
     /// </param>
     public static RegistryUpdate Merge(
         CollectionRegistry? previous, Guid personId, string? personName,

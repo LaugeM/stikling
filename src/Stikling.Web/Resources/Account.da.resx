@@ -495,6 +495,9 @@
   <data name="AccountSignOutExplain" xml:space="preserve">
     <value>Det der er synkroniseret, bliver på Stikling-serveren og kommer tilbage når du logger ind igen. Du kan også beholde en kopi på denne enhed eller fjerne den herfra.</value>
   </data>
+  <data name="AccountKeptGoesToThisCollection" xml:space="preserve">
+    <value>Samlingen tilhører en anden. Hvis du beholder en kopi her, kommer det du tilføjer eller ændrer mens du er logget ud, ind i samlingen når du logger ind igen.</value>
+  </data>
   <data name="AccountSendingLatest" xml:space="preserve">
     <value>Sender dine seneste ændringer først…</value>
   </data>

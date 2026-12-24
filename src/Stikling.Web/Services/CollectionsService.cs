@@ -107,6 +107,11 @@ public sealed class CollectionsService(
             ? (await ReadRegistryAsync(person))?.MainCollectionId
             : null;
 
+        // Only an editor can send all of what was added while signed out. A viewer or a helper would lose some
+        // of it, so for them the database merges into their own collection
+        if (!me.Collections.Any(c => c.Id == heldByMain && CollectionRoles.Parse(c.Role) == CollectionRole.Editor))
+            heldByMain = null;
+
         // Someone else is signed in than the person whose list this was. Theirs is read, and the shared
         // collection that was open isn't in it, so the main database opens
         if (registry?.PersonId != me.PersonId)
@@ -135,8 +140,6 @@ public sealed class CollectionsService(
         }
 
         await SaveRegistryAsync(update.Registry);
-        // After the list is saved, so an older one of theirs is never read as that of the last one here
-        await files.SetAsync(PersonKey, person);
         return update.Registry;
     }
 
@@ -308,6 +311,7 @@ public sealed class CollectionsService(
     {
         registry = updated;
         await files.SetAsync(CollectionRegistry.KeyFor(updated.PersonId), updated.ToJson());
+        // After the list is saved, so an older one of theirs is never read as that of the last one here
         await files.SetAsync(PersonKey, updated.PersonId.ToString("D"));
     }
 

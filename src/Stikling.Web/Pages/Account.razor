@@ -72,6 +72,10 @@ else if (account is { SignedIn: true })
             {
                 <p class="settings-hint">@Strings.People.RemoveNeedsOwnCollection</p>
             }
+            else if (Collections.Current is { IsOwner: false, Role: CollectionRole.Editor })
+            {
+                <p class="settings-hint">@Strings.Account.AccountKeptGoesToThisCollection</p>
+            }
             <div class="settings-actions">
                 <button type="button" class="btn btn-primary" disabled="@(accountBusy || unsent.Checking)"
                         @onclick="() => SignOutAsync(keepData: true)">@Strings.Account.AccountKeepAndSignOut</button>
@@ -482,6 +486,7 @@ else
         StateHasChanged();
 
         await Sync.SyncNowAsync();
+        await Collections.LoadAsync();
         var (pending, photos) = await Sync.CountUnsentAsync();
         if (signOut is not null)
             signOut = new SignOutCheck(Checking: false, pending, photos);
