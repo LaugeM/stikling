@@ -49,6 +49,9 @@ data class BringBackChoice(val mode: BringBack = BringBack.No, val picked: Local
         other, picked ?: if (other == BringBack.OnADay) nextYear(noteDay, today) else null,
     )
 
+    /** What was picked and not the day it gives, which is another after midnight. For the id of a note sent again. */
+    val typed: String get() = "${mode.name}|$picked"
+
     companion object {
         /** The choice a note already stored opens with. */
         fun of(comesBackOn: LocalDate?): BringBackChoice =

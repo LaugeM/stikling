@@ -175,7 +175,7 @@ class TodayViewModel(
             }
             // Only a moment, so opening Today again later doesn't move the focus
             delay(2000)
-            mutableComingBackState.update { it.copy(answered = false) }
+            mutableComingBackState.update { if (it === after) it.copy(answered = false) else it }
         }
     }
 

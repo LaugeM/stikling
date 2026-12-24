@@ -197,7 +197,7 @@ internal class PlantPageSession(
         val plant = store.find(key)
         if (plant == null || MeasurementForm.isDeleted(plant)) throw RecordGoneException()
         val kinds = if (measures.hasInput) list(RecordKinds.ownMeasureKinds) else emptyList()
-        val typed = "$day|$text|${measures.typed}" + back?.let { "|$it" }.orEmpty()
+        val typed = "$day|$text|${measures.typed}" + back?.let { "|${bringBack.typed}" }.orEmpty()
         val writes = store.noteOnce(context, id.ifEmpty { context.newId() }, typed, day) { own ->
             val log = PlantLogWrites(own, role)
             fun note() = log.addNote(listOf(plantId), text, log.moment(day), back)

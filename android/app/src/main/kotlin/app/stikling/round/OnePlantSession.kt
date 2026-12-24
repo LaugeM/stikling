@@ -222,7 +222,7 @@ internal class OnePlantSession(
                     (before.data["comesBackOn"] as? JsonPrimitive)?.contentOrNull != before.day("createdAt")?.let { made ->
                         note.bringBack.resolve(note.day ?: made, made)?.toString()
                     } -> {
-                    val typed = "${note.id}|${note.day}|${note.text}" + back?.let { "|$it" }.orEmpty()
+                    val typed = "${note.id}|${note.day}|${note.text}" + back?.let { "|${note.bringBack.typed}" }.orEmpty()
                     val own = UUID.nameUUIDFromBytes(typed.encodeToByteArray()).toString()
                     if (!isStored(RecordKinds.timeline.name, own)) write(entry(context().copy(newId = { own })))
                 }

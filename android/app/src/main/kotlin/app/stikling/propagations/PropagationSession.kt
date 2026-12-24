@@ -135,7 +135,7 @@ internal class PropagationSession(
             val context = context()
             val kinds = if (measures.hasInput) list(RecordKinds.ownMeasureKinds.name) else emptyList()
             val entry = id.ifEmpty { context.newId() }
-            val typed = "$day|$text|${measures.typed}" + back?.let { "|$it" }.orEmpty()
+            val typed = "$day|$text|${measures.typed}" + back?.let { "|${bringBack.typed}" }.orEmpty()
             store.noteOnce(context, entry, typed, day ?: today()) { own ->
                 fun note() = PotUpWrites(own, role).addNote(record, text, day, back)
                 val entries = MeasurementEntries(own, role, language == "da")

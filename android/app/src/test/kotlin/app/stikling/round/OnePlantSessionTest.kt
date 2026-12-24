@@ -18,6 +18,7 @@ import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -35,8 +36,9 @@ import org.junit.Test
 class OnePlantSessionTest {
     private val space = MainSpaces.collection
     private val store = MemoryRecordStore()
+    private var time = TodayRecords.now
     private val clock = object : Clock {
-        override fun now(): Instant = TodayRecords.now
+        override fun now(): Instant = time
     }
     private var made = 0
     private val failures = mutableListOf<Exception>()
@@ -486,6 +488,22 @@ class OnePlantSessionTest {
         assertTrue(one.addNote(note().copy(bringBack = BringBackChoice(BringBack.OnADay, day(30)))))
         assertEquals(2, rawKind("timeline").size)
         assertFalse(one.addNote(note().copy(bringBack = BringBackChoice(BringBack.OnADay, day(0)))))
+    }
+
+    @Test
+    fun aChangedNoteThatComesBackIsSavedOnceAlsoWhenItIsSentAgainAfterMidnight() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        fun sent(text: String) = note(text).copy(bringBack = BringBackChoice(BringBack.SameDayNextYear))
+        one.addNote(sent("New leaf"))
+        one.addNote(sent("New leaf, and another"))
+        assertEquals(2, rawKind("timeline").size)
+
+        time += 24.hours
+
+        assertTrue(one.addNote(sent("New leaf, and another")))
+        assertTrue(one.addNote(sent("New leaf")))
+        assertEquals(2, rawKind("timeline").size)
     }
 
     @Test
