@@ -1,0 +1,5845 @@
+{
+  "description": "HistoryText.Parse and Show for old and new history entries in English and Danish.",
+  "cases": [
+    {
+      "name": "StatusChanged",
+      "input": {
+        "text": "Status: Died (was In collection)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "StatusChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": "PlantStatus.Died",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "PlantStatus.Active",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Status: Died (was In collection)",
+        "da": "Status: Død (var I samlingen)"
+      }
+    },
+    {
+      "name": "WhatHappened",
+      "input": {
+        "text": "What happened: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WhatHappened",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "What happened: Nook to the \"left\", 2",
+        "da": "Hvad der skete: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "WhatHappened with a line break in a name",
+      "input": {
+        "text": "What happened: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WhatHappened",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "What happened: Top\nshelf",
+        "da": "Hvad der skete: Top\nshelf"
+      }
+    },
+    {
+      "name": "LeftBecause",
+      "input": {
+        "text": "Reason: Lost track of it",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "LeftBecause",
+            "args": [
+              {
+                "text": null,
+                "enum": "LeftBecause.LostTrack",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Reason: Lost track of it",
+        "da": "Årsag: Mistet sporet af den"
+      }
+    },
+    {
+      "name": "DepartureSoldToFor",
+      "input": {
+        "text": "Sold to Nook to the \"left\", 2 for Shelf, by the door to 3",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSoldToFor",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Shelf, by the door to 3",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Sold to Nook to the \"left\", 2 for Shelf, by the door to 3",
+        "da": "Solgt til Nook to the \"left\", 2 for Shelf, by the door to 3"
+      }
+    },
+    {
+      "name": "DepartureSoldToFor with a line break in a name",
+      "input": {
+        "text": "Sold to Top\nshelf for Low\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSoldTo",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null,
+          null
+        ],
+        "en": "Sold to Top\nshelf for Low\nshelf",
+        "da": "Solgt til Top\nshelf for Low\nshelf"
+      }
+    },
+    {
+      "name": "DepartureSoldTo",
+      "input": {
+        "text": "Sold to Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSoldTo",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Sold to Nook to the \"left\", 2",
+        "da": "Solgt til Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "DepartureSoldTo with a line break in a name",
+      "input": {
+        "text": "Sold to Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSoldTo",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Sold to Top\nshelf",
+        "da": "Solgt til Top\nshelf"
+      }
+    },
+    {
+      "name": "DepartureSoldFor",
+      "input": {
+        "text": "Sold for Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSoldFor",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Sold for Nook to the \"left\", 2",
+        "da": "Solgt for Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "DepartureSoldFor with a line break in a name",
+      "input": {
+        "text": "Sold for Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSoldFor",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Sold for Top\nshelf",
+        "da": "Solgt for Top\nshelf"
+      }
+    },
+    {
+      "name": "DepartureSwappedFor",
+      "input": {
+        "text": "Swapped for Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSwappedFor",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Swapped for Nook to the \"left\", 2",
+        "da": "Byttet til Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "DepartureSwappedFor with a line break in a name",
+      "input": {
+        "text": "Swapped for Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureSwappedFor",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Swapped for Top\nshelf",
+        "da": "Byttet til Top\nshelf"
+      }
+    },
+    {
+      "name": "DepartureGivenToSwapped",
+      "input": {
+        "text": "Given to Nook to the \"left\", 2 · swapped for Shelf, by the door to 3",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureGivenToSwapped",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Shelf, by the door to 3",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Given to Nook to the \"left\", 2 · swapped for Shelf, by the door to 3",
+        "da": "Givet til Nook to the \"left\", 2 · byttet til Shelf, by the door to 3"
+      }
+    },
+    {
+      "name": "DepartureGivenToSwapped with a line break in a name",
+      "input": {
+        "text": "Given to Top\nshelf · swapped for Low\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureGivenTo",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null,
+          null
+        ],
+        "en": "Given to Top\nshelf · swapped for Low\nshelf",
+        "da": "Givet til Top\nshelf · swapped for Low\nshelf"
+      }
+    },
+    {
+      "name": "DepartureGivenTo",
+      "input": {
+        "text": "Given to Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureGivenTo",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Given to Nook to the \"left\", 2",
+        "da": "Givet til Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "DepartureGivenTo with a line break in a name",
+      "input": {
+        "text": "Given to Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "DepartureGivenTo",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Given to Top\nshelf",
+        "da": "Givet til Top\nshelf"
+      }
+    },
+    {
+      "name": "RemovedFromRoom",
+      "input": {
+        "text": "Removed from its room",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "RemovedFromRoom",
+            "args": []
+          }
+        ],
+        "en": "Removed from its room",
+        "da": "Fjernet fra sit rum"
+      }
+    },
+    {
+      "name": "RemovedFrom",
+      "input": {
+        "text": "Removed from Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "RemovedFrom",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Removed from Nook to the \"left\", 2",
+        "da": "Fjernet fra Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "RemovedFrom with a line break in a name",
+      "input": {
+        "text": "Removed from Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "RemovedFrom",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Removed from Top\nshelf",
+        "da": "Fjernet fra Top\nshelf"
+      }
+    },
+    {
+      "name": "PlacedIn",
+      "input": {
+        "text": "Placed in Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PlacedIn",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Placed in Nook to the \"left\", 2",
+        "da": "Placeret i Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "PlacedIn with a line break in a name",
+      "input": {
+        "text": "Placed in Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PlacedIn",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Placed in Top\nshelf",
+        "da": "Placeret i Top\nshelf"
+      }
+    },
+    {
+      "name": "GotGrowLight",
+      "input": {
+        "text": "Got a grow light: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GotGrowLight",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Got a grow light: Nook to the \"left\", 2",
+        "da": "Fik et vækstlys: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "GotGrowLight with a line break in a name",
+      "input": {
+        "text": "Got a grow light: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GotGrowLight",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Got a grow light: Top\nshelf",
+        "da": "Fik et vækstlys: Top\nshelf"
+      }
+    },
+    {
+      "name": "GrowLightRemoved",
+      "input": {
+        "text": "Grow light removed: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GrowLightRemoved",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Grow light removed: Nook to the \"left\", 2",
+        "da": "Vækstlys fjernet: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "GrowLightRemoved with a line break in a name",
+      "input": {
+        "text": "Grow light removed: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GrowLightRemoved",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Grow light removed: Top\nshelf",
+        "da": "Vækstlys fjernet: Top\nshelf"
+      }
+    },
+    {
+      "name": "NowUnderGrowLight",
+      "input": {
+        "text": "Now under a grow light: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NowUnderGrowLight",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Now under a grow light: Nook to the \"left\", 2",
+        "da": "Står nu under vækstlys: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "NowUnderGrowLight with a line break in a name",
+      "input": {
+        "text": "Now under a grow light: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NowUnderGrowLight",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Now under a grow light: Top\nshelf",
+        "da": "Står nu under vækstlys: Top\nshelf"
+      }
+    },
+    {
+      "name": "NoLongerUnderGrowLight",
+      "input": {
+        "text": "No longer under a grow light",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NoLongerUnderGrowLight",
+            "args": []
+          }
+        ],
+        "en": "No longer under a grow light",
+        "da": "Står ikke længere under vækstlys"
+      }
+    },
+    {
+      "name": "MovedTo",
+      "input": {
+        "text": "Moved to Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MovedTo",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Moved to Nook to the \"left\", 2",
+        "da": "Flyttet til Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "MovedTo with a line break in a name",
+      "input": {
+        "text": "Moved to Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MovedTo",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Moved to Top\nshelf",
+        "da": "Flyttet til Top\nshelf"
+      }
+    },
+    {
+      "name": "MovedFromTo",
+      "input": {
+        "text": "Moved from Nook to the \"left\", 2 to Shelf, by the door to 3",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MovedFromTo",
+            "args": [
+              {
+                "text": "Nook",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "the \"left\", 2 to Shelf, by the door to 3",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Moved from Nook to the \"left\", 2 to Shelf, by the door to 3",
+        "da": "Flyttet fra Nook til the \"left\", 2 to Shelf, by the door to 3"
+      }
+    },
+    {
+      "name": "MovedFromTo with a line break in a name",
+      "input": {
+        "text": "Moved from Top\nshelf to Low\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null,
+          null
+        ],
+        "en": "Moved from Top\nshelf to Low\nshelf",
+        "da": "Moved from Top\nshelf to Low\nshelf"
+      }
+    },
+    {
+      "name": "MediumChanged",
+      "input": {
+        "text": "Now grows in Sphagnum moss (was Corm riser)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MediumChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": "GrowingMedium.Sphagnum",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "GrowingMedium.CormRiser",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Now grows in Sphagnum moss (was Corm riser)",
+        "da": "Vokser nu i Sphagnummos (var Knoldstativ)"
+      }
+    },
+    {
+      "name": "HowManyChanged",
+      "input": {
+        "text": "How many: 1 to 12",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "HowManyChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 12,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "How many: 1 to 12",
+        "da": "Antal: 1 til 12"
+      }
+    },
+    {
+      "name": "LightChangedFromUnset",
+      "input": {
+        "text": "Light: Some direct sun (was not set)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "LightChangedFromUnset",
+            "args": [
+              {
+                "text": null,
+                "enum": "LightLevel.DirectSun",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Light: Some direct sun (was not set)",
+        "da": "Lys: Lidt direkte sol (var ikke angivet)"
+      }
+    },
+    {
+      "name": "LightChanged",
+      "input": {
+        "text": "Light: Bright indirect (was Low light)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "LightChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": "LightLevel.BrightIndirect",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "LightLevel.Low",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Light: Bright indirect (was Low light)",
+        "da": "Lys: Lyst uden direkte sol (var Lidt lys)"
+      }
+    },
+    {
+      "name": "LightCleared",
+      "input": {
+        "text": "Light setting cleared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "LightCleared",
+            "args": []
+          }
+        ],
+        "en": "Light setting cleared",
+        "da": "Lysindstilling fjernet"
+      }
+    },
+    {
+      "name": "PottedInto",
+      "input": {
+        "text": "Potted into Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedInto",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Potted into Nook to the \"left\", 2",
+        "da": "Sat i Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "PottedInto with a line break in a name",
+      "input": {
+        "text": "Potted into Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedInto",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Potted into Top\nshelf",
+        "da": "Sat i Top\nshelf"
+      }
+    },
+    {
+      "name": "TakenOutOfPot",
+      "input": {
+        "text": "Taken out of its pot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "TakenOutOfPot",
+            "args": []
+          }
+        ],
+        "en": "Taken out of its pot",
+        "da": "Taget ud af sin potte"
+      }
+    },
+    {
+      "name": "NowStandsIn",
+      "input": {
+        "text": "Now stands in Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NowStandsIn",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Now stands in Nook to the \"left\", 2",
+        "da": "Står nu i Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "NowStandsIn with a line break in a name",
+      "input": {
+        "text": "Now stands in Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NowStandsIn",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Now stands in Top\nshelf",
+        "da": "Står nu i Top\nshelf"
+      }
+    },
+    {
+      "name": "OuterPotRemoved",
+      "input": {
+        "text": "No longer in an outer pot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "OuterPotRemoved",
+            "args": []
+          }
+        ],
+        "en": "No longer in an outer pot",
+        "da": "Står ikke længere i en yderpotte"
+      }
+    },
+    {
+      "name": "NowInMix",
+      "input": {
+        "text": "Now in Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NowInMix",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Now in Nook to the \"left\", 2",
+        "da": "Nu i Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "NowInMix with a line break in a name",
+      "input": {
+        "text": "Now in Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NowInMix",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Now in Top\nshelf",
+        "da": "Nu i Top\nshelf"
+      }
+    },
+    {
+      "name": "MixRemoved",
+      "input": {
+        "text": "No longer in a saved mix",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MixRemoved",
+            "args": []
+          }
+        ],
+        "en": "No longer in a saved mix",
+        "da": "Ikke længere i en gemt jordblanding"
+      }
+    },
+    {
+      "name": "FedStopped",
+      "input": {
+        "text": "No longer fed with the watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FedStopped",
+            "args": []
+          }
+        ],
+        "en": "No longer fed with the watering",
+        "da": "Får ikke længere gødning med vandingen"
+      }
+    },
+    {
+      "name": "FedEverySecond",
+      "input": {
+        "text": "Fed with the watering: Nook to the \"left\", 2, every second watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FedEverySecond",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Fed with the watering: Nook to the \"left\", 2, every second watering",
+        "da": "Får gødning med vandingen: Nook to the \"left\", 2, hver anden vanding"
+      }
+    },
+    {
+      "name": "FedEverySecond with a line break in a name",
+      "input": {
+        "text": "Fed with the watering: Top\nshelf, every second watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null
+        ],
+        "en": "Fed with the watering: Top\nshelf, every second watering",
+        "da": "Fed with the watering: Top\nshelf, every second watering"
+      }
+    },
+    {
+      "name": "FedEveryThird",
+      "input": {
+        "text": "Fed with the watering: Nook to the \"left\", 2, every third watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FedEveryThird",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Fed with the watering: Nook to the \"left\", 2, every third watering",
+        "da": "Får gødning med vandingen: Nook to the \"left\", 2, hver tredje vanding"
+      }
+    },
+    {
+      "name": "FedEveryThird with a line break in a name",
+      "input": {
+        "text": "Fed with the watering: Top\nshelf, every third watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null
+        ],
+        "en": "Fed with the watering: Top\nshelf, every third watering",
+        "da": "Fed with the watering: Top\nshelf, every third watering"
+      }
+    },
+    {
+      "name": "FedEveryWatering",
+      "input": {
+        "text": "Fed with the watering: Nook to the \"left\", 2, every watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FedEveryWatering",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Fed with the watering: Nook to the \"left\", 2, every watering",
+        "da": "Får gødning med vandingen: Nook to the \"left\", 2, hver vanding"
+      }
+    },
+    {
+      "name": "FedEveryWatering with a line break in a name",
+      "input": {
+        "text": "Fed with the watering: Top\nshelf, every watering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null
+        ],
+        "en": "Fed with the watering: Top\nshelf, every watering",
+        "da": "Fed with the watering: Top\nshelf, every watering"
+      }
+    },
+    {
+      "name": "PotWentWithIt",
+      "input": {
+        "text": "Its pot went with it",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PotWentWithIt",
+            "args": []
+          }
+        ],
+        "en": "Its pot went with it",
+        "da": "Potten fulgte med"
+      }
+    },
+    {
+      "name": "OuterPotWentWithIt",
+      "input": {
+        "text": "Its outer pot went with it",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "OuterPotWentWithIt",
+            "args": []
+          }
+        ],
+        "en": "Its outer pot went with it",
+        "da": "Yderpotten fulgte med"
+      }
+    },
+    {
+      "name": "PotsWentWithIt",
+      "input": {
+        "text": "Its pot and outer pot went with it",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PotsWentWithIt",
+            "args": []
+          }
+        ],
+        "en": "Its pot and outer pot went with it",
+        "da": "Potten og yderpotten fulgte med"
+      }
+    },
+    {
+      "name": "PotsStayed",
+      "input": {
+        "text": "Its pots stayed here",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PotsStayed",
+            "args": []
+          }
+        ],
+        "en": "Its pots stayed here",
+        "da": "Potterne blev her"
+      }
+    },
+    {
+      "name": "WateredInOuterPot",
+      "input": {
+        "text": "Now watered in the outer pot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WateredInOuterPot",
+            "args": []
+          }
+        ],
+        "en": "Now watered in the outer pot",
+        "da": "Vandes nu i yderpotten"
+      }
+    },
+    {
+      "name": "NotWateredInOuterPot",
+      "input": {
+        "text": "No longer watered in the outer pot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NotWateredInOuterPot",
+            "args": []
+          }
+        ],
+        "en": "No longer watered in the outer pot",
+        "da": "Vandes ikke længere i yderpotten"
+      }
+    },
+    {
+      "name": "OuterPotWick",
+      "input": {
+        "text": "Now has a wick into the outer pot's water",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "OuterPotWick",
+            "args": []
+          }
+        ],
+        "en": "Now has a wick into the outer pot's water",
+        "da": "Har nu en væge ned i vandet i yderpotten"
+      }
+    },
+    {
+      "name": "OuterPotSubmerged",
+      "input": {
+        "text": "Now sits in the outer pot's water",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "OuterPotSubmerged",
+            "args": []
+          }
+        ],
+        "en": "Now sits in the outer pot's water",
+        "da": "Sidder nu i vandet i yderpotten"
+      }
+    },
+    {
+      "name": "Tagged",
+      "input": {
+        "text": "Tagged Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Tagged",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Tagged Nook to the \"left\", 2",
+        "da": "Tagget Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "Tagged with a line break in a name",
+      "input": {
+        "text": "Tagged Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Tagged",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Tagged Top\nshelf",
+        "da": "Tagget Top\nshelf"
+      }
+    },
+    {
+      "name": "Untagged",
+      "input": {
+        "text": "No longer tagged Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Untagged",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "No longer tagged Nook to the \"left\", 2",
+        "da": "Tagget Nook to the \"left\", 2 er fjernet"
+      }
+    },
+    {
+      "name": "Untagged with a line break in a name",
+      "input": {
+        "text": "No longer tagged Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Untagged",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "No longer tagged Top\nshelf",
+        "da": "Tagget Top er fjernet\nshelf"
+      }
+    },
+    {
+      "name": "MarkedNeedsAHand",
+      "input": {
+        "text": "Needs a hand: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MarkedNeedsAHand",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Needs a hand: Nook to the \"left\", 2",
+        "da": "Kræver en ekstra hånd: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "MarkedNeedsAHand with a line break in a name",
+      "input": {
+        "text": "Needs a hand: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MarkedNeedsAHand",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Needs a hand: Top\nshelf",
+        "da": "Kræver en ekstra hånd: Top\nshelf"
+      }
+    },
+    {
+      "name": "NoLongerNeedsAHand",
+      "input": {
+        "text": "No longer needs a hand: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NoLongerNeedsAHand",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "No longer needs a hand: Nook to the \"left\", 2",
+        "da": "Kræver ikke længere en ekstra hånd: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "NoLongerNeedsAHand with a line break in a name",
+      "input": {
+        "text": "No longer needs a hand: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NoLongerNeedsAHand",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "No longer needs a hand: Top\nshelf",
+        "da": "Kræver ikke længere en ekstra hånd: Top\nshelf"
+      }
+    },
+    {
+      "name": "PutInQuarantine",
+      "input": {
+        "text": "Put in quarantine",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PutInQuarantine",
+            "args": []
+          }
+        ],
+        "en": "Put in quarantine",
+        "da": "Sat i karantæne"
+      }
+    },
+    {
+      "name": "OutOfQuarantine",
+      "input": {
+        "text": "Out of quarantine",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "OutOfQuarantine",
+            "args": []
+          }
+        ],
+        "en": "Out of quarantine",
+        "da": "Ude af karantæne"
+      }
+    },
+    {
+      "name": "VerdictKept",
+      "input": {
+        "text": "Kept: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictKept",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Kept: Nook to the \"left\", 2",
+        "da": "Beholdt: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "VerdictKept with a line break in a name",
+      "input": {
+        "text": "Kept: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictKept",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Kept: Top\nshelf",
+        "da": "Beholdt: Top\nshelf"
+      }
+    },
+    {
+      "name": "VerdictKeptNoReason",
+      "input": {
+        "text": "Kept",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictKeptNoReason",
+            "args": []
+          }
+        ],
+        "en": "Kept",
+        "da": "Beholdt"
+      }
+    },
+    {
+      "name": "VerdictPassed",
+      "input": {
+        "text": "Passed: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictPassed",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Passed: Nook to the \"left\", 2",
+        "da": "Fravalgt: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "VerdictPassed with a line break in a name",
+      "input": {
+        "text": "Passed: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictPassed",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Passed: Top\nshelf",
+        "da": "Fravalgt: Top\nshelf"
+      }
+    },
+    {
+      "name": "VerdictPassedNoReason",
+      "input": {
+        "text": "Passed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictPassedNoReason",
+            "args": []
+          }
+        ],
+        "en": "Passed",
+        "da": "Fravalgt"
+      }
+    },
+    {
+      "name": "VerdictUndecided",
+      "input": {
+        "text": "Undecided: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictUndecided",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Undecided: Nook to the \"left\", 2",
+        "da": "Ikke besluttet: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "VerdictUndecided with a line break in a name",
+      "input": {
+        "text": "Undecided: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictUndecided",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Undecided: Top\nshelf",
+        "da": "Ikke besluttet: Top\nshelf"
+      }
+    },
+    {
+      "name": "VerdictUndecidedNoReason",
+      "input": {
+        "text": "Undecided",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictUndecidedNoReason",
+            "args": []
+          }
+        ],
+        "en": "Undecided",
+        "da": "Ikke besluttet"
+      }
+    },
+    {
+      "name": "VerdictCleared",
+      "input": {
+        "text": "Keep or pass cleared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictCleared",
+            "args": []
+          }
+        ],
+        "en": "Keep or pass cleared",
+        "da": "Beholde eller fravælge ryddet"
+      }
+    },
+    {
+      "name": "VerdictRated",
+      "input": {
+        "text": "Rated 4 of 5",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "VerdictRated",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 4,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Rated 4 of 5",
+        "da": "Bedømt 4 ud af 5"
+      }
+    },
+    {
+      "name": "WentDormant",
+      "input": {
+        "text": "Went dormant",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WentDormant",
+            "args": []
+          }
+        ],
+        "en": "Went dormant",
+        "da": "Gik i hvile"
+      }
+    },
+    {
+      "name": "WokeUp",
+      "input": {
+        "text": "Woke up from dormancy",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WokeUp",
+            "args": []
+          }
+        ],
+        "en": "Woke up from dormancy",
+        "da": "Vågnede af hvilen"
+      }
+    },
+    {
+      "name": "StartedMoveToSemiHydro",
+      "input": {
+        "text": "Started the move to semi-hydro",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "StartedMoveToSemiHydro",
+            "args": []
+          }
+        ],
+        "en": "Started the move to semi-hydro",
+        "da": "Begyndte skiftet til semi-hydro"
+      }
+    },
+    {
+      "name": "StartedMoveTo",
+      "input": {
+        "text": "Started the move to LECA",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "StartedMoveTo",
+            "args": [
+              {
+                "text": null,
+                "enum": "GrowingMedium.Leca",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Started the move to LECA",
+        "da": "Begyndte skiftet til LECA"
+      }
+    },
+    {
+      "name": "RootsWashed",
+      "input": {
+        "text": "Roots washed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "RootsWashed",
+            "args": []
+          }
+        ],
+        "en": "Roots washed",
+        "da": "Rødder vasket"
+      }
+    },
+    {
+      "name": "FirstWaterRoot",
+      "input": {
+        "text": "First new water root",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FirstWaterRoot",
+            "args": []
+          }
+        ],
+        "en": "First new water root",
+        "da": "Første nye vandrod"
+      }
+    },
+    {
+      "name": "FirstNewLeaf",
+      "input": {
+        "text": "First new leaf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FirstNewLeaf",
+            "args": []
+          }
+        ],
+        "en": "First new leaf",
+        "da": "Første nye blad"
+      }
+    },
+    {
+      "name": "SettledInSemiHydro",
+      "input": {
+        "text": "Settled in to semi-hydro after 1 week",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SettledInSemiHydro",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Settled in to semi-hydro after 1 week",
+        "da": "Faldt til i semi-hydro efter 1 uge"
+      }
+    },
+    {
+      "name": "SettledIn",
+      "input": {
+        "text": "Settled in to PON after 3 weeks",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SettledIn",
+            "args": [
+              {
+                "text": null,
+                "enum": "GrowingMedium.Pon",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Settled in to PON after 3 weeks",
+        "da": "Faldt til i PON efter 3 uger"
+      }
+    },
+    {
+      "name": "StoppedTrackingMoveSemiHydro",
+      "input": {
+        "text": "Stopped tracking the move to semi-hydro",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "StoppedTrackingMoveSemiHydro",
+            "args": []
+          }
+        ],
+        "en": "Stopped tracking the move to semi-hydro",
+        "da": "Holdt op med at følge skiftet til semi-hydro"
+      }
+    },
+    {
+      "name": "StoppedTrackingMove",
+      "input": {
+        "text": "Stopped tracking the move to Orchid bark",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "StoppedTrackingMove",
+            "args": [
+              {
+                "text": null,
+                "enum": "GrowingMedium.OrchidBark",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Stopped tracking the move to Orchid bark",
+        "da": "Holdt op med at følge skiftet til Orkidébark"
+      }
+    },
+    {
+      "name": "StageChanged",
+      "input": {
+        "text": "Stage: Rooted (was Rooting)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "StageChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": "PropagationStage.Rooted",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "PropagationStage.Rooting",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Stage: Rooted (was Rooting)",
+        "da": "Trin: Har slået rødder (var Slår rødder)"
+      }
+    },
+    {
+      "name": "CountChanged",
+      "input": {
+        "text": "Count: 2 (was 3)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "CountChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Count: 2 (was 3)",
+        "da": "Antal: 2 (var 3)"
+      }
+    },
+    {
+      "name": "PottedUpChanged",
+      "input": {
+        "text": "Potted up: 2 (was 0)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUpChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 0,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Potted up: 2 (was 0)",
+        "da": "Pottet op: 2 (var 0)"
+      }
+    },
+    {
+      "name": "GivenAwayChanged",
+      "input": {
+        "text": "Given away: 1 (was 0)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GivenAwayChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 0,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Given away: 1 (was 0)",
+        "da": "Givet væk: 1 (var 0)"
+      }
+    },
+    {
+      "name": "FailedChanged",
+      "input": {
+        "text": "Failed: 1 (was 2)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FailedChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Failed: 1 (was 2)",
+        "da": "Mislykkedes: 1 (var 2)"
+      }
+    },
+    {
+      "name": "NewSetup",
+      "input": {
+        "text": "New setup: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NewSetup",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "New setup: Nook to the \"left\", 2",
+        "da": "Ny opsætning: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "NewSetup with a line break in a name",
+      "input": {
+        "text": "New setup: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NewSetup",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "New setup: Top\nshelf",
+        "da": "Ny opsætning: Top\nshelf"
+      }
+    },
+    {
+      "name": "FirstRootOnDay",
+      "input": {
+        "text": "First root on day 14",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FirstRootOnDay",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 14,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "First root on day 14",
+        "da": "Første rod på dag 14"
+      }
+    },
+    {
+      "name": "FirstRootCleared",
+      "input": {
+        "text": "First root date cleared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FirstRootCleared",
+            "args": []
+          }
+        ],
+        "en": "First root date cleared",
+        "da": "Datoen for første rod er fjernet"
+      }
+    },
+    {
+      "name": "FirstLeafOnDay",
+      "input": {
+        "text": "First leaf on day 30",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FirstLeafOnDay",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 30,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "First leaf on day 30",
+        "da": "Første blad på dag 30"
+      }
+    },
+    {
+      "name": "FirstLeafCleared",
+      "input": {
+        "text": "First leaf date cleared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FirstLeafCleared",
+            "args": []
+          }
+        ],
+        "en": "First leaf date cleared",
+        "da": "Datoen for første blad er fjernet"
+      }
+    },
+    {
+      "name": "SeedsCameUp",
+      "input": {
+        "text": "Seeds: 3 of 10 came up",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SeedsCameUp",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 10,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Seeds: 3 of 10 came up",
+        "da": "Frø: 3 af 10 spirede"
+      }
+    },
+    {
+      "name": "SeedCountCleared",
+      "input": {
+        "text": "Seed count cleared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SeedCountCleared",
+            "args": []
+          }
+        ],
+        "en": "Seed count cleared",
+        "da": "Antal spirede frø fjernet"
+      }
+    },
+    {
+      "name": "CormSize",
+      "input": {
+        "text": "Corm size: 12.5 mm",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "CormSize",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 12.5,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Corm size: 12.5 mm",
+        "da": "Knoldstørrelse: 12,5 mm"
+      }
+    },
+    {
+      "name": "CormSizeCleared",
+      "input": {
+        "text": "Corm size cleared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "CormSizeCleared",
+            "args": []
+          }
+        ],
+        "en": "Corm size cleared",
+        "da": "Knoldstørrelse fjernet"
+      }
+    },
+    {
+      "name": "NoRootingAids",
+      "input": {
+        "text": "No rooting aids",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NoRootingAids",
+            "args": []
+          }
+        ],
+        "en": "No rooting aids",
+        "da": "Ingen rodfremmere"
+      }
+    },
+    {
+      "name": "RootingAids",
+      "input": {
+        "text": "Rooting aids: Humidity dome or bag, Heat mat",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "RootingAids",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": [
+                  "RootingAid.HumidityDome",
+                  "RootingAid.HeatMat"
+                ],
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Rooting aids: Humidity dome or bag, Heat mat",
+        "da": "Rodfremmere: Fugtighedskuppel eller pose, Varmemåtte"
+      }
+    },
+    {
+      "name": "CutEndDriedDays",
+      "input": {
+        "text": "Cut end dried: 1 day",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "CutEndDriedDays",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Cut end dried: 1 day",
+        "da": "Snitfladen tørret: 1 dag"
+      }
+    },
+    {
+      "name": "CutEndDriedHours",
+      "input": {
+        "text": "Cut end dried: 5 hours",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "CutEndDriedHours",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 5,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Cut end dried: 5 hours",
+        "da": "Snitfladen tørret: 5 timer"
+      }
+    },
+    {
+      "name": "CutEndNotDried",
+      "input": {
+        "text": "Cut end no longer dried first",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "CutEndNotDried",
+            "args": []
+          }
+        ],
+        "en": "Cut end no longer dried first",
+        "da": "Snitfladen tørres ikke længere først"
+      }
+    },
+    {
+      "name": "AddedLivesElsewhere",
+      "input": {
+        "text": "Added as a plant that lives with someone else",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedLivesElsewhere",
+            "args": []
+          }
+        ],
+        "en": "Added as a plant that lives with someone else",
+        "da": "Tilføjet som en plante der bor hos en anden"
+      }
+    },
+    {
+      "name": "AddedToCollectionMonth",
+      "input": {
+        "text": "Added to collection, March 2026",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedToCollectionMonth",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": "2026-03-01"
+              }
+            ]
+          }
+        ],
+        "en": "Added to collection, March 2026",
+        "da": "Tilføjet til samlingen, marts 2026"
+      }
+    },
+    {
+      "name": "AddedToCollectionYear",
+      "input": {
+        "text": "Added to collection, 2024",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedToCollectionYear",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2024,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Added to collection, 2024",
+        "da": "Tilføjet til samlingen, 2024"
+      }
+    },
+    {
+      "name": "AddedToCollection",
+      "input": {
+        "text": "Added to collection",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedToCollection",
+            "args": []
+          }
+        ],
+        "en": "Added to collection",
+        "da": "Tilføjet til samlingen"
+      }
+    },
+    {
+      "name": "AddedPropagatedMonth",
+      "input": {
+        "text": "Added as a propagated plant, March 2026",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedPropagatedMonth",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": "2026-03-01"
+              }
+            ]
+          }
+        ],
+        "en": "Added as a propagated plant, March 2026",
+        "da": "Tilføjet som en formeret plante, marts 2026"
+      }
+    },
+    {
+      "name": "AddedPropagatedYear",
+      "input": {
+        "text": "Added as a propagated plant, 2025",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedPropagatedYear",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2025,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Added as a propagated plant, 2025",
+        "da": "Tilføjet som en formeret plante, 2025"
+      }
+    },
+    {
+      "name": "AddedPropagated",
+      "input": {
+        "text": "Added as a propagated plant",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedPropagated",
+            "args": []
+          }
+        ],
+        "en": "Added as a propagated plant",
+        "da": "Tilføjet som en formeret plante"
+      }
+    },
+    {
+      "name": "SplitOffFrom",
+      "input": {
+        "text": "Split off from Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SplitOffFrom",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Split off from Nook to the \"left\", 2",
+        "da": "Delt fra Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "SplitOffFrom with a line break in a name",
+      "input": {
+        "text": "Split off from Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SplitOffFrom",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Split off from Top\nshelf",
+        "da": "Delt fra Top\nshelf"
+      }
+    },
+    {
+      "name": "PottedUpFromPropagation",
+      "input": {
+        "text": "Potted up from a propagation",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUpFromPropagation",
+            "args": []
+          }
+        ],
+        "en": "Potted up from a propagation",
+        "da": "Pottet op fra en stikling"
+      }
+    },
+    {
+      "name": "IdentifiedAs",
+      "input": {
+        "text": "Identified as Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "IdentifiedAs",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Identified as Nook to the \"left\", 2",
+        "da": "Bestemt som Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "IdentifiedAs with a line break in a name",
+      "input": {
+        "text": "Identified as Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "IdentifiedAs",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Identified as Top\nshelf",
+        "da": "Bestemt som Top\nshelf"
+      }
+    },
+    {
+      "name": "PottedTogetherWith",
+      "input": {
+        "text": "Potted together with Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedTogetherWith",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Potted together with Nook to the \"left\", 2",
+        "da": "Pottet sammen med Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "PottedTogetherWith with a line break in a name",
+      "input": {
+        "text": "Potted together with Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedTogetherWith",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Potted together with Top\nshelf",
+        "da": "Pottet sammen med Top\nshelf"
+      }
+    },
+    {
+      "name": "PottedInWithIt",
+      "input": {
+        "text": "Nook to the \"left\", 2 potted in with it, 3 in the pot now",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedInWithIt",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Nook to the \"left\", 2 potted in with it, 3 in the pot now",
+        "da": "Nook to the \"left\", 2 kom med i potten, nu er der 3"
+      }
+    },
+    {
+      "name": "PottedInWithIt with a line break in a name",
+      "input": {
+        "text": "Top\nshelf potted in with it, 3 in the pot now",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          {
+            "key": "PottedInWithIt",
+            "args": [
+              {
+                "text": "shelf",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Top\nshelf potted in with it, 3 in the pot now",
+        "da": "Top\nshelf kom med i potten, nu er der 3"
+      }
+    },
+    {
+      "name": "TakenOutOfSharedPot",
+      "input": {
+        "text": "Taken out of the pot it shared",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "TakenOutOfSharedPot",
+            "args": []
+          }
+        ],
+        "en": "Taken out of the pot it shared",
+        "da": "Taget ud af den potte den delte"
+      }
+    },
+    {
+      "name": "TakenOutOfPotOf",
+      "input": {
+        "text": "Taken out of Nook to the \"left\", 2's pot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "TakenOutOfPotOf",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Taken out of Nook to the \"left\", 2's pot",
+        "da": "Taget ud af Nook to the \"left\", 2s potte"
+      }
+    },
+    {
+      "name": "TakenOutOfPotOf with a line break in a name",
+      "input": {
+        "text": "Taken out of Top\nshelf's pot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null
+        ],
+        "en": "Taken out of Top\nshelf's pot",
+        "da": "Taken out of Top\nshelf's pot"
+      }
+    },
+    {
+      "name": "PlantTakenOut",
+      "input": {
+        "text": "Nook to the \"left\", 2 taken out, 2 in the pot now",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PlantTakenOut",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Nook to the \"left\", 2 taken out, 2 in the pot now",
+        "da": "Nook to the \"left\", 2 taget ud, nu er der 2 i potten"
+      }
+    },
+    {
+      "name": "PlantTakenOut with a line break in a name",
+      "input": {
+        "text": "Top\nshelf taken out, 2 in the pot now",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          {
+            "key": "PlantTakenOut",
+            "args": [
+              {
+                "text": "shelf",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Top\nshelf taken out, 2 in the pot now",
+        "da": "Top\nshelf taget ud, nu er der 2 i potten"
+      }
+    },
+    {
+      "name": "SomeDied",
+      "input": {
+        "text": "1 died, 4 left",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SomeDied",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 4,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "1 died, 4 left",
+        "da": "1 døde, 4 tilbage"
+      }
+    },
+    {
+      "name": "GaveSomeAway",
+      "input": {
+        "text": "Gave 2 away, 3 left",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GaveSomeAway",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Gave 2 away, 3 left",
+        "da": "Gav 2 væk, 3 tilbage"
+      }
+    },
+    {
+      "name": "GaveSomeTo",
+      "input": {
+        "text": "Gave 2 to Nook to the \"left\", 2, 3 left",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GaveSomeTo",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Gave 2 to Nook to the \"left\", 2, 3 left",
+        "da": "Gav 2 til Nook to the \"left\", 2, 3 tilbage"
+      }
+    },
+    {
+      "name": "GaveSomeTo with a line break in a name",
+      "input": {
+        "text": "Gave 2 to Top\nshelf, 3 left",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GaveToWho",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Gave 2 to Top\nshelf, 3 left",
+        "da": "Gav 2 til Top\nshelf, 3 left"
+      }
+    },
+    {
+      "name": "PottedUpOnTheirOwn",
+      "input": {
+        "text": "Potted 2 up on their own: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUpOnTheirOwn",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Potted 2 up on their own: Nook to the \"left\", 2",
+        "da": "Pottede 2 op hver for sig: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "PottedUpOnTheirOwn with a line break in a name",
+      "input": {
+        "text": "Potted 2 up on their own: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUpOnTheirOwn",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Potted 2 up on their own: Top\nshelf",
+        "da": "Pottede 2 op hver for sig: Top\nshelf"
+      }
+    },
+    {
+      "name": "Started",
+      "input": {
+        "text": "Started 1× cutting in Water",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Started",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "PropagationType.Cutting",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "GrowingMedium.Water",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Started 1× cutting in Water",
+        "da": "Startede 1× stikling i Vand"
+      }
+    },
+    {
+      "name": "BatchOf",
+      "input": {
+        "text": "6× air layer in Sphagnum moss",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "BatchOf",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 6,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "PropagationType.AirLayer",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "GrowingMedium.Sphagnum",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "6× air layer in Sphagnum moss",
+        "da": "6× luftaflægger i Sphagnummos"
+      }
+    },
+    {
+      "name": "PottedUp",
+      "input": {
+        "text": "Potted up 2: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUp",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Potted up 2: Nook to the \"left\", 2",
+        "da": "Pottede 2 op: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "PottedUp with a line break in a name",
+      "input": {
+        "text": "Potted up 2: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUp",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Potted up 2: Top\nshelf",
+        "da": "Pottede 2 op: Top\nshelf"
+      }
+    },
+    {
+      "name": "FailedWithReasonNote",
+      "input": {
+        "text": "1 failed: dried out, Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FailedWithReasonNote",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "FailReason.DriedOut",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "1 failed: dried out, Nook to the \"left\", 2",
+        "da": "1 mislykkedes: tørrede ud, Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "FailedWithReasonNote with a line break in a name",
+      "input": {
+        "text": "1 failed: dried out, Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FailedWithReasonNote",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "FailReason.DriedOut",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "1 failed: dried out, Top\nshelf",
+        "da": "1 mislykkedes: tørrede ud, Top\nshelf"
+      }
+    },
+    {
+      "name": "FailedWithReason",
+      "input": {
+        "text": "2 failed: never rooted",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FailedWithReason",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "FailReason.NeverRooted",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "2 failed: never rooted",
+        "da": "2 mislykkedes: slog aldrig rod"
+      }
+    },
+    {
+      "name": "FailedWithNote",
+      "input": {
+        "text": "2 failed: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FailedWithNote",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "2 failed: Nook to the \"left\", 2",
+        "da": "2 mislykkedes: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "FailedWithNote with a line break in a name",
+      "input": {
+        "text": "2 failed: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FailedWithNote",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "2 failed: Top\nshelf",
+        "da": "2 mislykkedes: Top\nshelf"
+      }
+    },
+    {
+      "name": "Failed",
+      "input": {
+        "text": "3 failed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Failed",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "3 failed",
+        "da": "3 mislykkedes"
+      }
+    },
+    {
+      "name": "FinishedAll",
+      "input": {
+        "text": "Finished: 1 potted up, 2 given away, 3 failed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedAll",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 3,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 1 potted up, 2 given away, 3 failed",
+        "da": "Færdig: 1 pottet op, 2 givet væk, 3 mislykkedes"
+      }
+    },
+    {
+      "name": "FinishedPottedGiven",
+      "input": {
+        "text": "Finished: 1 potted up, 2 given away",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedPottedGiven",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 1 potted up, 2 given away",
+        "da": "Færdig: 1 pottet op, 2 givet væk"
+      }
+    },
+    {
+      "name": "FinishedPottedFailed",
+      "input": {
+        "text": "Finished: 1 potted up, 2 failed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedPottedFailed",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 1 potted up, 2 failed",
+        "da": "Færdig: 1 pottet op, 2 mislykkedes"
+      }
+    },
+    {
+      "name": "FinishedGivenFailed",
+      "input": {
+        "text": "Finished: 1 given away, 2 failed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedGivenFailed",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 1 given away, 2 failed",
+        "da": "Færdig: 1 givet væk, 2 mislykkedes"
+      }
+    },
+    {
+      "name": "FinishedPotted",
+      "input": {
+        "text": "Finished: 5 potted up",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedPotted",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 5,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 5 potted up",
+        "da": "Færdig: 5 pottet op"
+      }
+    },
+    {
+      "name": "FinishedGiven",
+      "input": {
+        "text": "Finished: 5 given away",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedGiven",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 5,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 5 given away",
+        "da": "Færdig: 5 givet væk"
+      }
+    },
+    {
+      "name": "FinishedFailed",
+      "input": {
+        "text": "Finished: 5 failed",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedFailed",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 5,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Finished: 5 failed",
+        "da": "Færdig: 5 mislykkedes"
+      }
+    },
+    {
+      "name": "FinishedNothing",
+      "input": {
+        "text": "Finished: nothing yet",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FinishedNothing",
+            "args": []
+          }
+        ],
+        "en": "Finished: nothing yet",
+        "da": "Færdig: ikke noget endnu"
+      }
+    },
+    {
+      "name": "SoldToWho",
+      "input": {
+        "text": "Sold 2 to Nook to the \"left\", 2 for 75",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SoldToWho",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 75,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Sold 2 to Nook to the \"left\", 2 for 75",
+        "da": "Solgte 2 til Nook to the \"left\", 2 for 75"
+      }
+    },
+    {
+      "name": "SoldToWho with a line break in a name",
+      "input": {
+        "text": "Sold 2 to Top\nshelf for 75",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null
+        ],
+        "en": "Sold 2 to Top\nshelf for 75",
+        "da": "Sold 2 to Top\nshelf for 75"
+      }
+    },
+    {
+      "name": "SoldCuttings",
+      "input": {
+        "text": "Sold 2 for 75",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SoldCuttings",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 75,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Sold 2 for 75",
+        "da": "Solgte 2 for 75"
+      }
+    },
+    {
+      "name": "GaveToWho",
+      "input": {
+        "text": "Gave 2 to Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GaveToWho",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Gave 2 to Nook to the \"left\", 2",
+        "da": "Gav 2 til Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "GaveToWho with a line break in a name",
+      "input": {
+        "text": "Gave 2 to Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GaveToWho",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Gave 2 to Top\nshelf",
+        "da": "Gav 2 til Top\nshelf"
+      }
+    },
+    {
+      "name": "GaveAway",
+      "input": {
+        "text": "Gave 2 away",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "GaveAway",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Gave 2 away",
+        "da": "Gav 2 væk"
+      }
+    },
+    {
+      "name": "SplitOff",
+      "input": {
+        "text": "Split 2 off into its own propagation",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "SplitOff",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Split 2 off into its own propagation",
+        "da": "Delte 2 fra til en stikling for sig"
+      }
+    },
+    {
+      "name": "FloweringBuds",
+      "input": {
+        "text": "Spike or buds",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FloweringBuds",
+            "args": []
+          }
+        ],
+        "en": "Spike or buds",
+        "da": "Blomsterstilk eller knopper"
+      }
+    },
+    {
+      "name": "FloweringInFlower",
+      "input": {
+        "text": "In flower",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FloweringInFlower",
+            "args": []
+          }
+        ],
+        "en": "In flower",
+        "da": "I blomst"
+      }
+    },
+    {
+      "name": "FloweringDone",
+      "input": {
+        "text": "Done flowering",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "FloweringDone",
+            "args": []
+          }
+        ],
+        "en": "Done flowering",
+        "da": "Afblomstret"
+      }
+    },
+    {
+      "name": "ProblemOpened",
+      "input": {
+        "text": "Something's wrong: yellow leaves, root rot",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemOpened",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": [
+                  "ProblemSign.YellowLeaves",
+                  "ProblemSign.RootRot"
+                ],
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Something's wrong: yellow leaves, root rot",
+        "da": "Der er noget galt: gule blade, rodråd"
+      }
+    },
+    {
+      "name": "ProblemUpdateTrendActions",
+      "input": {
+        "text": "About the same · Moved it, watered less",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemUpdateTrendActions",
+            "args": [
+              {
+                "text": null,
+                "enum": "ProblemTrend.Same",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": [
+                  "ProblemAction.MovedIt",
+                  "ProblemAction.WateredLess"
+                ],
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "About the same · Moved it, watered less",
+        "da": "Nogenlunde det samme · Flyttede den, vandede mindre"
+      }
+    },
+    {
+      "name": "ProblemUpdateTrend",
+      "input": {
+        "text": "Worse",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemUpdateTrend",
+            "args": [
+              {
+                "text": null,
+                "enum": "ProblemTrend.Worse",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Worse",
+        "da": "Værre"
+      }
+    },
+    {
+      "name": "ProblemUpdateActions",
+      "input": {
+        "text": "Cut off leaves, more light",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemUpdateActions",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": [
+                  "ProblemAction.CutOffLeaves",
+                  "ProblemAction.MoreLight"
+                ],
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Cut off leaves, more light",
+        "da": "Klippede blade af, mere lys"
+      }
+    },
+    {
+      "name": "ProblemUpdateEmpty",
+      "input": {
+        "text": "Update on the problem",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemUpdateEmpty",
+            "args": []
+          }
+        ],
+        "en": "Update on the problem",
+        "da": "Nyt om problemet"
+      }
+    },
+    {
+      "name": "ProblemClosed",
+      "input": {
+        "text": "Problem over: went away by itself",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemClosed",
+            "args": [
+              {
+                "text": null,
+                "enum": "ProblemOutcome.WentAway",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Problem over: went away by itself",
+        "da": "Problemet er overstået: forsvandt af sig selv"
+      }
+    },
+    {
+      "name": "ProblemReopened",
+      "input": {
+        "text": "The problem came back",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemReopened",
+            "args": []
+          }
+        ],
+        "en": "The problem came back",
+        "da": "Problemet kom tilbage"
+      }
+    },
+    {
+      "name": "PestFound",
+      "input": {
+        "text": "Fungus gnats found",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PestFound",
+            "args": [
+              {
+                "text": null,
+                "enum": "Pest.FungusGnats",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Fungus gnats found",
+        "da": "Sørgemyg fundet"
+      }
+    },
+    {
+      "name": "PestTreatedWith",
+      "input": {
+        "text": "Treated for spider mites: Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PestTreatedWith",
+            "args": [
+              {
+                "text": null,
+                "enum": "Pest.SpiderMites",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Treated for spider mites: Nook to the \"left\", 2",
+        "da": "Behandlet mod spindemider: Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "PestTreatedWith with a line break in a name",
+      "input": {
+        "text": "Treated for spider mites: Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PestTreatedWith",
+            "args": [
+              {
+                "text": null,
+                "enum": "Pest.SpiderMites",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "Treated for spider mites: Top\nshelf",
+        "da": "Behandlet mod spindemider: Top\nshelf"
+      }
+    },
+    {
+      "name": "PestTreated",
+      "input": {
+        "text": "Treated for thrips",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PestTreated",
+            "args": [
+              {
+                "text": null,
+                "enum": "Pest.Thrips",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Treated for thrips",
+        "da": "Behandlet mod trips"
+      }
+    },
+    {
+      "name": "PestChecked",
+      "input": {
+        "text": "Checked for mealybugs",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PestChecked",
+            "args": [
+              {
+                "text": null,
+                "enum": "Pest.Mealybugs",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Checked for mealybugs",
+        "da": "Tjekket for uldlus"
+      }
+    },
+    {
+      "name": "NewLeaf",
+      "input": {
+        "text": "New leaf: All white",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NewLeaf",
+            "args": [
+              {
+                "text": null,
+                "enum": "Variegation.AllWhite",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "New leaf: All white",
+        "da": "Nyt blad: Helt hvidt"
+      }
+    },
+    {
+      "name": "LookedOver",
+      "input": {
+        "text": "Looked over",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "LookedOver",
+            "args": []
+          }
+        ],
+        "en": "Looked over",
+        "da": "Tjekket"
+      }
+    },
+    {
+      "name": "MovedHouse",
+      "input": {
+        "text": "Moved house",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "MovedHouse",
+            "args": []
+          }
+        ],
+        "en": "Moved house",
+        "da": "Vi flyttede"
+      }
+    },
+    {
+      "name": "ReceivedFrom",
+      "input": {
+        "text": "From Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ReceivedFrom",
+            "args": [
+              {
+                "text": "Nook to the \"left\", 2",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "From Nook to the \"left\", 2",
+        "da": "Fra Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "ReceivedFrom with a line break in a name",
+      "input": {
+        "text": "From Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ReceivedFrom",
+            "args": [
+              {
+                "text": "Top",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          null
+        ],
+        "en": "From Top\nshelf",
+        "da": "Fra Top\nshelf"
+      }
+    },
+    {
+      "name": "TextLine",
+      "input": {
+        "text": "Nook to the \"left\", 2",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null
+        ],
+        "en": "Nook to the \"left\", 2",
+        "da": "Nook to the \"left\", 2"
+      }
+    },
+    {
+      "name": "TextLine with a line break in a name",
+      "input": {
+        "text": "Top\nshelf",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null,
+          null
+        ],
+        "en": "Top\nshelf",
+        "da": "Top\nshelf"
+      }
+    },
+    {
+      "name": "care: Watered",
+      "input": {
+        "text": "Watered",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Watered",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Watered",
+        "da": "Vandet"
+      }
+    },
+    {
+      "name": "care: Topped up (500 ml)",
+      "input": {
+        "text": "Topped up (500 ml)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.ToppedUp",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 0.5,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Topped up (500 ml)",
+        "da": "Fyldt op (500 ml)"
+      }
+    },
+    {
+      "name": "care: Fertilised with Aroid feed (2 L): Silica, 0.5 ml/L · half strength",
+      "input": {
+        "text": "Fertilised with Aroid feed (2 L): Silica, 0.5 ml/L · half strength",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Fertilised",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Aroid feed",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "Silica, 0.5 ml/L · half strength",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Fertilised with Aroid feed (2 L): Silica, 0.5 ml/L · half strength",
+        "da": "Gødet med Aroid feed (2 L): Silica, 0.5 ml/L · half strength"
+      }
+    },
+    {
+      "name": "care: Moisture reading: 4/10 · EC 1.2 · pH 5.80",
+      "input": {
+        "text": "Moisture reading: 4/10 · EC 1.2 · pH 5.80",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.MoistureReading",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 4,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1.2,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 5.80,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Moisture reading: 4/10 · EC 1.2 · pH 5.80",
+        "da": "Fugtmåling: 4/10 · EC 1.2 · pH 5.8"
+      }
+    },
+    {
+      "name": "care: Repotted: moved to a bigger pot, with new bark",
+      "input": {
+        "text": "Repotted: moved to a bigger pot, with new bark",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Repotted",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "moved to a bigger pot, with new bark",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Repotted: moved to a bigger pot, with new bark",
+        "da": "Ompottet: moved to a bigger pot, with new bark"
+      }
+    },
+    {
+      "name": "care: Flushed (1.25 L): a note with (brackets)",
+      "input": {
+        "text": "Flushed (1.25 L): a note with (brackets)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Flushed",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": 1.25,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": "a note with (brackets)",
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Flushed (1.25 L): a note with (brackets)",
+        "da": "Skyllet igennem (1.25 L): a note with (brackets)"
+      }
+    },
+    {
+      "name": "care: Pruned",
+      "input": {
+        "text": "Pruned",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "Care",
+            "args": [
+              {
+                "text": null,
+                "enum": "CareKind.Pruned",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": null,
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ],
+        "en": "Pruned",
+        "da": "Beskåret"
+      }
+    },
+    {
+      "name": "some lines can be read",
+      "input": {
+        "text": "Went dormant\nSomething nobody wrote\nWoke up from dormancy",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WentDormant",
+            "args": []
+          },
+          null,
+          {
+            "key": "WokeUp",
+            "args": []
+          }
+        ],
+        "en": "Went dormant\nSomething nobody wrote\nWoke up from dormancy",
+        "da": "Gik i hvile\nSomething nobody wrote\nVågnede af hvilen"
+      }
+    },
+    {
+      "name": "edited by hand",
+      "input": {
+        "text": "Moved it next to the window yesterday",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null
+        ],
+        "en": "Moved it next to the window yesterday",
+        "da": "Moved it next to the window yesterday"
+      }
+    },
+    {
+      "name": "a value from a newer version",
+      "input": {
+        "text": "Status: Frozen (was In collection)",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null
+        ],
+        "en": "Status: Frozen (was In collection)",
+        "da": "Status: Frozen (was In collection)"
+      }
+    },
+    {
+      "name": "a note is the person's own",
+      "input": {
+        "text": "Went dormant",
+        "kind": "Note",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WentDormant",
+            "args": []
+          }
+        ],
+        "en": "Went dormant",
+        "da": "Went dormant"
+      }
+    },
+    {
+      "name": "a photo caption is the person's own",
+      "input": {
+        "text": "Went dormant",
+        "kind": "Photo",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WentDormant",
+            "args": []
+          }
+        ],
+        "en": "Went dormant",
+        "da": "Went dormant"
+      }
+    },
+    {
+      "name": "a created entry is read",
+      "input": {
+        "text": "Added to collection",
+        "kind": "Created",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "AddedToCollection",
+            "args": []
+          }
+        ],
+        "en": "Added to collection",
+        "da": "Tilføjet til samlingen"
+      }
+    },
+    {
+      "name": "a propagated entry is read",
+      "input": {
+        "text": "Potted up from a propagation",
+        "kind": "Propagated",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "PottedUpFromPropagation",
+            "args": []
+          }
+        ],
+        "en": "Potted up from a propagation",
+        "da": "Pottet op fra en stikling"
+      }
+    },
+    {
+      "name": "only the first line under a problem",
+      "input": {
+        "text": "Something's wrong: drooping\nWent dormant",
+        "kind": "Change",
+        "event": "Problem",
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "ProblemOpened",
+            "args": [
+              {
+                "text": null,
+                "enum": null,
+                "enums": [
+                  "ProblemSign.Drooping"
+                ],
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          {
+            "key": "WentDormant",
+            "args": []
+          }
+        ],
+        "en": "Something's wrong: drooping\nWent dormant",
+        "da": "Der er noget galt: hængende\nWent dormant"
+      }
+    },
+    {
+      "name": "only the first line under a new leaf",
+      "input": {
+        "text": "New leaf: High\nWent dormant",
+        "kind": "Change",
+        "event": "NewLeaf",
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "NewLeaf",
+            "args": [
+              {
+                "text": null,
+                "enum": "Variegation.High",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          },
+          {
+            "key": "WentDormant",
+            "args": []
+          }
+        ],
+        "en": "New leaf: High\nWent dormant",
+        "da": "Nyt blad: Høj\nWent dormant"
+      }
+    },
+    {
+      "name": "no text",
+      "input": {
+        "text": "",
+        "kind": "Change",
+        "event": null,
+        "lines": []
+      },
+      "expected": {
+        "parsed": [
+          null
+        ],
+        "en": "",
+        "da": ""
+      }
+    },
+    {
+      "name": "an unknown line keeps its saved words",
+      "input": {
+        "text": "Went dormant\nSomething new",
+        "kind": "Change",
+        "event": null,
+        "lines": [
+          {
+            "key": "WentDormant",
+            "args": []
+          },
+          {
+            "key": "FromTheFuture",
+            "args": []
+          }
+        ]
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WentDormant",
+            "args": []
+          },
+          null
+        ],
+        "en": "Went dormant\nSomething new",
+        "da": "Gik i hvile\nSomething new"
+      }
+    },
+    {
+      "name": "an unknown line that can't be matched to its words",
+      "input": {
+        "text": "Went dormant\nSomething\nnew",
+        "kind": "Change",
+        "event": null,
+        "lines": [
+          {
+            "key": "WentDormant",
+            "args": []
+          },
+          {
+            "key": "FromTheFuture",
+            "args": []
+          }
+        ]
+      },
+      "expected": {
+        "parsed": [
+          {
+            "key": "WentDormant",
+            "args": []
+          },
+          null,
+          null
+        ],
+        "en": "Went dormant\nSomething\nnew",
+        "da": "Went dormant\nSomething\nnew"
+      }
+    },
+    {
+      "name": "an unknown value keeps its saved words",
+      "input": {
+        "text": "Status: Frozen (was In collection)",
+        "kind": "Change",
+        "event": null,
+        "lines": [
+          {
+            "key": "StatusChanged",
+            "args": [
+              {
+                "text": null,
+                "enum": "PlantStatus.Frozen",
+                "enums": null,
+                "number": null,
+                "day": null
+              },
+              {
+                "text": null,
+                "enum": "PlantStatus.Active",
+                "enums": null,
+                "number": null,
+                "day": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "parsed": [
+          null
+        ],
+        "en": "Status: Frozen (was In collection)",
+        "da": "Status: Frozen (was In collection)"
+      }
+    }
+  ]
+}

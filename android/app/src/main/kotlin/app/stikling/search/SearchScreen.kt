@@ -69,6 +69,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
 import app.stikling.core.plants.PlantPicture
+import app.stikling.core.search.NoteSource
 import app.stikling.core.search.SearchItem
 import app.stikling.core.search.SearchKind
 import app.stikling.core.search.SearchLoader
@@ -78,10 +79,12 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.plants.DiaryText
 import app.stikling.plants.LocalPhoto
 import app.stikling.plants.OpenPages
+import app.stikling.problems.LocalOpenProblem
 import app.stikling.propagations.PropagationText
 import app.stikling.settings.LocalUnits
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
@@ -99,8 +102,10 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
+    val sync by app.sync.state.collectAsStateWithLifecycle()
     SearchScreen(
         collection = collection,
+        canEdit = sync.active?.takeIf { it.space == collection.space }?.canEdit == true,
         openStore = { app.records.open() },
         media = app.media,
         onClose = onClose,
@@ -115,6 +120,7 @@ internal fun SearchScreen(
     media: MediaStore,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    canEdit: Boolean = true,
     /** Shows the pages opened from a hit, the last one on top, and is called with none when they are closed. */
     openPages: @Composable (List<String>, (List<String>) -> Unit) -> Unit,
 ) {
@@ -138,12 +144,14 @@ internal fun SearchScreen(
             session.load(collection.space, query) {
                 val plants = DiaryText(resources, language, inches)
                 val propagations = PropagationText(resources, inches)
-                SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines ->
-                    if (type == SubjectType.Propagation) propagations.lines(saved, lines) else plants.lines(saved, lines)
+                SearchLoader(openStore(), collection.space, zone, written = { type, saved, lines, event ->
+                    if (type == SubjectType.Propagation) propagations.lines(saved, lines, event = event)
+                    else plants.lines(saved, lines, event = event)
                 }).load(language)
             }
         }
 
+        val openProblem = LocalOpenProblem.current
         openPages(pages) { pages = it }
         if (pages.isEmpty()) {
             BackHandler(onBack = onClose)
@@ -163,7 +171,10 @@ internal fun SearchScreen(
                     expandedKinds = if (kindName in expandedKinds) expandedKinds - kindName else expandedKinds + kindName
                 },
                 onRetry = { retry++ },
-                onOpen = { pages = listOfNotNull(targetFor(it)) },
+                onOpen = { item ->
+                    val problem = problemPage(item)
+                    if (problem != null) openProblem?.invoke(problem) else pages = listOfNotNull(targetFor(item, canEdit))
+                },
                 onClose = onClose,
                 media = media,
                 space = collection.space,
@@ -316,10 +327,22 @@ private fun ClearSearchButton(onClick: () -> Unit) {
     }
 }
 
-private fun targetFor(item: SearchItem): String? = when (item.kind) {
+/** The page of the problem screens a note is on, or null for every other result. */
+private fun problemPage(item: SearchItem): String? {
+    val note = item.note ?: return null
+    return when (note.source) {
+        NoteSource.Problem, NoteSource.ProblemUpdate -> "problem:${note.opens}"
+        NoteSource.PestCase, NoteSource.PestTreatment -> "case:${note.opens}"
+        NoteSource.Timeline, NoteSource.PlantCare, NoteSource.PropagationCare -> null
+    }
+}
+
+private fun targetFor(item: SearchItem, canEdit: Boolean): String? = when (item.kind) {
     SearchKind.Plant -> "plant:${item.id}"
     SearchKind.Propagation -> "propagation:${item.id}"
     SearchKind.Place -> "room:${item.id}"
+    // As on the wishlist, only someone who can edit opens a wish's form
+    SearchKind.Wish -> if (canEdit) "wish-edit:${item.id}|${Uuid.random()}" else "wishlist:"
     SearchKind.Note -> {
         val note = item.note
         when (note?.ownerType) {
@@ -338,6 +361,7 @@ private fun GroupHeading(kind: SearchKind, count: Int) {
             SearchKind.Plant -> R.string.search_group_plants
             SearchKind.Propagation -> R.string.search_group_propagations
             SearchKind.Note -> R.string.search_group_notes
+            SearchKind.Wish -> R.string.search_group_wishes
         },
     )
     val locale = LocalConfiguration.current.locales[0]
@@ -415,6 +439,10 @@ private fun ResultRow(
                         )
                     }
                 }
+            }
+            SearchKind.Wish -> {
+                PlantOrPropThumb(null, media, space, item.title, isPlant = true)
+                SubjectText(item, badgeRes = R.string.search_badge_got, badgeTinted = false, Modifier.weight(1f))
             }
             SearchKind.Note -> {
                 val note = item.note!!

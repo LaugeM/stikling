@@ -1,5 +1,5 @@
 {
-  "description": "SearchService and SearchIndex across places, plants, propagations and notes in English and Danish.",
+  "description": "SearchService and SearchIndex across places, plants, propagations, wishes and notes in English and Danish.",
   "cases": [
     {
       "name": "english search across places, plants, propagations and notes",
@@ -465,21 +465,24 @@
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "   ",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "m",
@@ -597,7 +600,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "monstera",
@@ -659,7 +663,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "monstera thai",
@@ -676,7 +681,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "windowsill",
@@ -693,7 +699,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "monstera windowsill",
@@ -710,7 +717,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "#12",
@@ -737,7 +745,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "12a",
@@ -754,7 +763,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "market",
@@ -771,14 +781,16 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "m market",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "fern",
@@ -814,7 +826,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "pothos",
@@ -840,7 +853,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "leca",
@@ -857,7 +871,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "swap meet",
@@ -874,7 +889,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "aroid",
@@ -900,7 +916,8 @@
           ],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "moved spot",
@@ -917,7 +934,8 @@
           ],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "orphan",
@@ -934,7 +952,8 @@
           ],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "rod",
@@ -951,7 +970,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "RØD",
@@ -968,7 +988,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "blabaer",
@@ -985,7 +1006,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "blåbær",
@@ -1002,7 +1024,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "aebletrae",
@@ -1019,7 +1042,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "cafe",
@@ -1060,7 +1084,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "CAFÉ",
@@ -1101,7 +1126,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "\uD83C\uDF31",
@@ -1118,7 +1144,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "mirage",
@@ -1135,7 +1162,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "velvet",
@@ -1152,7 +1180,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "shop.dk",
@@ -1169,21 +1198,24 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "4521",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "secret",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "mealybugs",
@@ -1237,7 +1269,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "meal mealybugs",
@@ -1291,7 +1324,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "mealybugs new",
@@ -1326,7 +1360,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "blaest",
@@ -1357,7 +1392,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "creme",
@@ -1402,14 +1438,16 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "pumice",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "crowded",
@@ -1463,14 +1501,44 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "brown edges",
           "places": [],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000400",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-20T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Problem",
+                "snippet": "brown edges",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 5
+                  },
+                  {
+                    "start": 6,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
         },
         {
           "query": "root rot",
@@ -1559,7 +1627,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "fine spray",
@@ -1648,7 +1717,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "reservoir check",
@@ -1683,7 +1753,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         }
       ]
     },
@@ -1873,7 +1944,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "sjaelden",
@@ -1890,7 +1962,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "7",
@@ -1917,7 +1990,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "lyst",
@@ -1934,7 +2008,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "anthurium",
@@ -1951,7 +2026,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "orkenrose",
@@ -1968,7 +2044,8 @@
             }
           ],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "sphagnummos",
@@ -1985,7 +2062,8 @@
               "note": null
             }
           ],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "stue",
@@ -2026,7 +2104,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "vindueskarm",
@@ -2043,7 +2122,8 @@
           ],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "los",
@@ -2060,7 +2140,8 @@
           ],
           "plants": [],
           "propagations": [],
-          "notes": []
+          "notes": [],
+          "wishes": []
         },
         {
           "query": "gik i hvile",
@@ -2095,7 +2176,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "stod",
@@ -2126,7 +2208,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "gennemvandet",
@@ -2157,7 +2240,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "vandstand",
@@ -2188,7 +2272,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "wishes": []
         },
         {
           "query": "frisk vand",
@@ -2223,7 +2308,1778 @@
                 ]
               }
             }
+          ],
+          "wishes": []
+        }
+      ]
+    },
+    {
+      "name": "english wishes and the notes of problems and pests",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "en",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "nickname": "Velvet one",
+              "genus": "Anthurium"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "nickname": "Second one"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "nickname": "Removed one",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "nickname": "Hoya cutting",
+              "medium": "Water"
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "genus": "monstera",
+              "species": "Obliqua",
+              "foundAt": "Plant market",
+              "notes": "Peru form"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000601",
+              "name": "  Holey one  ",
+              "notes": "Ask at the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Cf",
+              "cultivar": "Krimson Queen",
+              "nameNote": "EPC 123",
+              "gotOn": "2026-10-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000603",
+              "nameQualifier": "Unknown",
+              "notes": "Seen at the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000604",
+              "notes": "No name at all, market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000605",
+              "name": "Deleted wish market",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000700",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "startedOn": "2026-10-10",
+              "note": "crispy  edges\non top"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000701",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000090",
+              "startedOn": "2026-10-11",
+              "note": "crispy stem"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000702",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000082",
+              "startedOn": "2026-10-12",
+              "note": "crispy on a removed plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000703",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "startedOn": "2026-10-13",
+              "note": "crispy and deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problemUpdates": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000710",
+              "problemId": "abcdef00-1234-4567-89ab-000000000700",
+              "occurredOn": "2026-10-14",
+              "note": "less crispy now"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000711",
+              "problemId": "abcdef00-1234-4567-89ab-000000000703",
+              "occurredOn": "2026-10-15",
+              "note": "crispy, deleted problem"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000712",
+              "problemId": "abcdef00-1234-4567-89ab-000000000700",
+              "occurredOn": "2026-10-16",
+              "note": "crispy, deleted update",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "pest": "Thrips",
+              "startedOn": "2026-10-20",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000080"
+              ],
+              "notes": "silver streaks"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "pest": "Mealybugs",
+              "startedOn": "2026-10-21",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000080",
+                "abcdef00-1234-4567-89ab-000000000081"
+              ],
+              "notes": "white fluff, streaks"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "pest": "FungusGnats",
+              "startedOn": "2026-10-22",
+              "notes": "streaks in the soil"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000803",
+              "pest": "Scale",
+              "startedOn": "2026-10-23",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "notes": "streaks on a removed plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000804",
+              "pest": "Aphids",
+              "startedOn": "2026-10-24",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000081"
+              ],
+              "notes": "streaks, deleted case",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pestTreatments": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "caseId": "abcdef00-1234-4567-89ab-000000000800",
+              "occurredOn": "2026-10-25",
+              "what": "Predatory mites",
+              "method": "Sprinkled",
+              "notes": "streaks fading"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000811",
+              "caseId": "abcdef00-1234-4567-89ab-000000000801",
+              "occurredOn": "2026-10-26",
+              "what": "Soap spray"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000812",
+              "caseId": "abcdef00-1234-4567-89ab-000000000803",
+              "occurredOn": "2026-10-27",
+              "what": "Soap spray, removed plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000813",
+              "caseId": "abcdef00-1234-4567-89ab-000000000804",
+              "occurredOn": "2026-10-28",
+              "what": "Soap spray, deleted case"
+            }
           ]
+        },
+        "queries": [
+          "monstera",
+          "obliqua",
+          "holey",
+          "market",
+          "plant market",
+          "peru",
+          "hoya",
+          "cf",
+          "epc 123",
+          "unnamed",
+          "unknown",
+          "uden navn",
+          "ukendt",
+          "crispy",
+          "crispy edges",
+          "streaks",
+          "streaks thrips",
+          "streaks trips",
+          "fluff mealybugs",
+          "fluff uldlus",
+          "soil gnats",
+          "mites",
+          "sprinkled",
+          "soap"
+        ]
+      },
+      "expected": [
+        {
+          "query": "monstera",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "obliqua",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "holey",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000601",
+              "title": "Holey one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "market",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000601",
+              "title": "Holey one",
+              "subtitle": null,
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000603",
+              "title": "Name unknown",
+              "subtitle": null,
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000604",
+              "title": "Unnamed wish",
+              "subtitle": null,
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "plant market",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "peru",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "hoya",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "title": "Hoya cutting",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "title": "Hoya cf. carnosa 'Krimson Queen' EPC 123",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "cf",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "title": "Hoya cf. carnosa 'Krimson Queen' EPC 123",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "epc 123",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "title": "Hoya cf. carnosa 'Krimson Queen' EPC 123",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "unnamed",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000604",
+              "title": "Unnamed wish",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "unknown",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000603",
+              "title": "Name unknown",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "uden navn",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "ukendt",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "crispy",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000710",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "ProblemUpdate",
+                "date": "2026-10-14T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Problem",
+                "snippet": "less crispy now",
+                "ranges": [
+                  {
+                    "start": 5,
+                    "length": 6
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000701",
+              "title": "Hoya cutting",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-11T12:00:00+00:00",
+                "ownerType": "Propagation",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000090",
+                "ownerName": "Hoya cutting",
+                "label": "Problem",
+                "snippet": "crispy stem",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 6
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000700",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-10T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Problem",
+                "snippet": "crispy edges on top",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 6
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "crispy edges",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000700",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-10T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Problem",
+                "snippet": "crispy edges on top",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 6
+                  },
+                  {
+                    "start": 7,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "streaks",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Pests",
+                "snippet": "streaks fading Predatory mites Sprinkled",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "title": "Fungus gnats",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-22T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000802",
+                "ownerName": "Fungus gnats",
+                "label": "Pests",
+                "snippet": "streaks in the soil",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "title": "Mealybugs",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-21T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000801",
+                "ownerName": "Mealybugs",
+                "label": "Pests",
+                "snippet": "white fluff, streaks",
+                "ranges": [
+                  {
+                    "start": 13,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-20T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Pests",
+                "snippet": "silver streaks",
+                "ranges": [
+                  {
+                    "start": 7,
+                    "length": 7
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "streaks thrips",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": "Pest: Thrips",
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-20T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Pests",
+                "snippet": "silver streaks",
+                "ranges": [
+                  {
+                    "start": 7,
+                    "length": 7
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "streaks trips",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "fluff mealybugs",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "title": "Mealybugs",
+              "subtitle": null,
+              "meta": "Pest: Mealybugs",
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-21T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000801",
+                "ownerName": "Mealybugs",
+                "label": "Pests",
+                "snippet": "white fluff, streaks",
+                "ranges": [
+                  {
+                    "start": 6,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "fluff uldlus",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "soil gnats",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "title": "Fungus gnats",
+              "subtitle": null,
+              "meta": "Pest: Fungus gnats",
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-22T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000802",
+                "ownerName": "Fungus gnats",
+                "label": "Pests",
+                "snippet": "streaks in the soil",
+                "ranges": [
+                  {
+                    "start": 15,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "mites",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Pests",
+                "snippet": "streaks fading Predatory mites Sprinkled",
+                "ranges": [
+                  {
+                    "start": 25,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "sprinkled",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Pests",
+                "snippet": "streaks fading Predatory mites Sprinkled",
+                "ranges": [
+                  {
+                    "start": 31,
+                    "length": 9
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "soap",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000811",
+              "title": "Mealybugs",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-26T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000801",
+                "ownerName": "Mealybugs",
+                "label": "Pests",
+                "snippet": "Soap spray",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        }
+      ]
+    },
+    {
+      "name": "danish wishes and the notes of problems and pests",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "da",
+        "collection": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "nickname": "Velvet one",
+              "genus": "Anthurium"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "nickname": "Second one"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "nickname": "Removed one",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "nickname": "Hoya cutting",
+              "medium": "Water"
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "genus": "monstera",
+              "species": "Obliqua",
+              "foundAt": "Plant market",
+              "notes": "Peru form"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000601",
+              "name": "  Holey one  ",
+              "notes": "Ask at the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "genus": "Hoya",
+              "species": "carnosa",
+              "nameQualifier": "Cf",
+              "cultivar": "Krimson Queen",
+              "nameNote": "EPC 123",
+              "gotOn": "2026-10-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000603",
+              "nameQualifier": "Unknown",
+              "notes": "Seen at the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000604",
+              "notes": "No name at all, market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000605",
+              "name": "Deleted wish market",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000700",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "startedOn": "2026-10-10",
+              "note": "crispy  edges\non top"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000701",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000090",
+              "startedOn": "2026-10-11",
+              "note": "crispy stem"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000702",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000082",
+              "startedOn": "2026-10-12",
+              "note": "crispy on a removed plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000703",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000080",
+              "startedOn": "2026-10-13",
+              "note": "crispy and deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problemUpdates": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000710",
+              "problemId": "abcdef00-1234-4567-89ab-000000000700",
+              "occurredOn": "2026-10-14",
+              "note": "less crispy now"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000711",
+              "problemId": "abcdef00-1234-4567-89ab-000000000703",
+              "occurredOn": "2026-10-15",
+              "note": "crispy, deleted problem"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000712",
+              "problemId": "abcdef00-1234-4567-89ab-000000000700",
+              "occurredOn": "2026-10-16",
+              "note": "crispy, deleted update",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "pest": "Thrips",
+              "startedOn": "2026-10-20",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000080"
+              ],
+              "notes": "silver streaks"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "pest": "Mealybugs",
+              "startedOn": "2026-10-21",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000080",
+                "abcdef00-1234-4567-89ab-000000000081"
+              ],
+              "notes": "white fluff, streaks"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "pest": "FungusGnats",
+              "startedOn": "2026-10-22",
+              "notes": "streaks in the soil"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000803",
+              "pest": "Scale",
+              "startedOn": "2026-10-23",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000082"
+              ],
+              "notes": "streaks on a removed plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000804",
+              "pest": "Aphids",
+              "startedOn": "2026-10-24",
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000081"
+              ],
+              "notes": "streaks, deleted case",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "pestTreatments": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "caseId": "abcdef00-1234-4567-89ab-000000000800",
+              "occurredOn": "2026-10-25",
+              "what": "Predatory mites",
+              "method": "Sprinkled",
+              "notes": "streaks fading"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000811",
+              "caseId": "abcdef00-1234-4567-89ab-000000000801",
+              "occurredOn": "2026-10-26",
+              "what": "Soap spray"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000812",
+              "caseId": "abcdef00-1234-4567-89ab-000000000803",
+              "occurredOn": "2026-10-27",
+              "what": "Soap spray, removed plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000813",
+              "caseId": "abcdef00-1234-4567-89ab-000000000804",
+              "occurredOn": "2026-10-28",
+              "what": "Soap spray, deleted case"
+            }
+          ]
+        },
+        "queries": [
+          "monstera",
+          "obliqua",
+          "holey",
+          "market",
+          "plant market",
+          "peru",
+          "hoya",
+          "cf",
+          "epc 123",
+          "unnamed",
+          "unknown",
+          "uden navn",
+          "ukendt",
+          "crispy",
+          "crispy edges",
+          "streaks",
+          "streaks thrips",
+          "streaks trips",
+          "fluff mealybugs",
+          "fluff uldlus",
+          "soil gnats",
+          "mites",
+          "sprinkled",
+          "soap"
+        ]
+      },
+      "expected": [
+        {
+          "query": "monstera",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "obliqua",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "holey",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000601",
+              "title": "Holey one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "market",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000601",
+              "title": "Holey one",
+              "subtitle": null,
+              "meta": "i noterne",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000603",
+              "title": "Navn ukendt",
+              "subtitle": null,
+              "meta": "i noterne",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000604",
+              "title": "Ønske uden navn",
+              "subtitle": null,
+              "meta": "i noterne",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "plant market",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "peru",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000600",
+              "title": "Monstera obliqua",
+              "subtitle": null,
+              "meta": "i noterne",
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "hoya",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000090",
+              "title": "Hoya cutting",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "title": "Hoya cf. carnosa 'Krimson Queen' EPC 123",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "cf",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "title": "Hoya cf. carnosa 'Krimson Queen' EPC 123",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "epc 123",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000602",
+              "title": "Hoya cf. carnosa 'Krimson Queen' EPC 123",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "unnamed",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "unknown",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "uden navn",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000604",
+              "title": "Ønske uden navn",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "ukendt",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": [
+            {
+              "kind": "Wish",
+              "id": "abcdef00-1234-4567-89ab-000000000603",
+              "title": "Navn ukendt",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ]
+        },
+        {
+          "query": "crispy",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000710",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "ProblemUpdate",
+                "date": "2026-10-14T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Problem",
+                "snippet": "less crispy now",
+                "ranges": [
+                  {
+                    "start": 5,
+                    "length": 6
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000701",
+              "title": "Hoya cutting",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-11T12:00:00+00:00",
+                "ownerType": "Propagation",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000090",
+                "ownerName": "Hoya cutting",
+                "label": "Problem",
+                "snippet": "crispy stem",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 6
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000700",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-10T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Problem",
+                "snippet": "crispy edges on top",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 6
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "crispy edges",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000700",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Problem",
+                "date": "2026-10-10T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Problem",
+                "snippet": "crispy edges on top",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 6
+                  },
+                  {
+                    "start": 7,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "streaks",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Skadedyr",
+                "snippet": "streaks fading Predatory mites Sprinkled",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "title": "Sørgemyg",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-22T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000802",
+                "ownerName": "Sørgemyg",
+                "label": "Skadedyr",
+                "snippet": "streaks in the soil",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "title": "Uldlus",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-21T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000801",
+                "ownerName": "Uldlus",
+                "label": "Skadedyr",
+                "snippet": "white fluff, streaks",
+                "ranges": [
+                  {
+                    "start": 13,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-20T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Skadedyr",
+                "snippet": "silver streaks",
+                "ranges": [
+                  {
+                    "start": 7,
+                    "length": 7
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "streaks thrips",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "streaks trips",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": "Skadedyr: Trips",
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-20T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Skadedyr",
+                "snippet": "silver streaks",
+                "ranges": [
+                  {
+                    "start": 7,
+                    "length": 7
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "fluff mealybugs",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "fluff uldlus",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000801",
+              "title": "Uldlus",
+              "subtitle": null,
+              "meta": "Skadedyr: Uldlus",
+              "gone": false,
+              "note": {
+                "source": "PestCase",
+                "date": "2026-10-21T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000801",
+                "ownerName": "Uldlus",
+                "label": "Skadedyr",
+                "snippet": "white fluff, streaks",
+                "ranges": [
+                  {
+                    "start": 6,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "soil gnats",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [],
+          "wishes": []
+        },
+        {
+          "query": "mites",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Skadedyr",
+                "snippet": "streaks fading Predatory mites Sprinkled",
+                "ranges": [
+                  {
+                    "start": 25,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "sprinkled",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000810",
+              "title": "Velvet one",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000080",
+                "ownerName": "Velvet one",
+                "label": "Skadedyr",
+                "snippet": "streaks fading Predatory mites Sprinkled",
+                "ranges": [
+                  {
+                    "start": 31,
+                    "length": 9
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
+        },
+        {
+          "query": "soap",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000811",
+              "title": "Uldlus",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PestTreatment",
+                "date": "2026-10-26T12:00:00+00:00",
+                "ownerType": null,
+                "ownerId": "abcdef00-1234-4567-89ab-000000000801",
+                "ownerName": "Uldlus",
+                "label": "Skadedyr",
+                "snippet": "Soap spray",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ],
+          "wishes": []
         }
       ]
     }

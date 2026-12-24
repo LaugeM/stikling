@@ -1,10 +1,13 @@
 package app.stikling.search
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -20,13 +24,17 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.storage.MainSpaces
@@ -34,11 +42,14 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.plants.OpenPages
+import app.stikling.problems.LocalOpenProblem
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -60,8 +71,12 @@ class SearchScreenTest {
     fun closeStore() = runBlocking { app.records.close() }
 
     private fun await(text: String, substring: Boolean = false) {
-        ui.waitUntil("Shows $text", 10_000) {
-            ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        try {
+            ui.waitUntil("Shows $text", 10_000) {
+                ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("No '$text' on the screen:\n" + ui.onRoot().printToString(), timeout)
         }
     }
 
@@ -101,7 +116,7 @@ class SearchScreenTest {
         await("Search everything")
         ui.onNodeWithText("Search").assert(heading)
         ui.onNode(hasSetTextAction()).assertIsFocused()
-        ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertIsDisplayed()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, rooms and spots.").assertIsDisplayed()
 
         // Search plants and open one, then go back and keep the query.
         ui.onNode(hasSetTextAction()).performTextInput("monstera")
@@ -262,7 +277,7 @@ class SearchScreenTest {
 
         current = CollectionView(spaceB, 2)
         ui.waitUntil(5_000) { ui.onAllNodesWithText("Aloe").fetchSemanticsNodes().isEmpty() }
-        ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertExists()
+        ui.onNodeWithText("Search your plants, propagations, notes, wishes, rooms and spots.").assertExists()
         ui.onNode(hasSetTextAction()).performTextInput("basil")
         await("Basil")
     }
@@ -287,6 +302,158 @@ class SearchScreenTest {
         assertTrue(ui.activity.resources.configuration.fontScale == 2f)
     }
 
+    private fun seedWishAndProblemNotes(
+        store: RecordStore = runBlocking { app.records.open() },
+        space: RecordSpace = MainSpaces.collection,
+    ) = runBlocking {
+        fun record(kind: String, json: String) = RawRecord.read(space, kind, json)
+        store.saveLocal(listOf(
+            record("plants", """{"id":"${id(10)}","nickname":"Fern"}"""),
+            record("wishes", """{"id":"${id(40)}","name":"Holey one","notes":"Peru form","createdAt":"2026-10-01T12:00:00Z"}"""),
+            record("wishes", """{"id":"${id(41)}","name":"Found one","gotOn":"2026-10-02","createdAt":"2026-10-01T12:00:00Z"}"""),
+            record("problems", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(10)}","startedOn":"2026-10-01","signs":["Spots"],"note":"crispy edges"}"""),
+            record("problemUpdates", """{"id":"${id(51)}","problemId":"${id(50)}","occurredOn":"2026-10-03","note":"less crispy"}"""),
+            record("pestCases", """{"id":"${id(60)}","pest":"Thrips","startedOn":"2026-10-04","plantIds":[],"notes":"silver streaks"}"""),
+            record("pestTreatments", """{"id":"${id(61)}","caseId":"${id(60)}","occurredOn":"2026-10-05","what":"Soap spray"}"""),
+        ))
+    }
+
+    @Test
+    fun findsWishesAndTheNotesOfProblemsAndPestsAndOpensTheirPages() {
+        val space = RecordSpace(RecordOwner.Collection, "wish-space")
+        val store = MemoryRecordStore()
+        seedWishAndProblemNotes(store, space)
+        val pages = mutableListOf<String>()
+        val problemPages = mutableListOf<String>()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CompositionLocalProvider(LocalOpenProblem provides { page -> problemPages.add(page) }) {
+                        SearchScreen(
+                            collection = CollectionView(space),
+                            openStore = { store },
+                            media = app.media,
+                            onClose = {},
+                        ) { opened, close ->
+                            if (opened.isNotEmpty()) {
+                                pages.addAll(opened)
+                                LaunchedEffect(opened) { close(emptyList()) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        await("Search everything")
+
+        ui.onNode(hasSetTextAction()).performTextInput("one")
+        await("WISHES · 2")
+        ui.onNodeWithText("WISHES · 2").assert(heading)
+        ui.onNodeWithText("Got").assertExists()
+        ui.onNodeWithText("Holey one").performClick()
+        ui.waitUntil(5_000) { pages.isNotEmpty() }
+        assertTrue(pages.first().startsWith("wish-edit:${id(40)}|"))
+
+        fun open(query: String, snippet: String, page: String) {
+            ui.onNode(hasSetTextAction()).performTextReplacement(query)
+            await(snippet)
+            problemPages.clear()
+            ui.onNodeWithText(snippet).performClick()
+            ui.waitUntil(5_000) { problemPages.isNotEmpty() }
+            assertEquals(listOf(page), problemPages.toList())
+        }
+        open("edges", "crispy edges", "problem:${id(50)}")
+        open("less", "less crispy", "problem:${id(50)}")
+        open("streaks", "silver streaks", "case:${id(60)}")
+        open("soap", "Soap spray", "case:${id(60)}")
+    }
+
+    @Test
+    fun someoneWhoCantEditGetsTheWishlistForAWish() {
+        val space = RecordSpace(RecordOwner.Collection, "viewer-space")
+        val store = MemoryRecordStore()
+        seedWishAndProblemNotes(store, space)
+        val pages = mutableListOf<String>()
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    SearchScreen(
+                        collection = CollectionView(space),
+                        openStore = { store },
+                        media = app.media,
+                        onClose = {},
+                        canEdit = false,
+                    ) { opened, close ->
+                        if (opened.isNotEmpty()) {
+                            pages.addAll(opened)
+                            LaunchedEffect(opened) { close(emptyList()) }
+                        }
+                    }
+                }
+            }
+        }
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("peru")
+        await("WISHES · 1")
+        ui.onNodeWithText("Holey one").performClick()
+        ui.waitUntil(5_000) { pages.isNotEmpty() }
+        assertEquals(listOf("wishlist:"), pages.toList())
+    }
+
+    @Test
+    fun theWishlistCanBeOpenedAsAPage() {
+        seedWishAndProblemNotes()
+        val application = app
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { OpenPages(application, CollectionView(), listOf("wishlist:"), R.string.search_back) {} }
+            }
+        }
+        await("Holey one")
+    }
+
+    @Test
+    fun aProblemTappedAgainInTheSearchLeadsToItNotToTheLastPageFromIt() {
+        seedWishAndProblemNotes()
+        val application = app
+        fun string(id: Int) = application.getString(id)
+        fun searchAndOpen() {
+            ui.onNodeWithContentDescription("Search").performClick()
+            await("Search everything")
+            ui.onNode(hasSetTextAction()).performTextInput("edges")
+            await("NOTES · 1")
+            ui.onNodeWithText("crispy edges").performClick()
+        }
+        searchAndOpen()
+        await(string(R.string.problems_problem_how_does_it_look))
+        ui.onNode(hasText("Fern") and hasClickAction()).performScrollTo().performClick()
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithText(string(R.string.problems_problem_how_does_it_look)).fetchSemanticsNodes().isEmpty()
+        }
+        searchAndOpen()
+        await(string(R.string.problems_problem_how_does_it_look))
+
+        // Something typed in an update is asked about before the tap drops it
+        ui.onNodeWithText(string(R.string.problems_problem_how_does_it_look)).performScrollTo().performClick()
+        await(string(R.string.problems_sheet_note))
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Better today")
+        searchAndOpen()
+        await(string(R.string.plant_form_leave_title))
+        ui.onNodeWithText(string(R.string.plant_form_leave_no)).performClick()
+    }
+
+    @Test
+    fun aWishOpensItsPageAndBackLeadsToTheResults() {
+        seedWishAndProblemNotes()
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("peru")
+        await("WISHES · 1")
+        ui.onNodeWithText("Holey one").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("WISHES · 1").fetchSemanticsNodes().isEmpty() }
+        await("Holey one")
+    }
+
     @Test
     @Config(qualifiers = "da-rDK-w412dp-h907dp")
     fun whatTheAppWroteInTheHistoryIsFoundAndShownInTheReadersLanguage() {
@@ -299,12 +466,15 @@ class SearchScreenTest {
                 record("propagations", """{"id":"${id(20)}","nickname":"Mynte","startedOn":"2026-10-01"}"""),
                 split(30, "Plant", 10, "Moderplanten"),
                 split(31, "Propagation", 20, "Basilikum"),
+                // From before the app saved the lines beside the text
+                record("timeline", """{"id":"${id(32)}","subjectType":"Plant","subjectId":"${id(10)}","kind":"Change","occurredAt":"2026-10-09T12:00:00Z","text":"Split off from Timian"}"""),
             ))
         }
         ui.onNodeWithContentDescription("Søg").performClick()
         await("Søg i det hele")
         ui.onNode(hasSetTextAction()).performTextInput("delt fra")
-        await("NOTER · 2")
+        await("NOTER · 3")
+        ui.onNodeWithText("Delt fra Timian").assertExists()
         ui.onNodeWithText("Delt fra Moderplanten").assertExists()
         ui.onNodeWithText("Delt fra Basilikum").assertExists()
     }

@@ -557,8 +557,9 @@ internal fun StiklingApp(
                     todayPages = listOf(page)
                     return
                 }
-                // Another page of problems takes the place of the one under the search, with what was typed on it
-                val replaces = searchOpen && problems != null && problems != page
+                // A tap in or under the search leads to the page it names, so what was open in the problems under it goes,
+                // with what was typed there, also when it was that same page
+                val replaces = searchOpen && problems != null
                 unsaved.ask({ form, _ ->
                     searchOpen && form.place == FormPlace.Search || replaces && form.place == FormPlace.Problems
                 }) {

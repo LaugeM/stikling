@@ -218,6 +218,6 @@ private fun Entry(entry: BatchEntry, text: PropagationText, modifier: Modifier) 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(listOfNotNull(entry.day?.let(text::date), text.title(entry)).joinToString(" · "),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        text.body(entry)?.let { Text(it) }
+        remember(entry, text) { text.body(entry) }?.let { Text(it) }
     }
 }
