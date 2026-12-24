@@ -101,6 +101,13 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
 }
 
 /**
+ * Reads [name] without regard to case, with the last spelling winning, matching System.Text.Json's
+ * web defaults.
+ */
+internal fun JsonObject.webField(name: String): JsonElement? =
+    entries.lastOrNull { it.key.equals(name, ignoreCase = true) }?.value
+
+/**
  * Sets [field] under its own name and in every other spelling this record has. The pages read the last spelling and
  * sync reads the exact name, so they have to say the same.
  */

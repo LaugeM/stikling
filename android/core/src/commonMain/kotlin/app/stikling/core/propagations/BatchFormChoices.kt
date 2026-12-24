@@ -1,6 +1,6 @@
 package app.stikling.core.propagations
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.DotNetText
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.storage.RawRecord

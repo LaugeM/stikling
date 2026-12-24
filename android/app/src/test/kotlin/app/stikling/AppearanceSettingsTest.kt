@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
@@ -22,7 +21,7 @@ class AppearanceSettingsTest {
 
     @Test
     fun startsOffAndKeepsBothChangesAfterActivityRecreation() {
-        openSettings("More", "Settings")
+        app.openSettings("More", "Settings")
         val setting = app.onNodeWithText("System colours (Material You)")
         setting.assertIsOff().performClick()
         setting.assertIsOn()
@@ -36,7 +35,7 @@ class AppearanceSettingsTest {
     @Test
     @Config(qualifiers = "da-rDK-w393dp-h852dp")
     fun usesDanishLabelsAndReturnsToMore() {
-        openSettings("Mere", "Indstillinger")
+        app.openSettings("Mere", "Indstillinger")
         app.onNodeWithText("Systemfarver (Material You)").assertIsOff()
         app.onNodeWithText("Tilbage").performClick()
         app.onNodeWithText("Indstillinger").assertExists()
@@ -46,14 +45,8 @@ class AppearanceSettingsTest {
     @Test
     @Config(sdk = [30])
     fun olderAndroidShowsWhyItCannotEnableSystemColours() {
-        openSettings("More", "Settings")
+        app.openSettings("More", "Settings")
         app.onNodeWithText("System colours (Material You)").assertIsOff().assertIsNotEnabled()
         app.onNodeWithText("System colours require Android 12 or later.").assertExists()
-    }
-
-    private fun openSettings(more: String, settings: String) {
-        // The navigation item and the page heading both use the same label after this click.
-        app.onNodeWithText(more).performClick()
-        app.onNodeWithText(settings).performScrollTo().performClick()
     }
 }

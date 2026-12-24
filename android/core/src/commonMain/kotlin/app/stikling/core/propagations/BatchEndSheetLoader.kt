@@ -1,6 +1,5 @@
 package app.stikling.core.propagations
 
-import app.stikling.core.measurements.webField
 import app.stikling.core.model.*
 import app.stikling.core.settings.SettingsReader
 import app.stikling.core.storage.*

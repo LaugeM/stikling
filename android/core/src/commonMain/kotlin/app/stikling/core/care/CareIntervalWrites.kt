@@ -6,7 +6,7 @@ import app.stikling.core.measurements.idAt
 import app.stikling.core.measurements.live
 import app.stikling.core.measurements.makeRecord
 import app.stikling.core.measurements.remove
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.CareScope
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText

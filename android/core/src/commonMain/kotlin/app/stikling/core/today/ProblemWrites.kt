@@ -1,6 +1,5 @@
 package app.stikling.core.today
 
-import app.stikling.core.measurements.webField
 import app.stikling.core.model.DotNetText
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.*

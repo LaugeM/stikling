@@ -1,6 +1,6 @@
 package app.stikling.core.promises
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.storage.setEdits
 import app.stikling.core.model.*
 import app.stikling.core.plantform.FullPlantFormWrites

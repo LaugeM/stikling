@@ -10,6 +10,7 @@ import app.stikling.core.stock.storedDecimal
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string

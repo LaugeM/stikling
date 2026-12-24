@@ -1,6 +1,6 @@
 package app.stikling.core.propagations
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.plantform.FormProblem
 import app.stikling.core.plantform.PlantFormError
 import app.stikling.core.plantform.PlantRecordRules

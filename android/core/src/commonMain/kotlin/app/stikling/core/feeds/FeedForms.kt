@@ -1,5 +1,6 @@
 package app.stikling.core.feeds
 
+import app.stikling.core.storage.webField
 import app.stikling.core.measurements.*
 import app.stikling.core.stock.compareDecimal
 import app.stikling.core.stock.storedDecimal

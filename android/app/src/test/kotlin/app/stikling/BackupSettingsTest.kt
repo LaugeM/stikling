@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
@@ -30,8 +29,7 @@ class BackupSettingsTest {
 
     @Test
     fun settingsOpensBackupAndReturns() {
-        app.onNodeWithText("More").performClick()
-        app.onNodeWithText("Settings").performScrollTo().performClick()
+        app.openSettings()
         // The row is only there once the records have been opened in the background
         app.waitUntil(10_000) { app.onAllNodesWithText("Backup").fetchSemanticsNodes().isNotEmpty() }
         app.onNodeWithText("Backup").performClick()

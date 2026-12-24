@@ -1,6 +1,6 @@
 package app.stikling.core.settings
 
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday

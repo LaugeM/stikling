@@ -3,7 +3,7 @@ package app.stikling.core.search
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
-import app.stikling.core.measurements.webField
+import app.stikling.core.storage.webField
 import app.stikling.core.model.*
 import app.stikling.core.names.PlantNames
 import app.stikling.core.plants.PlantPicture
