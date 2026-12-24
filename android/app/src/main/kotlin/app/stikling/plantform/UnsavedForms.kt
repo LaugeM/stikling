@@ -166,13 +166,26 @@ internal fun GuardForm(
     }
 }
 
-/** The forms that have been drawn on a stack of pages, and on the stacks inside it. */
-internal class OpenForms(val ids: MutableSet<String> = mutableSetOf()) {
+/** The forms that have been drawn on a stack of pages, and on the stacks inside it, each with the page it was on. */
+internal class OpenForms(val pages: MutableMap<String, String> = mutableMapOf()) {
     var outer: OpenForms? = null
+    var guard: UnsavedForms? = null
+
+    /** The page on top, which is the one that is drawn. */
+    var top = ""
 
     fun add(id: String) {
-        ids += id
+        pages[id] = top
         outer?.add(id)
+    }
+
+    /**
+     * Forgets the forms on [page], which is closed for good. One that hadn't been drawn yet can't tell by itself, as
+     * when the page is left while it is being read after Android stopped the app.
+     */
+    fun close(page: String) = pages.filterValues { it == page }.keys.forEach {
+        pages.remove(it)
+        guard?.forget(it)
     }
 }
 
@@ -180,14 +193,16 @@ internal val LocalOpenForms = compositionLocalOf<OpenForms?> { null }
 
 /**
  * Forgets the forms in [ids] that are closed. When the pages they are on are gone, it forgets those and every other form
- * drawn on the pages, which get to know of it through [LocalOpenForms].
+ * drawn on the pages, which get to know of it through [LocalOpenForms]. [top] is the page that is shown.
  */
 @Composable
-internal fun rememberOpenForms(ids: List<String>): OpenForms {
-    val drawn = rememberSaveable(saver = Saver<OpenForms, ArrayList<String>>({ ArrayList(it.ids) }, { OpenForms(it.toMutableSet()) })) {
+internal fun rememberOpenForms(ids: List<String>, top: String): OpenForms {
+    val drawn = rememberSaveable(saver = Saver<OpenForms, HashMap<String, String>>({ HashMap(it.pages) }, { OpenForms(it.toMutableMap()) })) {
         OpenForms()
     }
     drawn.outer = LocalOpenForms.current
+    drawn.guard = LocalUnsavedForms.current
+    drawn.top = top
     val guard = LocalUnsavedForms.current ?: return drawn
     val page = LocalKeptPage.current
     val open = remember { mutableSetOf<String>() }
@@ -196,7 +211,7 @@ internal fun rememberOpenForms(ids: List<String>): OpenForms {
         open.clear()
         open += ids
     }
-    DisposableEffect(guard, page) { onDispose { if (page?.leaving != true) (open + drawn.ids).forEach(guard::forget) } }
+    DisposableEffect(guard, page) { onDispose { if (page?.leaving != true) (open + drawn.pages.keys).forEach(guard::forget) } }
     return drawn
 }
 

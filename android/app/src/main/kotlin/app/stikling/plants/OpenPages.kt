@@ -55,6 +55,10 @@ internal fun OpenPages(
     val holder = rememberSaveableStateHolder()
     val current = remember { mutableStateOf(pages) }
     current.value = pages
+    val forms = rememberOpenForms(
+        current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() },
+        top = "${current.value.size}|${current.value.lastOrNull()}",
+    )
     fun showNow(next: List<String>) {
         current.value = next
         show(next)
@@ -63,10 +67,10 @@ internal fun OpenPages(
         val now = current.value
         val last = now.lastOrNull() ?: return
         holder.removeState("${now.size}|$last")
+        forms.close("${now.size}|$last")
         val rest = now.dropLast(1)
         showNow(if (replacement == null) rest else rest + replacement)
     }
-    val forms = rememberOpenForms(current.value.map { it.substringAfter('|', "") }.filter { it.isNotEmpty() })
     val page = current.value.lastOrNull() ?: return
     val top = "${current.value.size}|$page"
     val back = { close() }

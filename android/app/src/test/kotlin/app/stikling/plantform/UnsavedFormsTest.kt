@@ -772,7 +772,7 @@ class UnsavedFormsTest {
                 CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
                     if (shown) {
                         val holder = rememberSaveableStateHolder()
-                        CompositionLocalProvider(LocalOpenForms provides rememberOpenForms(emptyList())) {
+                        CompositionLocalProvider(LocalOpenForms provides rememberOpenForms(emptyList(), page)) {
                             holder.KeepPage(page) {
                                 GuardForm(page, "space", makes = null, unsaved = true, photos = false, leave = {})
                             }
@@ -787,5 +787,32 @@ class UnsavedFormsTest {
         // As when another collection is shown in its place
         ui.runOnIdle { shown = false }
         ui.runOnIdle { assertEquals(listOf(false, false), listOf("a", "b").map(guard::knows)) }
+    }
+
+    @Test
+    fun aClosedPageTakesItsFormsWithIt() {
+        val guard = UnsavedForms({})
+        var page by mutableStateOf("a")
+        lateinit var forms: OpenForms
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                CompositionLocalProvider(LocalUnsavedForms provides guard, LocalFormPlace provides FormPlace.Plants) {
+                    val holder = rememberSaveableStateHolder()
+                    forms = rememberOpenForms(emptyList(), page)
+                    CompositionLocalProvider(LocalOpenForms provides forms) {
+                        holder.KeepPage(page) {
+                            GuardForm("form-$page", "space", makes = null, unsaved = true, photos = false, leave = {})
+                        }
+                    }
+                }
+            }
+        }
+        ui.runOnIdle { page = "b" }
+        ui.runOnIdle {
+            forms.close("b")
+            page = "a"
+        }
+        // Only the one on the page that was closed. The page under it still has its own.
+        ui.runOnIdle { assertEquals(listOf(true, false), listOf("form-a", "form-b").map(guard::knows)) }
     }
 }
