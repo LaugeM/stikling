@@ -334,6 +334,16 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
+// Two field names are the same one to the pages when these are equal: in capitals one letter at a time, as
+// System.Text.Json compares them. A dotless i and a long s are letters of their own there, and so is one
+// that takes more than one letter in capitals, like the German sharp s.
+function webName(name) {
+    return Array.from(name, letter => {
+        const capital = letter.toUpperCase();
+        return letter === "\u0131" || letter === "\u017F" || capital.length !== letter.length ? letter : capital;
+    }).join("");
+}
+
 export async function put(storeName, value, insertOnly = false) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
@@ -349,13 +359,17 @@ export async function put(storeName, value, insertOnly = false) {
         request.onsuccess = () => {
             // Fields this version of the app doesn't know are kept, so a device that hasn't updated
             // yet doesn't erase what a newer version added on another device. The fields it knows
-            // are always written, even when empty, so this never brings back a cleared value.
+            // are always written, even when empty, so this never brings back a cleared value. Another
+            // spelling of a field in value is that field, not one it doesn't know. The pages read the last
+            // spelling, so a kept one would bring the old value back.
             const stored = request.result;
             // Another tab or a pull may have filled the id since adoption read the list.
             if (insertOnly && stored) return;
-            if (stored)
+            if (stored) {
+                const written = new Set(Object.keys(value).map(webName));
                 for (const [name, field] of Object.entries(stored))
-                    if (!(name in value)) value[name] = field;
+                    if (!written.has(webName(name))) value[name] = field;
+            }
 
             store.put(value);
             didInsert = true;

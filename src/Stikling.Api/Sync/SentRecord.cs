@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 using Stikling.Core.Models;
+using Stikling.Core.Models.Json;
 using Stikling.Core.People;
 using Stikling.Core.Sync;
 
@@ -15,15 +17,17 @@ namespace Stikling.Api.Sync;
 /// </summary>
 internal static class SentRecord
 {
-    // As the browser database's records are read in the app, where nothing is nested deeper than this
+    // As the browser database's records are read in the app, where nothing is nested deeper than this. A device
+    // can have an older version of the app, so this is without the rule for nulls in StoredJson
     private static readonly JsonSerializerOptions OnADevice = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         MaxDepth = 32,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
     };
 
-    private static readonly JsonSerializerOptions OnTheServer = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions OnTheServer = StoredJson.WithoutNulls(new(JsonSerializerDefaults.Web));
 
     /// <summary>
     /// The record to send, or null when no device could read it. It then stays here and in the export only.
@@ -42,14 +46,18 @@ internal static class SentRecord
             return readable;
 
         // Other devices still have to hear that something was deleted, so that much is sent
-        return RecordStamp.TryRead(record, out var stamp) && stamp.DeletedAt is not null
-            ? JsonElement.Parse(SyncRules.AsStored(kind, new JsonObject
+        if (RecordStamp.TryRead(record, out var stamp) && stamp.DeletedAt is not null)
+            return JsonElement.Parse(SyncRules.AsStored(kind, new JsonObject
             {
                 ["id"] = stamp.Id,
                 ["updatedAt"] = JsonValue.Create(record.GetProperty("updatedAt")),
                 ["deletedAt"] = JsonValue.Create(record.GetProperty("deletedAt")),
-            }.Deserialize<JsonElement>()))
-            : null;
+            }.Deserialize<JsonElement>()));
+
+        // Last, so it only touches a record that was held back before. Devices hold copies of the others, and
+        // IsCopyOf only knows them while they are repaired the same way as when they were sent
+        var withoutNulls = Rewritten(readable, (writer, whole) => WriteWithoutNullItems(writer, whole, type));
+        return CanBeRead(withoutNulls, type) ? withoutNulls : null;
     }
 
     /// <summary>
@@ -119,11 +127,10 @@ internal static class SentRecord
             .Append("createdAt")
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
+        return Rewritten(record, (writer, whole) =>
         {
             writer.WriteStartObject();
-            foreach (var property in record.EnumerateObject())
+            foreach (var property in whole.EnumerateObject())
             {
                 var canGo = kind == SyncKinds.Settings
                     || property.Value.ValueKind == JsonValueKind.String && optional.Contains(property.Name);
@@ -131,7 +138,48 @@ internal static class SentRecord
                     property.WriteTo(writer);
             }
             writer.WriteEndObject();
+        });
+    }
+
+    // Leaves out a null in a list of ids or choices, which says nothing and stops an older app reading the
+    // record. In any other list an older app can read it, so it is sent as it is stored
+    private static void WriteWithoutNullItems(Utf8JsonWriter writer, JsonElement value, Type? type)
+    {
+        var info = type is null ? null : OnADevice.GetTypeInfo(type);
+        if (value.ValueKind == JsonValueKind.Object && info?.Kind is JsonTypeInfoKind.Object or JsonTypeInfoKind.Dictionary)
+        {
+            writer.WriteStartObject();
+            foreach (var property in value.EnumerateObject())
+            {
+                writer.WritePropertyName(property.Name);
+                WriteWithoutNullItems(writer, property.Value, info.Kind == JsonTypeInfoKind.Dictionary
+                    ? info.ElementType
+                    : info.Properties.FirstOrDefault(p => !p.IsExtensionData
+                        && string.Equals(p.Name, property.Name, StringComparison.OrdinalIgnoreCase))?.PropertyType);
+            }
+            writer.WriteEndObject();
         }
+        else if (value.ValueKind == JsonValueKind.Array && info is { Kind: JsonTypeInfoKind.Enumerable, ElementType: { } items })
+        {
+            var neverNull = items.IsValueType && Nullable.GetUnderlyingType(items) is null;
+            writer.WriteStartArray();
+            foreach (var item in value.EnumerateArray())
+                if (!neverNull || item.ValueKind != JsonValueKind.Null)
+                    WriteWithoutNullItems(writer, item, items);
+            writer.WriteEndArray();
+        }
+        else
+        {
+            value.WriteTo(writer);
+        }
+    }
+
+    // Written straight from what is there, since a repaired record can have two fields with the same name
+    private static JsonElement Rewritten(JsonElement record, Action<Utf8JsonWriter, JsonElement> write)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+            write(writer, record);
         return JsonElement.Parse(stream.ToArray());
     }
 }
