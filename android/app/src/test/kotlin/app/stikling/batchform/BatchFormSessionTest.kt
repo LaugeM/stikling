@@ -129,4 +129,17 @@ class BatchFormSessionTest {
         store.put("propagations", stored.replace("\"future\"", "\"deletedAt\":\"2026-12-17T10:00:00Z\",\"future\""))
         assertEquals(PlantFormPhase.Gone, form().state.phase)
     }
+
+    @Test
+    fun oneDeletedWhileItsFormWasOpenStaysDeleted() = runBlocking {
+        store.put("propagations", stored)
+        val form = form()
+        val typed = form.state.start!!.edit { it.write("nickname", "Fred") }
+        store.put("propagations", """{"id":"${id(1)}","updatedAt":"2026-12-17T07:00:00Z","deletedAt":"2026-12-17T07:00:00Z"}""")
+
+        form.save(typed)
+
+        assertFalse(form.state.saved)
+        assertNotNull(batch().text("deletedAt"))
+    }
 }

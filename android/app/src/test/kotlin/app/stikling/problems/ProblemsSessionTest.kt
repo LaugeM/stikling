@@ -8,6 +8,7 @@ import app.stikling.core.model.PestScope
 import app.stikling.core.model.PestTreatmentKind
 import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -30,6 +31,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -275,5 +277,19 @@ class ProblemsSessionTest {
         }
         assertEquals(1, all("problems").size)
         assertEquals(0, saves)
+    }
+
+    @Test
+    fun aCaseKeepsWhatAnotherDeviceChangedWhileItsFormWasOpen() = runBlocking {
+        val key = RecordKey(space, "pestCases", ProblemRecords.thrips)
+        val case = session().load().cases.single { it.id == ProblemRecords.thrips }.view.case
+        val opened = CaseForm(case.pest, case.startedOn, case.status, null, case.scope, case.placeId, case.plantIds,
+            case.foundOnPlantIds, case.intervalDays, "On the new leaf")
+        store.edit(key, listOf(JsonEdit.Set(listOf(JsonStep.Field("notes")), JsonPrimitive("From elsewhere"))))
+
+        session().editCase(ProblemRecords.thrips, opened.copy(intervalDays = 9))
+
+        assertEquals("9", data("pestCases", ProblemRecords.thrips).text("intervalDays"))
+        assertEquals("From elsewhere", data("pestCases", ProblemRecords.thrips).text("notes"))
     }
 }

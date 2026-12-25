@@ -601,4 +601,18 @@ class PromisesSessionTest {
         assertEquals(1, (error as PromiseRefused.TooMany).left)
         assertEquals(0, store.saves.get())
     }
+
+    @Test
+    fun aPromiseDeletedWhileItsFormWasOpenStaysDeleted() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        runBlocking {
+            memory.saveLocal(listOf(RawRecord.read(space, "promises",
+                """{"id":"${id(10)}","updatedAt":"2026-12-21T11:00:00.0000000+00:00","deletedAt":"2026-12-21T11:00:00.0000000+00:00"}""")))
+            runCatching { session().save(card, PromiseCardDraft(to = "Ben", state = PromiseState.Reserved), card.rows.single()) }
+        }
+
+        assertEquals(emptyList<Any>(), live("promises"))
+    }
 }

@@ -565,4 +565,21 @@ class CareIntervalControllerTest {
         override suspend fun saveLocal(records: List<RawRecord>) = delegate.saveLocal(records)
         override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = delegate.edit(key, edits)
     }
+
+    @Test
+    fun aNewerNoteFromAnotherDeviceIsKeptWhenOnlyTheIntervalWasChanged() = runBlocking {
+        val store = MemoryRecordStore()
+        val stored = """{"id":"$intervalId","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","notes":"Old","startsOn":"2026-06-01","createdAt":"2026-06-01T10:00:00Z","updatedAt":"2026-06-01T10:00:00Z"}"""
+        store.put("careIntervals", stored)
+        val controller = CareIntervalController(openStore = { store }, active = ActiveRecords(), clock = clock, zone = zone)
+        val data = controller.load("en")
+        val opened = CareIntervalDraft.from(data.intervals.single(), data.places)
+        store.put("careIntervals", stored.replace("\"Old\"", "\"From elsewhere\"").replace("\"updatedAt\":\"2026-06-01", "\"updatedAt\":\"2026-06-02"))
+
+        assertEquals(SaveIntervalResult.Saved, controller.save(intervalId, opened.copy(everyText = "3"), "en"))
+
+        val after = store.find(RecordKey(space, "careIntervals", intervalId))!!.data
+        assertEquals(3, after["every"]?.jsonPrimitive?.int)
+        assertEquals("From elsewhere", after["notes"].string)
+    }
 }
