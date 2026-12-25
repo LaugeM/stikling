@@ -45,6 +45,9 @@ tasks.named<Test>("jvmTest") {
 }
 
 tasks.withType<KotlinJsTest>().configureEach {
+    useMocha {
+        timeout = "5000"
+    }
     inputs.dir(goldenVectors)
         .withPropertyName("goldenVectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)

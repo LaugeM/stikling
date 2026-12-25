@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Stikling.Core.Models;
 using Stikling.Core.Sellers;
+using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests;
 
@@ -70,6 +71,16 @@ public class SellerTests
         Assert.Equal(0, await Service.AdoptSourcesAsync());
         Assert.Equal(ids, sellers.Sellers.Keys.Order().ToList());
         Assert.Equal((0, 0), (plants.Saves, propagations.Saves));
+    }
+
+    [Fact]
+    public async Task A_seller_that_loses_an_insert_race_is_not_counted_as_made()
+    {
+        AddPlant("Plantorama");
+        sellers.SkipAdoptedInserts = true;
+
+        Assert.Equal(0, await Service.AdoptSourcesAsync());
+        Assert.Empty(sellers.Sellers);
     }
 
     [Fact]
@@ -275,14 +286,78 @@ public class SellerTests
     }
 
     [Fact]
-    public void Two_merged_the_opposite_way_leave_the_oldest()
+    public void Two_merged_the_opposite_way_leave_the_person_record()
     {
-        var first = new Seller { Name = "A", CreatedAt = DateTimeOffset.UnixEpoch, DeletedAt = DateTimeOffset.UnixEpoch };
-        var second = new Seller { Name = "A", CreatedAt = DateTimeOffset.UnixEpoch.AddDays(1), DeletedAt = DateTimeOffset.UnixEpoch };
+        var changed = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero);
+        var inferred = new Seller
+        {
+            Name = "A", CreatedAt = Adoption.InferredAt, UpdatedAt = changed, DeletedAt = changed
+        };
+        var person = new Seller
+        {
+            Name = "A", CreatedAt = Adoption.InferredAt.AddDays(1), UpdatedAt = changed, DeletedAt = changed
+        };
+        inferred.MergedIntoId = person.Id;
+        person.MergedIntoId = inferred.Id;
+
+        Assert.Equal(person.Id, new SellerList([inferred, person]).Find(inferred.Id)?.Id);
+    }
+
+    [Fact]
+    public void Two_person_sellers_merged_the_opposite_way_leave_the_oldest()
+    {
+        var first = new Seller
+        {
+            Name = "A", CreatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero),
+            DeletedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
+        };
+        var second = new Seller
+        {
+            Name = "A", CreatedAt = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero),
+            UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero),
+            DeletedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
+        };
         first.MergedIntoId = second.Id;
         second.MergedIntoId = first.Id;
 
         Assert.Equal(first.Id, new SellerList([first, second]).Find(second.Id)?.Id);
+    }
+
+    [Fact]
+    public void A_persons_seller_wins_over_an_inferred_seller_with_the_same_name()
+    {
+        var inferred = new Seller
+        {
+            Name = "Oak", CreatedAt = Adoption.InferredAt, UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
+        };
+        var person = new Seller
+        {
+            Name = "Oak", CreatedAt = Adoption.InferredAt.AddDays(1),
+            UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero)
+        };
+
+        Assert.Same(person, new SellerList([inferred, person]).Named(" oak "));
+    }
+
+    [Fact]
+    public async Task Editing_an_inferred_seller_does_not_make_it_win_lookup_by_name()
+    {
+        var inferred = new Seller
+        {
+            Name = "Oak", Kind = SellerKind.Shop, Notes = null,
+            CreatedAt = Adoption.InferredAt, UpdatedAt = Adoption.InferredAt
+        };
+        sellers.Sellers[inferred.Id] = inferred;
+        var person = AddSeller("Oak");
+        person.UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero);
+        inferred.UpdatedAt = new DateTimeOffset(2026, 12, 18, 7, 15, 42, TimeSpan.Zero);
+        await Service.UpdateAsync(inferred.Id, "Oak", SellerKind.Shop, "Edited");
+
+        var all = await Service.GetSellersAsync();
+        Assert.Equal(Adoption.InferredAt, all.Find(inferred.Id)?.CreatedAt);
+        Assert.NotEqual(Adoption.InferredAt, all.Find(inferred.Id)?.UpdatedAt);
+        Assert.Equal(person.Id, all.Named("Oak")?.Id);
     }
 
     [Fact]

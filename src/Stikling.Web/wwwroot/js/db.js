@@ -334,7 +334,7 @@ export function count(storeName) {
     return run(storeName, "readonly", store => store.count());
 }
 
-export async function put(storeName, value) {
+export async function put(storeName, value, insertOnly = false) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -342,23 +342,29 @@ export async function put(storeName, value) {
 
     // A file written deleted frees its bytes in the same step
     const files = storeName === "files";
-    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
+    const inserted = await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         const request = store.get(value.id);
+        let didInsert = false;
         request.onsuccess = () => {
             // Fields this version of the app doesn't know are kept, so a device that hasn't updated
             // yet doesn't erase what a newer version added on another device. The fields it knows
             // are always written, even when empty, so this never brings back a cleared value.
             const stored = request.result;
+            // Another tab or a pull may have filled the id since adoption read the list.
+            if (insertOnly && stored) return;
             if (stored)
                 for (const [name, field] of Object.entries(stored))
                     if (!(name in value)) value[name] = field;
 
             store.put(value);
+            didInsert = true;
             noteChange(tx, storeName, value.id);
             if (files && value.deletedAt) forgetFile(tx, value.id);
         };
+        return () => didInsert;
     });
+    return insertOnly ? inserted : undefined;
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the
@@ -785,9 +791,33 @@ export async function canAdoptSignedOut() {
 // The owner's account is deleted, so the records kept here belong to no collection until someone is asked
 export async function releaseMain() {
     await changeMain(["syncState"], store => {
-        for (const id of ["destination", "state", "kept"]) store.delete(id);
+        for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
         store.put({ id: "released" });
     });
+}
+
+export async function mainReleased() {
+    let released = false;
+    await changeMain(["syncState"], store => {
+        const request = store.get("released");
+        request.onsuccess = () => released = !!request.result;
+    }, "readonly");
+    return released;
+}
+
+// Choosing to keep unclaimed local records apart makes their database available again later.
+export async function releaseUnclaimedMain() {
+    let released = false;
+    await changeMain(["syncState"], store => {
+        const destination = store.get("destination");
+        destination.onsuccess = () => {
+            if (destination.result) return;
+            for (const id of ["state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
+            store.put({ id: "released" });
+            released = true;
+        };
+    });
+    return released;
 }
 
 // A 410 from /me proves the signed-in account was deleted. Release only a main
@@ -798,7 +828,7 @@ export async function releaseMainForSubject(subject) {
         const destination = store.get("destination");
         destination.onsuccess = () => {
             if (destination.result?.subject !== subject || destination.result.isOwner !== true) return;
-            for (const id of ["destination", "state", "kept"]) store.delete(id);
+            for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
             store.put({ id: "released" });
             released = true;
         };

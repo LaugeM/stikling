@@ -7,6 +7,23 @@ const DB = "../../src/Stikling.Web/wwwroot/js/db.js";
 
 const COLLECTION = "11111111-2222-3333-4444-555555555555";
 
+test("adoption queues a new record and leaves a concurrent edit or deletion alone", async () => {
+    install();
+    const db = await importFresh(DB, "adoption");
+    for (const kind of ["sellers", "pots"]) {
+        const made = { id: "one", updatedAt: "1970-01-01T00:00:00+00:00" };
+        assert.equal(await db.put(kind, made, true), true);
+        assert.equal((await db.getPending([kind], 10)).length, 1);
+        const edited = { id: "one", updatedAt: "2026-01-01T00:00:00Z", owned: 7 };
+        if (kind === "sellers") edited.deletedAt = edited.updatedAt;
+        await db.put(kind, edited);
+        const pending = await db.getPending([kind], 10);
+        assert.equal(await db.put(kind, made, true), false);
+        assert.deepEqual(await db.get(kind, "one"), edited);
+        assert.deepEqual(await db.getPending([kind], 10), pending);
+    }
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");
@@ -774,4 +791,31 @@ test("only a deleted session that owned the main collection releases its destina
     assert.equal(await db.releaseMainForSubject("owner"), true);
     assert.equal(await db.mainCollectionId(), null);
     assert.equal(await db.prepareSync(null, owner, false), false);
+});
+
+test("choosing a separate collection keeps an unclaimed main database available for its next question", async () => {
+    install();
+    const db = await importFresh(DB, "unclaimed-main-separate");
+    const plant = { id: "local" };
+    await db.put("plants", plant);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+
+    assert.equal(await db.mainReleased(), false);
+    assert.equal(await db.releaseUnclaimedMain(), true);
+    assert.equal(await db.mainReleased(), true);
+    assert.equal(await db.mainCollectionId(), null);
+    assert.equal(await db.getSyncState(), null);
+    assert.deepEqual(await db.get("plants", plant.id), plant);
+    assert.equal(await db.prepareSync(null, { personId: "new", subject: "new", collectionId: COLLECTION, isOwner: true }, false), false);
+});
+
+test("keeping an already claimed main database apart does not release its owner", async () => {
+    install();
+    const db = await importFresh(DB, "claimed-main-separate");
+    const target = { personId: "owner", subject: "owner", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, target, true);
+
+    assert.equal(await db.releaseUnclaimedMain(), false);
+    assert.equal(await db.mainReleased(), false);
+    assert.equal(await db.mainCollectionId(), COLLECTION);
 });

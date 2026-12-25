@@ -52,6 +52,51 @@ class BackupMergeTest {
     }
 
     @Test
+    fun restoringAnInferredRecordBringsItBackAfterALocalDeletion() {
+        val local = Item(RecordStamp(first, now, now), "Deleted")
+        val inferred = live(at = SyncRules.adoptedAt)
+        val merged = BackupMerge.merge(
+            existing = listOf(local),
+            incoming = listOf(inferred),
+            now = now,
+            stampOf = Item::stamp,
+            inferredWins = { a, b ->
+                SyncRules.replaces(
+                    """{"id":"${a.stamp.id}","updatedAt":"${a.stamp.updatedAt}","name":"${a.name}"}""",
+                    """{"id":"${b.stamp.id}","updatedAt":"${b.stamp.updatedAt}","name":"${b.name}"}""",
+                    zone,
+                )
+            },
+            withUpdatedAt = { item, at -> item.copy(stamp = item.stamp.copy(updatedAt = at)) },
+        )
+
+        assertEquals(listOf(first), merged.restoredIds)
+        assertTrue(merged.toSave.single().stamp.updatedAt > now)
+        assertEquals(MergeCounts(0, 0, 1, 0), merged.counts)
+    }
+
+    @Test
+    fun inferredContainerCountsCompareAsNumbersDuringRestore() {
+        data class Container(val stamp: RecordStamp, val owned: Int)
+        fun raw(value: Container) =
+            """{"id":"${value.stamp.id}","updatedAt":"${value.stamp.updatedAt}","forPropagation":true,"owned":${value.owned}}"""
+        fun merge(local: Container, backup: Container) = BackupMerge.merge(
+            existing = listOf(local),
+            incoming = listOf(backup),
+            now = now,
+            stampOf = Container::stamp,
+            inferredWins = { a, b -> SyncRules.replaces(raw(a), raw(b), zone) },
+            withUpdatedAt = { item, at -> item.copy(stamp = item.stamp.copy(updatedAt = at)) },
+        )
+        fun container(owned: Int) = Container(RecordStamp(first, SyncRules.adoptedAt, null), owned)
+
+        assertEquals(10, merge(container(2), container(10)).toSave.single().owned)
+        assertEquals(10, merge(container(9), container(10)).toSave.single().owned)
+        assertTrue(merge(container(10), container(2)).toSave.isEmpty())
+        assertTrue(merge(container(10), container(9)).toSave.isEmpty())
+    }
+
+    @Test
     fun restoreBeatsTheLocalUpdateEvenWhenDeletionWasEarlier() {
         val local = Item(RecordStamp(first, now, now - 1.days), "Gone")
         val backup = live(at = now - 2.days)

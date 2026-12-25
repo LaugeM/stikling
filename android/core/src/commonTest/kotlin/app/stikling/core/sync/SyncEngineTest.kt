@@ -7,7 +7,9 @@ import app.stikling.core.goldenVectors
 import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.pots.PotWrites
 import app.stikling.core.reminders.DailyReminders
+import app.stikling.core.sellers.SellerWrites
 import app.stikling.core.settings.SettingsWrites
 import app.stikling.core.settings.ThemeMode
 import app.stikling.core.storage.JsonEdit
@@ -220,6 +222,47 @@ class SyncEngineTest {
         .getValue("cases").jsonArray.map { it.jsonObject }
 
     @Test
+    fun recordsMadeFromAnInterruptedUploadGiveWayWhenTheFirstDeviceFinishes() = runTest {
+        val plants = listOf("Oak", "Elm", "Ash").mapIndexed { i, name ->
+            record(i + 1, extra = ""","source":"$name"""")
+        }
+        val batch = record(4, kind = "propagations", extra = ""","container":"Jar"""")
+        val ctx = WriteContext(home, now, zone, null) { error("Unexpected id") }
+        val editor = CollectionRole.Editor
+        val subjects = plants + batch
+        phone.saveLocal(subjects)
+        server.changes += subjects.map { it.wire() }
+        sync(other)
+        val batches = other.list(home, "propagations")
+        val sellers = SellerWrites(emptyList(), ctx, editor).adoptSources(other.list(home, "plants"), batches)
+            .writes.map { (it as RecordWrite.New).record }
+        val pot = PotWrites.adoptContainers(batches, emptyList(), ctx, editor).single().record
+        val another = PotWrites.adoptContainers(batches + record(5, kind = "propagations",
+            extra = ""","container":"Jar""""), emptyList(), ctx, editor).single().record
+        assertTrue(SyncRules.replaces(another.json, pot.json, zone))
+        assertFalse(SyncRules.replaces(pot.json, another.json, zone))
+        fun original(row: RawRecord, fields: String) = RawRecord.read(home, row.key.kind,
+            """{"id":"${row.key.id}","updatedAt":"2026-11-02T00:00:00Z",$fields}""")
+        val waiting = listOf(
+            original(sellers[0], """"name":"Renamed""""),
+            original(sellers[1], """"deletedAt":"2026-11-02T00:00:00Z","mergedIntoId":"${sellers[0].key.id}""""),
+            original(sellers[2], """"deletedAt":"2026-11-02T00:00:00Z""""),
+            original(pot, """"name":"Jar","owned":7"""),
+        )
+        phone.saveLocal(waiting)
+        other.saveLocal(sellers + pot)
+        sync(other)
+        sync(phone)
+        sync(other)
+        for (row in waiting) {
+            assertEquals(row.data, phone.find(row.key)?.data)
+            assertEquals(row.data, other.find(row.key)?.data)
+            val stored = server.changes.map { RawRecord.read(home, it.kind, it.data) }.last { it.key == row.key }
+            assertEquals(row.data, stored.data)
+        }
+    }
+
+    @Test
     fun returningDeletionVectorsPullOnceAndKeepTheWinningCopy() = runTest {
         val vectors = cases("returning-deletion")
         assertTrue(vectors.isNotEmpty())
@@ -382,7 +425,7 @@ class SyncEngineTest {
         val restored = BackupMerge.merge(
             listOf(deleted), listOf(plant), now,
             { RecordStamp.read(it.json, zone)!! },
-            { value, stamp -> value.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(stamp.toString())))) },
+            withUpdatedAt = { value, stamp -> value.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(stamp.toString())))) },
         )
         phone.saveLocal(restored.toSave)
         assertEquals(1, sync().sent)

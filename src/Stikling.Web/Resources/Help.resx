@@ -277,7 +277,7 @@
     <comment>Answer to "Do I need an account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="NeedAccountA2" xml:space="preserve">
-    <value>With an account, you have the same plants on every device you sign in on. If Stikling cannot tell whether the plants here belong in the collection, sync waits for you to confirm on the Account page. You can add them to the collection, or keep them separate and open a copy of it. If you delete your account and keep the data, the plants stay on this device without a collection until you choose what to do.</value>
+    <value>With an account, you have the same plants on every device you sign in on. If Stikling cannot tell whether the plants here belong in the collection, sync waits for you to confirm on the Account page. You can add them to the collection, or keep them separate and open a copy of it. To get back to these plants, sign out and keep them here; signing in again asks what you want to do with them. If you delete your account and keep the data, the plants stay on this device without a collection until you choose what to do.</value>
     <comment>Answer to "Do I need an account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhenSyncQ" xml:space="preserve">

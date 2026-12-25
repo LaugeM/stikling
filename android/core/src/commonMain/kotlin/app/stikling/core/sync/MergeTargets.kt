@@ -8,6 +8,7 @@ data class MergeLink(
     val createdAt: Instant,
     val deleted: Boolean,
     val mergedIntoId: String? = null,
+    val inferred: Boolean = false,
 )
 
 /** Resolve IDs in one collection's places or sellers, never a mixture of the two. */
@@ -39,7 +40,7 @@ class MergeTargets(records: Iterable<MergeLink>) {
             if (start != null) {
                 // Only members of the cycle can survive, not earlier links leading into it.
                 return path.subList(start, path.size)
-                    .minWith(compareBy({ byId.getValue(it).createdAt }, { it }))
+                    .minWith(compareBy({ byId.getValue(it).inferred }, { byId.getValue(it).createdAt }, { it }))
             }
             seen[next] = path.size
             path.add(next)

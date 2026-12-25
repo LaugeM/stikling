@@ -49,6 +49,12 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<bool> HasSeparateDatabaseAsync(Guid id) =>
         await (await Module).InvokeAsync<bool>("hasSeparateDatabase", id);
 
+    public async Task<bool> MainReleasedAsync() =>
+        await (await Module).InvokeAsync<bool>("mainReleased");
+
+    public async Task<bool> ReleaseUnclaimedMainAsync() =>
+        await (await Module).InvokeAsync<bool>("releaseUnclaimedMain");
+
     public async Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
         await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after);
 

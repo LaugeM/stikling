@@ -439,6 +439,46 @@ class MainCollection(unittest.TestCase):
         self.sync("Sync with “Garden”")
         self.assertEqual(self.pushed, [(Y, plant)])
 
+    def test_keep_apart_opens_a_separate_database_and_the_main_question_remains_available(self):
+        plant = self.plant_before_first_sign_in()
+        self.sign_in()
+        expect(self.button("Sync with “Kitchen”")).to_be_visible()
+        separate = "Keep these plants apart and open “Kitchen”"
+        expect(self.button(separate)).to_be_visible()
+        self.assertEqual(self.pushed, [])
+
+        self.button(separate).click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertEqual(self.page.evaluate("async () => (await import('/js/db.js')).openDatabaseName()"), "stikling-" + X)
+        self.assertIn("stikling", self.databases())
+        self.assertEqual(self.pushed, [])
+        self.assertTrue(self.page.evaluate("""async id => {
+            const request = indexedDB.open('stikling');
+            const db = await new Promise((resolve, reject) => {
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            const record = await new Promise((resolve, reject) => {
+                const get = db.transaction('plants').objectStore('plants').get(id);
+                get.onsuccess = () => resolve(get.result);
+                get.onerror = () => reject(get.error);
+            });
+            db.close();
+            return !!record;
+        }""", plant))
+
+        self.page.goto(WEB + "/account")
+        self.sign_out()
+        self.sign_in()
+        expect(self.button("Sync with “Kitchen”")).to_be_visible()
+        expect(self.button(separate)).to_be_visible()
+        self.assertEqual(self.pushed, [])
+        self.assertTrue(self.page.evaluate("""async id => {
+            const db = await import('/js/db.js');
+            await db.openCollection(null);
+            return !!await db.get('plants', id);
+        }""", plant))
+
     def test_sellers_are_made_while_signed_out_only_for_an_owner(self):
         for owner in (True, False):
             with self.subTest(owner=owner):

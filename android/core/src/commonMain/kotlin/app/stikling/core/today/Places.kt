@@ -3,14 +3,16 @@ package app.stikling.core.today
 import app.stikling.core.model.*
 import app.stikling.core.sync.MergeLink
 import app.stikling.core.sync.MergeTargets
+import app.stikling.core.sync.authoredFirstByCreatedAt
+import app.stikling.core.sync.isInferredByCreatedAt
 import kotlinx.datetime.*
 
 private val oldest = compareBy<Mergeable>({ it.createdAt }, { it.id })
 
-private class Directory<T : Mergeable>(records: List<T>) {
+private class Directory<T : Mergeable>(records: List<T>, private val inferred: (T) -> Boolean = { false }) {
     val byId = records.associateBy { it.id }
     private val targets by lazy {
-        MergeTargets(byId.values.map { MergeLink(it.id, it.createdAt, it.deletedAt != null, it.mergedIntoId) })
+        MergeTargets(byId.values.map { MergeLink(it.id, it.createdAt, it.deletedAt != null, it.mergedIntoId, inferred(it)) })
     }
     fun find(id: String?): T? {
         val record = byId[id] ?: return null
@@ -64,8 +66,8 @@ data class OrderArriving(val orderId: String, val sellerName: String?, val expec
 
 internal fun orderViews(orders: List<Order>, items: List<OrderItem>, sellers: List<Seller>): List<OrderView> {
     val byOrder = items.sortedWith(compareBy({ it.createdAt }, { it.id })).groupBy { it.orderId }
-    val directory = Directory(sellers)
-    val live = sellers.filterNot { it.isDeleted }.sortedWith(oldest)
+    val directory = Directory(sellers) { isInferredByCreatedAt(it.createdAt) }
+    val live = authoredFirstByCreatedAt(sellers.filterNot { it.isDeleted }, { it.createdAt }, { it.id })
     fun clean(value: String?) = value?.trim()?.replace(Regex("""\s+"""), " ")?.ifEmpty { null }
     return orders.sortedWith(compareByDescending<Order> { it.orderedOn }.thenByDescending { it.createdAt }.thenBy { it.id })
         .map { order ->

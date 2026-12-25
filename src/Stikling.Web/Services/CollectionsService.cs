@@ -161,7 +161,8 @@ public sealed class CollectionsService(
     }
 
     internal async Task<bool> MustOpenSeparatelyAsync(Guid? collectionId) =>
-        openId is null && collectionId is { } id && StoredMain != id && await store.HasSeparateDatabaseAsync(id);
+        openId is null && collectionId is { } id && StoredMain != id
+        && await store.HasSeparateDatabaseAsync(id) && !await store.MainReleasedAsync();
 
     /// <summary>The signed-in person's id, or null when nobody is. It is what new care entries, photos and notes are marked with.</summary>
     public async Task<Guid?> GetPersonIdAsync()
@@ -207,7 +208,11 @@ public sealed class CollectionsService(
     /// </summary>
     public Task SwitchToAsync(Guid? collectionId) => SwitchToAsync(collectionId, openSeparately: false);
 
-    public Task OpenSeparatelyAsync(Guid collectionId) => SwitchToAsync(collectionId, openSeparately: true);
+    public async Task OpenSeparatelyAsync(Guid collectionId)
+    {
+        await store.ReleaseUnclaimedMainAsync();
+        await SwitchToAsync(collectionId, openSeparately: true);
+    }
 
     private async Task SwitchToAsync(Guid? collectionId, bool openSeparately)
     {

@@ -292,8 +292,9 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
     /// </summary>
     private async Task<object?> LastSyncedAsync(AccountState state)
     {
-        if (state.SignedInAt is null || !await WasSignedInAsync()
-            || !DateTimeOffset.TryParse(await files.GetAsync(SyncRunner.LastSyncKey), out _))
+        if (state.SignedInAt is not { } signedInAt || !await WasSignedInAsync()
+            || !DateTimeOffset.TryParse(await files.GetAsync(SyncRunner.LastSyncKey), out var lastSync)
+            || lastSync <= signedInAt)
             return null;
 
         var registry = await CollectionsService.ReadRegistryAsync(files, await files.GetAsync(CollectionsService.PersonKey));
