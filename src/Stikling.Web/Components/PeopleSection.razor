@@ -32,10 +32,10 @@ else
             {
                 var isOpen = collection.Id == openId;
                 <li class="people-row">
-                    @if (isOpen && renaming && !collection.Gone && access.CanEdit)
+                    @if (isOpen && renameFrom is not null && !collection.Gone && access.CanEdit)
                     {
-                        <RoomRenameRow Name="@collection.Name" Label="@Strings.People.CollectionName" Busy="busy"
-                                       OnSave="RenameAsync" OnCancel="@(() => renaming = false)" />
+                        <RoomRenameRow Name="@renameFrom" Label="@Strings.People.CollectionName" Busy="busy"
+                                       OnSave="RenameAsync" OnCancel="@(() => renameFrom = null)" />
                     }
                     else
                     {
@@ -48,7 +48,7 @@ else
                                     @if (access.CanEdit && !collection.Gone)
                                     {
                                         <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
-                                                @onclick="() => renaming = true">@Strings.People.Rename</button>
+                                                @onclick="() => renameFrom = collection.Name">@Strings.People.Rename</button>
                                     }
                                 }
                                 else
@@ -449,7 +449,7 @@ else
     private CollectionDetails? details;
     private List<InviteInfo> invites = [];
 
-    private bool renaming;
+    private string? renameFrom; // the name when renaming began, so a sync with a new one leaves what is typed
     private Guid? removingMember;
     private Guid? raisingMember;
     private RoleChoice? raisingChoice;
@@ -675,7 +675,7 @@ else
             return;
 
         if (await RunAsync(() => Api.RenameCollectionAsync(current.Id, name), PeopleLimits.MaxCollectionNameLength))
-            renaming = false;
+            renameFrom = null;
     }
 
     // Raising someone to "edit and add people" asks first. Anything else saves at once
