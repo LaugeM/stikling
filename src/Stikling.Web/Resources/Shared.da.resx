@@ -1605,7 +1605,7 @@ Måske</value>
     <value>Ændringerne er gemt. Siden er ikke opdateret, fordi Stikling ikke kan læse en af dine gemte oplysninger. Det siden siger du skal gøre, kan allerede være gjort.</value>
   </data>
   <data name="UnreadableChanges" xml:space="preserve">
-    <value>Stikling nåede at gemme ændringer, før den stødte på en oplysning, den ikke kan læse. Der kan mangle noget. Siden er ikke opdateret. Tjek hvad der er gemt, før du gør noget igen.</value>
+    <value>Stikling nåede at gemme ændringer før den stødte på en oplysning den ikke kan læse. Der kan mangle noget. Siden er ikke opdateret. Tjek hvad der er gemt før du gør noget igen.</value>
   </data>
   <data name="UnreadableReload" xml:space="preserve">
     <value>Siden er ikke opdateret, fordi denne version af Stikling ikke kan læse en af dine gemte oplysninger. Det siden siger du skal gøre, kan allerede være gjort.</value>

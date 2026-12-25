@@ -22,11 +22,13 @@
         try
         {
             await RunHandledAsync(Reload.InvokeAsync);
-            Boundary?.Reloaded(visit, this);
+            if (!disposed)
+                Boundary?.Reloaded(visit, this);
         }
         catch (UnreadableRecordException e) when (Boundary is not null)
         {
-            Boundary.ReloadFailed(visit, e, this);
+            if (!disposed)
+                Boundary.ReloadFailed(visit, e, this);
         }
         catch (Exception e) when (e is not (OperationCanceledException or JSDisconnectedException))
         {
@@ -39,5 +41,6 @@
     {
         disposed = true;
         Sync.Received -= OnReceived;
+        Boundary?.ReloadDisposed(this);
     }
 }

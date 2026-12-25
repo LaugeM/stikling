@@ -2123,9 +2123,11 @@ Maybe</value>
   </data>
   <data name="UnreadableSaved" xml:space="preserve">
     <value>Changes saved. This page isn't up to date because Stikling can't read a record. What is shown as due may already have been done.</value>
+    <comment>Shown when a save succeeded but the page could not reload because a record is unreadable.</comment>
   </data>
   <data name="UnreadableChanges" xml:space="preserve">
     <value>Stikling saved changes before it ran into a record it can't read. Some steps may still be missing. This page isn't up to date. Check what was saved before you repeat anything.</value>
+    <comment>Shown when an action saved some changes before it stopped because a record is unreadable.</comment>
   </data>
   <data name="UnreadableReload" xml:space="preserve">
     <value>This page isn't up to date, because this version of Stikling can't read one of your saved records. What is shown as due may already have been done.</value>

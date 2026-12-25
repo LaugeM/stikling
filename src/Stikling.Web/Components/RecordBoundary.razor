@@ -109,6 +109,12 @@
             Say(null);
     }
 
+    internal void ReloadDisposed(ReloadOnSync source)
+    {
+        if (failedReloads.Remove(source) && failedReloads.Count == 0 && syncNotice)
+            Say(null);
+    }
+
     internal void Dismiss()
     {
         failedReloads.Clear();

@@ -369,6 +369,66 @@ public class UnreadableRecordTests
         Assert.Contains("Monstera", boundary.Markup);
     }
 
+    [Fact]
+    public async Task Removing_a_failed_sync_reloader_clears_its_notice()
+    {
+        await using var context = Context();
+        browser.Store(RecordKinds.Plants.Name,
+            $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
+            $$"""{"id":"{{Bad}}","nickname":"Fixed"}""");
+        var boundary = Page<UnmountingList>(context, Route<Plants>());
+        boundary.Find("[data-touch]").Click();
+
+        browser.Store(RecordKinds.Plants.Name,
+            $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
+            $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
+        await boundary.InvokeAsync(context.Services.GetRequiredService<SyncRunner>().NotifyChanged);
+        boundary.WaitForAssertion(() => Assert.Contains("isn't up to date", boundary.Find("[role=alert]").TextContent));
+
+        boundary.Find("[data-remove-reloader]").Click();
+
+        Assert.Empty(boundary.FindAll("[role=alert]"));
+    }
+
+    private sealed class UnmountingList : RecordComponent
+    {
+        [Inject] public IPlantRepository Plants { get; set; } = default!;
+        private bool showReloader = true;
+        private int touches;
+        private string? names;
+
+        protected override async Task OnInitializedAsync() =>
+            names = string.Join(", ", (await Plants.GetAllAsync()).Select(plant => plant.Nickname));
+
+        private async Task ReloadAsync() =>
+            names = string.Join(", ", (await Plants.GetAllAsync()).Select(plant => plant.Nickname));
+
+        private void TouchPage() => touches++;
+
+        private void RemoveReloader() => showReloader = false;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            if (showReloader)
+            {
+                builder.OpenComponent<ReloadOnSync>(0);
+                builder.AddAttribute(1, "Reload", EventCallback.Factory.Create(this, ReloadAsync));
+                builder.CloseComponent();
+            }
+            builder.OpenElement(2, "button");
+            builder.AddAttribute(3, "data-touch", true);
+            builder.AddAttribute(4, "onclick", EventCallback.Factory.Create(this, TouchPage));
+            builder.AddContent(5, "Touch");
+            builder.CloseElement();
+            builder.OpenElement(6, "button");
+            builder.AddAttribute(7, "data-remove-reloader", true);
+            builder.AddAttribute(8, "onclick", EventCallback.Factory.Create(this, RemoveReloader));
+            builder.AddContent(9, "Remove");
+            builder.CloseElement();
+            builder.AddContent(10, $"{names} {touches}");
+        }
+    }
+
     private sealed class UsedList : RecordComponent
     {
         [Inject] public IPlantRepository Plants { get; set; } = default!;

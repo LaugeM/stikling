@@ -2114,6 +2114,7 @@ else
         {
             var result = await form.SaveAsync();
             laterError = result.LaterError;
+            stageView = StageView.None;
             saved = true;
         }
         catch (Exception ex)
@@ -2136,7 +2137,6 @@ else
             message = form.Count == 1 ? Strings.Propagations.DetMarkedFailedOne : F(Strings.Propagations.DetMarkedFailedMany, form.Count);
             historyVersion++;
             madePlants = [];
-            stageView = StageView.None;
         }
     }
 
@@ -2152,6 +2152,7 @@ else
         {
             var result = await form.SaveAsync();
             laterError = result.LaterError;
+            stageView = StageView.None;
             saved = true;
         }
         catch (Exception ex)
