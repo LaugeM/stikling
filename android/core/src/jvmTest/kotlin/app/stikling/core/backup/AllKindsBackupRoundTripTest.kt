@@ -147,6 +147,7 @@ class AllKindsBackupRoundTripTest {
         override suspend fun <T> withPullLock(block: suspend () -> T): T = unused()
         override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> = unused()
         override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> = unused()
+        override suspend fun isPending(key: RecordKey): Boolean = unused()
         override suspend fun markSent(sent: List<PendingChange>): Unit = unused()
         override suspend fun queueAll(space: RecordSpace): Unit = unused()
         override suspend fun syncState(space: RecordSpace): SyncState? = unused()

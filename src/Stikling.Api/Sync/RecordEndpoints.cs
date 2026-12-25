@@ -36,7 +36,7 @@ public static class RecordEndpoints
                 page.RemoveAt(page.Count - 1);
 
             return new PullResponse(
-                page.Select(r => new SyncRecord(r.Kind, Parse(r.Data), r.CreatedBy)).ToList(),
+                page.Select(r => Sent(r.Kind, r.Data, r.CreatedBy)).OfType<SyncRecord>().ToList(),
                 page.Count > 0 ? page[^1].Version : from,
                 more);
         })
@@ -74,7 +74,11 @@ public static class RecordEndpoints
                     // A deleted record is stripped before it's compared, so the same deletion sent
                     // again, in full, is seen as the version already here
                     RecordStamp.TryRead(record.Data, out var stamp);
-                    incoming.Add((record.Kind, stamp, SyncRules.AsStored(record.Kind, record.Data), i, record.Data));
+                    var data = SyncRules.AsStored(record.Kind, record.Data);
+                    if (SyncRules.StoredProblem(data) is { } unreadable)
+                        invalid.Add(new RefusedRecord(i, unreadable));
+                    else
+                        incoming.Add((record.Kind, stamp, data, i, record.Data));
                 }
             }
 
@@ -136,7 +140,11 @@ public static class RecordEndpoints
                             Deleted(kind, stamp);
                             break;
                         case RecordWrite.Older:
-                            newer.Add(new SyncRecord(current!.Kind, Parse(current.Data), current.CreatedBy));
+                            if (Sent(current!.Kind, current.Data, current.CreatedBy) is { } here)
+                                newer.Add(here);
+                            // Without an answer the device would believe its version was kept
+                            else
+                                refused.Add(new RefusedRecord(index, "A newer version is here, but it has text that can't be read."));
                             break;
                         default:
                             // Neither wins when it's the same version again, e.g. sent twice because an answer got lost.
@@ -201,5 +209,7 @@ public static class RecordEndpoints
         return app;
     }
 
-    public static JsonElement Parse(string data) => JsonSerializer.Deserialize<JsonElement>(data);
+    // Null for a record no device could read, which is left out so it doesn't stop the page it is on
+    private static SyncRecord? Sent(string kind, string data, Guid? createdBy) =>
+        SentRecord.Of(kind, data) is { } sent ? new SyncRecord(kind, sent, createdBy) : null;
 }

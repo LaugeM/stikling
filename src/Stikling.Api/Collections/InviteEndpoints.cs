@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Stikling.Api.Data;
 using Stikling.Api.People;
 using Stikling.Api.Sharing;
+using Stikling.Api.Sync;
 using Stikling.Core.Models;
 using Stikling.Core.People;
 using static Stikling.Api.Collections.CollectionEndpoints;
@@ -297,7 +298,7 @@ public static class InviteEndpoints
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null)
             .Select(r => r.Data)
             .ToListAsync(cancellation);
-        return rows.Select(SharePageEndpoints.Read<T>).OfType<T>().ToList();
+        return rows.Select(SentRecord.Read<T>).OfType<T>().ToList();
     }
 
     private static InviteResponse Respond(Invite invite, string? token, string? createdByName) =>

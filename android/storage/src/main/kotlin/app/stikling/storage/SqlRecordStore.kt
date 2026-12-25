@@ -219,6 +219,8 @@ class SqlRecordStore(
         pending(space, kinds, max, after)
     }
 
+    override suspend fun isPending(key: RecordKey) = transactions.read { mark(key) != null }
+
     override suspend fun markSent(sent: List<PendingChange>) = transactions.write {
         requireOneSpace(sent.map { it.key.space })
         sent.forEach { deleteMarkIfMark(it.key, it.mark) }
@@ -234,6 +236,8 @@ class SqlRecordStore(
     override suspend fun forgetMediaOnlyHere(keys: List<RecordKey>) = transactions.write { keys.forEach(::forgetMedia) }
 
     override suspend fun noteRefused(changes: List<WaitingItem>) = transactions.write { changes.forEach(::noteRefused) }
+
+    override suspend fun turnedAwayMark(key: RecordKey) = transactions.read { turnedAwayMark(key) }
 
     override suspend fun noteRefusedUploads(uploads: List<WaitingItem>) =
         transactions.write { uploads.forEach(::noteRefusedUpload) }

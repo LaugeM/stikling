@@ -88,7 +88,7 @@ internal class LocalRemoval(
                 key !in listed && if (key.kind == SyncKinds.PHOTOS) media.hasAnyPhoto(space, key.id)
                 else media.hasFile(space, key.id)
             }
-            val waits = uploads.count { it !in here.refusedUploads }
+            val waits = uploads.count(here::canBeSent)
             waiting = waiting.copy(
                 media = waiting.media + waits,
                 turnedAway = waiting.turnedAway + refused.size + uploads.size - waits,

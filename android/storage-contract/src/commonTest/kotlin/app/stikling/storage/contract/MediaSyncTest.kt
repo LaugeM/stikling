@@ -8,6 +8,7 @@ import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.DeletedMedia
 import app.stikling.core.sync.FileSyncResult
@@ -74,6 +75,10 @@ class MediaSyncTest {
         records.saveLocal(listOf(record("files", n)))
         media.putFile(home, id(n), full)
     }
+
+    /** The server took the records, as sync does before the images. */
+    private suspend fun recordsSent() =
+        records.markSent(records.pending(home, setOf("photos", "files"), 1000, null))
 
     private suspend fun delete(kind: String, n: Int) {
         val path = listOf(JsonStep.Field("deletedAt"))
@@ -150,12 +155,93 @@ class MediaSyncTest {
     fun goneAndForbiddenStopThePhotoAndTakeItOff() = runTest {
         for (outcome in listOf(UploadOutcome.Gone, UploadOutcome.Forbidden)) {
             takenPhoto(1)
+            recordsSent()
             server.calls.clear()
             server.photoAnswer = { _, _ -> outcome }
             assertEquals(0, upload().uploaded)
             assertEquals(listOf("put thumb ${id(1)}"), puts())
             assertTrue(listedPhotos().isEmpty())
         }
+    }
+
+    @Test
+    fun whatIsPutBackHereWaitsWhileItsRecordIsRefused() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        for (outcome in listOf(UploadOutcome.Gone, UploadOutcome.Forbidden)) {
+            server.photoAnswer = { _, _ -> outcome }
+            server.fileAnswer = { outcome }
+            assertEquals(PhotoSyncResult(0, 0, false), upload())
+            assertEquals(FileSyncResult(0, false), uploadFiles())
+            assertEquals(listOf(id(1)), listedPhotos())
+            assertEquals(listOf(id(2)), listedFiles())
+        }
+
+        // The details are put right, so the records reach the server and the images and files follow.
+        recordsSent()
+        server.photoAnswer = { _, _ -> UploadOutcome.Uploaded }
+        server.fileAnswer = { UploadOutcome.Uploaded }
+        assertEquals(1, upload().uploaded)
+        assertEquals(1, uploadFiles().uploaded)
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
+    }
+
+    /** The server refused the records as they are now, as sync notes before the images. */
+    private suspend fun recordsRefused() = records.noteRefused(
+        records.pending(home, setOf("photos", "files"), 1000, null).map { WaitingItem(it.key, it.mark) },
+    )
+
+    @Test
+    fun whatWaitsForARefusedRecordIsSentOnceAndAgainWhenTheRecordIsAccepted() = runTest {
+        for (outcome in listOf(UploadOutcome.NotYet, UploadOutcome.Gone, UploadOutcome.Forbidden)) {
+            takenPhoto(1)
+            addedFile(2)
+            server.photos.clear()
+            server.files.clear()
+            server.calls.clear()
+            server.photoAnswer = { _, _ -> outcome }
+            server.fileAnswer = { outcome }
+            repeat(3) {
+                recordsRefused()
+                upload()
+                uploadFiles()
+            }
+            assertEquals(listOf("put thumb ${id(1)}", "put file ${id(2)}"), puts())
+            assertEquals(listOf(id(1)), listedPhotos())
+            assertEquals(listOf(id(2)), listedFiles())
+            assertTrue(notes().isEmpty())
+
+            recordsSent()
+            server.photoAnswer = { _, _ -> UploadOutcome.Uploaded }
+            server.fileAnswer = { UploadOutcome.Uploaded }
+            assertEquals(1, upload().uploaded)
+            assertEquals(1, uploadFiles().uploaded)
+            assertTrue(listedPhotos().isEmpty())
+            assertTrue(listedFiles().isEmpty())
+        }
+    }
+
+    @Test
+    fun whatTheServerHasTheRecordOfIsSentAlthoughAChangeToItIsRefused() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        recordsRefused()
+        assertEquals(1, upload().uploaded)
+        assertEquals(1, uploadFiles().uploaded)
+    }
+
+    @Test
+    fun whatWaitsForARecordThatIsOnlyNewIsTriedInEverySync() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        server.photoAnswer = { _, _ -> UploadOutcome.NotYet }
+        server.fileAnswer = { UploadOutcome.NotYet }
+        repeat(2) {
+            upload()
+            uploadFiles()
+        }
+        assertEquals(4, puts().size)
     }
 
     @Test
@@ -352,6 +438,7 @@ class MediaSyncTest {
         addedFile(6)
         server.photoAnswer = { photo, _ -> if (photo == id(4)) UploadOutcome.Forbidden else UploadOutcome.Gone }
         server.fileAnswer = { UploadOutcome.Forbidden }
+        recordsSent()
         upload()
         uploadFiles()
         assertEquals(
@@ -386,6 +473,7 @@ class MediaSyncTest {
     @Test
     fun aForbiddenThumbnailIsNoLossWhenTheServerHasTheWholeImage() = runTest {
         takenPhoto(1)
+        recordsSent()
         server.photos[id(1) to PhotoSize.Full] = full
         server.photoAnswer = { _, _ -> UploadOutcome.Forbidden }
         upload()
@@ -504,6 +592,7 @@ class MediaSyncTest {
     fun onlyAFileThatIsNotYetOrRefusedStaysListed() = runTest {
         for (outcome in UploadOutcome.entries - UploadOutcome.Full - UploadOutcome.NotHere) {
             addedFile(1)
+            recordsSent()
             server.files.clear()
             server.fileAnswer = { outcome }
             assertEquals(if (outcome == UploadOutcome.Uploaded) 1 else 0, uploadFiles().uploaded, outcome.name)
