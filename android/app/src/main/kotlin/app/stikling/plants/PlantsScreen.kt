@@ -68,7 +68,7 @@ internal fun PlantsScreen(
     val names = remember(language) { SubjectNames(app.resources) }
     val sync = app.sync.state.collectAsStateWithLifecycle()
     val signedOutLeft by remember { derivedStateOf { sync.value.signedOutLeft } }
-    val canEdit by remember(view) { derivedStateOf { sync.value.active?.let { it.space == view.space && it.canEdit } == true } }
+    val canEdit by remember(view.space) { derivedStateOf { sync.value.active?.let { it.space == view.space && it.canEdit } == true } }
     var attempt by remember { mutableIntStateOf(0) }
 
     // Today can ask for the form once. It is opened here and the request is dropped at once,
@@ -80,14 +80,15 @@ internal fun PlantsScreen(
         }
     }
 
-    // A changed space or revision discards the old load, including its images, before drawing again.
-    key(view, language, attempt) {
+    // A changed space discards the old load and its images; a revision reloads in place without flashing Loading.
+    key(view.space, language, attempt) {
         var plants by remember { mutableStateOf<PlantList?>(null) }
         var failed by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(view.revision) {
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
                 plants = withContext(Dispatchers.Default) { reader.load(language) }
+                failed = false
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -202,15 +203,16 @@ internal fun TaggedPlants(
     val names = remember(language) { SubjectNames(app.resources) }
     val scroll = rememberLazyListState()
     var attempt by remember { mutableIntStateOf(0) }
-    key(view, language, attempt) {
+    key(view.space, language, attempt) {
         var rows by remember { mutableStateOf<List<PlantRow>?>(null) }
         var failed by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(view.revision) {
             try {
                 val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
                 rows = withContext(Dispatchers.Default) {
                     reader.loadTagged(tag, language)
                 }
+                failed = false
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

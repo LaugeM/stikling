@@ -76,21 +76,37 @@ class SupplyScreenLoader(private val store: RecordStore, private val space: Reco
         val due = dueStock(shelf, rows.live("feeds"), rows.live("treatmentRecipes"), rows.live("feedMixings"), today, language)
         val plants = rows.live("plants").map { it.data }.filter { it.bool("livesElsewhere") != true }
         val pots = rows.live("pots")
-        val plain = pots.filterNot { it.data.bool("forPropagation") == true }
-        val boxes = pots.filterNot { it in plain }.sumOf { (it.data.intOrNull("owned") ?: 1).coerceAtLeast(0) }
+        val (containerPots, plain) = pots.partition { it.data.bool("forPropagation") == true }
+        val boxes = containerPots.sumOf { (it.data.intOrNull("owned") ?: 1).coerceAtLeast(0) }
+        val plainIds = plain.mapTo(HashSet()) { it.key.id }
+        val goneByPot = HashMap<String, Int>()
+        val takenByPot = HashMap<String, Int>()
+        for (p in plants) {
+            val innerId = p.idAt("innerPotId")?.takeIf { it in plainIds }
+            val outerId = p.idAt("outerPotId")?.takeIf { it in plainIds }
+            if (innerId == null && outerId == null) continue
+            val status = p.readEnumName("status", app.stikling.core.model.PlantStatus.entries, "Active")
+            val potsTaken = p.readEnumName("potsTaken", app.stikling.core.plantform.PotsTakenName.entries, "None")
+            val left = status.equals("Sold", true) || status.equals("GivenAway", true)
+            val isTaken = status.equals("Active", true) && p.idAt("pottedWithPlantId") == null
+            if (innerId != null) {
+                if (left && (potsTaken.equals("All", true) || potsTaken.equals("Inner", true))) {
+                    goneByPot[innerId] = (goneByPot[innerId] ?: 0) + 1
+                }
+                if (isTaken) takenByPot[innerId] = (takenByPot[innerId] ?: 0) + 1
+            }
+            if (outerId != null && outerId != innerId) {
+                if (left && potsTaken.equals("All", true)) {
+                    goneByPot[outerId] = (goneByPot[outerId] ?: 0) + 1
+                }
+                if (isTaken) takenByPot[outerId] = (takenByPot[outerId] ?: 0) + 1
+            }
+        }
         var here = 0; var free = 0
         for (pot in plain) {
             val id = pot.key.id
-            var gone = 0; var taken = 0
-            for (p in plants) {
-                val inner = p.idAt("innerPotId") == id; val outer = p.idAt("outerPotId") == id
-                if (!inner && !outer) continue
-                val status = p.readEnumName("status", app.stikling.core.model.PlantStatus.entries, "Active")
-                val potsTaken = p.readEnumName("potsTaken", app.stikling.core.plantform.PotsTakenName.entries, "None")
-                val left = status.equals("Sold",true) || status.equals("GivenAway",true)
-                if (left && (potsTaken.equals("All",true) || inner && potsTaken.equals("Inner",true))) gone++
-                if (status.equals("Active",true) && p.idAt("pottedWithPlantId") == null) taken++
-            }
+            val gone = goneByPot[id] ?: 0
+            val taken = takenByPot[id] ?: 0
             val n = ((pot.data.intOrNull("owned") ?: 1) - gone).coerceAtLeast(0)
             here += n; free += (n - taken).coerceAtLeast(0)
         }
@@ -115,11 +131,22 @@ internal fun dueStock(shelf: ShelfView, feeds: List<RawRecord>, recipes: List<Ra
         if (day != null && day <= today.plus(14, DateTimeUnit.DAY)) add(DueStock(k,id,name,day,day < today))
     }
     for (row in shelf.supplies) if (row.level != ShelfLevel.Out) addDue(DueKind.Supply,row.raw.key.id,row.name,row.useBy)
+    val lastRecipeMixing = HashMap<String, LocalDate>()
+    val lastFeedMixing = HashMap<String, LocalDate>()
+    for (mixing in mixings) {
+        val day = mixing.data.text("mixedOn")?.let(LocalDate::parse) ?: LocalDate(1, 1, 1)
+        val recipe = mixing.data.idAt("recipeId")
+        if (recipe != null) {
+            val prev = lastRecipeMixing[recipe]
+            if (prev == null || day > prev) lastRecipeMixing[recipe] = day
+        } else {
+            val feed = mixing.data.idAt("feedId") ?: continue
+            val prev = lastFeedMixing[feed]
+            if (prev == null || day > prev) lastFeedMixing[feed] = day
+        }
+    }
     for ((k, records) in listOf(DueKind.Feed to feeds, DueKind.Recipe to recipes)) for (r in records) {
-        val last = mixings.filter {
-            val recipe = it.data.idAt("recipeId")
-            if (k == DueKind.Recipe) recipe == r.key.id else recipe == null && it.data.idAt("feedId") == r.key.id
-        }.maxOfOrNull { it.data.text("mixedOn")?.let(LocalDate::parse) ?: LocalDate(1,1,1) }
+        val last = if (k == DueKind.Recipe) lastRecipeMixing[r.key.id] else lastFeedMixing[r.key.id]
         addDue(k,r.key.id,DotNetText.trim(r.data.text("name").orEmpty()),useBy(last,r.data.intOrNull("keepsMonths")))
     }
 }.sortedWith(compareBy<DueStock>({ !it.isPast }, { it.day }, { it.name.shelfOrder(language) }, { it.id }))

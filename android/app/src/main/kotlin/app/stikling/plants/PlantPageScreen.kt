@@ -424,9 +424,23 @@ private class Drafts(
     departure: MutableState<String>, opened: MutableState<String>, leavingSent: MutableState<Boolean>,
 ) {
     private var savedDeparture by departure
+    private var cachedDepartureRaw: String? = null
+    private var cachedDeparture: PlantDeparture? = null
     var departure: PlantDeparture?
-        get() = savedDeparture.ifEmpty { null }?.let { Json.decodeFromString(it) }
-        set(value) { savedDeparture = value?.let { Json.encodeToString(it) }.orEmpty() }
+        get() {
+            val raw = savedDeparture
+            if (raw != cachedDepartureRaw) {
+                cachedDeparture = raw.ifEmpty { null }?.let { Json.decodeFromString(it) }
+                cachedDepartureRaw = raw
+            }
+            return cachedDeparture
+        }
+        set(value) {
+            val encoded = value?.let { Json.encodeToString(it) }.orEmpty()
+            cachedDeparture = value
+            cachedDepartureRaw = encoded
+            savedDeparture = encoded
+        }
     private var openedDeparture by opened
     val isLeavingChanged get() = savedDeparture != openedDeparture
 
@@ -443,7 +457,7 @@ private class Drafts(
     var note by note
     /** Something typed for a note, care or a correction that isn't saved. */
     val isUnsaved get() = note.text.isNotBlank() || note.measure.hasInput || corrections.keys.any(::isCorrected) ||
-        care.let { it != null && it.withoutChoicesOfView() != read(savedCareBefore)?.withoutChoicesOfView() }
+        care.let { it != null && it.withoutChoicesOfView() != careBefore()?.withoutChoicesOfView() }
 
     /** Opening the boxes changes nothing. */
     fun isCorrected(id: String) = changes(id).let { changes ->
@@ -460,15 +474,49 @@ private class Drafts(
     private var savedCare by care
     /** The form as it was before anything was changed in it. The page can suggest something else since. */
     private var savedCareBefore by careBefore
-    val care get() = read(savedCare)
+    private var cachedCareRaw: String? = null
+    private var cachedCare: CareForm? = null
+    private var cachedCareBeforeRaw: String? = null
+    private var cachedCareBefore: CareForm? = null
+
+    val care: CareForm?
+        get() {
+            val raw = savedCare
+            if (raw != cachedCareRaw) {
+                cachedCare = read(raw)
+                cachedCareRaw = raw
+            }
+            return cachedCare
+        }
+
+    private fun careBefore(): CareForm? {
+        val raw = savedCareBefore
+        if (raw != cachedCareBeforeRaw) {
+            cachedCareBefore = read(raw)
+            cachedCareBeforeRaw = raw
+        }
+        return cachedCareBefore
+    }
 
     /** The sheet showed [before] and now shows it as [now]. */
     fun changeCare(before: CareForm, now: CareForm) {
-        if (savedCare.isEmpty()) savedCareBefore = Json.encodeToString(before)
-        savedCare = Json.encodeToString(now)
+        if (savedCare.isEmpty()) {
+            val encodedBefore = Json.encodeToString(before)
+            cachedCareBefore = before
+            cachedCareBeforeRaw = encodedBefore
+            savedCareBefore = encodedBefore
+        }
+        val encodedNow = Json.encodeToString(now)
+        cachedCare = now
+        cachedCareRaw = encodedNow
+        savedCare = encodedNow
     }
 
     private fun clearCare() {
+        cachedCare = null
+        cachedCareRaw = ""
+        cachedCareBefore = null
+        cachedCareBeforeRaw = ""
         savedCare = ""
         savedCareBefore = ""
     }

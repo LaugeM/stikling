@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -547,9 +548,20 @@ private fun CareIntervalEditScreen(
 
                         if (offReason == null) {
                             val today = clock.now().toLocalDateTime(zone).date
-                            val previewInterval = draft.toPreviewInterval(existing?.startsOn ?: today, data.places)
-                            val covered = CareIntervals.plantsIn(previewInterval, data.activePlants, data.places, language)
-                            val firstDue = CareIntervals.firstDue(previewInterval, data.activePlants, data.places, data.careLogs, zone)
+                            val startsOn = existing?.startsOn ?: today
+                            val previewInterval = remember(
+                                draft.kind, draft.ownKindId, draft.feedId, draft.everyValue, draft.unit,
+                                draft.partOfYear, draft.fromMonth, draft.toMonth, draft.scope, draft.onlySemiHydro,
+                                draft.roomText, draft.tag, draft.plantIds, startsOn, data.places,
+                            ) {
+                                draft.toPreviewInterval(startsOn, data.places).copy(notes = "")
+                            }
+                            val covered = remember(previewInterval, data.activePlants, data.places, language) {
+                                CareIntervals.plantsIn(previewInterval, data.activePlants, data.places, language)
+                            }
+                            val firstDue = remember(previewInterval, data.activePlants, data.places, data.careLogs, zone) {
+                                CareIntervals.firstDue(previewInterval, data.activePlants, data.places, data.careLogs, zone)
+                            }
 
                             // 1. What
                             FormCard(stringResource(R.string.ci_what)) {
@@ -757,9 +769,13 @@ private fun CareIntervalEditScreen(
                                                 color = colors.onSurfaceVariant,
                                             )
                                         } else {
-                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                for (plant in data.activePlants) {
-                                                    val checked = plant.id in draft.plantIds
+                                            val pickedSet = remember(draft.plantIds) { draft.plantIds.toHashSet() }
+                                            LazyColumn(
+                                                Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                items(data.activePlants, key = { it.id }) { plant ->
+                                                    val checked = plant.id in pickedSet
                                                     val plantName = names.plant(plant)
                                                     val location = data.places.nameOf(plant.placeId)
                                                     Row(
