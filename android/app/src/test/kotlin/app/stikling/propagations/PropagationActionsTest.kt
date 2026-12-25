@@ -512,7 +512,7 @@ class PropagationActionsTest {
         openProfile()
         ui.onNodeWithText("Rooting?").performClick()
         waitFor("Saw a new leaf")
-        val model = ViewModelProvider(ui.activity)[PropagationActionsViewModel::class.java]
+        val model = ViewModelProvider(ui.activity)[propagationActionsViewModelKey(main), PropagationActionsViewModel::class.java]
         val input = model.sheet!!.stage
         val picked = LocalDate(2026, 3, 9)
         press("Add the date")

@@ -60,6 +60,7 @@ import app.stikling.StiklingApplication
 import app.stikling.core.stock.DueKind
 import app.stikling.core.stock.DueStock
 import app.stikling.core.stock.SuppliesPageData
+import app.stikling.core.storage.RecordSpace
 import app.stikling.plantform.FormPlace
 import app.stikling.plantform.GuardFormPlace
 import app.stikling.plants.Retry
@@ -72,6 +73,8 @@ import app.stikling.rooms.SectionLabel
 private const val SHOPPING = "shopping"
 private const val STOCK = "stock"
 
+internal fun suppliesViewModelKey(space: RecordSpace) = "supplies|${space.owner.name}|${space.id}"
+
 /** The supplies under More, and the pages opened from there. */
 @Composable
 internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOpenSellers: () -> Unit = {}) {
@@ -79,7 +82,10 @@ internal fun SuppliesScreen(collection: CollectionView, onBack: () -> Unit, onOp
     val resources = LocalResources.current
     val language = stringResource(R.string.today_language)
     val text = remember(resources, language) { StockText(resources, language) }
-    val model: SuppliesViewModel = viewModel(factory = SuppliesViewModel.Factory)
+    val model: SuppliesViewModel = viewModel(
+        key = suppliesViewModelKey(collection.space),
+        factory = SuppliesViewModel.Factory,
+    )
     // The open pages, the last one shown. Empty is the overview. The stock can have a supply to show after a colon.
     var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val open = pages.lastOrNull()

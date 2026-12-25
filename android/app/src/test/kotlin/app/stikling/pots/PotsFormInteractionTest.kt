@@ -144,7 +144,7 @@ class PotsFormInteractionTest {
     private fun testStore(): TestStore {
         val store = runBlocking { TestStore(application.records.open()) }
         app.activityRule.scenario.onActivity { activity ->
-            ViewModelProvider(activity, PotsViewModel.Factory)[PotsViewModel::class.java].openStore = { store }
+            ViewModelProvider(activity, PotsViewModel.Factory)[potsViewModelKey(space), PotsViewModel::class.java].openStore = { store }
         }
         return store
     }
@@ -584,7 +584,7 @@ class PotsFormInteractionTest {
         app.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 StiklingTheme {
-                    val model: PotsViewModel = viewModel(factory = PotsViewModel.Factory)
+                    val model: PotsViewModel = viewModel(key = potsViewModelKey(space), factory = PotsViewModel.Factory)
                     val resources = LocalResources.current
                     val data = model.data(space)
                     val text = remember(resources, data?.inches == true) {
