@@ -119,6 +119,14 @@ public static class RecordGroups
             [nameof(PestCase.Scope), nameof(PestCase.PlaceId), nameof(PestCase.PlantIds)],
             [nameof(PestCase.PlanId), nameof(PestCase.PlanName), nameof(PestCase.PlanSteps), nameof(PestCase.PlanRepeatAfterDays), nameof(PestCase.PlanStartedOn)]
         ],
+        // A recipe fills in what was used
+        [typeof(PestTreatment)] =
+        [
+            [
+                nameof(PestTreatment.What), nameof(PestTreatment.RecipeId), nameof(PestTreatment.Ingredients), nameof(PestTreatment.Method),
+                nameof(PestTreatment.DaysBeforeEating)
+            ]
+        ],
         [typeof(Order)] =
         [
             [nameof(Order.SellerId), nameof(Order.SellerName)]
@@ -156,6 +164,19 @@ public static class RecordGroups
             [nameof(SitterSheet.UseOwnWords), nameof(SitterSheet.DefaultMethod)]
         ]
     };
+
+    // The day belongs to the status and is filled in by itself when it changes, so the same status set in two places
+    // is the same change, and the first day stays
+    private static readonly Dictionary<Type, (string Status, string Day)> Days = new()
+    {
+        [typeof(Plant)] = (nameof(Plant.Status), nameof(Plant.StatusSince))
+    };
+
+    /// <summary>The status and its day by the names they are stored under, for a kind of record that has them.</summary>
+    internal static (string Status, string Day)? DayOfStatus(Type type, IReadOnlyDictionary<string, PropertyInfo> fields) =>
+        Days.TryGetValue(type, out var names)
+            ? (fields.First(f => f.Value.Name == names.Status).Key, fields.First(f => f.Value.Name == names.Day).Key)
+            : null;
 
     /// <summary>Every field of a kind of record in the units it is compared in, by the names they are stored under.</summary>
     internal static IEnumerable<IReadOnlyList<string>> UnitsOf(Type type, IReadOnlyDictionary<string, PropertyInfo> fields)

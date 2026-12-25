@@ -88,6 +88,12 @@ internal static class RecordMerge
         Func<EditUnit, JsonNode?, JsonNode?, EditChoice?> answer)
     {
         var fields = FieldsOf(type);
+        if (RecordGroups.DayOfStatus(type, fields) is var (status, day)
+            && Same(draft[status], stored[status]) && !Same(draft[status], opened[status]))
+        {
+            draft = draft.DeepClone().AsObject();
+            draft[day] = stored[day]?.DeepClone();
+        }
         var record = onto.DeepClone().AsObject();
         var conflicts = new List<EditConflict>();
         var onlyNewer = new List<string>();

@@ -1,4 +1,5 @@
 using Stikling.Core.Care;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Text;
@@ -112,6 +113,20 @@ public sealed class PropagationService(
     }
 
     /// <summary>
+    /// Makes a change to the newest version of a propagation and records it, and <paramref name="shown"/> gets what was
+    /// stored. For a button or a list, where nothing typed could be lost. See <see cref="RecordChanges"/>.
+    /// False when the propagation is gone or there was nothing to change.
+    /// </summary>
+    public Task<bool> ChangeAsync(
+        Propagation shown,
+        Func<Propagation, bool> change,
+        Func<Enum, string> label,
+        Func<Guid, string?>? placeName = null,
+        Func<Guid?, Guid?, IReadOnlyList<HistoryLine>>? lampLines = null) =>
+        RecordChanges.ChangeAsync(shown, propagations.GetWithDeletedAsync,
+            (before, after) => UpdateAsync(before, after, label, placeName, lampLines), change);
+
+    /// <summary>
     /// Saves an edited propagation and records what changed. A failure in the history after the
     /// save comes as a <see cref="PartlySavedException"/>, since running it again would record the
     /// change twice. Returns the id of the history entry it wrote, null when it wrote none.
@@ -148,30 +163,48 @@ public sealed class PropagationService(
     }
 
     /// <summary>Marks a propagation dormant from the given day, or woken up again with null.</summary>
-    public async Task SetDormantAsync(Propagation propagation, DateOnly? since, Func<Enum, string> label)
-    {
-        if (propagation.DormantSince == since)
-            return;
-        var before = propagation.Copy();
-        propagation.DormantSince = since;
-        await UpdateAsync(before, propagation, label);
-    }
+    public Task SetDormantAsync(Propagation propagation, DateOnly? since, Func<Enum, string> label) =>
+        ChangeAsync(propagation, newest =>
+        {
+            if (newest.DormantSince == since)
+                return false;
+            newest.DormantSince = since;
+            return true;
+        }, label);
 
     /// <summary>
     /// Keeps, passes on or leaves undecided, with a short reason and a rating from 1 to 5. Null for
     /// the verdict clears all three. The change goes on the history, so earlier verdicts stay readable.
     /// </summary>
-    public async Task SetVerdictAsync(Propagation propagation, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
+    /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first.</returns>
+    public async Task<EditOutcome> SetVerdictAsync(
+        SheetEdit<Propagation> sheet, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
     {
         var (v, why, stars) = Verdicts.Normalize(verdict, reason, rating);
-        if (propagation.Verdict == v && propagation.VerdictReason == why && propagation.VerdictRating == stars)
-            return;
+        if (sheet.Opened is var opened && opened.Verdict == v && opened.VerdictReason == why && opened.VerdictRating == stars && !sheet.Edit.IsAsking)
+            return EditOutcome.Done;
 
-        var before = propagation.Copy();
-        propagation.Verdict = v;
-        propagation.VerdictReason = why;
-        propagation.VerdictRating = stars;
-        await UpdateAsync(before, propagation, label);
+        return await sheet.SaveAsync(propagation =>
+        {
+            propagation.Verdict = v;
+            propagation.VerdictReason = why;
+            propagation.VerdictRating = stars;
+        }, propagations.GetWithDeletedAsync, (before, after) => UpdateAsync(before, after, label), p => p.Validate(Today));
+    }
+
+    /// <summary>The same for a verdict given where nothing about the propagation is open.</summary>
+    public Task SetVerdictAsync(Propagation propagation, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
+    {
+        var (v, why, stars) = Verdicts.Normalize(verdict, reason, rating);
+        return ChangeAsync(propagation, newest =>
+        {
+            if (newest.Verdict == v && newest.VerdictReason == why && newest.VerdictRating == stars)
+                return false;
+            newest.Verdict = v;
+            newest.VerdictReason = why;
+            newest.VerdictRating = stars;
+            return true;
+        }, label);
     }
 
     /// <summary>Records that the first root or leaf showed on a day, today when none is given.</summary>
@@ -182,9 +215,11 @@ public sealed class PropagationService(
             throw new InvalidOperationException(Strings.Propagations.ErrSignBeforeStart);
         if (day > Today)
             throw new InvalidOperationException(Strings.Propagations.ErrSignFuture);
-        var before = propagation.Copy();
-        propagation.RecordMilestone(milestone, day);
-        await UpdateAsync(before, propagation, label);
+        await CheckedAsync(ChangeAsync(propagation, newest =>
+        {
+            newest.RecordMilestone(milestone, day);
+            return true;
+        }, label));
     }
 
     /// <summary>
@@ -209,15 +244,15 @@ public sealed class PropagationService(
         IReadOnlyList<Milestone> cleared = [];
         if (entry.SubjectType == SubjectType.Propagation && await propagations.GetAsync(entry.SubjectId) is { } propagation)
         {
-            cleared = Undone(entry, propagation);
-            if (cleared.Count > 0)
+            await propagations.ChangeAsync(propagation, newest =>
             {
+                cleared = Undone(entry, newest);
                 if (cleared.Contains(Milestone.FirstRoot))
-                    propagation.FirstRootOn = null;
+                    newest.FirstRootOn = null;
                 if (cleared.Contains(Milestone.FirstLeaf))
-                    propagation.FirstLeafOn = null;
-                await propagations.SaveAsync(propagation);
-            }
+                    newest.FirstLeafOn = null;
+                return cleared.Count > 0;
+            });
         }
         await timeline.DeleteAsync(entry.Id);
         return cleared;
@@ -248,11 +283,39 @@ public sealed class PropagationService(
     /// with null. It's only a reminder for Today, so nothing goes on the history. With
     /// <paramref name="from"/> (a month or a day) it stays off Today until then.
     /// </summary>
-    public async Task SetAttentionAsync(Propagation propagation, string? reason, LooseDate? from = null)
+    public Task SetAttentionAsync(Propagation propagation, string? reason, LooseDate? from = null) =>
+        propagations.ChangeAsync(propagation, newest =>
+        {
+            // Done is for the flag that was shown, not for another one put there since
+            if (reason is null && newest.Attention?.Reason != propagation.Attention?.Reason)
+                return false;
+            Flag(newest, reason, from);
+            return true;
+        });
+
+    /// <summary>The same for a reason typed on the propagation's page. It asks first when another device changed the flag.</summary>
+    public Task<EditOutcome> SetAttentionAsync(SheetEdit<Propagation> sheet, string? reason, LooseDate? from) =>
+        sheet.SaveAsync(p => Flag(p, reason, from), propagations.GetWithDeletedAsync, (_, p) => propagations.SaveAsync(p), p => p.Validate(Today));
+
+    private void Flag(Propagation propagation, string? reason, LooseDate? from)
     {
         propagation.Attention = Attention.Change(propagation.Attention, reason, Today);
         propagation.AttentionLater = AttentionLater.For(propagation.Attention, from);
-        await propagations.SaveAsync(propagation);
+    }
+
+    /// <summary>Sets the day a first sign was seen, or clears it with null. Nothing goes on the history.</summary>
+    public Task SetSignAsync(Propagation propagation, Action<Propagation> set) =>
+        CheckedAsync(propagations.ChangeAsync(propagation, newest =>
+        {
+            set(newest);
+            return true;
+        }));
+
+    // For a change that always has something to do, so nothing written means the propagation is gone
+    private static async Task CheckedAsync(Task<bool> change)
+    {
+        if (!await change)
+            throw new InvalidOperationException(Strings.Propagations.PropagationGone);
     }
 
     /// <param name="seenToday">Set when the stage was picked on the propagation's page: reaching
@@ -261,12 +324,19 @@ public sealed class PropagationService(
     {
         if (propagation.Stage == stage)
             return;
-        var before = propagation.Copy();
-        propagation.SetStage(stage);
-        // Stepping back from Rooted is a correction, not something seen today
-        if (seenToday && stage > before.Stage)
-            propagation.NoteFirstSign(Today);
-        await UpdateAsync(before, propagation, label);
+        var wasActive = propagation.IsActive;
+        await ChangeAsync(propagation, newest =>
+        {
+            // Finished somewhere else, so there is nothing left to be at a stage
+            if (newest.Stage == stage || wasActive && !newest.IsActive)
+                return false;
+            var before = newest.Stage;
+            newest.SetStage(stage);
+            // Stepping back from Rooted is a correction, not something seen today
+            if (seenToday && stage > before)
+                newest.NoteFirstSign(Today);
+            return true;
+        }, label);
     }
 
     /// <summary>
@@ -280,6 +350,7 @@ public sealed class PropagationService(
     public async Task<IReadOnlyList<Plant>> PotUpAsync(Propagation propagation, PotUpRequest request, Func<Enum, string>? label = null)
     {
         label ??= e => e.ToString();
+        await RefreshAsync(propagation);
         Plant? into = null;
         if (request.IntoPlantId is { } intoId)
         {
@@ -407,9 +478,14 @@ public sealed class PropagationService(
             var day = CarriedPhotos.PotUpDay(plant, await timeline.GetForAsync(plant.Id), time);
             if (CarriedPhotos.Cover(propagation, await photos.GetForAsync(propagation.Id), day, time) is not { } cover)
                 continue;
-            plant.CoverPhotoId = cover;
-            await plants.SaveAsync(plant);
-            changed++;
+            if (await plants.ChangeAsync(plant, newest =>
+            {
+                if (newest.CoverPhotoId is not null)
+                    return false;
+                newest.CoverPhotoId = cover;
+                return true;
+            }))
+                changed++;
         }
         return changed;
     }
@@ -501,6 +577,7 @@ public sealed class PropagationService(
     public async Task<Propagation> SplitOffAsync(Propagation source, int count, PropagationStage stage, DateOnly? date = null, Guid? newId = null)
     {
         var day = date ?? Today;
+        await RefreshAsync(source);
         if (!source.IsActive)
             throw new InvalidOperationException(Strings.Propagations.ErrFinished);
         if (count < 1 || count > source.RemainingCount - 1)
@@ -560,7 +637,12 @@ public sealed class PropagationService(
             split.NoteFirstSign(day);
         await propagations.SaveAsync(split);
 
-        await CountAsync(source, p => p.SplitOffCount += count);
+        await CountAsync(source, p =>
+        {
+            if (count > p.RemainingCount - 1)
+                throw new ArgumentOutOfRangeException(nameof(count), count, F(Strings.Propagations.ErrChooseBetween, Math.Max(0, p.RemainingCount - 1)));
+            p.SplitOffCount += count;
+        });
 
         await PartlySavedException.AfterSaveAsync(async () =>
         {
@@ -571,30 +653,35 @@ public sealed class PropagationService(
         return split;
     }
 
-    // Records the count on a copy and saves that, then the same on the caller's propagation, so it only
-    // changes once the count is stored. It gets the UpdatedAt the repository set on saving too.
-    private async Task CountAsync(Propagation propagation, Action<Propagation> record)
+    // Another device can have counted some since the page loaded, so it counts from the newest version. The
+    // caller's propagation only changes once the count is stored
+    private Task CountAsync(Propagation propagation, Action<Propagation> record) =>
+        CheckedAsync(propagations.ChangeAsync(propagation, newest =>
+        {
+            record(newest);
+            return true;
+        }));
+
+    private async Task RefreshAsync(Propagation propagation)
     {
-        var counted = propagation.Copy();
-        record(counted);
-        await propagations.SaveAsync(counted);
-        record(propagation);
-        propagation.UpdatedAt = counted.UpdatedAt;
+        if (!await propagations.RefreshAsync(propagation))
+            throw new InvalidOperationException(Strings.Propagations.PropagationGone);
     }
 
     /// <summary>
     /// Sets how many units are offered for swap, never more than what is left. Zero or null clears it.
     /// </summary>
-    public async Task SetSpareAsync(Propagation propagation, int? count)
-    {
-        int? value = count is > 0 ? Math.Min(count.Value, Math.Max(0, propagation.RemainingCount)) : null;
-        if (value == 0)
-            value = null;
-        if (propagation.SpareCount == value)
-            return;
-        propagation.SpareCount = value;
-        await propagations.SaveAsync(propagation);
-    }
+    public Task SetSpareAsync(Propagation propagation, int? count) =>
+        propagations.ChangeAsync(propagation, newest =>
+        {
+            int? value = count is > 0 ? Math.Min(count.Value, Math.Max(0, newest.RemainingCount)) : null;
+            if (value == 0)
+                value = null;
+            if (newest.SpareCount == value)
+                return false;
+            newest.SpareCount = value;
+            return true;
+        });
 
     /// <summary>
     /// Writes a locality or code into the propagation's own name note, but only when it has none. Never overwrites.
@@ -605,18 +692,24 @@ public sealed class PropagationService(
         var cleaned = PlantNames.Note(note);
         if (cleaned is null || await propagations.GetAsync(id) is not { IsDeleted: false } propagation || PlantNames.Note(propagation.NameNote) is not null)
             return;
-        propagation.NameNote = cleaned;
-        await propagations.SaveAsync(propagation);
+        await propagations.ChangeAsync(propagation, newest =>
+        {
+            if (PlantNames.Note(newest.NameNote) is not null)
+                return false;
+            newest.NameNote = cleaned;
+            return true;
+        });
     }
 
     /// <summary>Keeps a propagation off the public collection page, or lets it show again. Nothing goes on the history.</summary>
-    public async Task SetHiddenFromPublicPageAsync(Propagation propagation, bool hidden)
-    {
-        if (propagation.HiddenFromPublicPage == hidden)
-            return;
-        propagation.HiddenFromPublicPage = hidden;
-        await propagations.SaveAsync(propagation);
-    }
+    public Task SetHiddenFromPublicPageAsync(Propagation propagation, bool hidden) =>
+        propagations.ChangeAsync(propagation, newest =>
+        {
+            if (newest.HiddenFromPublicPage == hidden)
+                return false;
+            newest.HiddenFromPublicPage = hidden;
+            return true;
+        });
 
     public Task DeleteAsync(Guid id) => propagations.DeleteAsync(id);
 

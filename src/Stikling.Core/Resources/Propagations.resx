@@ -764,4 +764,7 @@
     <value>{0} of {1} up</value>
     <comment>Part of the line to paste, for seeds. {0} is how many have come up and {1} how many were sown.</comment>
   </data>
+  <data name="PropagationGone" xml:space="preserve">
+    <value>That propagation doesn't exist any more.</value>
+  </data>
 </root>

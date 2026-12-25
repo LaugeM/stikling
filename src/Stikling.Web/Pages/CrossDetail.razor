@@ -268,9 +268,7 @@ else
         busy = true;
         try
         {
-            var cross = view.Cross.Copy();
-            cross.Outcome = outcome;
-            await Crosses.SaveAsync(cross);
+            await Crosses.SetOutcomeAsync(view.Cross, outcome);
             await ReloadAfterSaveAsync(LoadAsync);
         }
         finally

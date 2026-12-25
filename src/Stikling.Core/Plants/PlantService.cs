@@ -1,5 +1,6 @@
 using Strings = Stikling.Core.Resources;
 using Stikling.Core.Care;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Rooms;
 using Stikling.Core.Timeline;
@@ -61,11 +62,12 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         foreach (var loaded in others)
         {
             // Read again, so a change that arrived since the page loaded isn't saved over
-            if (await plants.GetAsync(loaded.Id) is not { IsDeleted: false } other)
-                continue;
-            CareLikes.Copy(from, other, fields);
-            CareLikes.Normalize(other);
-            await plants.SaveAsync(other);
+            await plants.ChangeAsync(loaded, other =>
+            {
+                CareLikes.Copy(from, other, fields);
+                CareLikes.Normalize(other);
+                return true;
+            });
         }
     }
 
@@ -85,13 +87,15 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             if (plant.IsDeleted || !PlantTags.Has(plant, from))
                 continue;
 
-            var renamed = PlantTags.Normalize(plant.Tags.Select(t => PlantTags.Same(t, from) ? name : t));
-            if (renamed.SequenceEqual(plant.Tags))
-                continue;
-
-            plant.Tags = renamed;
-            await plants.SaveAsync(plant);
-            changed++;
+            if (await plants.ChangeAsync(plant, newest =>
+            {
+                var renamed = PlantTags.Normalize(newest.Tags.Select(t => PlantTags.Same(t, from) ? name : t));
+                if (renamed.SequenceEqual(newest.Tags))
+                    return false;
+                newest.Tags = renamed;
+                return true;
+            }))
+                changed++;
         }
 
         return changed;
@@ -124,6 +128,29 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         if (plant.Count == 1)
             plant.Count = null;
     }
+
+    /// <summary>
+    /// Makes a change to the newest version of a plant and records it, and <paramref name="shown"/> gets what was
+    /// stored. For a button or a list, where nothing typed could be lost. See <see cref="RecordChanges"/>.
+    /// False when the plant is gone or there was nothing to change.
+    /// </summary>
+    public Task<bool> ChangeAsync(
+        Plant shown,
+        Func<Plant, bool> change,
+        Func<Enum, string> label,
+        Func<Guid, string?>? potName = null,
+        Func<Guid, string?>? mixName = null,
+        Func<Guid, string?>? placeName = null,
+        Func<Guid?, Guid?, IReadOnlyList<HistoryLine>>? lampLines = null) =>
+        RecordChanges.ChangeAsync(shown, plants.GetWithDeletedAsync,
+            (before, after) => UpdateAsync(before, after, label, potName, mixName, placeName, lampLines: lampLines), change);
+
+    /// <summary>
+    /// Saves what was typed about a plant in a sheet on its page, or stops to ask when the same was changed somewhere
+    /// else meanwhile. The change goes on the history.
+    /// </summary>
+    public Task<EditOutcome> SaveAsync(SheetEdit<Plant> sheet, Action<Plant> typed, Func<Enum, string> label) =>
+        sheet.SaveAsync(typed, plants.GetWithDeletedAsync, (before, after) => UpdateAsync(before, after, label), p => p.Validate(time.Today()));
 
     /// <summary>
     /// Saves an edited plant and records what changed (status, room, medium, pot). A failure in the
@@ -233,13 +260,32 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         {
             if (!done.Add(plant.Id))
                 continue;
-            var before = plant.Copy();
-            plant.Status = status;
-            plant.PotsTaken = potsTaken;
-            await UpdateAsync(before, plant, label);
-            await CarryStatusToPottedWithAsync(plant, before.Status, label, done, pottedWith[plant.Id]);
+            var was = plant.Status;
+            var changed = await ChangeAsync(plant, newest =>
+            {
+                was = newest.Status;
+                if (was == status)
+                    return false;
+                newest.Status = status;
+                newest.PotsTaken = potsTaken;
+                return true;
+            }, label);
+            if (changed)
+                await CarryStatusToPottedWithAsync(plant, was, label, done, pottedWith[plant.Id]);
         }
     }
+
+    /// <summary>
+    /// Saves the status typed in the sheet on a plant's page, with the reason and who got it, and the plants potted
+    /// with it follow.
+    /// </summary>
+    /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first.</returns>
+    public Task<EditOutcome> SetStatusAsync(SheetEdit<Plant> sheet, Action<Plant> typed, Func<Enum, string> label) =>
+        sheet.SaveAsync(typed, plants.GetWithDeletedAsync, async (before, after) =>
+        {
+            await UpdateAsync(before, after, label);
+            await PartlySavedException.AfterSaveAsync(() => CarryStatusToPottedWithAsync(after, before.Status, label));
+        }, p => p.Validate(time.Today()));
 
     /// <summary>
     /// The plants potted with this one get its status, so they leave and come back with it. They don't
@@ -259,16 +305,20 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
                 continue;
             if (done is not null && !done.Add(other.Id))
                 continue;
-            var before = other.Copy();
-            other.Status = plant.Status;
-            other.PotsTaken = PotsTaken.None;
-            other.LeftTo = plant.LeftTo;
-            other.LeftFor = plant.LeftFor;
-            other.CauseOfDeath = plant.CauseOfDeath;
-            other.LeftBecause = plant.LeftBecause;
-            other.GetAgain = plant.GetAgain;
-            other.GetAgainWhy = plant.GetAgainWhy;
-            await UpdateAsync(before, other, label);
+            await ChangeAsync(other, newest =>
+            {
+                if (newest.PottedWithPlantId != plant.Id || newest.Status != statusBefore)
+                    return false;
+                newest.Status = plant.Status;
+                newest.PotsTaken = PotsTaken.None;
+                newest.LeftTo = plant.LeftTo;
+                newest.LeftFor = plant.LeftFor;
+                newest.CauseOfDeath = plant.CauseOfDeath;
+                newest.LeftBecause = plant.LeftBecause;
+                newest.GetAgain = plant.GetAgain;
+                newest.GetAgainWhy = plant.GetAgainWhy;
+                return true;
+            }, label);
         }
     }
 
@@ -303,10 +353,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         var moved = 0;
         foreach (var plant in selected.Where(p => !p.IsDeleted && p.PlaceId != placeId))
         {
-            var before = plant.Copy();
-            plant.PlaceId = placeId;
-            await UpdateAsync(before, plant, label, placeName: placeName, lampLines: lampLines);
-            moved++;
+            if (await ChangeAsync(plant, newest =>
+            {
+                if (newest.PlaceId == placeId)
+                    return false;
+                newest.PlaceId = placeId;
+                return true;
+            }, label, placeName: placeName, lampLines: lampLines))
+                moved++;
         }
 
         return moved;
@@ -321,16 +375,15 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         places.IsOutdoors(from) && to is not null && !places.IsOutdoors(to);
 
     /// <summary>Puts a plant in quarantine from the given day, or takes it out with null.</summary>
-    public async Task SetQuarantineAsync(Plant plant, DateOnly? since, Func<Enum, string> label, int? days = null)
-    {
-        if (plant.QuarantinedSince == since)
-            return;
-
-        var before = plant.Copy();
-        plant.QuarantinedSince = since;
-        plant.QuarantineDays = since is null ? null : plant.QuarantineDays ?? days ?? Plant.DefaultQuarantineDays;
-        await UpdateAsync(before, plant, label);
-    }
+    public Task SetQuarantineAsync(Plant plant, DateOnly? since, Func<Enum, string> label, int? days = null) =>
+        ChangeAsync(plant, newest =>
+        {
+            if (newest.QuarantinedSince == since)
+                return false;
+            newest.QuarantinedSince = since;
+            newest.QuarantineDays = since is null ? null : newest.QuarantineDays ?? days ?? Plant.DefaultQuarantineDays;
+            return true;
+        }, label);
 
     /// <summary>True when changing the medium from one to the other is a move to semi-hydro.</summary>
     public static bool OffersTransition(GrowingMedium before, GrowingMedium after) =>
@@ -340,77 +393,102 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// Starts tracking a move to LECA or PON. The steps start empty, so a second move starts clean.
     /// A check of the default length is stored as null.
     /// </summary>
-    public async Task StartTransitionAsync(Plant plant, DateOnly since, GrowingMedium to, int? checkWeeks, Func<Enum, string> label)
+    public Task StartTransitionAsync(Plant plant, DateOnly since, GrowingMedium to, int? checkWeeks, Func<Enum, string> label)
     {
-        var before = plant.Copy();
-        plant.TransitionSince = since;
-        plant.TransitionTo = to;
-        plant.TransitionCheckWeeks = checkWeeks == Plant.DefaultTransitionCheckWeeks ? null : checkWeeks;
-        plant.RootsWashedOn = null;
-        plant.FirstWaterRootOn = null;
-        plant.FirstNewLeafOn = null;
-        await UpdateAsync(before, plant, label);
+        var wasInTransition = plant.InTransition;
+        return ChangeAsync(plant, newest =>
+        {
+            // Started somewhere else already, and its steps can have days
+            if (newest.InTransition && !wasInTransition)
+                return false;
+            newest.TransitionSince = since;
+            newest.TransitionTo = to;
+            newest.TransitionCheckWeeks = checkWeeks == Plant.DefaultTransitionCheckWeeks ? null : checkWeeks;
+            newest.RootsWashedOn = null;
+            newest.FirstWaterRootOn = null;
+            newest.FirstNewLeafOn = null;
+            return true;
+        }, label);
     }
 
     /// <summary>Sets the day of one step of the move, or clears it with null.</summary>
-    public async Task SetTransitionStepAsync(Plant plant, TransitionStep step, DateOnly? on, Func<Enum, string> label)
+    public Task SetTransitionStepAsync(Plant plant, TransitionStep step, DateOnly? on, Func<Enum, string> label)
     {
-        var before = plant.Copy();
-        switch (step)
+        var wasTracked = plant.TransitionSince is not null;
+        return ChangeAsync(plant, newest =>
         {
-            case TransitionStep.RootsWashed: plant.RootsWashedOn = on; break;
-            case TransitionStep.FirstWaterRoot: plant.FirstWaterRootOn = on; break;
-            case TransitionStep.FirstNewLeaf: plant.FirstNewLeafOn = on; break;
-        }
-
-        if (before.RootsWashedOn == plant.RootsWashedOn && before.FirstWaterRootOn == plant.FirstWaterRootOn
-            && before.FirstNewLeafOn == plant.FirstNewLeafOn)
-            return;
-        await UpdateAsync(before, plant, label);
+            // The move was stopped somewhere else, which cleared its days
+            if (wasTracked && newest.TransitionSince is null)
+                return false;
+            var before = (newest.RootsWashedOn, newest.FirstWaterRootOn, newest.FirstNewLeafOn);
+            switch (step)
+            {
+                case TransitionStep.RootsWashed: newest.RootsWashedOn = on; break;
+                case TransitionStep.FirstWaterRoot: newest.FirstWaterRootOn = on; break;
+                case TransitionStep.FirstNewLeaf: newest.FirstNewLeafOn = on; break;
+            }
+            return before != (newest.RootsWashedOn, newest.FirstWaterRootOn, newest.FirstNewLeafOn);
+        }, label);
     }
 
     /// <summary>Stops tracking a move that isn't settled, and clears its dates.</summary>
-    public async Task StopTransitionAsync(Plant plant, Func<Enum, string> label)
-    {
-        if (!plant.InTransition)
-            return;
-
-        var before = plant.Copy();
-        plant.TransitionSince = null;
-        plant.TransitionTo = null;
-        plant.TransitionCheckWeeks = null;
-        plant.RootsWashedOn = null;
-        plant.FirstWaterRootOn = null;
-        plant.FirstNewLeafOn = null;
-        await UpdateAsync(before, plant, label);
-    }
+    public Task StopTransitionAsync(Plant plant, Func<Enum, string> label) =>
+        ChangeAsync(plant, newest =>
+        {
+            if (!newest.InTransition)
+                return false;
+            newest.TransitionSince = null;
+            newest.TransitionTo = null;
+            newest.TransitionCheckWeeks = null;
+            newest.RootsWashedOn = null;
+            newest.FirstWaterRootOn = null;
+            newest.FirstNewLeafOn = null;
+            return true;
+        }, label);
 
     /// <summary>Marks a plant dormant from the given day, or woken up again with null.</summary>
-    public async Task SetDormantAsync(Plant plant, DateOnly? since, Func<Enum, string> label)
-    {
-        if (plant.DormantSince == since)
-            return;
-
-        var before = plant.Copy();
-        plant.DormantSince = since;
-        await UpdateAsync(before, plant, label);
-    }
+    public Task SetDormantAsync(Plant plant, DateOnly? since, Func<Enum, string> label) =>
+        ChangeAsync(plant, newest =>
+        {
+            if (newest.DormantSince == since)
+                return false;
+            newest.DormantSince = since;
+            return true;
+        }, label);
 
     /// <summary>
     /// Keeps, passes on or leaves undecided, with a short reason and a rating from 1 to 5. Null for
     /// the verdict clears all three. The change goes on the history, so earlier verdicts stay readable.
     /// </summary>
-    public async Task SetVerdictAsync(Plant plant, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
+    /// <returns>Not saved and no errors means that <paramref name="sheet"/> asks something first.</returns>
+    public async Task<EditOutcome> SetVerdictAsync(
+        SheetEdit<Plant> sheet, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
     {
         var (v, why, stars) = Verdicts.Normalize(verdict, reason, rating);
-        if (plant.Verdict == v && plant.VerdictReason == why && plant.VerdictRating == stars)
-            return;
+        if (sheet.Opened is var opened && opened.Verdict == v && opened.VerdictReason == why && opened.VerdictRating == stars && !sheet.Edit.IsAsking)
+            return EditOutcome.Done;
 
-        var before = plant.Copy();
-        plant.Verdict = v;
-        plant.VerdictReason = why;
-        plant.VerdictRating = stars;
-        await UpdateAsync(before, plant, label);
+        return await SaveAsync(sheet, plant =>
+        {
+            plant.Verdict = v;
+            plant.VerdictReason = why;
+            plant.VerdictRating = stars;
+        }, label);
+    }
+
+    /// <summary>The same for a verdict given where nothing about the plant is open.</summary>
+    public Task SetVerdictAsync(Plant plant, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
+    {
+        var (v, why, stars) = Verdicts.Normalize(verdict, reason, rating);
+        return ChangeAsync(plant, newest =>
+        {
+            if (newest.Verdict == v && newest.VerdictReason == why && newest.VerdictRating == stars)
+                return false;
+            newest.Verdict = v;
+            newest.VerdictReason = why;
+            newest.VerdictRating = stars;
+            return true;
+        }, label);
     }
 
     /// <summary>
@@ -418,11 +496,24 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// only a reminder for Today, so nothing goes on the history. With <paramref name="from"/> (a
     /// month or a day) it stays off Today until then.
     /// </summary>
-    public async Task SetAttentionAsync(Plant plant, string? reason, LooseDate? from = null)
+    public Task SetAttentionAsync(Plant plant, string? reason, LooseDate? from = null) =>
+        plants.ChangeAsync(plant, newest =>
+        {
+            // Done is for the flag that was shown, not for another one put there since
+            if (reason is null && newest.Attention?.Reason != plant.Attention?.Reason)
+                return false;
+            Flag(newest, reason, from);
+            return true;
+        });
+
+    /// <summary>The same for a reason typed on the plant's page. It asks first when another device changed the flag.</summary>
+    public Task<EditOutcome> SetAttentionAsync(SheetEdit<Plant> sheet, string? reason, LooseDate? from) =>
+        sheet.SaveAsync(plant => Flag(plant, reason, from), plants.GetWithDeletedAsync, (_, plant) => plants.SaveAsync(plant), p => p.Validate(time.Today()));
+
+    private void Flag(Plant plant, string? reason, LooseDate? from)
     {
         plant.Attention = Attention.Change(plant.Attention, reason, time.Today());
         plant.AttentionLater = AttentionLater.For(plant.Attention, from);
-        await plants.SaveAsync(plant);
     }
 
     /// <summary>
@@ -436,9 +527,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         var changed = 0;
         foreach (var plant in selected.Where(p => !p.IsDeleted && p.WateringSince != today))
         {
-            plant.WateringSince = today;
-            await plants.SaveAsync(plant);
-            changed++;
+            if (await plants.ChangeAsync(plant, newest =>
+            {
+                if (newest.WateringSince == today)
+                    return false;
+                newest.WateringSince = today;
+                return true;
+            }))
+                changed++;
         }
 
         return changed;
@@ -468,12 +564,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
                 continue;
 
             var stretch = new NotLoggedStretch(day, today);
-            if (plant.NotLogged.Contains(stretch))
-                continue;
-
-            plant.NotLogged = [.. plant.NotLogged.Append(stretch).OrderBy(s => s.From).ThenBy(s => s.To)];
-            await plants.SaveAsync(plant);
-            changed++;
+            if (await plants.ChangeAsync(plant, newest =>
+            {
+                if (newest.NotLogged.Contains(stretch))
+                    return false;
+                newest.NotLogged = [.. newest.NotLogged.Append(stretch).OrderBy(s => s.From).ThenBy(s => s.To)];
+                return true;
+            }))
+                changed++;
         }
 
         return changed;
@@ -487,32 +585,35 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     {
         if (from >= to || to > time.Today())
             throw new ArgumentOutOfRangeException(nameof(to), "A stretch not logged runs forward and ends by today.");
-        if (plant.NotLogged.Find(s => s == stretch) is not { } stored)
-            return;
-
-        var changed = stored with { From = from, To = to };
-        plant.NotLogged = [.. plant.NotLogged.Where(s => s != stretch && s != changed).Append(changed).OrderBy(s => s.From).ThenBy(s => s.To)];
-        await plants.SaveAsync(plant);
+        await plants.ChangeAsync(plant, newest =>
+        {
+            if (newest.NotLogged.Find(s => s == stretch) is not { } stored)
+                return false;
+            var changed = stored with { From = from, To = to };
+            newest.NotLogged = [.. newest.NotLogged.Where(s => s != stretch && s != changed).Append(changed).OrderBy(s => s.From).ThenBy(s => s.To)];
+            return true;
+        });
     }
 
     /// <summary>Removes a stretch not logged from a plant, so the gaps across it count again.</summary>
-    public async Task RemoveNotLoggedAsync(Plant plant, NotLoggedStretch stretch)
-    {
-        if (!plant.NotLogged.Contains(stretch))
-            return;
-
-        plant.NotLogged = [.. plant.NotLogged.Where(s => s != stretch)];
-        await plants.SaveAsync(plant);
-    }
+    public Task RemoveNotLoggedAsync(Plant plant, NotLoggedStretch stretch) =>
+        plants.ChangeAsync(plant, newest =>
+        {
+            if (!newest.NotLogged.Contains(stretch))
+                return false;
+            newest.NotLogged = [.. newest.NotLogged.Where(s => s != stretch)];
+            return true;
+        });
 
     /// <summary>Pins a plant to the top of the list, or unpins it. Nothing goes on the history.</summary>
-    public async Task SetFavouriteAsync(Plant plant, bool favourite)
-    {
-        if (plant.Favourite == favourite)
-            return;
-        plant.Favourite = favourite;
-        await plants.SaveAsync(plant);
-    }
+    public Task SetFavouriteAsync(Plant plant, bool favourite) =>
+        plants.ChangeAsync(plant, newest =>
+        {
+            if (newest.Favourite == favourite)
+                return false;
+            newest.Favourite = favourite;
+            return true;
+        });
 
     /// <summary>
     /// Writes a locality or code into the plant's own name note, but only when it has none. Never overwrites.
@@ -523,18 +624,24 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         var cleaned = PlantNames.Note(note);
         if (cleaned is null || await plants.GetAsync(id) is not { IsDeleted: false } plant || PlantNames.Note(plant.NameNote) is not null)
             return;
-        plant.NameNote = cleaned;
-        await plants.SaveAsync(plant);
+        await plants.ChangeAsync(plant, newest =>
+        {
+            if (PlantNames.Note(newest.NameNote) is not null)
+                return false;
+            newest.NameNote = cleaned;
+            return true;
+        });
     }
 
     /// <summary>Keeps a plant off the public collection page, or lets it show again. Nothing goes on the history.</summary>
-    public async Task SetHiddenFromPublicPageAsync(Plant plant, bool hidden)
-    {
-        if (plant.HiddenFromPublicPage == hidden)
-            return;
-        plant.HiddenFromPublicPage = hidden;
-        await plants.SaveAsync(plant);
-    }
+    public Task SetHiddenFromPublicPageAsync(Plant plant, bool hidden) =>
+        plants.ChangeAsync(plant, newest =>
+        {
+            if (newest.HiddenFromPublicPage == hidden)
+                return false;
+            newest.HiddenFromPublicPage = hidden;
+            return true;
+        });
 
     /// <summary>
     /// Adds the same tags to several plants, e.g. "For swap" before a plant swap, and records
@@ -547,14 +654,18 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
 
         foreach (var plant in selected)
         {
-            var updated = PlantTags.Normalize([.. plant.Tags, .. adding]);
-            if (updated.Count == PlantTags.Normalize(plant.Tags).Count)
+            List<HistoryLine> added = [];
+            if (!await plants.ChangeAsync(plant, newest =>
+            {
+                var updated = PlantTags.Normalize([.. newest.Tags, .. adding]);
+                if (updated.Count == PlantTags.Normalize(newest.Tags).Count)
+                    return false;
+                added = [];
+                PlantChanges.AddTags(added, newest.Tags, updated);
+                newest.Tags = updated;
+                return true;
+            }))
                 continue;
-
-            var added = new List<HistoryLine>();
-            PlantChanges.AddTags(added, plant.Tags, updated);
-            plant.Tags = updated;
-            await plants.SaveAsync(plant);
             await AddChangeAsync(plant.Id, added);
             changed++;
         }
@@ -572,11 +683,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         var changed = 0;
         foreach (var plant in selected)
         {
-            if (plant.IsDeleted || !plant.InCollection || plant.Spare == mark)
-                continue;
-            plant.Spare = mark;
-            await plants.SaveAsync(plant);
-            changed++;
+            if (await plants.ChangeAsync(plant, newest =>
+            {
+                if (!newest.InCollection || newest.Spare == mark)
+                    return false;
+                newest.Spare = mark;
+                return true;
+            }))
+                changed++;
         }
 
         return changed;
@@ -592,11 +706,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         var changed = 0;
         foreach (var plant in selected)
         {
-            if (plant.IsDeleted || !plant.InCollection || !plant.AsksHowRaised || plant.RaisedAs == raised)
-                continue;
-            plant.RaisedAs = raised;
-            await plants.SaveAsync(plant);
-            changed++;
+            if (await plants.ChangeAsync(plant, newest =>
+            {
+                if (!newest.InCollection || !newest.AsksHowRaised || newest.RaisedAs == raised)
+                    return false;
+                newest.RaisedAs = raised;
+                return true;
+            }))
+                changed++;
         }
 
         return changed;
@@ -640,6 +757,21 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             throw new InvalidOperationException(Strings.Plants.SomeFewer);
     }
 
+    // The count goes down from what it is now, which another device can have changed since the page loaded
+    private Task TakeSomeAsync(Plant plant, int count) => CheckedAsync(plants.ChangeAsync(plant, newest =>
+    {
+        CheckSome(newest, count);
+        newest.Count = Stored(newest.HowMany - count);
+        return true;
+    }));
+
+    // For a change that always has something to do, so nothing written means the plant is gone
+    private static async Task CheckedAsync(Task<bool> change)
+    {
+        if (!await change)
+            throw new InvalidOperationException(Strings.Plants.PlantGone);
+    }
+
     /// <summary>
     /// Plant <paramref name="plant"/> goes into the pot of <paramref name="into"/>. It stays a record of its
     /// own with its history and lineage, but is no longer in the collection, and the other plant's count
@@ -663,31 +795,43 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         if (!plant.InCollection)
             throw new InvalidOperationException(Strings.Plants.PotSourceNotInCollection);
 
-        var before = plant.Copy();
-        plant.PottedWithPlantId = into.Id;
-        plant.PottedWithSince = date;
-        plant.Medium = into.Medium;
-        plant.InnerPotId = into.InnerPotId;
-        plant.OuterPotId = into.OuterPotId;
-        plant.WaterInOuterPot = into.WaterInOuterPot;
-        plant.OuterPotWatering = into.OuterPotWatering;
-        plant.ReservoirFillCm = into.ReservoirFillCm ?? plant.ReservoirFillCm;
-        plant.SoilMixId = into.SoilMixId;
-        plant.SoilBatchId = into.SoilBatchId;
-        plant.PlaceId = into.PlaceId;
-        await UpdateAsync(before, plant, label, potName, mixName, placeName);
+        await CheckedAsync(ChangeAsync(plant, newest =>
+        {
+            if (!newest.InCollection)
+                throw new InvalidOperationException(Strings.Plants.PotSourceNotInCollection);
+            newest.PottedWithPlantId = into.Id;
+            newest.PottedWithSince = date;
+            newest.Medium = into.Medium;
+            newest.InnerPotId = into.InnerPotId;
+            newest.OuterPotId = into.OuterPotId;
+            newest.WaterInOuterPot = into.WaterInOuterPot;
+            newest.OuterPotWatering = into.OuterPotWatering;
+            newest.ReservoirFillCm = into.ReservoirFillCm ?? newest.ReservoirFillCm;
+            newest.SoilMixId = into.SoilMixId;
+            newest.SoilBatchId = into.SoilBatchId;
+            newest.PlaceId = into.PlaceId;
+            return true;
+        }, label, potName, mixName, placeName));
 
         // Plants already potted with it are with the other plant now. Their count is inside its count.
         foreach (var other in await plants.GetAllAsync())
         {
             if (other.PottedWithPlantId != plant.Id || other.Id == plant.Id || other.Id == into.Id)
                 continue;
-            other.PottedWithPlantId = into.Id;
-            await plants.SaveAsync(other);
+            await plants.ChangeAsync(other, newest =>
+            {
+                if (newest.PottedWithPlantId != plant.Id)
+                    return false;
+                newest.PottedWithPlantId = into.Id;
+                return true;
+            });
         }
 
-        into.Count = Stored(into.HowMany + plant.HowMany);
-        await plants.SaveAsync(into);
+        await plants.ChangeAsync(into, newest =>
+        {
+            newest.Count = Stored(newest.HowMany + plant.HowMany);
+            return true;
+        });
 
         var at = time.MomentOn(date);
         await AddChangeAsync(plant.Id, [HistoryText.Line("PottedTogetherWith", HistoryArg.Of(into.DisplayName))], occurredAt: at, relatedPlantId: into.Id);
@@ -715,14 +859,21 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         // Only one step: a merge can leave two plants potted with each other
         var other = otherId == plant.Id ? null : await plants.GetAsync(otherId);
 
-        var before = plant.Copy();
-        plant.PottedWithPlantId = null;
-        plant.PottedWithSince = null;
-        plant.InnerPotId = innerPotId;
-        plant.OuterPotId = null;
-        plant.WaterInOuterPot = false;
-        plant.OuterPotWatering = null;
-        await UpdateAsync(before, plant, label, potName);
+        var takenOut = await ChangeAsync(plant, newest =>
+        {
+            // Taken out somewhere else already, which brought the other plant's count down
+            if (newest.PottedWithPlantId != otherId)
+                return false;
+            newest.PottedWithPlantId = null;
+            newest.PottedWithSince = null;
+            newest.InnerPotId = innerPotId;
+            newest.OuterPotId = null;
+            newest.WaterInOuterPot = false;
+            newest.OuterPotWatering = null;
+            return true;
+        }, label, potName);
+        if (!takenOut)
+            return;
 
         var at = time.MomentOn(date);
         if (other is null)
@@ -731,8 +882,11 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             return;
         }
 
-        other.Count = Stored(Math.Max(1, other.HowMany - plant.HowMany));
-        await plants.SaveAsync(other);
+        await plants.ChangeAsync(other, newest =>
+        {
+            newest.Count = Stored(Math.Max(1, newest.HowMany - plant.HowMany));
+            return true;
+        });
         await AddChangeAsync(plant.Id, [HistoryText.Line("TakenOutOfPotOf", HistoryArg.Of(other.DisplayName))], occurredAt: at, relatedPlantId: other.Id);
         await AddChangeAsync(other.Id, [HistoryText.Line("PlantTakenOut", HistoryArg.Of(plant.DisplayName), HistoryArg.Of(other.HowMany))], occurredAt: at, relatedPlantId: plant.Id);
     }
@@ -741,9 +895,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     public async Task SomeDiedAsync(Plant plant, int count, DateOnly date)
     {
         CheckDate(date);
-        CheckSome(plant, count);
-        plant.Count = Stored(plant.HowMany - count);
-        await plants.SaveAsync(plant);
+        await TakeSomeAsync(plant, count);
         await AddChangeAsync(plant.Id, [HistoryText.Line("SomeDied", HistoryArg.Of(count), HistoryArg.Of(plant.HowMany))], occurredAt: time.MomentOn(date));
     }
 
@@ -751,9 +903,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     public async Task GaveSomeAwayAsync(Plant plant, int count, string? to, DateOnly date)
     {
         CheckDate(date);
-        CheckSome(plant, count);
-        plant.Count = Stored(plant.HowMany - count);
-        await plants.SaveAsync(plant);
+        await TakeSomeAsync(plant, count);
         var line = string.IsNullOrWhiteSpace(to)
             ? HistoryText.Line("GaveSomeAway", HistoryArg.Of(count), HistoryArg.Of(plant.HowMany))
             : HistoryText.Line("GaveSomeTo", HistoryArg.Of(count), HistoryArg.Of(to.Trim()), HistoryArg.Of(plant.HowMany));
@@ -767,6 +917,9 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     public async Task<IReadOnlyList<Plant>> SplitOffAsync(Plant plant, int count, string? nickname, DateOnly date)
     {
         CheckDate(date);
+        // Read again, so the plants that get their own pot start from the newest version of this one
+        if (!await plants.RefreshAsync(plant))
+            throw new InvalidOperationException(Strings.Plants.PlantGone);
         CheckSome(plant, count);
 
         var names = Propagations.PropagationService.PotUpNames(nickname, count, 0);
@@ -806,8 +959,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             await timeline.AddAsync(created);
         }
 
-        plant.Count = Stored(plant.HowMany - count);
-        await plants.SaveAsync(plant);
+        await TakeSomeAsync(plant, count);
         await AddChangeAsync(plant.Id,
             [HistoryText.Line("PottedUpOnTheirOwn", HistoryArg.Of(count), HistoryArg.Of(string.Join(", ", newPlants.Select(p => p.DisplayName))))],
             occurredAt: at, relatedPlantId: newPlants.Count == 1 ? newPlants[0].Id : null);

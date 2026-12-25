@@ -316,6 +316,14 @@ else
                 break;
 
             case Shown.Died:
+                @if (plantEdit is { Edit.IsAsking: true })
+                {
+                    <NewerVersion Edit="plantEdit.Edit" Busy="busy" OnBringBack="MarkDiedAsync" OnLeave="CloseSheetAndReloadAsync" />
+                }
+                @foreach (var error in plantErrors)
+                {
+                    <div class="alert alert-danger" role="alert">@error</div>
+                }
                 <p class="mb-3">@Strings.Pests.ProblemMarkDiedQuestion</p>
                 <div class="mb-3">
                     <label class="form-label" for="problem-cause">@Strings.Pests.ProblemWhatHappened <span class="text-body-secondary">@Strings.Pests.Optional</span></label>
@@ -367,6 +375,9 @@ else
     private DateOnly closeOn;
     private string? closeError;
     private string? cause;
+    // The plant as it was when the question about it came up
+    private SheetEdit<Plant>? plantEdit;
+    private IReadOnlyList<string> plantErrors = [];
 
     private DateOnly Today => Time.Today();
 
@@ -480,6 +491,8 @@ else
             if (outcome == ProblemOutcome.Died)
             {
                 cause = ProblemText.CauseOfDeath(problem!);
+                plantEdit = plant is null ? null : new(plant);
+                plantErrors = [];
                 sheet = Shown.Died;
             }
             else
@@ -502,16 +515,26 @@ else
     // The same change the plant page makes from its It died sheet
     private async Task MarkDiedAsync()
     {
+        if (plantEdit is null)
+            return;
         busy = true;
         try
         {
-            var before = plant!.Copy();
-            plant.Status = PlantStatus.Died;
-            plant.CauseOfDeath = Clean(cause);
-            await PlantService.UpdateAsync(before, plant, Labels.For);
+            var outcome = await PlantService.SaveAsync(plantEdit, p =>
+            {
+                p.Status = PlantStatus.Died;
+                p.CauseOfDeath = Clean(cause);
+            }, Labels.For);
+            plantErrors = outcome.Errors;
+            if (!outcome.Saved)
+                return;
             sheet = Shown.None;
             status = Strings.Pests.ProblemMarkedDied;
             await ReloadAfterSaveAsync(ReloadAsync);
+        }
+        catch (RecordChangedException ex)
+        {
+            plantErrors = [ex.Message];
         }
         finally
         {

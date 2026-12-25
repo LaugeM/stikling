@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Strings = Stikling.Core.Resources;
@@ -178,8 +179,11 @@ public sealed class TimelineService(
         {
             foreach (var m in (await measurements.GetAllAsync()).Where(m => m.EntryId == entry.Id))
             {
-                m.MeasuredAt = occurredAt;
-                await measurements.SaveAsync(m);
+                await measurements.ChangeAsync(m, newest =>
+                {
+                    newest.MeasuredAt = occurredAt;
+                    return true;
+                });
             }
         }
 
@@ -187,8 +191,11 @@ public sealed class TimelineService(
         {
             foreach (var photo in entryPhotos)
             {
-                photo.TakenAt = occurredAt;
-                await photos.UpdateAsync(photo);
+                await photos.ChangeAsync(photo, newest =>
+                {
+                    newest.TakenAt = occurredAt;
+                    return true;
+                });
             }
         }
 

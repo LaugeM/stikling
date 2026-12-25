@@ -232,6 +232,54 @@ public static class PestService
             item.TreatingAgainOn = today;
     }
 
+    /// <summary>
+    /// Resolves a case from its button. False, with nothing changed, when it was resolved already, like this and the
+    /// ones below, which are made on the newest version of the case.
+    /// </summary>
+    public static bool Resolve(PestCase item, DateOnly today)
+    {
+        if (!item.IsOpen)
+            return false;
+        item.Status = PestCaseStatus.Resolved;
+        item.ResolvedOn = today;
+        return true;
+    }
+
+    /// <summary>Goes from treating to watching. False when the case isn't being treated.</summary>
+    public static bool StartWatching(PestCase item, DateOnly today, IEnumerable<PestTreatment>? treatments = null) =>
+        item.Status == PestCaseStatus.Active && GoTo(item, PestCaseStatus.Monitoring, today, treatments);
+
+    /// <summary>Goes back to treating. False when the case is treated already, or was resolved.</summary>
+    public static bool TreatAgain(PestCase item, DateOnly today, IEnumerable<PestTreatment>? treatments = null) =>
+        item.Status == PestCaseStatus.Monitoring && GoTo(item, PestCaseStatus.Active, today, treatments);
+
+    private static bool GoTo(PestCase item, PestCaseStatus status, DateOnly today, IEnumerable<PestTreatment>? treatments)
+    {
+        var from = item.Status;
+        item.Status = status;
+        StatusChanged(item, from, today, treatments);
+        return true;
+    }
+
+    /// <summary>Stops the plan the page showed. False when it isn't running, or another plan was started since.</summary>
+    /// <param name="startedOn">The day the plan on the page started.</param>
+    public static bool StopPlan(PestCase item, Guid? planId, DateOnly? startedOn, DateOnly today)
+    {
+        if (!item.PlanRunning || item.PlanId != planId || item.PlanStartedOn != startedOn)
+            return false;
+        item.PlanStoppedOn = today;
+        return true;
+    }
+
+    /// <summary>Starts following a plan. False when another one is running, or the case isn't being treated.</summary>
+    public static bool StartPlan(PestCase item, TreatmentPlan plan, DateOnly on)
+    {
+        if (item.PlanRunning || item.Status != PestCaseStatus.Active)
+            return false;
+        item.StartPlan(plan, on);
+        return true;
+    }
+
     /// <summary>The cases that have been clean long enough and checked lately, so they can be resolved.</summary>
     public static IReadOnlyList<PestCaseView> ReadyToResolve(IEnumerable<PestCaseView> cases) =>
         cases

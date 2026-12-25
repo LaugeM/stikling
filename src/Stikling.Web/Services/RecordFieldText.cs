@@ -252,6 +252,11 @@ public static partial class RecordFieldText
         (nameof(SitterSheet), nameof(SitterSheet.MeterWhere)) => Strings.Care.SitterMeterWhere,
         (nameof(SitterSheet), nameof(SitterSheet.GeneralNote)) => Strings.Care.SitterGeneralNote,
 
+        (nameof(PestTreatment), nameof(PestTreatment.What)) => Strings.Pests.RoundWhat,
+        (nameof(NameNote), nameof(NameNote.Text)) => Strings.NameNotes.NoteLabel,
+        (nameof(OwnCareKind), nameof(OwnCareKind.CountsAs)) => Strings.Care.OwnKindCountsAs,
+        (nameof(OwnCareKind), nameof(OwnCareKind.OnHistory)) => Strings.Care.OwnKindOnHistory,
+
         (nameof(Seller), nameof(Seller.Kind)) => Strings.Supplies.WhatItIs,
         (nameof(Place), nameof(Place.Notes)) => Strings.Shared.RoomPageNote,
 
@@ -299,6 +304,14 @@ public static partial class RecordFieldText
         (_, nameof(Plant.VerdictRating)) => Strings.Shared.VerdictRating,
         (_, nameof(Plant.PricePaid)) => Strings.PlantEdit.PricePaid,
         (_, nameof(Plant.Status)) => Strings.Plants.ListStatusLabel,
+        (_, nameof(Plant.LeftBecause)) => Strings.PlantDetail.HowItLeft,
+        (_, nameof(Plant.CauseOfDeath)) => Strings.PlantDetail.WhatHappenedQ,
+        (_, nameof(Plant.LeftTo)) => Strings.PlantDetail.WhoGotIt,
+        (_, nameof(Plant.LeftFor)) => Strings.PlantDetail.SwappedFor,
+        (_, nameof(Plant.SoldPrice)) => Strings.PlantDetail.SoldPrice,
+        (_, nameof(Plant.PotsTaken)) => Strings.PlantDetail.WhatWentWith,
+        (_, nameof(Plant.GetAgain)) => Strings.PlantDetail.WouldGetAgain,
+        (_, nameof(Plant.GetAgainWhy)) => Strings.PlantDetail.GetAgainWhy,
         (_, nameof(Plant.Count)) => Strings.PlantEdit.HowManyInPot,
         (_, nameof(Plant.LivesElsewhere)) => Strings.PlantEdit.LivesElsewhere,
         (_, nameof(Plant.LivesWith)) => Strings.PlantEdit.WhoseIsIt,
@@ -327,8 +340,10 @@ public static partial class RecordFieldText
         (_, nameof(Plant.QuarantineDays)) => Strings.PlantEdit.QuarantineLength,
         (_, nameof(Plant.TransitionSince)) => Strings.PlantDetail.MovingToSemiHydro,
         (_, nameof(Plant.TransitionTo)) => Strings.PlantDetail.TransitionInto,
+        (_, nameof(Plant.TransitionCheckWeeks)) => Strings.PlantDetail.TransitionWeeksLabel,
         (_, nameof(Plant.Spare)) => Strings.PlantDetail.SwapOffered,
         (_, nameof(Plant.Attention)) => Strings.Propagations.AttentionLabel,
+        (_, nameof(Plant.AttentionLater)) => Strings.Propagations.AttentionWhen,
         (_, nameof(Plant.DormantSince)) => Strings.PlantDetail.DormantSinceLabel,
         (_, nameof(Plant.Favourite)) => Strings.PlantDetail.Favourite,
         (_, nameof(Plant.ParentPlantId)) => Strings.PlantEdit.ParentPlant,
@@ -453,6 +468,9 @@ public static partial class RecordFieldText
         KeepVerdict.Keep => Strings.Shared.VerdictKeep,
         KeepVerdict.Pass => Strings.Shared.VerdictPass,
         KeepVerdict => Strings.Shared.VerdictUndecided,
+        PotsTaken.None => Strings.Labels.TakenPlantOnly_One,
+        PotsTaken.Inner => Strings.Labels.TakenWithPot_One,
+        PotsTaken => Strings.Labels.TakenWithBothPots,
         NameQualifier qualifier => PlantNames.QualifierText(qualifier) ?? Strings.Shared.NewerEmpty,
         _ => Labels.For(value)
     };

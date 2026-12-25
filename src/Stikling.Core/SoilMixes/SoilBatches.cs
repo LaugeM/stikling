@@ -89,9 +89,10 @@ public sealed class SoilBatchService(
         return mixing;
     }
 
+    /// <summary>Marks a batch as used up, or takes that off, on the newest version of it, so a deleted one stays deleted.</summary>
     public async Task SetUsedUpAsync(SoilBatch batch, bool usedUp)
     {
-        var saved = batch.Copy();
+        var saved = (await batches.GetWithDeletedAsync(batch.Id) ?? batch).Copy();
         saved.UsedUpOn = usedUp ? time.Today() : null;
         await batches.SaveAsync(saved);
     }

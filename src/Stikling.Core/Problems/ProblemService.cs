@@ -153,21 +153,26 @@ public sealed class ProblemService(
         await TakeOffLine(update.TimelineEntryId, subject);
     }
 
-    /// <summary>Closes a problem on a day and writes how it ended on the history.</summary>
+    /// <summary>Closes a problem on a day and writes how it ended on the history. One that is closed already stays as it is.</summary>
     public async Task CloseAsync(Problem problem, ProblemOutcome outcome, DateOnly day)
     {
-        var closed = problem.Copy();
-        closed.ClosedOn = day;
-        closed.Outcome = outcome;
-        Check(closed);
-
-        var entry = NewEntry(problem, ProblemText.ClosedLines(outcome), day, []);
-        await timeline.AddAsync(entry);
-
-        problem.ClosedOn = day;
-        problem.Outcome = outcome;
-        problem.ClosedTimelineEntryId = entry.Id;
-        await problems.SaveAsync(problem);
+        TimelineEntry? entry = null;
+        await RecordChanges.ChangeAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            if (entry is null)
+                await timeline.AddAsync(entry = NewEntry(record, ProblemText.ClosedLines(outcome), day, []));
+            record.ClosedTimelineEntryId = entry.Id;
+            await problems.SaveAsync(record);
+        }, p =>
+        {
+            // Closed on another device already, and that is how it ended
+            if (p.ClosedOn is not null)
+                return false;
+            p.ClosedOn = day;
+            p.Outcome = outcome;
+            Check(p);
+            return true;
+        });
     }
 
     /// <summary>
@@ -176,15 +181,25 @@ public sealed class ProblemService(
     /// </summary>
     public async Task ReopenAsync(Problem problem)
     {
-        await timeline.AddAsync(NewEntry(problem, ProblemText.ReopenedLines, Today, []));
-
-        problem.ClosedOn = null;
-        problem.Outcome = null;
-        problem.ClosedTimelineEntryId = null;
-        problem.ReopenedOn = Today;
-        problem.ReopenedAt = time.GetUtcNow();
-        problem.LookAgainOn = null;
-        await problems.SaveAsync(problem);
+        var written = false;
+        await RecordChanges.ChangeAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            if (!written)
+                await timeline.AddAsync(NewEntry(record, ProblemText.ReopenedLines, Today, []));
+            written = true;
+            await problems.SaveAsync(record);
+        }, p =>
+        {
+            if (p.ClosedOn is null)
+                return false;
+            p.ClosedOn = null;
+            p.Outcome = null;
+            p.ClosedTimelineEntryId = null;
+            p.ReopenedOn = Today;
+            p.ReopenedAt = time.GetUtcNow();
+            p.LookAgainOn = null;
+            return true;
+        });
     }
 
     /// <summary>

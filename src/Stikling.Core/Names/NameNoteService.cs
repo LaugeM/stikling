@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Strings = Stikling.Core.Resources;
 
@@ -91,5 +92,46 @@ public sealed class NameNoteService(INameNoteRepository notes, PlantNameService 
             throw new InvalidOperationException(note.Validate()[0]);
         await notes.SaveAsync(note);
         return note;
+    }
+
+    /// <summary>
+    /// Starts writing on a name from the note the page shows, or from an empty one when it shows none, so a note that
+    /// another device wrote on it meanwhile is found.
+    /// </summary>
+    public async Task<SheetEdit<NameNote>> EditAsync(NameNote? shown, NameLevel level, string? genus, string? species, string? cultivar)
+    {
+        if (shown is not null)
+            return new(shown);
+        var (g, s) = (await names.GetDictionaryAsync()).Current(genus, species);
+        var key = KeyOf(level, g, s, cultivar) ?? throw new InvalidOperationException(Strings.NameNotes.NoteNeedsName);
+        return new(new NameNote { Id = NameNote.IdFor(level, key), Level = level, Key = key });
+    }
+
+    /// <summary>
+    /// Saves what was written on a name, unless it has to ask first because the note was changed or removed elsewhere.
+    /// Text with nothing in it removes the note.
+    /// </summary>
+    public async Task<EditOutcome> SaveAsync(SheetEdit<NameNote> sheet, string? text)
+    {
+        var trimmed = (text ?? "").Trim();
+        var stored = await notes.GetWithDeletedAsync(sheet.Id);
+        if (stored is not { IsDeleted: false })
+        {
+            // Nothing to take away, and a name that had no note gets its first one, also over one removed long ago
+            if (trimmed.Length == 0)
+                return EditOutcome.Done;
+            if (sheet.Opened.Text.Length == 0)
+            {
+                var note = stored ?? sheet.Opened;
+                (note.Level, note.Key, note.Text, note.DeletedAt) = (sheet.Opened.Level, sheet.Opened.Key, trimmed, null);
+                if (note.Validate() is { Count: > 0 } errors)
+                    return new EditOutcome(false, errors);
+                await notes.SaveAsync(note);
+                RecordMerge.CopyTo(sheet.Shown, note);
+                return EditOutcome.Done;
+            }
+        }
+        return await sheet.SaveAsync(n => n.Text = trimmed, notes.GetWithDeletedAsync,
+            (_, note) => note.Text.Length == 0 ? notes.DeleteAsync(note.Id) : notes.SaveAsync(note), n => n.Validate());
     }
 }

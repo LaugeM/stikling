@@ -84,6 +84,14 @@ else
                 </ul>
                 break;
             case Panel.Rename:
+                @if (edit is { Edit.IsAsking: true })
+                {
+                    <NewerVersion Edit="edit.Edit" Busy="busy" OnBringBack="RenameAsync" OnLeave="LeaveDeletedAsync" />
+                }
+                @if (saveError is not null)
+                {
+                    <div class="alert alert-danger" role="alert">@saveError</div>
+                }
                 <div class="mb-3">
                     <label class="form-label" for="@renameId">@Strings.Files.RenameLabel</label>
                     <input id="@renameId" class="form-control @(renameError ? "is-invalid" : null)" maxlength="@AttachedFile.MaxNameLength"
@@ -143,6 +151,9 @@ else
     private AttachedFile? chosen;
     private string draft = "";
     private bool renameError;
+    private string? saveError;
+    // The file as it was when renaming it began
+    private SheetEdit<AttachedFile>? edit;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -223,9 +234,20 @@ else
         renameError = false;
     }
 
+    // Deleted elsewhere, and it stays that way
+    private async Task LeaveDeletedAsync()
+    {
+        Close();
+        await ReloadAfterSaveAsync(LoadAsync);
+    }
+
     private void StartRename()
     {
-        draft = chosen?.Name ?? "";
+        if (chosen is null)
+            return;
+        draft = chosen.Name;
+        edit = new(chosen);
+        saveError = null;
         renameError = false;
         panel = Panel.Rename;
     }
@@ -238,7 +260,7 @@ else
 
     private async Task RenameAsync()
     {
-        if (chosen is null)
+        if (chosen is null || edit is null)
             return;
         var trimmed = draft.Trim();
         if (trimmed.Length == 0 || trimmed.Length > AttachedFile.MaxNameLength)
@@ -251,7 +273,15 @@ else
         busy = true;
         try
         {
-            await Files.RenameAsync(chosen.Id, trimmed);
+            var outcome = await Files.RenameAsync(edit, trimmed);
+            saveError = outcome.Errors.FirstOrDefault();
+            if (!outcome.Saved)
+                return;
+        }
+        catch (RecordChangedException ex)
+        {
+            saveError = ex.Message;
+            return;
         }
         finally
         {

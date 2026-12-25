@@ -105,7 +105,10 @@ else if (Current is { } flag)
     [Parameter, EditorRequired]
     public required IReadOnlyList<string> Suggestions { get; set; }
 
-    /// <summary>Saves the reason and the month or day it starts to show (null for now), or clears the flag with a null reason.</summary>
+    /// <summary>
+    /// Saves the reason and the month or day it starts to show (null for now), or clears the flag with a null reason.
+    /// The page closes the panel once it is saved, since saving can stop to ask something first.
+    /// </summary>
     [Parameter]
     public EventCallback<(string? Reason, LooseDate? From)> OnSave { get; set; }
 
@@ -208,7 +211,6 @@ else if (Current is { } flag)
         busy = true;
         await OnSave.InvokeAsync((reason, Start()));
         busy = false;
-        await CloseAsync();
     }
 
     private async Task ClearAsync()
