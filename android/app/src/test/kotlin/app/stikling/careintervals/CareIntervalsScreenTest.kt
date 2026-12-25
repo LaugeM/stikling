@@ -296,6 +296,8 @@ class CareIntervalsScreenTest {
         waitFor("There is a newer version")
         app.settle()
         app.onNodeWithText("There is a newer version").assertIsDisplayed()
+        // A screen reader is taken to the question, as on the web
+        app.onNode(hasText("There is a newer version") and isFocused()).assertExists()
 
         // Nothing is picked beforehand, and saving without an answer says so and saves nothing
         app.onNodeWithText("Save").performScrollTo().performClick()
@@ -718,5 +720,32 @@ class CareIntervalsScreenTest {
         gate.complete(Unit)
 
         app.assertKept(far)
+    }
+
+    @Test
+    fun whatIsTypedStaysWhenTheAccessToEditEnds() {
+        val editor = ActiveRecords(Login(TodayRecords.id(7), "c"), TodayRecords.id(7), "c", CollectionRole.Editor)
+        val s = MemoryRecordStore()
+        var active by mutableStateOf(editor)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(editor.space), active = active, openStore = remember { { s } }, language = "en",
+                        isCurrent = { true }, saved = {}, onBack = {}, clock = clock, zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Add an interval")
+        app.onNodeWithText("Add an interval").performClick()
+        waitFor("What")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Halfway through")
+
+        active = editor.copy(role = CollectionRole.Viewer)
+        app.settle()
+
+        app.onNodeWithText("Halfway through").performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("Add interval").performScrollTo().assertIsNotEnabled()
     }
 }

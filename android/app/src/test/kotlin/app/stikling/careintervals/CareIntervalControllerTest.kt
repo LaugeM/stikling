@@ -719,4 +719,56 @@ class CareIntervalControllerTest {
         assertEquals(room, store.interval()["placeId"].string)
         assertEquals(1, store.list(space, "places").size)
     }
+
+    private val inRoom = stored.replace("\"Everywhere\"", "\"Room\",\"placeId\":\"abcdef00-1234-4567-89ab-000000000070\"")
+    private suspend fun RecordStore.room(more: String = "") = put("places", """{"id":"abcdef00-1234-4567-89ab-000000000070","name":"Living room"$more}""")
+
+    @Test
+    fun aRoomDeletedElsewhereIsNotMadeAgain() = runBlocking {
+        val store = MemoryRecordStore()
+        store.room()
+        store.put("careIntervals", inRoom)
+        val opened = opened(store)
+        store.room(""","deletedAt":"2026-06-02T10:00:00Z"""")
+        val before = store.interval()
+
+        val result = controller(store).save(opened, opened.draft.copy(everyText = "3"), "en")
+
+        assertEquals(1, store.list(space, "places").size)
+        assertTrue("$result", result is SaveIntervalResult.Invalid)
+        assertEquals(before, store.interval())
+    }
+
+    @Test
+    fun aRoomDeletedElsewhereIsNoTroubleWhenTheIntervalWasMovedThereToo() = runBlocking {
+        val store = MemoryRecordStore()
+        store.room()
+        store.put("careIntervals", inRoom)
+        val opened = opened(store)
+        store.room(""","deletedAt":"2026-06-02T10:00:00Z"""")
+        store.elsewhere()
+
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, opened.draft.copy(everyText = "3"), "en"))
+
+        assertEquals("Everywhere", store.interval()["scope"].string)
+        assertEquals(1, store.list(space, "places").size)
+    }
+
+    @Test
+    fun aNewRoomIsNotLeftBehindWhenItsIntervalCantBeSaved() = runBlocking {
+        val backing = MemoryRecordStore()
+        backing.put("careIntervals", stored)
+        val opened = opened(backing)
+        val store = object : RecordStore by backing {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                if (records.any { it.key.kind == "careIntervals" }) error("disk full")
+                backing.saveLocal(records)
+            }
+            override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = error("disk full")
+        }
+
+        val draft = opened.draft.setScope(CareScope.Room, false).copy(roomText = "Sunroom")
+        assertEquals(SaveIntervalResult.Failed, controller(store).save(opened, draft, "en"))
+        assertTrue(backing.list(space, "places").isEmpty())
+    }
 }

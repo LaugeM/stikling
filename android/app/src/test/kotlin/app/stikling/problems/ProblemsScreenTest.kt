@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import app.stikling.ActiveRecords
 import app.stikling.MainActivity
@@ -287,5 +288,40 @@ class ProblemsScreenTest {
         back.performTouchInput { up() }
 
         app.waitUntil(5_000) { closed }
+    }
+
+    /** Types a note in the case's form, and saves it after the note was changed somewhere else. */
+    private fun askAboutTheNote() {
+        waitFor("Edit case")
+        app.onNodeWithText("On the new leaf").performScrollTo().performTextReplacement("Typed here")
+        val stored = all("pestCases").single { it["id"]!!.jsonPrimitive.content == ProblemRecords.thrips }
+        runBlocking { store.saveLocal(listOf(RawRecord.read(space, "pestCases", stored.toString().replace("On the new leaf", "From elsewhere")))) }
+        tap("Save")
+        waitFor("There is a newer version")
+    }
+
+    @Test
+    fun aQuestionBelongsToTheFormItWasAskedIn() {
+        val model = model()
+        show(model, "edit:${ProblemRecords.thrips}")
+        askAboutTheNote()
+
+        show(model, "edit:${ProblemRecords.oldMites}")
+        waitFor("Edit case")
+        app.waitForIdle()
+
+        app.onNodeWithText("There is a newer version").assertDoesNotExist()
+    }
+
+    @Test
+    fun aQuestionWaitsWhileSomethingElseIsWrongWithTheForm() {
+        show(model(), "edit:${ProblemRecords.thrips}")
+        askAboutTheNote()
+        app.onNodeWithText("Treat every").performScrollTo().performTextReplacement("0")
+
+        tap("Save")
+
+        waitFor("Treat at least every day, so the interval has to be 1 or more.")
+        app.onNodeWithText("There is a newer version").assertDoesNotExist()
     }
 }

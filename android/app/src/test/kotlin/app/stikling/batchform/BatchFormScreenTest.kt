@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.Restart
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.plantform.PlantFormUnits
@@ -343,5 +344,27 @@ class BatchFormScreenTest {
         for (part in listOf("Hvor den står", "Egenskaber", "Til bytte")) find(part).assertHeightIsAtLeast(48.dp).performClick()
         box("Stiklinger til bytte").performScrollTo().assertIsDisplayed()
         ui.onNode(hasText("Gem") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun aRestoredFormOfOneDeletedElsewhereAsksAboutTheDeletion() {
+        seed(batch = cuttings)
+        val restart = Restart(ui)
+        restart.show(app, listOf("editbatch:${id(2)}|form"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Nickname", "Fred")
+
+        restart.stop()
+        seed(batch = """{"id":"${id(2)}","updatedAt":"2026-12-20T10:00:00Z","deletedAt":"2026-12-20T10:00:00Z"}""")
+        restart.start()
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Nickname").assertTextContains("Fred")
+        tap("Save")
+
+        await("This was deleted somewhere else")
+        find("Undo the deletion and save").performClick()
+        ui.waitUntil(10_000) { batches().single().text("nickname") == "Fred" }
+        assertEquals(null, batches().single().text("deletedAt"))
+        assertEquals("7", batches().single().text("madeUp"))
     }
 }

@@ -129,6 +129,28 @@ class FormEditsTest {
         assertEquals(listOf<Enum<*>>(Wrong.NoName), wrong.reasons)
     }
 
+    @Test
+    fun aNewerListThatDoesNotFitIsAskedAboutLikeAnyOtherField() {
+        val was = opened.copy(tags = emptyList())
+        val mine = was.copy(name = "Typed")
+        val newer = was.copy(tags = listOf("newer"))
+        fun wrong(form: Form) = if (form.name == "Typed" && form.tags.isNotEmpty()) listOf(Wrong.NoName) else emptyList()
+
+        val asked = question { edits.merge(was, mine, newer, errors = ::wrong) }.conflicts.single()
+        assertEquals("tags", asked.unit.name)
+        assertFalse(asked.wasTyped)
+        assertEquals(mine, edits.merge(was, mine, newer, EditAnswers().pick(asked, EditChoice.Mine), ::wrong))
+    }
+
+    @Test
+    fun theSameNumberWrittenInAnotherWayIsNoChange() {
+        fun row(text: String) = Json.parseToJsonElement(text).jsonObject
+        for ((a, b) in listOf("5" to "5.0", "-0.50" to "-0.5", "100" to "1E+2", "0" to "0.00"))
+            assertTrue(same(row("""{"n":$a}"""), row("""{"n":$b}""")), "$a and $b")
+        for ((a, b) in listOf("5" to "50", "5" to "-5", "0.5" to "0.05", "1" to "true"))
+            assertFalse(same(row("""{"n":$a}"""), row("""{"n":$b}""")), "$a and $b")
+    }
+
     private val id = "00000000-0000-4000-8000-000000000001"
     private val context = WriteContext(MainSpaces.collection, Instant.parse("2026-12-17T10:00:00Z"), TimeZone.UTC, null) { error("No new ids") }
     private fun row(json: String, kind: String = "wishes") = RawRecord.read(MainSpaces.collection, kind, """{"id":"$id",$json}""")

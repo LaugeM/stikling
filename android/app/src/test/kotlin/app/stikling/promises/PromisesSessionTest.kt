@@ -672,4 +672,36 @@ class PromisesSessionTest {
         val back = live("promises").single()
         assertEquals(listOf("Ben", id(1), "2026-12-01"), listOf("to", "subjectId", "madeOn").map { back.text(it) })
     }
+
+    @Test
+    fun aNewerNumberThatCantBeReservedIsAskedAboutWithTheReason() {
+        propagation(1, remaining = 3)
+        promise(10, "Propagation", 1, "Anna", state = "Asked", count = 1)
+        val card = runBlocking { loadCard(PromiseOf.Propagation, id(1)) }
+        val row = card.rows.single()
+        promise(10, "Propagation", 1, "Anna", state = "Asked", count = 5)
+        val typed = row.draft().copy(state = PromiseState.Reserved)
+        fun save(answers: EditAnswers) = runCatching { runBlocking { session().save(card, typed, row, answers = answers) } }.exceptionOrNull()
+
+        val question = (save(EditAnswers()) as AskFirst).question as EditQuestion.Newer
+
+        assertEquals(listOf("count"), question.conflicts.map { it.unit.name })
+        assertEquals(3, (question.reasons.single() as PromiseRefused.TooMany).left)
+        // Five can't be reserved, so picking it still says why
+        assertTrue(save(EditAnswers().pick(question.conflicts.single(), EditChoice.Newer)) is PromiseRefused.TooMany)
+        assertEquals(null, save(EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)))
+        assertEquals(listOf("Reserved", "1"), live("promises").single().let { listOf(it.text("state"), it.text("count")) })
+    }
+
+    @Test
+    fun aStateFromANewerVersionOfTheAppIsLeftAsItIs() {
+        plant(1)
+        promise(10, "Plant", 1, "Anna", state = "Lent")
+        val card = runBlocking { loadCard(PromiseOf.Plant, id(1), asksCount = false) }
+        val row = card.rows.single()
+
+        runBlocking { session().save(card, row.draft().copy(to = "Ben"), row) }
+
+        assertEquals(listOf("Ben", "Lent"), live("promises").single().let { listOf(it.text("to"), it.text("state")) })
+    }
 }

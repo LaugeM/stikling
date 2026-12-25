@@ -363,4 +363,49 @@ class OrderPageTest {
         assertEquals("Cutting", states.getValue(id(5)))
         assertEquals("MissingCutting", states.getValue(id(6)))
     }
+
+    private val newOrder = OrderDraft(id(1), true, "Leaf", "2026-12-01", notes = "Typed", lines = listOf(OrderLineDraft(id(2), "Fern", price = "10")))
+    private val newer = "updatedAt" to JsonPrimitive("2026-12-05T00:00:00Z")
+
+    @Test
+    fun aNewOrderSavedAgainAsksAboutWhatWasChangedElsewhereAfterTheFirstSave() {
+        val made = "createdAt" to JsonPrimitive("2026-12-02T00:00:00Z")
+        val rows = OrderRows(listOf(order("notes" to JsonPrimitive("Newer"), "shipping" to JsonPrimitive(5), made, newer)),
+            listOf(item(2, "Newer fern", "price" to JsonPrimitive(10), made, newer), item(3, "Added elsewhere", made)))
+        val form = open(newOrder)
+
+        assertEquals(setOf("notes", "names/${id(2)}"), asked(form, rows).conflicts.map { it.unit.name }.toSet())
+
+        val saved = answered(form, rows, EditChoice.Mine, EditChoice.Mine)
+        val order = fields(saved.single { it is RecordWrite.Edit && it.key.kind == "orders" })
+        assertEquals(mapOf<String, JsonElement>("notes" to JsonPrimitive("Typed")), order)
+        assertEquals(JsonPrimitive("Fern"), fields(saved.single { it is RecordWrite.Edit && it.key.kind == "orderItems" })["name"])
+    }
+
+    @Test
+    fun aNewOrderSavedAgainWithNothingChangedElsewhereIsNoQuestion() {
+        val made = "updatedAt" to JsonPrimitive("2026-12-01T00:00:00Z")
+        val rows = OrderRows(listOf(order(made)), listOf(item(2, "Fern", "createdAt" to JsonPrimitive("2026-12-01T00:00:00Z"), made)))
+        val saved = save(open(newOrder), rows)
+        assertEquals(mapOf<String, JsonElement>("notes" to JsonPrimitive("Typed")), fields(saved.single { it is RecordWrite.Edit && it.key.kind == "orders" }))
+    }
+
+    @Test
+    fun anItemThatWasSavedAndThenDeletedElsewhereIsAskedAbout() {
+        val gone = raw("orderItems", 2, "updatedAt" to JsonPrimitive("2026-12-05T00:00:00Z"), "deletedAt" to JsonPrimitive("2026-12-05T00:00:00Z"))
+        val rows = OrderRows(listOf(order("notes" to JsonPrimitive("Typed"))), listOf(gone))
+        val edited = edit(OrderRows(listOf(order("notes" to JsonPrimitive("Typed")))))
+        for (form in listOf(open(newOrder), edited.copy(draft = edited.draft.copy(lines = newOrder.lines)))) {
+            assertEquals(listOf("items/${id(2)}"), asked(form, rows).conflicts.map { it.unit.name })
+
+            val kept = (answered(form, rows, EditChoice.Mine).single { it.record("orderItems") } as RecordWrite.New).record.data
+            assertEquals(listOf("Fern", id(1), null), listOf("name", "orderId", "deletedAt").map { kept[it]?.jsonPrimitive?.contentOrNull })
+            assertTrue(answered(form, rows, EditChoice.Newer).none { it.record("orderItems") })
+        }
+    }
+
+    private fun RecordWrite.record(kind: String) = when (this) {
+        is RecordWrite.New -> record.key.kind == kind
+        is RecordWrite.Edit -> key.kind == kind
+    }
 }

@@ -373,4 +373,34 @@ class BatchFormSaveTest {
         assertTrue(opened.propagations.isEmpty())
         assertEquals("Cuttings", saved(new(from).edit { it.write("nickname", "Cuttings") }, from).batch.batchText("nickname"))
     }
+
+    /** The propagation the new form [draft] makes, with [changes] made to it somewhere else afterwards. */
+    private fun madeAndChanged(draft: BatchFormDraft, vararg changes: Pair<String, String?>): PlantFormRecords {
+        val before = records()
+        val made = saved(draft, before)
+        val row = made.of("propagations").single()
+        val changed = RawRecord.read(space, "propagations", JsonObject(row.data + changes.associate { it.first to JsonPrimitive(it.second) } +
+            ("updatedAt" to JsonPrimitive("2026-01-06T12:00:00Z"))).toString())
+        return after(after(before, made), listOf(changed))
+    }
+
+    @Test
+    fun aNewFormSavedAgainAsksAboutWhatWasChangedElsewhereAfterTheFirstSave() {
+        val draft = new(records()).edit { it.write("nickname", "Cuttings") }
+
+        assertEquals(listOf("nickname"), conflicts(draft, madeAndChanged(draft, "nickname" to "Newer", "notes" to "Newer")).map { it.unit.name })
+    }
+
+    @Test
+    fun aRestoredNewFormAsksOnlyAboutWhatWasTypedAfterTheFirstSave() {
+        val sent = new(records()).edit { it.write("nickname", "Cuttings").write("notes", "Sent") }
+        val now = madeAndChanged(sent, "nickname" to "Newer", "notes" to "Newer")
+
+        val typed = sent.edit { it.write("notes", "Typed later") }.continued(edit(now, 500), sent)
+
+        val question = assertIs<EditQuestion.Newer>(asked(typed, now))
+        assertEquals(listOf("notes"), question.conflicts.map { it.unit.name })
+        val saved = assertIs<PlantFormOutcome.Save>(plan(typed, now, answers = EditAnswers().pick(question.conflicts.single(), EditChoice.Mine)))
+        assertEquals("Newer" to "Typed later", saved.records.batch.batchText("nickname") to saved.records.batch.batchText("notes"))
+    }
 }
