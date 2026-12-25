@@ -201,6 +201,8 @@ public sealed class RecordEdit<T> : RecordEdit where T : Entity
             {
                 var storedJson = RecordMerge.ToJson(stored);
                 var (was, mineNow, newerNow) = (Tidied(opened), Tidied(typed), Tidied(storedJson));
+                if (stored.Id != draft.Id)
+                    was = RecordMerge.OpenedAs(typeof(T), was, mineNow, newerNow);
                 MergeResult Merge(IReadOnlySet<string> alsoAsk, IReadOnlySet<string> keepMine) =>
                     RecordMerge.Merge(typeof(T), was, mineNow, newerNow, storedJson, alsoAsk,
                         (unit, mine, newer) => keepMine.Contains(unit.Name) ? EditChoice.Mine : Answer(unit, mine, newer));

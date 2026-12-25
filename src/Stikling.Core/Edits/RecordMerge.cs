@@ -67,6 +67,18 @@ internal static class RecordMerge
         shown.ExtensionData = FromJson<T>(json).ExtensionData;
     }
 
+    /// <summary>
+    /// The opened version to compare with when the record was merged into another one. What the other one has nothing
+    /// in was never cleared by anybody, so what was typed there goes in without a question.
+    /// </summary>
+    public static JsonObject OpenedAs(Type type, JsonObject opened, JsonObject draft, JsonObject into)
+    {
+        var was = opened.DeepClone().AsObject();
+        foreach (var field in FieldsOf(type).Keys.Where(f => IsEmpty(into[f]) && !Same(draft[f], opened[f])))
+            was[field] = into[field]?.DeepClone();
+        return was;
+    }
+
     /// <param name="opened">The three versions to compare, each with what the form tidies by itself done to it.</param>
     /// <param name="onto">The stored version as it is, which the result starts from.</param>
     /// <param name="alsoAsk">The names of units to ask about though only the newer version changed them.</param>

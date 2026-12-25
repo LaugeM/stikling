@@ -97,6 +97,7 @@ public abstract class KeepNewerTestSupport : FormPageTestSupport
         Services.AddSingleton<SitterSheetService>();
         Services.AddSingleton<SitterSheetActions>();
         Services.AddSingleton<MovingService>();
+        Services.AddSingleton<IPhotoMarkRepository, IndexedDbPhotoMarkRepository>();
         Services.AddSingleton<ShelfService>();
         Services.AddSingleton<ProductService>();
         Services.AddSingleton<StockService>();

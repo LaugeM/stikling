@@ -56,6 +56,8 @@ public class KeepNewerCareIntervalTests : KeepNewerFormTests<CareInterval>
         return (item.Id, page);
     }
 
+    protected override void AssertClosed(IRenderedComponent<IComponent> page) => AssertAt("care-intervals");
+
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("form textarea").Change(text);
 }
 
@@ -258,7 +260,7 @@ public class KeepNewerOrderTests : KeepNewerFormTests<Order>
 
     protected override async Task<(Guid, IRenderedComponent<IComponent>)> OpenFormAsync()
     {
-        var order = await SeedAsync(Get<IOrderRepository>(), new Order { Notes = "Before", OrderedOn = Today.AddDays(-3), ExpectedOn = new(2026, 6, 20) });
+        var order = await SeedAsync(Get<IOrderRepository>(), new Order { SellerName = "Nursery", Notes = "Before", OrderedOn = Today.AddDays(-3), ExpectedOn = new(2026, 6, 20) });
         foreach (var item in new[] { First, Second })
         {
             item.OrderId = order.Id;
@@ -375,7 +377,7 @@ public class KeepNewerPotTests : KeepNewerFormTests<Pot>
 
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("#pot-name").Input(text);
 
-    protected override void Save(IRenderedComponent<IComponent> page) => Button(page, "Save changes").Click();
+    protected override void Save(IRenderedComponent<IComponent> page) => Button(page, "Save").Click();
 }
 
 public class KeepNewerShoppingItemTests : KeepNewerFormTests<ShoppingItem>
@@ -528,7 +530,7 @@ public class KeepNewerCareEntryTests : KeepNewerSheetTests<CareLog>
         return (entry.Id, page);
     }
 
-    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("#care-edit-notes").Change(text);
+    protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("#care-edit-notes").Input(text);
 }
 
 public class KeepNewerProblemTests : KeepNewerSheetTests<Problem>

@@ -794,7 +794,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving the note of a room or spot failed");
-            message = F(Strings.Shared.RoomsSaveError, ex.Message);
+            errors = [F(Strings.Shared.RoomsSaveError, ex.Message)];
         }
 
         busy = false;
