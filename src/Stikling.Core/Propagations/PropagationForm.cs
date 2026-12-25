@@ -50,6 +50,8 @@ public sealed class PropagationForm
 
     // What there is none of yet. It is stored with the propagation, so a form that is left leaves nothing behind
     private SellerChoice? seller;
+    private (Guid Typed, SellerChoice Stored)? storedSeller;
+    private (Guid Typed, ContainerChoice Stored)? storedContainer;
     private ContainerChoice? container;
     private PlaceChoice? place;
 
@@ -303,6 +305,7 @@ public sealed class PropagationForm
         else if (SellerText != sellerTextStart || (Propagation is { SellerId: null, Source: null } && !string.IsNullOrWhiteSpace(SellerText)))
         {
             seller = await deps.SellerService.FindAsync(SellerText, SellerKind.Other, Propagation.SellerId, seller);
+            storedSeller = null;
             Propagation.SellerId = seller.SellerId;
             Propagation.Source = seller.Source;
             sellerTextStart = SellerText;
@@ -311,6 +314,7 @@ public sealed class PropagationForm
         if (ContainerText != containerTextStart)
         {
             container = await deps.PotService.FindContainerAsync(ContainerText, Propagation.ContainerPotId, container);
+            storedContainer = null;
             Propagation.ContainerPotId = container.PotId;
             Propagation.Container = container.Name;
             containerTextStart = ContainerText;
@@ -450,17 +454,22 @@ public sealed class PropagationForm
             seller = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
             if (seller.New is { } missing)
                 await deps.SellerService.AddAsync(missing);
-            (propagation.SellerId, propagation.Source) = (seller.SellerId, seller.Source);
             seller = seller with { New = null };
+            storedSeller = (newSeller.Id, seller);
         }
+        // Also when the propagation is written again after a write that failed, since that starts from what was typed
+        if (storedSeller is { } link && propagation.SellerId == link.Typed)
+            (propagation.SellerId, propagation.Source) = (link.Stored.SellerId, link.Stored.Source);
         if (container?.New is { } pot && propagation.ContainerPotId == pot.Id)
         {
             container = await deps.PotService.FindContainerAsync(pot.Name, null, container);
             if (container.New is { } missing)
                 await deps.PotService.AddContainerAsync(missing);
-            (propagation.ContainerPotId, propagation.Container) = (container.PotId, container.Name);
             container = container with { New = null };
+            storedContainer = (pot.Id, container);
         }
+        if (storedContainer is { } stands && propagation.ContainerPotId == stands.Typed)
+            (propagation.ContainerPotId, propagation.Container) = (stands.Stored.PotId, stands.Stored.Name);
         if (place is { New.Count: > 0 } && propagation.PlaceId == place.PlaceId)
         {
             await deps.RoomService.AddAsync(place);

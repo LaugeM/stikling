@@ -50,6 +50,8 @@ public sealed class PlantForm
     private string? sellerTextStart;
     private readonly (string? Text, Guid? Written, Guid? PlaceId) locationStart;
     private bool quarantineTouched;
+    private readonly Guid? goneFeed;
+    private (Guid Typed, SellerChoice Stored)? storedSeller;
 
     // A seller or place there is none of yet. It is stored with the plant, so a form that is left leaves nothing behind
     private SellerChoice? seller;
@@ -102,7 +104,10 @@ public sealed class PlantForm
 
         // A feed deleted since it was picked reads as off, so saving the plant clears it the same way
         if (plant.WateringFeedId is { } feedId && !Feeds.Any(f => f.Id == feedId))
+        {
+            goneFeed = feedId;
             SetWateringFeed(null);
+        }
 
         SellerText = data.Sellers.For(plant.SellerId, plant.Source)?.Name ?? plant.Source;
         // A wish's "found at" is made into a seller on save, like anything typed
@@ -124,6 +129,9 @@ public sealed class PlantForm
         // Saving links a seller that is only written in Source, here and on every other device
         if (plant.SellerId is null && SellerList.For(null, plant.Source) is { } known)
             (plant.SellerId, plant.Source) = (known.Id, known.Name);
+        // Only the one that was gone when the form was opened. Another device can have picked one that is new since
+        if (goneFeed is not null && plant.WateringFeedId == goneFeed)
+            (plant.WateringFeedId, plant.WateringFeedEvery) = (null, null);
     });
 
     private readonly IReadOnlyList<Wish> wishes;
@@ -396,6 +404,7 @@ public sealed class PlantForm
         if (SellerText != sellerTextStart)
         {
             seller = await deps.SellerService.FindAsync(SellerText, SellerName.Guess(Plant.Origin), Plant.SellerId, seller);
+            storedSeller = null;
             Plant.SellerId = seller.SellerId;
             Plant.Source = seller.Source;
             sellerTextStart = SellerText;
@@ -539,9 +548,12 @@ public sealed class PlantForm
             seller = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
             if (seller.New is { } missing)
                 await deps.SellerService.AddAsync(missing);
-            (plant.SellerId, plant.Source) = (seller.SellerId, seller.Source);
             seller = seller with { New = null };
+            storedSeller = (newSeller.Id, seller);
         }
+        // Also when the plant is written again after a write that failed, since that starts from what was typed
+        if (storedSeller is { } link && plant.SellerId == link.Typed)
+            (plant.SellerId, plant.Source) = (link.Stored.SellerId, link.Stored.Source);
         if (place is { New.Count: > 0 } && plant.PlaceId == place.PlaceId)
         {
             await deps.RoomService.AddAsync(place);

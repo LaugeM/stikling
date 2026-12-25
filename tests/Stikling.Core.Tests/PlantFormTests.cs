@@ -415,6 +415,45 @@ public class PlantFormTests
     }
 
     [Fact]
+    public async Task A_seller_that_came_is_still_used_when_the_plant_is_written_again()
+    {
+        var plant = await Stored();
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.Nickname = "From the other device");
+        (form.Plant.Nickname, form.SellerText) = ("Typed", "Plant fair");
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+        var came = new Seller { Name = "Plant fair" };
+        sellers.Sellers[came.Id] = came;
+        Choose(form, EditChoice.Mine);
+        plants.FailNextSave = new IOException();
+        await Assert.ThrowsAsync<IOException>(() => form.SaveAsync([]));
+
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        Assert.Equal((came.Id, "Plant fair"), (plants.Plants[plant.Id].SellerId, plants.Plants[plant.Id].Source));
+        Assert.Single(sellers.Sellers);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_deleted_feed_is_not_asked_about_and_a_new_one_is_kept(bool deleted)
+    {
+        var gone = Guid.NewGuid();
+        var plant = await Stored(p => (p.WateringFeedId, p.WateringFeedEvery) = (gone, 2));
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        var feed = new Feed { Name = "New", Products = [new ProductDose { Name = "NPK", Amount = 2 }] };
+        await feeds.SaveAsync(feed);
+        Elsewhere(plant, p => (p.Nickname, p.WateringFeedId, p.WateringFeedEvery) = ("Elsewhere", deleted ? gone : feed.Id, 3));
+        form.Plant.Notes = "Typed";
+
+        Assert.False((await form.SaveAsync([])).NeedsAnswer);
+
+        var stored = plants.Plants[plant.Id];
+        Assert.Equal(deleted ? (null, null) : ((Guid?)feed.Id, (int?)3), (stored.WateringFeedId, stored.WateringFeedEvery));
+    }
+
+    [Fact]
     public async Task A_room_that_was_not_kept_is_not_made()
     {
         var bedroom = places.Add("Bedroom");

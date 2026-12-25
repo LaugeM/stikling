@@ -66,9 +66,17 @@ internal abstract class FakeRepository<T> : IRepository<T> where T : Entity
 
     public Task<T?> GetWithDeletedAsync(Guid id) => Task.FromResult(Records.GetValueOrDefault(id));
 
+    /// <summary>Thrown by the next save, which then writes nothing.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public virtual Task SaveAsync(T item)
     {
         Check(item);
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         if (item.WritesOver is { } version && Records.GetValueOrDefault(item.Id)?.UpdatedAt != version)
             throw new RecordChangedException();
         Saves++;

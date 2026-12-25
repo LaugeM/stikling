@@ -160,6 +160,28 @@ public class PropagationFormTests
     }
 
     [Fact]
+    public async Task A_seller_and_container_that_came_are_still_used_when_it_is_written_again()
+    {
+        var cutting = await StoredPropagation();
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        Elsewhere(cutting, p => p.Nickname = "From the other device");
+        (form.Propagation.Nickname, form.SellerText, form.ContainerText) = ("Typed", "Plant fair", "Glass");
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+        var seller = new Seller { Name = "Plant fair" };
+        sellers.Sellers[seller.Id] = seller;
+        var glass = new Pot { Name = "Glass", ForPropagation = true };
+        pots.Pots[glass.Id] = glass;
+        Choose(form, EditChoice.Mine);
+        propagations.FailNextSave = new IOException();
+        await Assert.ThrowsAsync<IOException>(() => form.SaveAsync([]));
+
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        var stored = propagations.Propagations[cutting.Id];
+        Assert.Equal((seller.Id, glass.Id), (stored.SellerId, stored.ContainerPotId));
+    }
+
+    [Fact]
     public async Task A_container_the_form_links_by_itself_is_not_asked_about()
     {
         var glass = new Pot { Name = "Glass", ForPropagation = true };

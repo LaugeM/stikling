@@ -117,7 +117,7 @@ else
                                     @if (edit is { Question: { IsAsking: true } question })
                                     {
                                         <NewerVersion Edit="question" Busy="busy" GoneNote="@(entry.PhotoIds.Count > 0 ? Strings.Shared.NewerGonePhotos : null)"
-                                                      OnBringBack="() => SaveEditAsync(entry)" OnLeave="LeaveDeletedAsync" />
+                                                      OnBringBack="() => SaveEditAsync(entry)" OnLeave="LeaveEditAsync" />
                                     }
                                     @if (!MeasuredEntries.IsMeasured(entry))
                                     {
@@ -140,7 +140,7 @@ else
                                     <div class="entry-editor-row">
                                         <button type="button" class="btn btn-primary btn-sm" @onclick="() => SaveEditAsync(entry)"
                                                 disabled="@(busy || !CanSaveEdit(entry, entryPhotos.Count))">@Strings.Common.Save</button>
-                                        <button type="button" class="btn btn-link btn-sm" @onclick="CancelEdit">@Strings.Common.Cancel</button>
+                                        <button type="button" class="btn btn-link btn-sm" @onclick="LeaveEditAsync">@Strings.Common.Cancel</button>
                                     </div>
                                 </div>
                             }
@@ -424,6 +424,7 @@ else
         {
             loadedFor = SubjectId;
             openWhenLoaded = null;
+            CancelEdit();
             await LoadAsync();
         }
     }
@@ -673,7 +674,8 @@ else
         editError = null;
     }
 
-    private async Task LeaveDeletedAsync()
+    // Reads the history again, since the entry can have been changed or deleted elsewhere while it was open
+    private async Task LeaveEditAsync()
     {
         CancelEdit();
         await LoadAsync();

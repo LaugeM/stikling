@@ -153,6 +153,29 @@ public class KeepNewerNoteTests : KeepNewerFormTests<TimelineEntry>
     }
 
     [Fact]
+    public async Task Cancelling_a_note_that_was_deleted_takes_it_off_the_page()
+    {
+        var (id, page) = await OpenFormAsync();
+        Stored.DeleteElsewhere(Kind, id);
+        await page.InvokeAsync(page.FindComponents<Components.ReloadOnSync>()[0].Instance.Reload.InvokeAsync);
+
+        Button(page, "Cancel").Click();
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".timeline-entry")));
+    }
+
+    [Fact]
+    public async Task A_note_being_corrected_does_not_follow_to_another_plant()
+    {
+        var (_, page) = await OpenFormAsync();
+
+        ((IRenderedComponent<Components.Timeline>)page).Render(p => p.Add(t => t.SubjectId, Guid.NewGuid()));
+
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".timeline-entry")));
+        Assert.Empty(page.FindAll(".entry-editor"));
+    }
+
+    [Fact]
     public async Task What_is_typed_stays_when_a_sync_takes_the_note_away()
     {
         var (id, page) = await OpenFormAsync();
