@@ -105,6 +105,10 @@ const isOnDemand = url => onDemandAssets.some(pattern => pattern.test(url));
 // so this works both at the domain root and in a subfolder.
 const baseUrl = new URL(self.registration.scope);
 const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
+// Internal map of relative asset URL -> verified SRI hash stored inside each offline-cache-* so the next
+// deploy can copy unchanged responses straight across instead of re-downloading them.
+const hashManifestKey = new URL('__stikling-sri-manifest__', baseUrl).href;
+const fingerprintedAsset = /^_framework\/.+\.[a-z0-9]{10}\.[a-z]+$/;
 
 async function onInstall(event) {
     console.info('Service worker: Install');
@@ -119,9 +123,113 @@ async function onInstall(event) {
     const cache = await caches.open(cacheName);
     // index.html first, so a copy from another version stops the install before anything else is stored
     if (index) await cacheIndexHtml(cache, index);
-    await cache.addAll(assets
-        .filter(asset => asset !== index)
-        .map(asset => new Request(asset.url, { integrity: asset.hash, cache: 'no-cache' })));
+
+    const otherAssets = assets.filter(asset => asset !== index);
+    const previousCaches = await loadPreviousCaches();
+    const toFetch = [];
+
+    if (previousCaches.length > 0) {
+        const REUSE_CONCURRENCY = 16;
+        let next = 0;
+        const workerCount = Math.min(REUSE_CONCURRENCY, otherAssets.length);
+        await Promise.all(Array.from({ length: workerCount }, async () => {
+            while (next < otherAssets.length) {
+                const asset = otherAssets[next++];
+                const reused = await tryReuseAsset(cache, asset, previousCaches);
+                if (!reused) toFetch.push(asset);
+            }
+        }));
+    } else {
+        toFetch.push(...otherAssets);
+    }
+
+    if (toFetch.length > 0) {
+        await cache.addAll(toFetch.map(asset => new Request(asset.url, {
+            integrity: asset.hash,
+            cache: fingerprintedAsset.test(asset.url) ? 'default' : 'no-cache'
+        })));
+    }
+
+    // Store the verified URL -> hash map only after every asset above succeeded
+    const nextHashes = {};
+    for (const asset of otherAssets) {
+        if (asset.hash) nextHashes[asset.url] = asset.hash;
+    }
+    try {
+        await cache.put(hashManifestKey, new Response(JSON.stringify(nextHashes), {
+            headers: { 'Content-Type': 'application/json' }
+        }));
+    } catch (error) {
+        console.warn('Service worker: could not store asset hash manifest', error);
+    }
+}
+
+async function loadPreviousCaches() {
+    const previous = [];
+    try {
+        const keys = (await caches.keys()).filter(key => key.startsWith(cacheNamePrefix) && key !== cacheName);
+        for (const key of keys) {
+            try {
+                const prevCache = await caches.open(key);
+                let hashes = null;
+                try {
+                    const manifestResponse = await prevCache.match(hashManifestKey);
+                    if (manifestResponse && manifestResponse.ok) {
+                        const parsed = await manifestResponse.json();
+                        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+                            hashes = parsed;
+                    }
+                } catch {
+                    // Corrupted or missing manifest: fall back to SHA-256 verification or network fetch
+                    hashes = null;
+                }
+                previous.push({ prevCache, hashes });
+            } catch {
+                // Skip unreadable cache
+            }
+        }
+    } catch {
+        return [];
+    }
+    // Check caches with a valid hash manifest first so unchanged entries reuse in O(1)
+    previous.sort((a, b) => (b.hashes ? 1 : 0) - (a.hashes ? 1 : 0));
+    return previous;
+}
+
+async function matchesIntegrity(response, expectedHash) {
+    if (!expectedHash || !expectedHash.startsWith('sha256-') || !self.crypto?.subtle?.digest)
+        return false;
+    try {
+        const buffer = await response.clone().arrayBuffer();
+        const digest = new Uint8Array(await self.crypto.subtle.digest('SHA-256', buffer));
+        let binary = '';
+        for (let i = 0; i < digest.length; i++) binary += String.fromCharCode(digest[i]);
+        return `sha256-${btoa(binary)}` === expectedHash;
+    } catch {
+        return false;
+    }
+}
+
+async function tryReuseAsset(cache, asset, previousCaches) {
+    if (!asset.hash) return false;
+    const assetUrl = new URL(asset.url, baseUrl).href;
+    for (const { prevCache, hashes } of previousCaches) {
+        try {
+            const hasEntry = hashes !== null && Object.prototype.hasOwnProperty.call(hashes, asset.url);
+            if (hasEntry && hashes[asset.url] !== asset.hash)
+                continue;
+            const cached = await prevCache.match(assetUrl);
+            if (!cached || !cached.ok || cached.redirected)
+                continue;
+            if (!hasEntry && !(await matchesIntegrity(cached, asset.hash)))
+                continue;
+            await cache.put(assetUrl, cached);
+            return true;
+        } catch {
+            // Fall through to another cache or network fetch
+        }
+    }
+    return false;
 }
 
 // Brave on Android has handed over an index.html that didn't match its hash, and since one failed file
@@ -186,9 +294,11 @@ async function onFetch(event) {
         const shouldServeIndexHtml = event.request.mode === 'navigate'
             && !manifestUrlList.some(url => url === event.request.url);
 
-        const request = shouldServeIndexHtml ? 'index.html' : event.request;
-        const cache = await caches.open(cacheName);
-        cachedResponse = await cache.match(request);
+        if (shouldServeIndexHtml || event.request.url !== hashManifestKey) {
+            const request = shouldServeIndexHtml ? 'index.html' : event.request;
+            const cache = await caches.open(cacheName);
+            cachedResponse = await cache.match(request);
+        }
     }
 
     if (cachedResponse)

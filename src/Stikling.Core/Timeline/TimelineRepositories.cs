@@ -64,6 +64,13 @@ public interface IPhotoRepository
     /// <summary>Saves photo metadata. The image data is stored separately by the photo service.</summary>
     Task AddAsync(Photo photo);
 
+    /// <summary>Saves many photo records in one write.</summary>
+    async Task AddManyAsync(IReadOnlyList<Photo> photos)
+    {
+        foreach (var photo in photos)
+            await AddAsync(photo);
+    }
+
     /// <summary>Saves changed metadata, e.g. a new date when its timeline entry was corrected.</summary>
     Task UpdateAsync(Photo photo);
 
