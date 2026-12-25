@@ -74,6 +74,9 @@ interface RecordStore {
     /** Up to max change-list entries after `after`, in key order, each with the record as it is now. */
     suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange>
 
+    /** Whether the record is on the change list: the server hasn't taken it as it is now, or refused it. */
+    suspend fun isPending(key: RecordKey): Boolean
+
     /** Take sent entries off the list, unless their mark changed because the record changed again. */
     suspend fun markSent(sent: List<PendingChange>)
 
@@ -96,7 +99,10 @@ interface RecordStore {
      */
     suspend fun noteRefused(changes: List<WaitingItem>) {}
 
-    /** The same for photos and files that stay on the upload list. */
+    /** The mark of the record's last change when the server refused it or the role can't send it, until it is changed again. */
+    suspend fun turnedAwayMark(key: RecordKey): String? = null
+
+    /** The same for photos and files that stay on the upload list, also by the mark [waitingFor] gives. */
     suspend fun noteRefusedUploads(uploads: List<WaitingItem>) {}
 
     /** Give every record in this space a fresh change mark, including tombstones. */

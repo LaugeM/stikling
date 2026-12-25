@@ -605,7 +605,7 @@ public sealed class SyncRunner(
             }
 
             var access = collection.AccessFor(me.PersonId);
-            var result = await new SyncService(store, api, time).SyncAsync(collection.Id, access, token);
+            var result = await new SyncService(store, api, time, refusals).SyncAsync(collection.Id, access, token);
             Refused = result.Refused;
             Dropped = result.Dropped;
 

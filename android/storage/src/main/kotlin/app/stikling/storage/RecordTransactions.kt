@@ -54,6 +54,8 @@ internal interface RecordReader {
 
     fun mark(key: RecordKey): String?
 
+    fun turnedAwayMark(key: RecordKey): String?
+
     /** The space and kind only, including tombstones, in id order. With [mentioning], only rows with that id in them. */
     fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow>
 
@@ -200,8 +202,13 @@ internal class RecordTransactions(
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
                 .executeAsOneOrNull()?.let { checked(key, it) }
 
-        override fun mark(key: RecordKey): String? =
-            queries.selectMark(key.space.owner.storedKey, key.space.id, key.kind, key.id).executeAsOneOrNull()
+        override fun mark(key: RecordKey): String? = mark(key.space.owner.storedKey, key)
+
+        private fun mark(list: String, key: RecordKey) =
+            queries.selectMark(list, key.space.id, key.kind, key.id).executeAsOneOrNull()
+
+        override fun turnedAwayMark(key: RecordKey): String? =
+            mark(key)?.takeIf { it == mark(key.space.refusedKey, key) } ?: mark(key.space.droppedKey, key)
 
         override fun rows(space: RecordSpace, kind: String, mentioning: String?): List<StoredRow> {
             val owner = space.owner.storedKey

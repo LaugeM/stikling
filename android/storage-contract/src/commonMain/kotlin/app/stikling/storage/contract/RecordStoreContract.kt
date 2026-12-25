@@ -656,6 +656,26 @@ abstract class RecordStoreContract {
     }
 
     @Test
+    fun isPendingUntilTheChangeIsTakenOffTheList() = runTest {
+        val store = newStore()
+        val plant = record(collection, kind = "plants", id = firstId)
+        store.saveAll(listOf(plant))
+
+        assertTrue(store.isPending(plant.key))
+        assertFalse(store.isPending(record(collection, kind = "plants", id = secondId).key))
+        assertFalse(store.isPending(record(collection, kind = "photos", id = firstId).key))
+        assertFalse(store.isPending(record(otherCollection, kind = "plants", id = firstId).key))
+
+        // A refused change stays on the list, and is still waiting.
+        val change = store.pending(collection, setOf("plants"), 10, null).single()
+        store.noteRefused(listOf(WaitingItem(change.key, change.mark)))
+        assertTrue(store.isPending(plant.key))
+
+        store.markSent(listOf(change))
+        assertFalse(store.isPending(plant.key))
+    }
+
+    @Test
     fun pendingReturnsOnlyTheAskedSpaceAndKindsInKeyOrderWithMaxAndAfter() = runTest {
         val store = newStore()
         val plantA = record(collection, kind = "plants", id = firstId)
@@ -980,6 +1000,14 @@ abstract class RecordStoreContract {
             store.edit(key, listOf(set("x", "2")))
             assertEquals(listOf(1, 0, 0), store.counts(key.space))
         }
+        val change = store.pending(home, kinds, 10, null).single()
+        assertEquals(null, store.turnedAwayMark(change.key))
+        store.noteRefused(listOf(WaitingItem(change.key, change.mark)))
+        assertEquals(change.mark, store.turnedAwayMark(change.key))
+        store.dropPending(listOf(change))
+        assertEquals(store.onlyHere(home).turnedAway.single().mark, store.turnedAwayMark(change.key))
+        store.edit(change.key, listOf(set("x", "3")))
+        assertEquals(null, store.turnedAwayMark(change.key))
         val upload = WaitingItem(record(home, "photos").key, "mark")
         store.noteRefusedUploads(listOf(upload))
         assertEquals(setOf(upload), store.onlyHere(home).refusedUploads)
