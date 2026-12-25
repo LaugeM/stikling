@@ -387,7 +387,7 @@
             {
                 await MeasureService.CheckAsync(SubjectType, SubjectId, values);
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is InvalidOperationException or Stikling.Core.UnreadableRecordException)
             {
                 measureError = ex.Message;
             }
@@ -399,6 +399,7 @@
         }
 
         busy = true;
+        var saved = false;
         try
         {
             if (photos.Count > 0)
@@ -439,7 +440,7 @@
             Reset();
             open = false;
             googleBusy = false; // the picker goes with the sheet
-            await OnAdded.InvokeAsync();
+            saved = true;
         }
         catch (Exception ex)
         {
@@ -447,6 +448,10 @@
             error = F(Strings.Propagations.ComposerSaveFailed, ex.Message);
         }
         busy = false;
+
+        // Outside the try, since the entry is saved and the page not showing it is another problem
+        if (saved)
+            await ReloadAfterSaveAsync(() => OnAdded.InvokeAsync());
     }
 
     // Closing the sheet, however it's done, drops the draft, so it can't turn up later on a note

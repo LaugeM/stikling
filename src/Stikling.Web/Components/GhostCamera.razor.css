@@ -278,6 +278,11 @@
         border-left: 1px solid #2c3830;
     }
 
+    .camera-panel:has(.record-notice) {
+        overflow-y: auto;
+        justify-content: safe flex-end;
+    }
+
     .camera-strip {
         flex-wrap: wrap;
         overflow: visible;

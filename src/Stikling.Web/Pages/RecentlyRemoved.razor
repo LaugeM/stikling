@@ -129,11 +129,12 @@ else
     private async Task PutBackAsync(RemovedItem item)
     {
         busy = true;
+        var returned = false;
         try
         {
             if (await Removed.PutBackAsync(item))
             {
-                await Covers.RefreshAsync();
+                returned = true;
                 message = item.Kind switch
                 {
                     RemovedKind.Photo => F(Strings.Tidy.PutBackDonePhoto, item.Owner?.Name ?? ""),
@@ -146,8 +147,8 @@ else
             {
                 message = Strings.Tidy.PutBackFailed;
                 openLink = null;
+                await LoadAsync();
             }
-            await LoadAsync();
         }
         catch (Exception ex)
         {
@@ -159,5 +160,11 @@ else
         {
             busy = false;
         }
+        if (returned)
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await Covers.RefreshAsync();
+                await LoadAsync();
+            });
     }
 }

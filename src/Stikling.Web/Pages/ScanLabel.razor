@@ -14,6 +14,7 @@
 
 @* A native dialog, opened with showModal when the page shows (OverlayDialog) *@
 <dialog class="scan overlay-dialog" aria-labelledby="scan-title" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
+    <RecordNotice InDialog="true" />
     <h1 id="scan-title" class="visually-hidden">@Strings.QrLabels.ScanDialogLabel</h1>
     <div class="scan-stage">
         <video class="scan-video" @ref="video" autoplay muted playsinline></video>

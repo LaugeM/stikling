@@ -1,4 +1,7 @@
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using Stikling.Core;
 using Stikling.Core.Models;
 using Stikling.Core.Sync;
 
@@ -27,7 +30,7 @@ public sealed record StorageEstimate(long Usage, long Quota, bool Persisted);
 /// Typed access to the IndexedDB module. Objects are serialised to JSON on the way in and
 /// back to C# types on the way out by Blazor's JS interop.
 /// </summary>
-public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecordStore
+public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger = null) : JsModule(js, ModulePath), IRecordStore
 {
     internal const string ModulePath = "./js/db.js";
 
@@ -37,8 +40,101 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     /// <summary>Raised with the store name after a record in it is saved or deleted, for listeners that watch one store.</summary>
     public event Action<string>? StoreChanged;
 
-    public async Task<List<T>> GetAllAsync<T>(string store) =>
-        await (await Module).InvokeAsync<List<T>>("getAll", store);
+    // Only the private scope created by DisplayCollection has a source. Ordinary repositories,
+    // including ones in event handlers, always require every record.
+    private IndexedDb? displaySource;
+    // What the private scope has read. Its services ask for the same stores over and over.
+    private readonly Dictionary<(string Store, Type Type), Task> displayed = [];
+    private readonly HashSet<(string Store, Guid Id)> unreadable = [];
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        MaxDepth = 32
+    };
+
+    public async Task<List<T>> GetAllAsync<T>(string store)
+    {
+        if (displaySource is not { } source)
+            return await ReadStoreAsync<T>(store);
+
+        if (!displayed.TryGetValue((store, typeof(T)), out var reading))
+            displayed[(store, typeof(T))] = reading = source.ReadForDisplayAsync<T>(store);
+        return [.. await (Task<List<T>>)reading];
+    }
+
+    private async Task<List<T>> ReadStoreAsync<T>(string store)
+    {
+        var module = await Module;
+        try
+        {
+            var all = await module.InvokeAsync<List<T>>("getAll", store);
+            // Sync has replaced what couldn't be read
+            if (unreadable.Count != 0)
+                unreadable.RemoveWhere(record => record.Store == store);
+            return all;
+        }
+        catch (Exception e) when (IsDecodingError(e))
+        {
+            if ((await ReadRowsAsync<T>(store)).Complete)
+                throw;
+            throw new UnreadableRecordException(store);
+        }
+    }
+
+    private async Task<List<T>> ReadForDisplayAsync<T>(string store)
+    {
+        if (!unreadable.Any(record => record.Store == store))
+        {
+            try
+            {
+                return await (await Module).InvokeAsync<List<T>>("getAll", store);
+            }
+            catch (Exception e) when (IsDecodingError(e))
+            {
+                // Check the rows separately below.
+            }
+        }
+        return (await ReadRowsAsync<T>(store)).Readable;
+    }
+
+    private async Task<(List<T> Readable, bool Complete)> ReadRowsAsync<T>(string store)
+    {
+        var rows = await (await Module).InvokeAsync<List<JsonElement>>("getAll", store);
+        var readable = new List<T>(rows.Count);
+        var complete = true;
+        foreach (var row in rows)
+        {
+            try
+            {
+                if (row.Deserialize<T>(Json) is { } record)
+                {
+                    readable.Add(record);
+                    // Sync may have skipped a local edit or brought another unreadable value.
+                    // Only a successful read of the stored row proves it was repaired.
+                    if (unreadable.Count != 0 && record is Entity entity)
+                        unreadable.Remove((store, entity.Id));
+                }
+            }
+            catch (JsonException error)
+            {
+                complete = false;
+                var id = row.ValueKind == JsonValueKind.Object && row.TryGetProperty("id", out var key)
+                    && key.ValueKind == JsonValueKind.String && key.TryGetGuid(out var guid) ? guid : Guid.Empty;
+                Report(store, id, error);
+            }
+        }
+        return (readable, complete);
+    }
+
+    private static bool IsDecodingError(Exception error) =>
+        error is JsonException or JSException { InnerException: JsonException };
+
+    private void Report(string store, Guid id, Exception error)
+    {
+        if (unreadable.Add((store, id)))
+            logger?.LogWarning("Cannot read {Store} record {Id} ({Error})", store, id, error.GetType().Name);
+    }
 
     public Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity => GetAllAsync<T>(kind.Name);
 
@@ -48,8 +144,40 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
 
     public Task PutManyAsync<T>(RecordKind<T> kind, IReadOnlyList<T> values) where T : Entity => PutManyAsync(kind.Name, values);
 
-    public async Task<T?> GetAsync<T>(string store, Guid id) where T : class =>
-        await (await Module).InvokeAsync<T?>("get", store, id);
+    public Task<T?> GetAsync<T>(string store, Guid id) where T : class => ReadAsync<T>(store, id);
+
+    private async Task<T?> ReadAsync<T>(string store, Guid id)
+    {
+        var source = displaySource ?? this;
+        var module = await source.Module;
+        try
+        {
+            var record = await module.InvokeAsync<T?>("get", store, id);
+            source.unreadable.Remove((store, id));
+            return record;
+        }
+        catch (Exception error) when (IsDecodingError(error))
+        {
+            source.Report(store, id, error.InnerException ?? error);
+            if (displaySource is null)
+                throw new UnreadableRecordException(store);
+            return default;
+        }
+    }
+
+    private void RequireWritable()
+    {
+        if (displaySource is not null)
+            throw new InvalidOperationException("A display collection is read only.");
+    }
+
+    // A fixed id could otherwise overwrite a record we could not read. A sync may have
+    // replaced it with a readable version since the warning.
+    private async Task CheckKnownRecordAsync<T>(string store, T value)
+    {
+        if (value is Entity entity && unreadable.Contains((store, entity.Id)))
+            await ReadAsync<T>(store, entity.Id);
+    }
 
     internal async Task<bool> InsertAsync<T>(RecordKind<T> kind, T value) where T : Entity
     {
@@ -63,7 +191,11 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
 
     public async Task PutAsync<T>(string store, T value)
     {
+        RequireWritable();
+        if (unreadable.Count != 0)
+            await CheckKnownRecordAsync(store, value);
         await (await Module).InvokeVoidAsync("put", store, value);
+        RecordAction.Wrote();
         Changed?.Invoke();
         StoreChanged?.Invoke(store);
     }
@@ -71,16 +203,26 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     /// <summary>Puts many values in one store in one transaction, e.g. a restore writing a whole list at once.</summary>
     public async Task PutManyAsync<T>(string store, IReadOnlyList<T> values)
     {
+        RequireWritable();
+        if (unreadable.Count != 0)
+            foreach (var value in values)
+                await CheckKnownRecordAsync(store, value);
         if (values.Count == 0)
             return;
         await (await Module).InvokeVoidAsync("putMany", store, values);
+        RecordAction.Wrote();
         Changed?.Invoke();
         StoreChanged?.Invoke(store);
     }
 
     public async Task DeleteAsync(string store, Guid id)
     {
+        RequireWritable();
+        // Reading the whole store without trouble, as a page does after a sync, takes the record out of here
+        if (unreadable.Contains((store, id)))
+            throw new UnreadableRecordException(store);
         await (await Module).InvokeVoidAsync("remove", store, id);
+        RecordAction.Wrote();
         Changed?.Invoke();
         StoreChanged?.Invoke(store);
     }

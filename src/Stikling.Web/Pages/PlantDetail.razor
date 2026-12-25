@@ -2196,8 +2196,8 @@ else
 
     private async Task AddedAsync()
     {
-        historyVersion++;
         await RefreshGhostAsync();
+        historyVersion++;
         // A new photo can be the evidence of a name check
         if (nameCheck is not null)
             await nameCheck.ReloadAsync();
@@ -2357,7 +2357,7 @@ else
         if (plant is null)
             return;
         await PlantService.SetNameNoteAsync(plant.Id, note);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // "3rd generation from the kitchen Monstera", the oldest one linking to its page
@@ -2761,7 +2761,7 @@ else
             var (message, _) = await SubjectPhotos.TakeAsync(input, plant);
             actionNote = message;
         }
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     });
 
     private async Task LoadAsync()
@@ -2903,7 +2903,7 @@ else
     {
         more = More.None;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The Leaves card: the plant's own leaves and those of the cutting it came from
@@ -2958,7 +2958,7 @@ else
         more = More.None;
         editingLeaf = null;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ReloadFloweringAsync()
@@ -3030,7 +3030,7 @@ else
             await FloweringService.MarkAsync(plant!, stage, since);
             floweringSaved = FloweringText.Marked(stage);
             historyVersion++;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3049,7 +3049,7 @@ else
             await FloweringService.AddPastAsync(plant!, pastBuds, pastFlower, pastUntil);
             more = More.None;
             floweringPast = false;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3066,7 +3066,7 @@ else
         try
         {
             await FloweringService.StillAsync(plant!, floweringNow.Stage);
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3082,7 +3082,7 @@ else
         {
             await FloweringService.RemoveAsync(mark);
             historyVersion++;
-            await ReloadFloweringAsync();
+            await ReloadAfterSaveAsync(ReloadFloweringAsync);
         }
         finally
         {
@@ -3195,7 +3195,7 @@ else
             lostTrackSavedFor = plant.Id;
             lostTrackOffered = false;
             confirmingLostTrack = false;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3227,7 +3227,7 @@ else
         {
             await PlantService.ChangeNotLoggedAsync(plant, stretch, from, until);
             editingNotLoggedFor = null;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3247,7 +3247,7 @@ else
             editingNotLoggedFor = null;
             // So I lost track can be offered again when the gap is back
             lostTrackSavedFor = null;
-            await ReloadCareAsync();
+            await ReloadAfterSaveAsync(() => ReloadCareAsync());
         }
         finally
         {
@@ -3337,10 +3337,10 @@ else
 
     private async Task CareLoggedAsync()
     {
-        await ReloadCareAsync();
         careOpen = false;
         // A notable kind, or an own kind on the history, has just added a line to it
         historyVersion++;
+        await ReloadCareAsync();
     }
 
     private void ShowCuttings()
@@ -3478,11 +3478,13 @@ else
     // These change other plants too, so the page is read again after
     private async Task SaveChangeAsync(Func<Task> change)
     {
+        var saved = false;
         await ChangeAsync(async () =>
         {
             try
             {
                 await change();
+                saved = true;
             }
             catch (InvalidOperationException ex)
             {
@@ -3491,7 +3493,10 @@ else
             }
             actionNote = null;
         });
-        await LoadAsync();
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
+        else
+            await LoadAsync();
     }
 
     private Task PotTogetherAsync() => SaveChangeAsync(async () =>
@@ -3595,7 +3600,7 @@ else
             await PestTreatmentRepository.SaveAsync(entry);
             more = More.None;
             actionNote = Strings.PlantDetail.CheckedNoSigns;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

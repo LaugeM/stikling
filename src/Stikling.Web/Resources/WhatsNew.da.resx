@@ -495,14 +495,17 @@
   <data name="Dec2026MeasureDecimals" xml:space="preserve">
     <value>Når du retter en måling, bliver de andre længder, der blev målt sammen med den, ikke længere afrundet.</value>
   </data>
-  <data name="Dec2026RemovedKindName" xml:space="preserve">
-    <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, viser plejeloggen og dine målinger nu det nye navn på alle dine enheder.</value>
-  </data>
   <data name="Dec2026OldOrderSeller" xml:space="preserve">
     <value>Hvis du omdøber en sælger og senere sletter den, viser dine bestillinger derfra nu det nye navn på den enhed, du slettede den på.</value>
   </data>
   <data name="Dec2026AndroidBringItBack" xml:space="preserve">
     <value>I Android-appen kan en note nu sættes til at vende tilbage, og noter, hvis dag er kommet, vises på I dag under Noter der dukker op igen.</value>
+  </data>
+  <data name="Dec2026Unreadable" xml:space="preserve">
+    <value>Hvis Stikling ikke kan læse en oplysning, kan du stadig se resten af dine planter og stiklinger. Du får besked når der mangler noget.</value>
+  </data>
+  <data name="Dec2026RemovedKindName" xml:space="preserve">
+    <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, viser plejeloggen og dine målinger nu det nye navn på alle dine enheder.</value>
   </data>
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>

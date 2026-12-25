@@ -368,14 +368,20 @@ public abstract class InMemoryRecords<T> : IRepository<T> where T : Entity
 {
     public Dictionary<Guid, T> Records { get; } = [];
 
+    public Func<Guid, Task>? BeforeGetAsync { get; set; }
+
     /// <summary>When set, the next save throws with this message and keeps nothing, like a full disk.</summary>
     public string? FailNextSaveWith { get; set; }
 
     public Task<IReadOnlyList<T>> GetAllAsync() =>
         Task.FromResult<IReadOnlyList<T>>([.. Records.Values.Where(r => !r.IsDeleted)]);
 
-    public Task<T?> GetAsync(Guid id) =>
-        Task.FromResult(Records.TryGetValue(id, out var record) && !record.IsDeleted ? record : null);
+    public async Task<T?> GetAsync(Guid id)
+    {
+        if (BeforeGetAsync is { } beforeGet)
+            await beforeGet(id);
+        return Records.TryGetValue(id, out var record) && !record.IsDeleted ? record : null;
+    }
 
     public Task SaveAsync(T item)
     {

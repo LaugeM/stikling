@@ -33,6 +33,7 @@
         </div>
 
         <div class="camera-panel">
+            <RecordNotice InDialog="true" />
             @if (result is CameraStart.Denied or CameraStart.None or CameraStart.Failed)
             {
                 <p class="camera-message" role="alert">@(result == CameraStart.Denied ? Strings.Camera.Denied : Strings.Camera.Unavailable)</p>

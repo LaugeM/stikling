@@ -183,7 +183,7 @@ else
             if (result.Saved.Count > 0)
             {
                 addOpen = false;
-                await LoadAsync();
+                await ReloadAfterSaveAsync(LoadAsync);
             }
         }
         finally
