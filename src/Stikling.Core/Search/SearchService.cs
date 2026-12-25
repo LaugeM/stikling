@@ -250,8 +250,8 @@ public sealed class SearchService(
 
         var plantCareLogs = allCareLogs.Where(l => !l.IsDeleted).ToList();
 
-        // Care logs grouped by plant and day once, so a history line isn't checked against every log
-        var careLogsByPlantAndDay = plantCareLogs.ToLookup(l => (l.PlantId, l.OccurredOn));
+        // Care logs with a note grouped by plant and day once, so a history line isn't checked against every log
+        var notedCareByPlantAndDay = plantCareLogs.Where(l => !string.IsNullOrWhiteSpace(l.Notes)).ToLookup(l => (l.PlantId, l.OccurredOn));
 
         // History lines are searched as the reader sees them, in the language of the app
         string Shown(TimelineEntry entry) => HistoryText.Show(entry, label, englishLabel, CultureInfo.CurrentUICulture);
@@ -262,9 +262,11 @@ public sealed class SearchService(
         {
             if (entry.Kind != TimelineKind.Change || entry.SubjectType != SubjectType.Plant)
                 return false;
+            var key = (entry.SubjectId, time.LocalDay(entry.OccurredAt));
+            if (!notedCareByPlantAndDay.Contains(key))
+                return false;
             var text = SearchText.Fold(SearchIndex.Collapse(shown));
-            var day = time.LocalDay(entry.OccurredAt);
-            return careLogsByPlantAndDay[(entry.SubjectId, day)].Any(l =>
+            return notedCareByPlantAndDay[key].Any(l =>
                 SearchText.Fold(SearchIndex.Collapse(l.Notes ?? "")) is { Length: > 0 } notes && text.Contains(notes, StringComparison.Ordinal));
         }
 
@@ -290,7 +292,7 @@ public sealed class SearchService(
         var ownKinds = CareLabels.Names(allOwnCareKinds);
         foreach (var log in plantCareLogs)
         {
-            if (plantsById.TryGetValue(log.PlantId, out var plant))
+            if (!string.IsNullOrWhiteSpace(log.Notes) && plantsById.TryGetValue(log.PlantId, out var plant))
                 Add(log.Id, $"plants/{plant.Id}?tab=care&entry={log.Id}", NoteSource.PlantCare, time.MomentOn(log.OccurredOn),
                     SubjectType.Plant, plant.Id, plant.DisplayName, CareLabels.For(log, ownKinds, label), null, log.Notes);
         }
@@ -298,7 +300,7 @@ public sealed class SearchService(
         // A finished propagation has no care sheet, so its care notes can't be shown and are left out
         foreach (var log in allPropagationCareLogs)
         {
-            if (!log.IsDeleted && propagationsById.TryGetValue(log.PropagationId, out var cutting) && cutting.IsActive)
+            if (!log.IsDeleted && !string.IsNullOrWhiteSpace(log.Notes) && propagationsById.TryGetValue(log.PropagationId, out var cutting) && cutting.IsActive)
                 Add(log.Id, $"propagations/{cutting.Id}?entry={log.Id}", NoteSource.PropagationCare, time.MomentOn(log.OccurredOn),
                     SubjectType.Propagation, cutting.Id, cutting.DisplayName, label(log.Kind), null, log.Notes);
         }
