@@ -289,9 +289,17 @@ class PreparePages(unittest.TestCase):
                     encoding="utf-8",
                 )
         pages.main(["prepare-pages.py", str(cls.root), "/", str(rendered)])
+        cls._texts = {}
+
+    def read_text(self, path):
+        text = self._texts.get(path)
+        if text is None:
+            text = path.read_text(encoding="utf-8")
+            self._texts[path] = text
+        return text
 
     def output(self, *parts):
-        return self.root.joinpath(*parts).read_text(encoding="utf-8")
+        return self.read_text(self.root.joinpath(*parts))
 
     def test_front_pages_have_localized_titles_and_structured_data(self):
         urls = {"en": "https://stikling.app/", "da": "https://stikling.app/da/"}
@@ -381,6 +389,9 @@ class PreparePages(unittest.TestCase):
         file_name = name + "index.html" if name == "" or name.endswith("/") else f"{name}.html"
         return self.root / pages.prefix(code) / file_name
 
+    def page_text(self, code, name):
+        return self.read_text(self.page_file(code, name))
+
     def page_url(self, code, name):
         return "https://stikling.app/" + pages.prefix(code) + name
 
@@ -416,7 +427,7 @@ class PreparePages(unittest.TestCase):
     def test_every_page_has_its_own_canonical_and_alternates_in_both_languages(self):
         for code, name in self.all_pages():
             with self.subTest(page=f"{code}/{name}"):
-                html = self.page_file(code, name).read_text(encoding="utf-8")
+                html = self.page_text(code, name)
                 url = self.page_url(code, name)
                 self.assertEqual(1, html.count('rel="canonical"'))
                 self.assertIn(f'<link rel="canonical" href="{url}" />', html)
@@ -440,7 +451,7 @@ class PreparePages(unittest.TestCase):
             if not (name.startswith(pages.GUIDES) and name != pages.GUIDES):
                 continue
             with self.subTest(page=f"{code}/{name}"):
-                html = self.page_file(code, name).read_text(encoding="utf-8")
+                html = self.page_text(code, name)
                 scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
                 self.assertEqual(1, len(scripts))
                 data = json.loads(scripts[0])
@@ -468,7 +479,7 @@ class PreparePages(unittest.TestCase):
         photo = ["https://stikling.app/img/guides/thrips-adult.webp", "800", "703"]
         for code, name in self.all_pages():
             with self.subTest(page=f"{code}/{name}"):
-                html = self.page_file(code, name).read_text(encoding="utf-8")
+                html = self.page_text(code, name)
                 shown = [
                     re.findall(rf'<meta property="{key}" content="([^"]*)" />', html)
                     for key in ("og:image", "og:image:width", "og:image:height", "og:image:alt")
@@ -488,7 +499,7 @@ class PreparePages(unittest.TestCase):
     def test_only_guide_pages_keep_the_back_link_to_the_list(self):
         for code, name in self.all_pages():
             with self.subTest(page=f"{code}/{name}"):
-                html = self.page_file(code, name).read_text(encoding="utf-8")
+                html = self.page_text(code, name)
                 if name.startswith(pages.GUIDES) and name != pages.GUIDES:
                     back = "guides/" if code == "en" else "da/guides/"
                     self.assertEqual(1, html.count('class="back-link"'))
@@ -497,9 +508,10 @@ class PreparePages(unittest.TestCase):
                     self.assertNotIn('class="back-link"', html)
 
     def test_no_page_links_to_a_file_that_does_not_exist(self):
+        checked = {}
         for code, name in self.all_pages():
             with self.subTest(page=f"{code}/{name}"):
-                html = self.page_file(code, name).read_text(encoding="utf-8")
+                html = self.page_text(code, name)
                 if name == "":
                     block = re.search(r'id="intro".*?</footer>', html, re.S)
                 else:
@@ -513,7 +525,9 @@ class PreparePages(unittest.TestCase):
                     if path == ".":
                         path = ""
                     target = path + "index.html" if path == "" or path.endswith("/") else path + ".html"
-                    self.assertTrue((self.root / target).is_file(), f"{code}/{name} links to {href}")
+                    if target not in checked:
+                        checked[target] = (self.root / target).is_file()
+                    self.assertTrue(checked[target], f"{code}/{name} links to {href}")
         for code in ("en", "da"):
             help_page = self.output(pages.prefix(code), "help.html")
             self.assertIn("Calendar", help_page)
