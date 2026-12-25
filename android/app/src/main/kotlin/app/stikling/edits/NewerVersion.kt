@@ -86,6 +86,8 @@ internal fun NewerVersion(
     /** Added when bringing the record back doesn't bring everything back. */
     goneNote: String? = null,
 ) {
+    // Before the question is there, because the height reads as 0 until the first time it is reported
+    val underKeyboard = WindowInsets.ime
     val question = state.question ?: return
     val colors = MaterialTheme.colorScheme
     val card = remember { BringIntoViewRequester() }
@@ -95,7 +97,6 @@ internal fun NewerVersion(
     val focusMissing = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
-    val underKeyboard = WindowInsets.ime
     LaunchedEffect(state.times) {
         // A scroll is cancelled when the person scrolls meanwhile, and that must not stop the focus from moving
         suspend fun show() = launch {
