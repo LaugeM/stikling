@@ -147,7 +147,9 @@ public class RecordTests(ApiFactory api)
 
         async Task<PushResponse> PushContainer(int owned, string name)
         {
-            var body = $$"""{"records":[{"kind":"pots","data":{"id":"{{id}}","createdAt":"1970-01-01T00:00:00Z","updatedAt":"1970-01-01T00:00:00Z","forPropagation":true,"owned":{{owned}},"name":{{name}}}}]}""";
+            var body = "{\"records\":[{\"kind\":\"pots\",\"data\":{\"id\":\"" + id
+                + "\",\"createdAt\":\"1970-01-01T00:00:00Z\",\"updatedAt\":\"1970-01-01T00:00:00Z\","
+                + "\"forPropagation\":true,\"owned\":" + owned + ",\"name\":" + name + "}}]}";
             using var response = await me.Client.PostAsync($"/collections/{me.CollectionId}/records",
                 new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);

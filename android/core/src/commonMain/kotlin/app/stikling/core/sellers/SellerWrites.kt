@@ -121,7 +121,8 @@ class SellerWrites(
         val names = linkedMapOf<String, Pair<String, SellerKind>>()
         for (row in inOrder(plants, "plants") + inOrder(propagations, "propagations")) {
             val wanted = readable { unadopted(row) } ?: continue
-            names.getOrPut(DotNetText.ignoreCaseKey(wanted.first)) { wanted }
+            val nameKey = DotNetText.ignoreCaseKey(wanted.first)
+            if (nameKey !in names) names[nameKey] = wanted
         }
         // A seller whose date of deletion can't be read may well be on the list, so its name counts as taken
         val taken = byId.values.mapNotNullTo(mutableSetOf()) { row ->
