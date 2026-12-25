@@ -1,7 +1,10 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
+using Microsoft.JSInterop;
 
 using Stikling.Core.Backup;
+using Stikling.Core.Sync;
 using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
@@ -207,5 +210,55 @@ public class BackupRestoreTests
         zip.Dispose();
         using var written = new ZipArchive(stream, ZipArchiveMode.Read);
         Assert.Single(written.Entries);
+    }
+
+    [Fact]
+    public async Task A_file_brought_back_is_sent_again_when_its_bytes_were_still_here()
+    {
+        var (gone, live) = (Guid.NewGuid(), Guid.NewGuid());
+        var device = new FilesOnDevice($$"""[{{FileJson(gone, "\"2026-01-02T00:00:00Z\"")}},{{FileJson(live, "null")}}]""");
+        var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+            null!, null!, null!, null!, null!, new Adoption([], (_, _) => { }), device, TimeProvider.System);
+        var backup = new BackupService(new IndexedDb(device), null!, new AttachmentService(device, null!), sync, null!, null!, null!, TimeProvider.System);
+
+        await backup.ImportAsync(BackupWithData(
+            $$"""{"app":"Stikling","version":1,"files":[{{FileJson(gone, "null")}},{{FileJson(live, "null")}}]}"""));
+
+        // The server dropped its copy with the deletion, and has the other one
+        Assert.Equal([gone], device.Queued);
+    }
+
+    private static string FileJson(Guid id, string deletedAt) =>
+        $$"""{"id":"{{id}}","name":"receipt.pdf","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","deletedAt":{{deletedAt}}}""";
+
+    /// <summary>A device with these files, and bytes for every one.</summary>
+    private sealed class FilesOnDevice(string files) : IJSRuntime, IJSObjectReference
+    {
+        private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+        public List<Guid> Queued { get; } = [];
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            switch (identifier)
+            {
+                case "import":
+                    return ValueTask.FromResult((TValue)(object)this);
+                case "getAll":
+                    return ValueTask.FromResult(JsonSerializer.Deserialize<TValue>((string)args![0]! == "files" ? files : "[]", Web)!);
+                case "getBytes":
+                    return ValueTask.FromResult((TValue)(object)"%PDF-1.7"u8.ToArray());
+                case "putBytes":
+                    Queued.Add((Guid)args![0]!);
+                    return ValueTask.FromResult(default(TValue)!);
+                default:
+                    return ValueTask.FromResult(typeof(TValue) == typeof(bool) ? (TValue)(object)true : default!);
+            }
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, args);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 }

@@ -322,6 +322,15 @@ public sealed class CollectionsService(
     /// <summary>Opens the main database, whatever it holds.</summary>
     public Task OpenMainAsync() => ReloadToAsync(null, "/");
 
+    /// <summary>
+    /// Opens the main database and stays on a page that isn't about what is in the collection, like an invite or the
+    /// sign-in. From any other page it goes to the front page.
+    /// </summary>
+    internal Task OpenMainKeepingPageAsync() => ReloadToAsync(null, IsApartFromCollection() ? nav.Uri : "/");
+
+    private bool IsApartFromCollection() =>
+        nav.ToBaseRelativePath(nav.Uri).Split('/', '?', '#')[0].ToLowerInvariant() is "account" or "sign-in" or "join" or "received" or "compare" or "l";
+
     /// <summary>Opens a copy from <see cref="GetOutOfReachAsync"/>: the main database as always, any other one to look at.</summary>
     public async Task OpenCopyAsync(DeviceCopy copy)
     {

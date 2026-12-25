@@ -392,6 +392,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         // so we can stop before the first write without reading the whole device twice.
         var pending = new List<PreparedRestore>();
         HashSet<Guid> broughtBackPhotos = [];
+        HashSet<Guid> broughtBackFiles = [];
         foreach (var list in BackupData.RestoreOrder)
         {
             var restore = await list.PrepareAsync(data, db, now);
@@ -399,6 +400,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             counts += restore.Counts;
             if (ReferenceEquals(list, BackupData.PhotoList))
                 broughtBackPhotos = restore.RestoredIds.ToHashSet();
+            else if (ReferenceEquals(list, BackupData.FileList))
+                broughtBackFiles = restore.RestoredIds.ToHashSet();
         }
         foreach (var restore in pending)
             await restore.SaveAsync();
@@ -438,7 +441,12 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         foreach (var file in BackupMerge.Newest(data.Files).Where(f => !f.IsDeleted))
         {
             if (await attachments.HasBytesAsync(file.Id))
+            {
+                // Bytes left here from before the file was deleted, while the server dropped its copy
+                if (broughtBackFiles.Contains(file.Id) && await attachments.GetBytesAsync(file.Id) is { } left)
+                    await attachments.PutBytesAsync(file.Id, left);
                 continue;
+            }
             if (await ReadFileAsync(zip, file.Id) is not { } bytes)
                 continue;
             // Only bytes the app can read as a PDF or an image are stored, so a damaged entry isn't kept

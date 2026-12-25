@@ -455,6 +455,22 @@ test("putMany writes every record and puts each one on the change list", async (
     assert.equal((await db.getAll("plants")).length, 2);
 });
 
+test("putMany frees the bytes of a file that a restore deletes, and keeps those of the others", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "putmanyfiles");
+    for (const id of ["gone", "kept"]) {
+        await db.put("files", { id });
+        await db.putFileBytes(id, new Blob([id]));
+    }
+
+    await db.putMany("files", [{ id: "gone", deletedAt: "2026-02-01T00:00:00Z" }, { id: "kept", deletedAt: null }]);
+
+    assert.equal(await db.hasFileBlob("gone"), false);
+    assert.equal(await db.hasFileBlob("kept"), true);
+    assert.deepEqual([...fake.storeData("stikling", "fileUploads").keys()], ["kept"]);
+    assert.equal(await db.isPending("files", "gone"), true);
+});
+
 test("getPending skips what the cursor already passed and reads each record with its entry", async () => {
     const fake = install();
     const db = await importFresh(DB, "pending");

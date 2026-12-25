@@ -23,8 +23,8 @@ public class SyncServiceTests
     private static readonly MemberAccess Editor = MemberAccess.Full(Guid.NewGuid());
     private static readonly MemberAccess Viewer = new(Guid.NewGuid(), CollectionRole.Viewer, false, false);
 
-    private Task<SyncResult> Sync(FakeSyncStore device, bool canEdit = true) =>
-        new SyncService(device, server, new FixedTime(server.Now)).SyncAsync(collectionId, canEdit ? Editor : Viewer);
+    private Task<SyncResult> Sync(FakeSyncStore device, bool canEdit = true, Func<Task>? settingsReplaced = null) =>
+        new SyncService(device, server, new FixedTime(server.Now), settingsReplaced: settingsReplaced).SyncAsync(collectionId, canEdit ? Editor : Viewer);
 
     private static Plant Plant(string nickname, DateTimeOffset updatedAt, Guid? id = null) =>
         new() { Id = id ?? Guid.NewGuid(), Nickname = nickname, CreatedAt = Monday, UpdatedAt = updatedAt };
@@ -662,14 +662,23 @@ public class SyncServiceTests
         phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(1) });
         phone.InheritedSettings = true;
 
-        var result = await Sync(phone);
+        var replaced = 0;
+
+        var result = await Sync(phone, settingsReplaced: Heard);
 
         Assert.True(result.Received > 0);
-        Assert.True(result.ReplacedSettings);
-        Assert.False((await Sync(phone)).ReplacedSettings);
+        Assert.Equal(1, replaced);
+        await Sync(phone, settingsReplaced: Heard);
+        Assert.Equal(1, replaced);
         Assert.Equal(ThemeMode.Dark, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
         Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
         Assert.Empty(phone.Pending);
+
+        Task Heard()
+        {
+            replaced++;
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]
@@ -690,7 +699,13 @@ public class SyncServiceTests
         phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddDays(1), Theme = ThemeMode.Dark });
         phone.InheritedSettings = true;
 
-        Assert.True((await Sync(phone)).ReplacedSettings);
+        var replaced = false;
+        await Sync(phone, settingsReplaced: () =>
+        {
+            replaced = true;
+            return Task.CompletedTask;
+        });
+        Assert.True(replaced);
 
         var kept = (await server.GetSettingsAsync())!.Value;
         Assert.True(kept.GetProperty("highContrast").GetBoolean());
@@ -1078,6 +1093,24 @@ public class SyncServiceTests
         Assert.Equal("da", Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("language", StringComparison.OrdinalIgnoreCase)).Value.GetString());
         Assert.Equal(2, Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("future", StringComparison.OrdinalIgnoreCase)).Value.GetInt32());
         Assert.Equal("Dark", Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("theme", StringComparison.OrdinalIgnoreCase)).Value.GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task First_settings_count_a_field_spelled_twice_here_with_its_last_value()
+    {
+        var id = UserSettings.SettingsId;
+        CreateSettingsBeforeTheFirstPut(new UserSettings { UpdatedAt = Monday, Theme = ThemeMode.Light });
+        // The pages here show the theme of the device and Danish
+        Change(SyncKinds.Settings, id, Raw(id, """ "theme":"Dark","Theme":"System","language":"en","Language":"da","future":1,"Future":2 """));
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        JsonElement Only(string name) => Assert.Single(kept.EnumerateObject(), f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
+        Assert.Equal("Light", Only("theme").GetString());
+        Assert.Equal("da", Only("language").GetString());
+        Assert.Equal(2, Only("future").GetInt32());
         Assert.Empty(phone.Pending);
     }
 

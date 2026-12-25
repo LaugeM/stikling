@@ -430,7 +430,7 @@ export async function put(storeName, value, insertOnly = false, writesOver = nul
 }
 
 // Puts many values in one store in a single transaction. Record stores put each one on the
-// change list too, like put does
+// change list too, and one for a file written deleted frees its bytes, like put does
 export async function putMany(storeName, values) {
 
     if (!values || values.length === 0) return;
@@ -444,11 +444,13 @@ export async function putMany(storeName, values) {
         return;
     }
 
-    await transact([storeName, "changes"], "readwrite", tx => {
+    const files = storeName === "files";
+    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         for (const value of values) {
             store.put(value);
             noteChange(tx, storeName, value.id);
+            if (files && deletedDay(value)) forgetFile(tx, value.id);
         }
     });
 }
