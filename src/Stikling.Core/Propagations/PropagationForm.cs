@@ -451,10 +451,10 @@ public sealed class PropagationForm
         if (seller?.New is { } newSeller && propagation.SellerId == newSeller.Id)
         {
             // Sync can have brought one with this name, or taken its id, since the form looked
-            seller = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
-            if (seller.New is { } missing)
+            var found = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
+            if (found.New is { } missing)
                 await deps.SellerService.AddAsync(missing);
-            seller = seller with { New = null };
+            seller = found with { New = null };
             storedSeller = (newSeller.Id, seller);
         }
         // Also when the propagation is written again after a write that failed, since that starts from what was typed
@@ -462,10 +462,10 @@ public sealed class PropagationForm
             (propagation.SellerId, propagation.Source) = (link.Stored.SellerId, link.Stored.Source);
         if (container?.New is { } pot && propagation.ContainerPotId == pot.Id)
         {
-            container = await deps.PotService.FindContainerAsync(pot.Name, null, container);
-            if (container.New is { } missing)
+            var found = await deps.PotService.FindContainerAsync(pot.Name, null, container);
+            if (found.New is { } missing)
                 await deps.PotService.AddContainerAsync(missing);
-            container = container with { New = null };
+            container = found with { New = null };
             storedContainer = (pot.Id, container);
         }
         if (storedContainer is { } stands && propagation.ContainerPotId == stands.Typed)

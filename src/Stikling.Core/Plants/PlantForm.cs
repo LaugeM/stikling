@@ -545,10 +545,10 @@ public sealed class PlantForm
         if (seller?.New is { } newSeller && plant.SellerId == newSeller.Id)
         {
             // Sync can have brought one with this name, or taken its id, since the form looked
-            seller = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
-            if (seller.New is { } missing)
+            var found = await deps.SellerService.FindAsync(newSeller.Name, newSeller.Kind, null, seller);
+            if (found.New is { } missing)
                 await deps.SellerService.AddAsync(missing);
-            seller = seller with { New = null };
+            seller = found with { New = null };
             storedSeller = (newSeller.Id, seller);
         }
         // Also when the plant is written again after a write that failed, since that starts from what was typed

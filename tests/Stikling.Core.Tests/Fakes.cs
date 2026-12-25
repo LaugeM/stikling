@@ -473,6 +473,9 @@ internal sealed class FakeSellerRepository : ISellerRepository
     public Dictionary<Guid, Seller> Sellers { get; } = [];
     public bool SkipAdoptedInserts { get; set; }
 
+    /// <summary>Thrown by the next save, which then writes nothing.</summary>
+    public Exception? FailNextSave { get; set; }
+
     public Task<bool> AddAdoptedAsync(Seller item)
     {
         return Task.FromResult(!SkipAdoptedInserts && Sellers.TryAdd(item.Id, item));
@@ -482,6 +485,11 @@ internal sealed class FakeSellerRepository : ISellerRepository
 
     public Task SaveAsync(Seller seller)
     {
+        if (FailNextSave is { } failure)
+        {
+            FailNextSave = null;
+            throw failure;
+        }
         if (seller.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
         if (seller.CreatedAt == default)

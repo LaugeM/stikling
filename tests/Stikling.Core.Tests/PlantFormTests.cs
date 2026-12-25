@@ -434,6 +434,27 @@ public class PlantFormTests
         Assert.Single(sellers.Sellers);
     }
 
+    [Fact]
+    public async Task A_seller_that_could_not_be_stored_the_first_time_is_used_the_next()
+    {
+        var plant = await Stored();
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.Nickname = "From the other device");
+        (form.Plant.Nickname, form.SellerText) = ("Typed", "Plant fair");
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+        // Its id was taken by one that is deleted, so the form's gets another
+        var taken = new Seller { Id = SellerName.IdFor("Plant fair"), Name = "Plant fair", DeletedAt = DateTimeOffset.UtcNow };
+        sellers.Sellers[taken.Id] = taken;
+        Choose(form, EditChoice.Mine);
+        sellers.FailNextSave = new IOException();
+        await Assert.ThrowsAsync<IOException>(() => form.SaveAsync([]));
+
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        var used = sellers.Sellers[plants.Plants[plant.Id].SellerId!.Value];
+        Assert.Equal(("Plant fair", false), (used.Name, used.IsDeleted));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
