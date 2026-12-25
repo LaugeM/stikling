@@ -37,6 +37,17 @@ class RawRecordTest {
     private fun at(index: Int) = JsonStep.Element(index)
 
     @Test
+    fun editingACapitalisedLinkKeepsTheNameReadBySync() {
+        for (name in listOf("subjectId", "parentPlantId", "fromPropagationId", "createdBy", "kind", "createdAt")) {
+            val alias = name.replaceFirstChar { it.uppercaseChar() }
+            val row = RawRecord.read(collection, "plants", """{"id":"$id","$name":null,"$alias":null}""")
+            val saved = row.editToSave(listOf(set(alias, "new"))).data
+            assertEquals(JsonPrimitive("new"), saved[name], name)
+            assertEquals(saved[name], saved.webField(name))
+        }
+    }
+
+    @Test
     fun acceptsEveryExistingKindAndOpaqueFutureKindsWithoutConvertingPayloads() {
         // Mirrors the order and names in Stikling.Core.Sync.RecordKinds, including person settings.
         val kinds = """
@@ -176,14 +187,14 @@ class RawRecordTest {
     }
 
     @Test
-    fun aSaveWritesEverySpellingOfTheFieldsItWrites() {
+    fun aSaveKeepsOneSpellingOfEachEditedField() {
         fun saved(json: String, vararg edits: JsonEdit) =
             RawRecord.read(collection, "plants", """{"id":"$id",$json}""").editToSave(edits.toList()).data - "id"
         fun names(vararg pairs: Pair<String, String>) = pairs.associate { (name, value) -> name to JsonPrimitive(value) }
 
-        assertEquals(names("name" to "Ivy", "Name" to "Ivy"), saved(""""name":"Fern","Name":"Hoya"""", set("name", "Ivy")))
+        assertEquals(names("name" to "Ivy"), saved(""""name":"Fern","Name":"Hoya"""", set("name", "Ivy")))
         // The exact name says it already, and the pages read the other one
-        assertEquals(names("name" to "Ivy", "Name" to "Ivy"), saved(""""name":"Ivy","Name":"Hoya"""", set("name", "Ivy")))
+        assertEquals(names("name" to "Ivy"), saved(""""name":"Ivy","Name":"Hoya"""", set("name", "Ivy")))
         // A spelling the save takes away stays away
         assertEquals(names("Name" to "Ivy"), saved(""""name":"Fern","Name":"Hoya"""",
             JsonEdit.Remove(listOf(field("name"))), set("Name", "Ivy")))

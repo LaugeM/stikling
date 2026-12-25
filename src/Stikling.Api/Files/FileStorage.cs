@@ -65,18 +65,22 @@ public sealed class FileStorage(BlobServiceClient blobs, ILogger<FileStorage> lo
     /// </summary>
     public async Task DeleteAsync(IEnumerable<string> blobNames)
     {
-        foreach (var name in blobNames)
+        await Parallel.ForEachAsync(blobNames, BlobDeletes.Options, async (name, cancel) =>
         {
             try
             {
-                await ReadyAsync(CancellationToken.None);
-                await container.GetBlobClient(name).DeleteIfExistsAsync();
+                await ReadyAsync(cancel);
+                await BlobDeletes.DeleteAsync(container, name, cancel);
             }
             catch (RequestFailedException e)
             {
                 logger.LogWarning("An attached file could not be deleted from Blob Storage ({Status}). It is left behind.", e.Status);
             }
-        }
+            catch (TimeoutException)
+            {
+                logger.LogWarning("An attached file could not be deleted from Blob Storage in time. It is left behind.");
+            }
+        });
     }
 
     /// <summary>Deletes the bytes whose rows were just removed.</summary>

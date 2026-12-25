@@ -20,7 +20,7 @@ import kotlin.test.*
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-/** A field stored in more than one spelling: the last one decides, as on the web, and a save writes them all. */
+/** A field stored in more than one spelling: the last one decides, as on the web, and a save keeps one value. */
 class PlantSpellingTest {
     private val space = RecordSpace(RecordOwner.Collection, "sample")
     private val now = Instant.parse("2026-12-17T09:00:00Z")
@@ -52,22 +52,92 @@ class PlantSpellingTest {
 
     private fun JsonObject.spellings(name: String) = filterKeys { it.equals(name, ignoreCase = true) }
 
+
+    @Test
+    fun aFutureStatusIsKeptAndDoesNotMeanActive() {
+        val stored = plant(""""Status":99""")
+        val standing = assertNotNull(PlantStanding.read(stored, emptyList(), TimeZone.UTC))
+        assertFalse(standing.inCollection)
+        assertTrue(standing.isGone)
+        assertEquals(JsonPrimitive(99), after(PlantAction.Favourite(true), stored)["Status"])
+    }
+
+    @Test
+    fun aCompanionWithAnUnknownStatusDoesNotFollow() {
+        val host = plant(""""status":"Active"""")
+        fun companion(n: Int, status: String) = RawRecord.read(space, "plants",
+            """{"id":"${id(n)}","genus":"Hoya","pottedWithPlantId":"${id(1)}","Status":$status}""")
+        val writes = FullPlantFormWrites.setStatus(host, buildJsonObject { put("status", "Died") },
+            listOf(host, companion(2, "99"), companion(3, "0")), CollectionRole.Editor, context)
+        assertEquals(setOf(id(1), id(3)), writes.filterIsInstance<RecordWrite.Edit>().map { it.key.id }.toSet())
+    }
+
+    @Test
+    fun aDirectActionCannotEditADeletedPlant() {
+        val stored = plant(""""deletedAt":null,"DeletedAt":"$gone"""")
+        assertFailsWith<IllegalArgumentException> {
+            PlantActionWrites.setFavourite(stored, true, CollectionRole.Editor, context)
+        }
+    }
+
+    @Test
+    fun anotherEditAlsoShrinksADoubledNote() {
+        val note = "a".repeat(60000)
+        val saved = after(PlantAction.Favourite(true), plant(""""notes":"$note","Notes":"$note","future":42"""))
+        assertEquals(1, saved.spellings("notes").size)
+        assertEquals(JsonPrimitive(note), saved.webField("notes"))
+        assertEquals(JsonPrimitive(42), saved["future"])
+    }
+
+    @Test
+    fun aSoldPlantCanBeEditedWithoutChangingItsStoredStatus() {
+        for (status in listOf("3", "\"sOlD\"", "\"3\"")) {
+            val stored = plant(""""Status":$status""")
+            assertNotNull(records(stored).edit(id(1)))
+            assertEquals(app.stikling.core.model.PlantStatus.Sold, PlantStanding.read(stored, emptyList(), TimeZone.UTC)?.status)
+            assertEquals(stored.data["Status"], after(PlantAction.Favourite(true), stored)["Status"])
+        }
+    }
+
+    @Test
+    fun aLongNoteIsOnlySavedOnce() {
+        val stored = plant(""""notes":"Old","Notes":"New"""")
+        val note = "a".repeat(60000)
+        val saved = stored.editToSave(listOf(JsonEdit.Set(listOf(JsonStep.Field("notes")), JsonPrimitive(note))))
+        assertEquals(1, saved.data.spellings("notes").size)
+        assertEquals(JsonPrimitive(note), saved.data.webField("notes"))
+    }
+
+    @Test
+    fun rewordingAFlagKeepsItsDayAndUnknownFields() {
+        val stored = plant(""""attention":{"reason":"Old","Reason":"New","Since":"2026-12-01","future":42}""")
+        val standing = assertNotNull(PlantStanding.read(stored, emptyList(), TimeZone.UTC))
+        assertEquals(PlantFlag("New"), standing.flag)
+        assertEquals(LocalDate(2026, 12, 1), standing.flagSince)
+        val write = PlantActionWrites.setAttention(stored, "Water", null, CollectionRole.Editor, context).single()
+        val saved = stored.editToSave(assertIs<RecordWrite.Edit>(write).edits).data
+        val flag = saved.webField("attention")!!.jsonObject
+        assertEquals(JsonPrimitive("Water"), flag.webField("reason"))
+        assertEquals(JsonPrimitive("2026-12-01"), flag.webField("since"))
+        assertEquals(JsonPrimitive(42), flag["future"])
+    }
+
     @Test
     fun aStarSetInAnotherSpellingCanBeTakenAway() {
         val saved = after(PlantAction.Favourite(false), plant(""""favourite":false,"FAVOURITE":true"""))
-        assertEquals(mapOf("favourite" to JsonPrimitive(false), "FAVOURITE" to JsonPrimitive(false)), saved.spellings("favourite"))
+        assertEquals(mapOf("favourite" to JsonPrimitive(false)), saved.spellings("favourite"))
     }
 
     @Test
     fun aFlagStoredInCapitalsCanBeCleared() {
         val stored = plant(""""ATTENTION":{"reason":"Repot","since":"2026-12-01"}""")
         val saved = after(PlantAction.ClearFlag(LocalDate(2026, 12, 1), "Repot"), stored)
-        assertEquals(2, saved.spellings("attention").size)
+        assertEquals(1, saved.spellings("attention").size)
         assertTrue(saved.spellings("attention").values.all { it == JsonNull })
     }
 
     @Test
-    fun theEditFormOpensWithTheLastSpellingAndSavesEverySpelling() {
+    fun theEditFormOpensWithTheLastSpellingAndSavesOneSpelling() {
         val stored = plant(""""nickname":"Old","Nickname":"New"""")
         val now = records(stored)
         val draft = assertNotNull(now.edit(id(1)))
@@ -76,7 +146,7 @@ class PlantSpellingTest {
         val outcome = PlantFormSave.plan(draft.write("nickname", "Newer"), now, emptyList(), CollectionRole.Editor, context, false) { "" }
         val saved = assertIs<PlantFormOutcome.Save>(outcome).records.single { it.key == stored.key }.data
 
-        assertEquals(mapOf("nickname" to JsonPrimitive("Newer"), "Nickname" to JsonPrimitive("Newer")), saved.spellings("nickname"))
+        assertEquals(mapOf("nickname" to JsonPrimitive("Newer")), saved.spellings("nickname"))
     }
 
     @Test

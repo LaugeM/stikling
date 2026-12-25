@@ -1,5 +1,7 @@
 package app.stikling.core.today
 
+import app.stikling.core.model.objectsInAnyCase
+import app.stikling.core.care.CareLog
 import app.stikling.core.care.CareKind
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
@@ -118,7 +120,7 @@ data class PlantCareEntry(
  * wins, so everything that reads a stored log goes through this.
  */
 fun careLogFields(stored: JsonObject): JsonObject {
-    val log = stored.inAnyCase(careLogNames)
+    val log = objectsInAnyCase(stored.inAnyCase(careLogNames), CareLog.serializer().descriptor)
     val doses = log["products"] as? JsonArray ?: return log
     val read = doses.map { if (it is JsonObject) it.inAnyCase(doseFields) else it }
     if (read.indices.all { read[it] === doses[it] }) return log

@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.care.SubjectType
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.measurements.idAt
@@ -87,7 +88,7 @@ internal fun renewedReminder(old: JsonObject?, since: String, from: String): Jso
     val result = old.orEmpty().toMutableMap()
     for ((field, value) in listOf("flagSince" to since, "from" to from)) {
         if (old?.webText(field) == value) continue
-        val names = old?.keys.orEmpty().filter { it.equals(field, ignoreCase = true) }
+        val names = old?.keys.orEmpty().filter { it.isWebField(field) }
         names.dropLast(1).forEach(result::remove)
         result[names.lastOrNull() ?: field] = JsonPrimitive(value)
     }

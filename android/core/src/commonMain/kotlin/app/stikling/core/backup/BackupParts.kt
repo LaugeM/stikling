@@ -1,5 +1,8 @@
 package app.stikling.core.backup
 
+import app.stikling.core.model.DotNetEnum
+import app.stikling.core.moving.FileSubject
+import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
@@ -70,14 +73,14 @@ object BackupParts {
         fun take(photoSubject: String, fileSubject: String, id: String): PartItem {
             val item = PartItem()
             for (photo in photos) {
-                if (subjectOf(photo, PLANT) != photoSubject || recordId(photo, "subjectId") != id) continue
+                if (subjectOf(photo, SubjectType.entries) != photoSubject || recordId(photo, "subjectId") != id) continue
                 val photoId = recordId(photo, null) ?: continue
                 item.photos += photoId
                 item.bytes += sizeOf(photo)
                 usedPhotos += photoId
             }
             for (file in files) {
-                if (subjectOf(file, PLANT) != fileSubject || recordId(file, "subjectId") != id) continue
+                if (subjectOf(file, FileSubject.entries) != fileSubject || recordId(file, "subjectId") != id) continue
                 val fileId = recordId(file, null) ?: continue
                 item.files += fileId
                 item.bytes += fileBytes(file)
@@ -101,7 +104,7 @@ object BackupParts {
         }
 
         // Photos of anything else, kept together by what they belong to
-        for (group in groups(photos, usedPhotos)) {
+        for (group in groups(photos, usedPhotos, SubjectType.entries)) {
             val item = PartItem()
             for (photo in group) {
                 val photoId = recordId(photo, null) ?: continue
@@ -111,7 +114,7 @@ object BackupParts {
             }
             items += item
         }
-        for (group in groups(files, usedFiles)) {
+        for (group in groups(files, usedFiles, FileSubject.entries)) {
             val item = PartItem()
             for (file in group) {
                 val fileId = recordId(file, null) ?: continue
@@ -144,12 +147,12 @@ object BackupParts {
     }
 
     /** The records left over, one group per subject, in the order their subjects first appear. */
-    private fun groups(records: List<JsonObject>, used: Set<String>): List<List<JsonObject>> {
+    private fun <T : Enum<T>> groups(records: List<JsonObject>, used: Set<String>, types: List<T>): List<List<JsonObject>> {
         val grouped = LinkedHashMap<Pair<String, String>, MutableList<JsonObject>>()
         for (record in records) {
             val id = recordId(record, null) ?: continue
             if (id in used) continue
-            val key = subjectOf(record, PLANT) to (recordId(record, "subjectId") ?: "")
+            val key = subjectOf(record, types) to (recordId(record, "subjectId") ?: "")
             grouped.getOrPut(key) { mutableListOf() } += record
         }
         return grouped.values.toList()
@@ -186,7 +189,10 @@ private fun recordId(record: JsonObject, field: String?): String? =
  * What a photo or file belongs to. A record without one is a plant, which is what an empty enum
  * of that kind reads as.
  */
-private fun subjectOf(record: JsonObject, missing: String): String = record.webField("subjectType").string ?: missing
+private fun <T : Enum<T>> subjectOf(record: JsonObject, types: List<T>): String {
+    val token = record.webField("subjectType") as? JsonPrimitive ?: return PLANT
+    return DotNetEnum.parse(token.content, types, ignoreCase = true)?.name ?: token.content
+}
 
 // The web reads a number written as text too. A photo's sides are 32-bit and a file's size is 64-bit.
 private fun number(record: JsonObject, name: String): Int =

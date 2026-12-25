@@ -143,8 +143,7 @@ class PropagationSheetLoader(
             .filter { (_, data) -> guid(data.webField("propagationId").string) == batchId }
             .mapNotNull { (id, data) ->
                 val day = data.words("occurredOn")?.let(::day) ?: return@mapNotNull null
-                val kind = PropagationCareKind.entries.firstOrNull { it.name.equals(data.words("kind"), true) }
-                    ?: PropagationCareKind.Watered.takeIf { data.webField("kind") == null }
+                val kind = data.value("kind", PropagationCareKind.Watered)
                 data.webField("createdAt").string.orEmpty() to CareRow(
                     id, day, kind, (data.webField("moisture") as? JsonPrimitive)?.intOrNull, data.words("feedName"),
                     (data.webField("products") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.words("name") },

@@ -50,6 +50,8 @@ object PottedTogetherWrites {
         require(plant.key.id != into.key.id) { "self" }
         val source = session.plant(plant.key.id) ?: plant
         val target = session.plant(into.key.id) ?: into
+        require(!session.deleted(source) && !session.deleted(target)) { "deleted" }
+        require(PlantRecordRules.readable(source.data) && PlantRecordRules.readable(target.data)) { "record" }
         val targetRow = PlantRow(target.data)
         require(targetRow.inCollection) { "target" }
         require(PlantRow(source.data).inCollection) { "source" }
@@ -152,6 +154,7 @@ object PottedTogetherWrites {
         lookups: PlantLookups,
     ) {
         val source = session.plant(plantId) ?: throw IllegalArgumentException("record")
+        require(!session.deleted(source) && PlantRecordRules.readable(source.data)) { "record" }
         val otherId = takeOutOtherId(source, date)
         val other = if (otherId == source.key.id) null
         else session.plant(otherId)?.takeIf { !session.deleted(it) }
@@ -225,7 +228,7 @@ object PottedTogetherWrites {
         private val state = mutableMapOf<RecordKey, RawRecord>()
 
         init {
-            for (record in records) state[record.key] = record
+            for (record in records) state[record.key] = plantAsRead(record)
         }
 
         fun permit(sample: RawRecord?) {
@@ -238,7 +241,6 @@ object PottedTogetherWrites {
         fun validateAll() {
             for (record in state.values) {
                 require(record.key.space == ctx.space && record.key.kind == RecordKinds.plants.name) { "record" }
-                require(PlantRecordRules.readable(record.data)) { "record" }
             }
         }
 

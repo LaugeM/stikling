@@ -1,5 +1,6 @@
 package app.stikling.ownkinds
 
+import app.stikling.core.storage.webField
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.OwnCareKindWrites
@@ -17,7 +18,6 @@ import app.stikling.core.today.WriteContext
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -70,18 +70,14 @@ data class SaveCareResult(
     val alsoChange: Boolean,
 )
 
-// System.Text.Json's web defaults bind known names without regard to case; the last match wins.
-private fun JsonObject.field(name: String): JsonElement? =
-    entries.lastOrNull { it.key.equals(name, ignoreCase = true) }?.value
-
 private fun JsonObject.textOrNull(name: String): String? {
-    val value = field(name) ?: return null
+    val value = webField(name) ?: return null
     if (value == JsonNull) return null
     return (value as? JsonPrimitive)?.takeIf { it.isString }?.content
 }
 
 private fun JsonObject.boolOrNull(name: String): Boolean? {
-    val value = field(name) ?: return null
+    val value = webField(name) ?: return null
     if (value == JsonNull) return null
     return (value as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 }
@@ -96,13 +92,13 @@ private fun JsonObject.idOrNull(name: String): String? {
 }
 
 private fun RawRecord.isLive(): Boolean {
-    val deleted = data.field("deletedAt")
+    val deleted = data.webField("deletedAt")
     return deleted == null || deleted == JsonNull
 }
 
 /** The raw ordinal of a CareKind field, as the web's enum converter reads it. */
 private fun JsonObject.careKindCode(name: String): Int? {
-    val value = field(name) ?: return null
+    val value = webField(name) ?: return null
     if (value == JsonNull) return null
     val primitive = value as? JsonPrimitive ?: return null
     val text = primitive.content.trim()
@@ -119,10 +115,9 @@ private const val UNKNOWN_CARE_KIND = 99
  * planning and showing: edits are saved on the record as stored, so the word is kept.
  */
 private fun RawRecord.withReadableCountsAs(): RawRecord {
-    val field = data.entries.lastOrNull { it.key.equals("countsAs", ignoreCase = true) } ?: return this
-    val value = field.value as? JsonPrimitive ?: return this
+    val value = data.webField("countsAs") as? JsonPrimitive ?: return this
     if (!value.isString || data.careKindCode("countsAs") != null) return this
-    val readable = JsonObject(data + (field.key to JsonPrimitive(UNKNOWN_CARE_KIND)))
+    val readable = JsonObject(data - "countsAs" + ("countsAs" to JsonPrimitive(UNKNOWN_CARE_KIND)))
     return RawRecord.read(key.space, key.kind, readable.toString())
 }
 

@@ -58,7 +58,9 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
     fun <T : Enum<T>> tolerant(key: String, entries: List<T>) = text(key)?.let { DotNetEnum.parse(it, entries) }
 
     val status get() = text("status")?.let { name -> PlantStatus.entries.firstOrNull { it.name == name } } ?: PlantStatus.Active
-    val gone get() = status != PlantStatus.Active
+    val gone get() = statusNumber != PlantStatus.Active.ordinal
+    /** The status to compare by. A number this version has no name for is not Active, though [status] reads it so. */
+    val statusNumber get() = (value("status") as? JsonPrimitive)?.intOrNull ?: status.ordinal
     val hasLeft get() = status == PlantStatus.GivenAway || status == PlantStatus.Sold
     val inCollection get() = !gone && text("pottedWithPlantId") == null && !flag("livesElsewhere")
     val medium get() = text("medium")?.let { name -> GrowingMedium.entries.firstOrNull { it.name == name } } ?: GrowingMedium.Soil
@@ -79,7 +81,7 @@ internal class PlantRow(val data: Map<String, JsonElement>) {
  */
 fun plantAsRead(record: RawRecord): RawRecord {
     val data = record.data
-    val read = plantObjectsAsRead(data.inAnyCase(plantNames))
+    val read = PlantRecordRules.choicesAsRead(plantObjectsAsRead(data.inAnyCase(plantNames)))
     return if (read == data) record else RawRecord.read(record.key.space, record.key.kind, read.toString())
 }
 
@@ -145,6 +147,14 @@ internal object PlantRecordRules {
         put("getAgain", choice<GetAgainName>())
     }
 
+    /** The form also reads choices absent from the smaller Plant model. Only the read copy changes. */
+    fun choicesAsRead(data: JsonObject) = JsonObject(data.mapValues { (key, value) ->
+        val field = fields[key]
+        if (field?.kind != FieldKind.Choice || key in tolerant || value !is JsonPrimitive) value
+        else DotNetEnum.index(value.content, field.names.size, true, field.names::get)
+            ?.let { JsonPrimitive(field.names[it]) } ?: value
+    })
+
     /** Every field a change may name. The id and the timestamps are set by the write itself. */
     val changeable: Set<String> get() = fields.keys
 
@@ -187,7 +197,8 @@ internal object PlantRecordRules {
     fun readable(data: JsonObject) = data.all { (key, value) ->
         val field = fields[key]
         // Tolerant enums read any value
-        field == null || key in tolerant || field.kind != FieldKind.Choice || fits(key, value)
+        field == null || key in tolerant || field.kind != FieldKind.Choice || fits(key, value) ||
+            key == "status" && value is JsonPrimitive && value.intOrNull != null
     }
 
     private val tolerant = setOf("nameQualifier", "raisedAs", "arrivedIn", "waterType", "verdict", "leftBecause", "getAgain")

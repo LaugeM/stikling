@@ -84,10 +84,6 @@ object PlantActionPlan {
         val changed = PlantActionOutcome.Changed
         fun save(writes: List<RecordWrite>) = PlantActionOutcome.Save(writes)
         val move = row.day("transitionSince")
-        // These follow the other plants, so one that can't be read is an error and not a refusal
-        if (action is PlantAction.PotTogether || action is PlantAction.TakeOut || action == PlantAction.Delete)
-            check(plants.all { PlantRecordRules.readable(it.data) }) { "A plant can't be read." }
-
         return when (action) {
             is PlantAction.Form -> error("Handled above.")
             is PlantAction.Quarantine -> {
