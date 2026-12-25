@@ -86,6 +86,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.care.CareIntervalData
+import app.stikling.core.care.CareIntervalProblem
 import app.stikling.core.care.CareIntervalWrites
 import app.stikling.core.model.CareInterval
 import app.stikling.core.model.CareScope
@@ -181,15 +182,6 @@ internal fun CareIntervalsScreen(
     var retry by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
 
-    // Close the form if edit access is lost while it is open.
-    LaunchedEffect(active.canEdit) {
-        if (!active.canEdit && editing != null) {
-            editing = null
-            draft = null
-            writer.question.clear()
-        }
-    }
-
     LaunchedEffect(collection, retry, language) {
         // What is on screen stays while it is read again, so a sync doesn't take the form away mid typing
         if (state == LoadState.Failed) state = LoadState.Loading
@@ -236,8 +228,10 @@ internal fun CareIntervalsScreen(
 
     // Out here, so the list is also where it was after a form
     val list = rememberKeptListState(collection.space.id, ready = state is LoadState.Ready)
-    if (openEdit != null && active.canEdit) {
+    // The form also stays when the access to edit ends while it is open, so what was typed can still be read
+    if (openEdit != null) {
         CareIntervalEditScreen(
+            canEdit = active.canEdit,
             isNew = openEdit == NEW_INTERVAL,
             editingId = openEdit.takeUnless { it == NEW_INTERVAL },
             openedOn = openedOn,
@@ -268,9 +262,11 @@ internal fun CareIntervalsScreen(
             onBack = onBack,
             onRetry = { retry++ },
             onAdd = {
+                writer.question.clear()
                 editing = NEW_INTERVAL
             },
             onOpen = { id ->
+                writer.question.clear()
                 editing = id
             },
             modifier = modifier,
@@ -457,6 +453,7 @@ private fun EmptyIntervalsCard(canEdit: Boolean, onAdd: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CareIntervalEditScreen(
+    canEdit: Boolean,
     isNew: Boolean,
     editingId: String?,
     /** What the form was opened on, null for a new interval. */
@@ -509,6 +506,7 @@ private fun CareIntervalEditScreen(
             is SaveIntervalResult.Asked -> writer.question.ask(result.question)
             is SaveIntervalResult.Invalid -> {
                 writer.question.hide()
+                if (CareIntervalProblem.PickRoom in result.problems) draft?.let { onDraftChange(it.withoutRoom()) }
                 errors = result.problems.map { CareIntervalTexts.problemText(resources, it) }
             }
             SaveIntervalResult.Failed -> errors = listOf(resources.getString(R.string.ci_save_failed))
@@ -555,6 +553,12 @@ private fun CareIntervalEditScreen(
                             stringResource(R.string.ci_off_edit, ownName)
                         }
 
+                        if (!canEdit) {
+                            Text(
+                                stringResource(R.string.ci_not_allowed), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                style = MaterialTheme.typography.bodyLarge, color = colors.error,
+                            )
+                        }
                         if (errors.isNotEmpty()) {
                             Column(
                                 Modifier.fillMaxWidth()
@@ -899,7 +903,7 @@ private fun CareIntervalEditScreen(
                         }
 
                         NewerVersion(writer.question, remember(data, language) { CareIntervalWords(resources, data, language) },
-                            enabled = !saving, onBringBack = save, onLeave = onLeave)
+                            enabled = canEdit && !saving, onBringBack = save, onLeave = onLeave)
 
                         // Actions / delete confirmation
                         if (draft.confirmingDelete) {
@@ -927,7 +931,7 @@ private fun CareIntervalEditScreen(
                                 ) {
                                     Button(
                                         onClick = { editingId?.let { id -> send { controller.delete(id) } } },
-                                        enabled = !saving,
+                                        enabled = canEdit && !saving,
                                         shape = ControlShape,
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colors.error,
@@ -955,7 +959,7 @@ private fun CareIntervalEditScreen(
                                 if (offReason == null) {
                                     Button(
                                         onClick = save,
-                                        enabled = !saving,
+                                        enabled = canEdit && !saving,
                                         shape = ControlShape,
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
@@ -972,7 +976,7 @@ private fun CareIntervalEditScreen(
                                 if (existing != null) {
                                     OutlineButton(
                                         onClick = { onDraftChange(draft.copy(confirmingDelete = true)) },
-                                        enabled = !saving,
+                                        enabled = canEdit && !saving,
                                         color = colors.error,
                                     ) {
                                         Text(stringResource(R.string.ci_delete))

@@ -30,6 +30,8 @@ internal data class CareIntervalDraft(
     val plantIds: List<String> = emptyList(),
     val notes: String = "",
     val confirmingDelete: Boolean = false,
+    /** The room the form opened with was deleted since and taken out of the form, so its name now means a new room. */
+    val roomPickedAgain: Boolean = false,
 ) {
     val isFeed: Boolean get() = kind == CareKind.Fertilised
     val everyValue: Int get() = everyText.trim().toIntOrNull() ?: 0
@@ -69,6 +71,10 @@ internal data class CareIntervalDraft(
     fun togglePlant(plantId: String): CareIntervalDraft = copy(
         plantIds = if (plantId in plantIds) plantIds - plantId else plantIds + plantId,
     )
+
+    /** After the save said that a room has to be picked. A room that is gone leaves the form. */
+    fun withoutRoom() = if (scope != CareScope.Room) this
+        else copy(roomText = null, typingRoom = false, typingSpot = false, roomDraft = "", roomPickedAgain = true)
 
     /** True when leaving would drop something. What is only open or in another order doesn't count. */
     fun differsFrom(other: CareIntervalDraft) = compared() != other.compared()
@@ -155,6 +161,7 @@ internal data class CareIntervalDraft(
                     draft.plantIds,
                     draft.notes,
                     draft.confirmingDelete,
+                    draft.roomPickedAgain,
                 )
             },
             restore = { saved ->
@@ -180,6 +187,7 @@ internal data class CareIntervalDraft(
                         plantIds = (saved[15] as List<*>).map { it as String },
                         notes = saved[16] as String,
                         confirmingDelete = saved[17] as Boolean,
+                        roomPickedAgain = saved[18] as Boolean,
                     )
                 }
             },

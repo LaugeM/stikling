@@ -160,11 +160,14 @@ internal class CareIntervalController(
 
         fun read(record: RawRecord) = checkNotNull(RecordReader(zone).decode<CareInterval>(record.data)) { "The interval is deleted." }
         fun placeNow(id: String?) = id?.let { data.places.find(it)?.id ?: it }
+        fun isGone(placeId: String?) = placeId != null && data.places.find(placeId) == null
 
         val base = opened?.let { EditBase.of(store.find(it.record.key), it.record, answers, ctx) }
         val openedPlace = opened?.let { placeNow(read(it.record).placeId) }
         // A room that was renamed since the form opened is still the same room
-        val sameRoom = draft.roomText == opened?.draft?.roomText && data.places.find(openedPlace) != null
+        val untouched = openedPlace != null && draft.roomText == opened?.draft?.roomText
+        // One that was deleted since isn't made again just because the form still shows its name. That takes picking it again.
+        val sameRoom = untouched && !(draft.roomPickedAgain && isGone(openedPlace))
         val place = if (draft.scope != CareScope.Room || sameRoom) null
             else PlaceFormWrites.placeId(draft.roomText, openedPlace, data.places, role, ctx)
         // A new room gets another id each time the form is saved, so until then it goes by its name
@@ -179,6 +182,7 @@ internal class CareIntervalController(
             )
         }
         val usesNew = newPlace != null && merged.placeId == newPlace
+        if (!usesNew && merged.scope == CareScope.Room && isGone(merged.placeId)) throw NotValid(listOf(CareIntervalProblem.PickRoom))
         val input = if (usesNew) merged.copy(placeId = place?.id) else merged
         val wrong = CareIntervalWrites.validate(CareIntervalWrites.clean(input))
         if (wrong.isNotEmpty()) throw NotValid(wrong)
@@ -214,18 +218,16 @@ internal class CareIntervalController(
         }
     }
 
+    /** Saves all of [writes] or none, so a new room isn't left behind when the interval it is for can't be saved. */
     private suspend fun applyWrites(store: RecordStore, writes: List<RecordWrite>) {
-        if (writes.isEmpty()) return
-        val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
+        val changed = linkedMapOf<RecordKey, RawRecord>()
+        for (write in writes) when (write) {
+            is RecordWrite.New -> changed[write.record.key] = write.record
+            is RecordWrite.Edit -> changed[write.key] = checkNotNull(changed[write.key] ?: store.find(write.key)).editToSave(write.edits)
+        }
+        if (changed.isEmpty()) return
         check(active.canEdit && isCurrent())
-        if (created.isNotEmpty()) {
-            store.saveLocal(created)
-            saved()
-        }
-        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
-            check(active.canEdit && isCurrent())
-            checkNotNull(store.edit(edit.key, edit.edits))
-            saved()
-        }
+        store.saveLocal(changed.values.toList())
+        saved()
     }
 }

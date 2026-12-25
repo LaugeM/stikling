@@ -740,6 +740,21 @@ class CareIntervalControllerTest {
     }
 
     @Test
+    fun theNameOfADeletedRoomCanBeTypedAgainForANewOne() = runBlocking {
+        val store = MemoryRecordStore()
+        store.room()
+        store.put("careIntervals", inRoom)
+        val opened = opened(store)
+        store.room(""","deletedAt":"2026-06-02T10:00:00Z"""")
+
+        val draft = opened.draft.withoutRoom().copy(roomText = "Living room")
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, draft, "en"))
+
+        val made = store.list(space, "places").single { it.data["deletedAt"].string == null }
+        assertEquals("Living room" to made.key.id, made.data["name"].string to store.interval()["placeId"].string)
+    }
+
+    @Test
     fun aRoomDeletedElsewhereIsNoTroubleWhenTheIntervalWasMovedThereToo() = runBlocking {
         val store = MemoryRecordStore()
         store.room()
