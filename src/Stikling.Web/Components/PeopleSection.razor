@@ -959,6 +959,10 @@ else
             await Backup.ExportAsync(allowSmall: false);
             backupMessage = Strings.People.BackupSaved;
         }
+        catch (Stikling.Core.UnreadableRecordException)
+        {
+            backupMessage = Strings.Account.BackupSaveUnreadable;
+        }
         catch (Exception e) when (e is JSException or InvalidOperationException or IOException)
         {
             backupMessage = Strings.People.BackupFailed;
@@ -982,6 +986,12 @@ else
         {
             await Sync.SyncNowAsync();
             (unsentChanges, unsentPhotos) = await Sync.CountUnsentAsync();
+        }
+        catch (JSException)
+        {
+            // Without the count it can't say what would be lost, so it doesn't ask
+            leaving = false;
+            message = Strings.Account.AccountStorageFailed;
         }
         finally
         {
