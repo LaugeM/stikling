@@ -12,6 +12,7 @@ import app.stikling.core.sync.wireJson
 import app.stikling.core.today.Places
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
@@ -22,8 +23,13 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
-class PlantActionWritesTest {
+open class PlantActionWritesTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
     private val statics = setOf("startsInQuarantine", "cameInside", "offersTransition")
 
@@ -80,7 +86,7 @@ class PlantActionWritesTest {
             }
             // Core reads a missing field as its default, so the stored record is completed before the edits
             val rows = input.list("plants").map { row ->
-                RawRecord.read(space, RecordKinds.plants.name, JsonObject(PlantRow.defaults + row).toString())
+                plantAsRead(storedRecord(space, RecordKinds.plants.name, JsonObject(PlantRow.defaults + row).toString(), respelled))
             }
 
             fun perform(): List<RecordWrite> = when (action) {
@@ -126,11 +132,11 @@ class PlantActionWritesTest {
             }
             for (kind in listOf("plants", "timeline")) {
                 val actual = records.filter { it.key.kind == kind }.map { it.data }
-                assertEquals(expected.list(kind), actual, "$label: $kind")
+                assertEquals(expected.list(kind), actual.map { it.readAs(respelled) }, "$label: $kind")
             }
             // A new history entry also has its fields in the web's order
             val entries = records.filter { it.key.kind == RecordKinds.timeline.name }.map { it.data }
-            assertEquals(expected.list("timeline").map { it.keys.toList() },
+            if (!respelled) assertEquals(expected.list("timeline").map { it.keys.toList() },
                 entries.map { it.keys.toList() }, label)
             // The count the service returns is the number of plants it saved
             val result = expected["result"]
@@ -140,4 +146,32 @@ class PlantActionWritesTest {
             }
         }
     }
+    @Test
+    fun aFlagAndItsLaterAreReadWhateverTheirNamesAreSpelled() {
+        val data = wireJson.parseToJsonElement("""{"Attention":{"Reason":"Thrips","Since":"2026-01-01"},
+            "AttentionLater":{"From":"2026-05","FlagSince":"2026-01-01"}}""").jsonObject
+
+        val stored = StoredFlag(data)
+
+        assertEquals(LocalDate(2026, 1, 1), stored.since)
+        assertEquals(PlantFlag("Thrips", "2026-05"), stored.flag)
+    }
+
+    @Test
+    fun aFlagWithImportedNamesCanBeReworded() {
+        val fields = PlantRow.defaults + wireJson.parseToJsonElement("""{"id":"abcdef00-1234-4567-89ab-000000000001",
+            "nickname":"Fern","attention":{"Reason":"Old","Since":"2026-01-01","future":1}}""").jsonObject
+        val row = plantAsRead(RawRecord.read(space, RecordKinds.plants.name, JsonObject(fields).toString()))
+        val context = WriteContext(space, Instant.parse("2026-04-20T10:00:00Z"), TimeZone.UTC, null) { fail("No new id") }
+
+        val writes = PlantActionWrites.setAttention(row, "Thrips", null, CollectionRole.Editor, context)
+
+        val flag = row.edit((writes.single() as RecordWrite.Edit).edits).data.getValue("attention").jsonObject
+        assertEquals(mapOf("reason" to JsonPrimitive("Thrips"), "since" to JsonPrimitive("2026-01-01"),
+            "future" to JsonPrimitive(1)), flag.toMap())
+    }
+}
+
+class RespelledPlantActionWritesTest : PlantActionWritesTest() {
+    override val respelled = true
 }

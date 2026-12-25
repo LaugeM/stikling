@@ -8,6 +8,7 @@ import app.stikling.core.stock.*
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
@@ -123,7 +124,7 @@ internal class StockSession(
             found(RecordKinds.supplyEntries, line.entry!!.key.id)?.let { line.copy(entry = it) }
         } else {
             found(RecordKinds.shoppingItems, requireNotNull(line.item).key.id)
-                ?.takeIf { (it.data["boughtAt"] as? JsonPrimitive)?.isString == true }?.let { line.copy(item = it) }
+                ?.takeIf { (it.data.webField("boughtAt") as? JsonPrimitive)?.isString == true }?.let { line.copy(item = it) }
         }
         now?.let(actions()::undo).orEmpty()
     }

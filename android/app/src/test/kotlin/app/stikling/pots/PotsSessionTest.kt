@@ -129,6 +129,21 @@ class PotsSessionTest {
     }
 
     @Test
+    fun aThirdTryAfterTwoThatWereStoredButReportedAsFailedSavesToo() {
+        val form = session()
+        val newPot = LibraryPot(name = "Box", topCm = "13")
+        store.failsAfterSave = true
+        for (pot in listOf(newPot, newPot.copy(notes = "Second"))) {
+            assertTrue(runCatching { runBlocking { form.save(id(1), pot, null, emptySet()) } }.isFailure)
+        }
+
+        store.failsAfterSave = false
+        runBlocking { form.save(id(1), newPot.copy(notes = "Third"), null, emptySet()) }
+
+        assertEquals("Third", pots().single().text("notes"))
+    }
+
+    @Test
     fun anEditKeepsAnUnknownFieldAndTheCover() {
         runBlocking {
             memory.saveLocal(listOf(

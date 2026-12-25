@@ -3,6 +3,7 @@ package app.stikling.round
 import app.stikling.ActiveRecords
 import app.stikling.core.care.TimelineActivity
 import app.stikling.core.care.WateringForm
+import app.stikling.core.measurements.MeasurementForm
 import app.stikling.core.model.Plant
 import app.stikling.core.photos.covers
 import app.stikling.core.storage.RawRecord
@@ -34,7 +35,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -217,9 +217,9 @@ internal class OnePlantSession(
                 // Changed after it was saved and before the app was stopped, so it is a note of its own. The id comes
                 // from what it says, so that one is also only saved once.
                 // No day means today, and one written as today keeps being that after midnight
-                before.data["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
+                before.dataAsRead()["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
                     before.day("occurredAt") != (note.day ?: before.day("createdAt")) ||
-                    (before.data["comesBackOn"] as? JsonPrimitive)?.contentOrNull != before.day("createdAt")?.let { made ->
+                    (before.dataAsRead()["comesBackOn"] as? JsonPrimitive)?.contentOrNull != before.day("createdAt")?.let { made ->
                         note.bringBack.resolve(note.day ?: made, made)?.toString()
                     } -> {
                     val typed = "${note.id}|${note.day}|${note.text}" + back?.let { "|${note.bringBack.typed}" }.orEmpty()
@@ -322,10 +322,10 @@ internal class OnePlantSession(
         else -> SaveProblem.Failed
     }
 
-    private fun RawRecord.day(field: String) = (data[field] as? JsonPrimitive)?.contentOrNull
+    private fun RawRecord.day(field: String) = (dataAsRead()[field] as? JsonPrimitive)?.contentOrNull
         ?.let { Instant.parseOrNull(it) }?.toLocalDateTime(zone)?.date
 
-    private fun RawRecord.isDeleted() = (dataAsRead()["deletedAt"] ?: JsonNull) != JsonNull
+    private fun RawRecord.isDeleted() = MeasurementForm.isDeleted(this)
 
     private suspend fun write(writes: List<RecordWrite>) {
         val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }

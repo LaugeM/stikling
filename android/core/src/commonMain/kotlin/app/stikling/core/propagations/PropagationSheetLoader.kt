@@ -11,7 +11,6 @@ import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.today.Places
 import app.stikling.core.today.displayName
@@ -87,10 +86,10 @@ class PropagationSheetLoader(
         val standing = list(RecordKinds.propagations.name).mapNotNull { raw ->
             // A batch from a newer version still counts towards its room, so only where it stands is read
             val data = raw.data
-            if (data.batchPresent("deletedAt")) null else Propagation(raw.key.id, placeId = guid(data["placeId"].string))
+            if (data.batchPresent("deletedAt")) null else Propagation(raw.key.id, placeId = guid(data.webField("placeId").string))
         }
         val genus = batch.genus?.trim()?.ifEmpty { null }
-            ?: guid(fields["parentPlantId"].string)?.let { id -> plants.firstOrNull { it.id == id }?.genus?.trim() }
+            ?: guid(fields.webField("parentPlantId").string)?.let { id -> plants.firstOrNull { it.id == id }?.genus?.trim() }
         val choices = plants.filter { it.inCollection }
             .map { PlantChoice(it.id, it.displayName(language), !genus.isNullOrEmpty() && it.genus?.trim().equals(genus, true)) }
             .sortedWith(compareBy { it.name.sortName(language) })
@@ -104,7 +103,7 @@ class PropagationSheetLoader(
             Room.list(places, plants, standing, language), choices, pots(),
             store.personalUnits(person, zone).inches,
             live(RecordKinds.soilMixes.name)
-                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.hasValue("retiredOn")) },
+                .map { (id, data) -> MixChoice(id, data.words("name").orEmpty(), soilMixRecipe(data), data.batchPresent("retiredOn")) },
             list(RecordKinds.soilBatches.name), list(RecordKinds.batchMixings.name), feeds,
             care(batchId, role, personId),
             MeasurementForm.ownKinds(list(RecordKinds.ownMeasureKinds.name), language == "da"),
@@ -133,7 +132,7 @@ class PropagationSheetLoader(
 
     private suspend fun pots(): List<PotChoice> = live(RecordKinds.pots.name)
         .filter { (_, data) ->
-            (data["forPropagation"] as? JsonPrimitive)?.booleanOrNull != true && data["group"].string != "Outer"
+            (data.webField("forPropagation") as? JsonPrimitive)?.booleanOrNull != true && data.webField("group").string != "Outer"
         }
         .map { (id, data) ->
             potChoice(id, data)
@@ -141,14 +140,14 @@ class PropagationSheetLoader(
 
     private suspend fun care(batchId: String, role: CollectionRole, personId: String?): List<CareRow> =
         live(RecordKinds.propagationCareLogs.name)
-            .filter { (_, data) -> guid(data["propagationId"].string) == batchId }
+            .filter { (_, data) -> guid(data.webField("propagationId").string) == batchId }
             .mapNotNull { (id, data) ->
                 val day = data.words("occurredOn")?.let(::day) ?: return@mapNotNull null
                 val kind = PropagationCareKind.entries.firstOrNull { it.name.equals(data.words("kind"), true) }
-                    ?: PropagationCareKind.Watered.takeIf { "kind" !in data }
-                data["createdAt"].string.orEmpty() to CareRow(
-                    id, day, kind, (data["moisture"] as? JsonPrimitive)?.intOrNull, data.words("feedName"),
-                    (data["products"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.words("name") },
+                    ?: PropagationCareKind.Watered.takeIf { data.webField("kind") == null }
+                data.webField("createdAt").string.orEmpty() to CareRow(
+                    id, day, kind, (data.webField("moisture") as? JsonPrimitive)?.intOrNull, data.words("feedName"),
+                    (data.webField("products") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.words("name") },
                     PropagationCareWrites.mayRemove(data["createdBy"].string, role, personId),
                 )
             }
@@ -162,13 +161,13 @@ class PropagationSheetLoader(
 
     private fun day(text: String) = try { LocalDate.parse(text) } catch (_: IllegalArgumentException) { null }
 
-    private fun JsonObject.words(key: String) = get(key).string?.trim()?.ifEmpty { null }
+    private fun JsonObject.words(key: String) = webField(key).string?.trim()?.ifEmpty { null }
 }
 
 /** Whether [person] has chosen inches for lengths. */
 suspend fun RecordStore.usesInches(person: RecordSpace): Boolean = list(person, RecordKinds.settings.name).map { it.data }
-    .filterNot { it.batchPresent("deletedAt") }.maxByOrNull { it["updatedAt"].string.orEmpty() }
-    ?.get("lengths").string == "Inches"
+    .filterNot { it.batchPresent("deletedAt") }.maxByOrNull { it.webField("updatedAt").string.orEmpty() }
+    ?.webField("lengths").string == "Inches"
 
 /** `SoilMix.Recipe`: what is in it, in the order of the mix. */
 internal fun soilMixRecipe(mix: JsonObject): String {

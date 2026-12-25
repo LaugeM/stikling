@@ -5,6 +5,7 @@ import app.stikling.core.sync.guid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -119,8 +120,25 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
  * Reads [name] without regard to case, with the last spelling winning, matching System.Text.Json's
  * web defaults.
  */
-internal fun JsonObject.webField(name: String): JsonElement? =
+fun JsonObject.webField(name: String): JsonElement? =
     entries.lastOrNull { it.key.isWebField(name) }?.value
+
+/**
+ * Deleted to the web, which reads the last spelling, and to sync, which reads the exact name. It decides what may be
+ * left out or removed: when the two don't agree, the record counts as there.
+ */
+fun JsonObject.isDeletedToAll(): Boolean =
+    this["deletedAt"].let { it != null && it != JsonNull } && webField("deletedAt").let { it != null && it != JsonNull }
+
+/** Deleted to sync or to the web, when the two don't agree. */
+fun JsonObject.isDeletedToOne(): Boolean =
+    !isDeletedToAll() && listOf(this["deletedAt"], webField("deletedAt")).any { it != null && it != JsonNull }
+
+/**
+ * Deleted to sync and the server, which read the exact name, and not to the web, which reads the last spelling. The
+ * record is shown here, and the server keeps it as deleted.
+ */
+fun JsonObject.isDeletedByNameOnly(): Boolean = this["deletedAt"].let { it != null && it != JsonNull } && !isDeletedToAll()
 
 /**
  * Whether System.Text.Json reads this name as [name]. Kotlin also folds letters such as a dotless i or a long s

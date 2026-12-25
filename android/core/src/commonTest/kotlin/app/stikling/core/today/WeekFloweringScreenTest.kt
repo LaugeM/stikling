@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.respelledRows
 import app.stikling.core.care.*
 import app.stikling.core.goldenVectors
 import app.stikling.core.model.*
@@ -11,7 +12,9 @@ import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
 
-class WeekFloweringScreenTest {
+open class WeekFloweringScreenTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     private val today = LocalDate(2026, 4, 20)
     private val plant = Plant("abcdef00-1234-4567-89ab-000000000001", nickname = "Fern")
     private val interval = CareInterval("abcdef00-1234-4567-89ab-000000000002", kind = CareKind.Rotated)
@@ -26,7 +29,7 @@ class WeekFloweringScreenTest {
         assertTrue(cases.size >= 15)
         for (c in cases.map { it.jsonObject }) {
             val data = c.getValue("input").jsonObject
-            val store = TodayStore(data.getValue("collection").jsonObject)
+            val store = TodayStore(spell(data.getValue("collection").jsonObject))
             val date = LocalDate.parse(data.getValue("day").jsonPrimitive.content)
             val language = data.getValue("language").jsonPrimitive.content
             val actual = if (data.getValue("page").jsonPrimitive.content == "calendar") {
@@ -70,7 +73,7 @@ class WeekFloweringScreenTest {
             val data = c.getValue("input").jsonObject
             val collection = data.getValue("collection").jsonObject
             val before = collection.toString()
-            val store = TodayStore(collection)
+            val store = TodayStore(spell(collection))
             val day = LocalDate.parse(data.getValue("day").jsonPrimitive.content)
             val rows = WeekPageLoader(store, store.person).load(store.space, CollectionRole.Editor, day, TimeZone.UTC, "en")
             val first = rows.days.firstOrNull { it.day == day }
@@ -170,4 +173,9 @@ class WeekFloweringScreenTest {
         assertEquals(rows.map { it.key.id }, saved.undo(rows, ctx, CollectionRole.Helper).filterIsInstance<RecordWrite.Edit>().map { it.key.id })
         assertFailsWith<IllegalArgumentException> { picks.first().writes(rows, ctx, CollectionRole.Viewer) }
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledWeekFloweringScreenTest : WeekFloweringScreenTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

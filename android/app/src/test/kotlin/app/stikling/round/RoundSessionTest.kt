@@ -2,6 +2,7 @@ package app.stikling.round
 
 import app.stikling.ActiveRecords
 import app.stikling.account.Login
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.care.WateringMode
 import app.stikling.core.model.SETTINGS_ID
@@ -25,7 +26,9 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -955,5 +958,37 @@ class RoundSessionTest {
         round.lookedOver()
         assertEquals(1, round.snapshot.pos)
         assertNull(round.snapshot.failure)
+    }
+
+    /** Looks a plant over, lets [change] rewrite the wait that started, and takes it back in a later visit. */
+    private suspend fun takenBackAfter(change: (JsonObject) -> Map<String, JsonElement>): Pair<JsonObject, JsonObject> {
+        rooms()
+        plant(1, "Alpha", living)
+        plant(4, "Delta", living)
+        val first = loaded(RoundRequest.Room(id(living)))
+        val key = RecordKey(space, "putOffs", PutOffs.id(PutOffs.water(id(1), first.snapshot.cards[0].guess!!.lastWatered)))
+        first.lookedOver()
+        val changed = JsonObject(change(store.find(key)!!.data))
+        store.saveLocal(listOf(RawRecord.read(space, "putOffs", changed.toString())))
+
+        val later = loaded(RoundRequest.Room(id(living)))
+        later.back()
+        later.lookedOver()
+        assertTrue(failures.isEmpty())
+        return changed to store.find(key)!!.data
+    }
+
+    @Test
+    fun aWaitWhoseDayIsSpelledAnotherWayIsTakenBackToo() = runBlocking {
+        val (_, after) = takenBackAfter { it - "until" + ("Until" to it.getValue("until")) }
+
+        assertEquals(JsonPrimitive(today.toString()), after.webField("until"))
+    }
+
+    @Test
+    fun aWaitRemovedUnderAnotherSpellingIsNotSavedAgain() = runBlocking {
+        val (before, after) = takenBackAfter { it + ("DeletedAt" to JsonPrimitive("2026-12-17T11:00:00Z")) }
+
+        assertEquals(before, after)
     }
 }

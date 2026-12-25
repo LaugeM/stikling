@@ -199,7 +199,7 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
                 host == subject.key.id && plant(other.data).status == PlantStatus.Active
             }
         }.sortedBy { it.key.id } else emptyList()
-        if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(it.data) })
+        if (entry.of == PromiseOf.Plant) require((followers + subject).all { PlantRecordRules.readable(plantAsRead(it).data) })
         try {
             when (entry.of) {
             PromiseOf.Plant -> {
@@ -211,16 +211,18 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
                 val hostWrites = FullPlantFormWrites.setStatus(subject, changes, emptyList(), role, context)
                 writes.addAll(everySpelling(subject, hostWrites))
                 val edit = hostWrites.filterIsInstance<RecordWrite.Edit>().single()
-                val saved = PlantRow(subject.edit(edit.edits).data)
+                val saved = PlantRow(plantAsRead(subject.editToSave(edit.edits)).data)
                 for (other in followers) {
-                    val follow = LinkedHashMap(other.data)
+                    // The rules read the plant as the web does. What is saved goes on the record as it is stored.
+                    val read = plantAsRead(other)
+                    val follow = LinkedHashMap(read.data)
                     follow["status"] = JsonPrimitive(saved.status.name)
                     follow["potsTaken"] = JsonPrimitive("None")
                     for (key in listOf("leftTo", "leftFor", "causeOfDeath", "getAgainWhy"))
                         follow[key] = JsonPrimitive(saved.text(key))
                     follow["leftBecause"] = JsonPrimitive(saved.tolerant("leftBecause", LeftBecauseName.entries)?.name)
                     follow["getAgain"] = JsonPrimitive(saved.tolerant("getAgain", GetAgainName.entries)?.name)
-                    writes.addAll(everySpelling(other, FullPlantFormWrites.update(other, follow, PlantLookups(), context)))
+                    writes.addAll(everySpelling(other, FullPlantFormWrites.update(read, follow, PlantLookups(), context)))
                 }
             }
             PromiseOf.Propagation -> writes.addAll(PromiseHandover.cuttings(subject, entry, if (sold) record.data.number("price") else null, context))

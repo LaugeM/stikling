@@ -1,5 +1,6 @@
 package app.stikling.core.plantform
 
+import app.stikling.core.storage.webField
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -11,14 +12,14 @@ internal class StoredFlag(data: JsonObject) {
     val since: LocalDate?
 
     init {
-        val stored = data["attention"] as? JsonObject
-        val raised = (stored?.get("since") as? JsonPrimitive)?.contentOrNull
-        val later = data["attentionLater"] as? JsonObject
+        val stored = data.webField("attention") as? JsonObject
+        val raised = (stored?.webField("since") as? JsonPrimitive)?.contentOrNull
+        val later = data.webField("attentionLater") as? JsonObject
         since = raised?.let(::looseStart)
         flag = stored?.let {
             // A later only counts for the flag it was set for
-            val from = (later?.get("from") as? JsonPrimitive)?.contentOrNull.takeIf { (later?.get("flagSince") as? JsonPrimitive)?.contentOrNull == raised }
-            PlantFlag((it["reason"] as? JsonPrimitive)?.contentOrNull.orEmpty(), from)
+            val from = (later?.webField("from") as? JsonPrimitive)?.contentOrNull.takeIf { (later?.webField("flagSince") as? JsonPrimitive)?.contentOrNull == raised }
+            PlantFlag((it.webField("reason") as? JsonPrimitive)?.contentOrNull.orEmpty(), from)
         }
     }
 

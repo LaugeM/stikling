@@ -1,10 +1,10 @@
 package app.stikling.core.backup
 
+import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -62,8 +62,8 @@ object BackupParts {
         maxBytes: Long = MaxPartBytes,
         sizeOf: (JsonObject) -> Long = { estimatedBytes(it) },
     ): BackupPlan {
-        val photos = file.records(BackupLists.photos).filter { !it.isDeleted }
-        val files = file.records(BackupLists.files).filter { !it.isDeleted }
+        val photos = file.records(BackupLists.photos).filter { !it.isDeletedToAll() }
+        val files = file.records(BackupLists.files).filter { !it.isDeletedToAll() }
         val usedPhotos = mutableSetOf<String>()
         val usedFiles = mutableSetOf<String>()
 
@@ -87,13 +87,13 @@ object BackupParts {
         }
 
         val items = mutableListOf<PartItem>()
-        for (plant in file.records(BackupLists.plants).filter { !it.isDeleted }) {
+        for (plant in file.records(BackupLists.plants).filter { !it.isDeletedToAll() }) {
             val id = recordId(plant, null) ?: continue
             val item = take(PLANT, PLANT, id)
             item.plants += id
             items += item
         }
-        for (cutting in file.records(BackupLists.propagations).filter { !it.isDeleted }) {
+        for (cutting in file.records(BackupLists.propagations).filter { !it.isDeletedToAll() }) {
             val id = recordId(cutting, null) ?: continue
             val item = take(PROPAGATION, PROPAGATION, id)
             item.propagations += id
@@ -177,9 +177,6 @@ private class PartItem {
 
     fun toPart(number: Int) = BackupPart(number, plants.toSet(), propagations.toSet(), photos.toSet(), files.toSet())
 }
-
-/** A photo or file with deletedAt set stays in the file, but its bytes aren't saved again. */
-private val JsonObject.isDeleted: Boolean get() = webField("deletedAt").let { it != null && it != JsonNull }
 
 /** The record's own id, or the id of what it belongs to, in the form a key holds it. */
 private fun recordId(record: JsonObject, field: String?): String? =

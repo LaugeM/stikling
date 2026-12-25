@@ -15,6 +15,9 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.respelled
+import app.stikling.core.readAs
 
 private val space = RecordSpace(RecordOwner.Collection, "synthetic-collection")
 
@@ -33,7 +36,10 @@ private fun contextOf(input: JsonObject, ids: List<String> = emptyList()): Write
     }
 }
 
-class PropagationCareGoldenVectorsTest {
+open class PropagationCareGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     @Test
     fun theSheetLogsAndRemovesCareAsTheWebDoes() {
         for (case in cases("propagation-care-writes")) {
@@ -42,8 +48,10 @@ class PropagationCareGoldenVectorsTest {
             val expected = case.obj("expected")
             val context = contextOf(input, input.getValue("ids").jsonArray.map { it.jsonPrimitive.content })
             val role = enumValueOf<CollectionRole>(input.str("role"))
+            // What a helper may change goes by the exact names, as the server checks them
+            if (respelled && role == CollectionRole.Helper) continue
             val entry = (input["entry"] as? JsonObject)?.let {
-                RawRecord.read(space, "propagationCareLogs", it.toString())
+                storedRecord(space, "propagationCareLogs", it.toString(), respelled)
             }
             val writes = try {
                 if (input.getValue("delete").jsonPrimitive.boolean) {
@@ -51,11 +59,11 @@ class PropagationCareGoldenVectorsTest {
                 } else {
                     listOf(
                         PropagationCareWrites.log(
-                            RawRecord.read(space, "propagations", input.getValue("batch").toString()),
+                            storedRecord(space, "propagations", input.getValue("batch").toString(), respelled),
                             enumValueOf<PropagationCareKind>(input.str("kind")), LocalDate.parse(input.str("day")),
                             input.maybe("moisture")?.toInt(),
-                            (input["feed"] as? JsonObject)?.let { RawRecord.read(space, "feeds", it.toString()) },
-                            input.getValue("products").jsonArray.map { RawRecord.read(space, "products", it.toString()) },
+                            (input["feed"] as? JsonObject)?.let { storedRecord(space, "feeds", it.toString(), respelled) },
+                            input.getValue("products").jsonArray.map { storedRecord(space, "products", it.toString(), respelled) },
                             role, context,
                         ),
                     )
@@ -72,8 +80,8 @@ class PropagationCareGoldenVectorsTest {
                 }
             }
             val wanted = expected.getValue("propagationCareLogs").jsonArray.map { it.jsonObject }
-            assertEquals(wanted, written, name)
-            if (writes.firstOrNull() is RecordWrite.New) {
+            assertEquals(wanted, written.map { it.readAs(respelled) }, name)
+            if (!respelled && writes.firstOrNull() is RecordWrite.New) {
                 wanted.zip(written).forEach { (w, r) -> assertEquals(w.toString(), r.toString(), "$name: wire order") }
             }
         }
@@ -85,7 +93,7 @@ class PropagationCareGoldenVectorsTest {
             val name = case.str("name")
             val input = case.obj("input")
             val expected = case.obj("expected")
-            val record = RawRecord.read(space, "propagations", input.getValue("record").toString())
+            val record = storedRecord(space, "propagations", input.getValue("record").toString(), respelled)
             val writes = try {
                 PropagationWrites.saveDate(
                     record, enumValueOf<PropagationDate>(input.str("field")), input.maybe("day")?.let(LocalDate::parse),
@@ -96,20 +104,23 @@ class PropagationCareGoldenVectorsTest {
                 continue
             }
             assertFalse(expected.getValue("rejected").jsonPrimitive.boolean, name)
-            val after = record.edit((writes.single() as RecordWrite.Edit).edits).data
+            val after = record.edit((writes.single() as RecordWrite.Edit).edits).data.readAs(respelled) as JsonObject
             val wanted = expected.getValue("propagations").jsonArray.single().jsonObject
             // The web writes every field of the model. The app only changes the ones named, so compare those.
             for (key in listOf("firstRootOn", "firstLeafOn", "firstGerminatedOn", "stage", "updatedAt", "futureField")) {
                 assertEquals(wanted[key].orNull(), after[key].orNull(), "$name: $key")
             }
-            assertEquals(record.data.keys, after.keys, "$name: no other field is added")
+            assertEquals((record.data.readAs(respelled) as JsonObject).keys, after.keys, "$name: no other field is added")
         }
     }
 
     private fun JsonElement?.orNull(): JsonElement = this ?: JsonNull
 }
 
-class PotUpSheetGoldenVectorsTest {
+open class PotUpSheetGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     @Test
     fun theSheetStartsAndOffersWhatTheWebDoes() {
         val places = Places(
@@ -124,7 +135,8 @@ class PotUpSheetGoldenVectorsTest {
             val expected = case.obj("expected")
             when (input.str("action")) {
                 "start", "pickPot" -> {
-                    val fields = input.obj("batch")
+                    val given = input.obj("batch")
+                    val fields = if (respelled) given.respelled() as JsonObject else given
                     val batch = checkNotNull(RecordReader(TimeZone.UTC).decode<Propagation>(fields))
                     val start = PotUpSheetRules.start(batch, fields, places)
                     if (input.str("action") == "start") {
@@ -145,8 +157,8 @@ class PotUpSheetGoldenVectorsTest {
                     }
                 }
                 "batches" -> {
-                    val batches = input.getValue("batches").jsonArray.map { RawRecord.read(space, "soilBatches", it.toString()) }
-                    val mixings = input.getValue("mixings").jsonArray.map { RawRecord.read(space, "batchMixings", it.toString()) }
+                    val batches = input.getValue("batches").jsonArray.map { storedRecord(space, "soilBatches", it.toString(), respelled) }
+                    val mixings = input.getValue("mixings").jsonArray.map { storedRecord(space, "batchMixings", it.toString(), respelled) }
                     val mix = input.str("mixId")
                     val choices = PotUpSheetRules.soilBatches(mix, input.maybe("current"), batches, mixings, TimeZone.UTC)
                     val wanted = expected.getValue("choices").jsonArray.map { it.jsonObject }
@@ -164,4 +176,12 @@ class PotUpSheetGoldenVectorsTest {
             }
         }
     }
+}
+
+class RespelledPropagationCareGoldenVectorsTest : PropagationCareGoldenVectorsTest() {
+    override val respelled = true
+}
+
+class RespelledPotUpSheetGoldenVectorsTest : PotUpSheetGoldenVectorsTest() {
+    override val respelled = true
 }

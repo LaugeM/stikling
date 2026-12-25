@@ -8,10 +8,13 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.storage.isDeletedByNameOnly
+import app.stikling.core.storage.isDeletedToAll
 import app.stikling.core.storage.personId
+import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.SyncKinds
+import app.stikling.core.sync.RecordOwner as KindOwner
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.JsonNull
 
 private const val PLANTS = "plants"
 private const val PROPAGATIONS = "propagations"
@@ -30,6 +33,8 @@ internal data class Waiting(
     val media: Int = 0,
     /** Changes, photos and files the server turned away for good. */
     val turnedAway: Int = 0,
+    /** Records shown here that the server keeps as deleted, so they don't come back from it. */
+    val deletedOnServer: Int = 0,
     val gone: List<Gone> = emptyList(),
     /** Whether signing in again could send some of it. Then that is the way, and nothing can be removed. */
     val canSend: Boolean = false,
@@ -88,24 +93,36 @@ internal class LocalRemoval(
                 key !in listed && if (key.kind == SyncKinds.PHOTOS) media.hasAnyPhoto(space, key.id)
                 else media.hasFile(space, key.id)
             }
+            // One still to be sent is counted as that. A collection the account can't open is counted as a whole.
+            val counted = listed + here.records.map { it.key }
+            val deleted = if (space !in open) emptyList() else deletedByNameOnly(space).filter { it.key !in counted }
+            val deletedKeys = deleted.map { it.key }.toSet()
             val waits = uploads.count(here::canBeSent)
             waiting = waiting.copy(
                 media = waiting.media + waits,
-                turnedAway = waiting.turnedAway + refused.size + uploads.size - waits,
+                turnedAway = waiting.turnedAway + refused.count { it.key !in deletedKeys } + uploads.size - waits,
+                deletedOnServer = waiting.deletedOnServer + deleted.size,
                 // Signing in again wouldn't bring it back.
                 gone = if (space in open) waiting.gone else waiting.gone + gone(space, names[space]),
                 canSend = waiting.canSend || sendable && waits > 0,
-                items = waiting.items + refused,
+                items = waiting.items + refused + deleted,
                 uploads = waiting.uploads + uploads,
             )
         }
         return OnPhone(person, directory?.name, waiting)
     }
 
+    /** The mark changes with the record, so one changed since it was accepted counts as new. */
+    private suspend fun deletedByNameOnly(space: RecordSpace): List<WaitingItem> =
+        RecordKinds.all.filter { it.owner == KindOwner.Collection }.flatMap { kind ->
+            store.listReadable(space, kind.name).filter { it.data.isDeletedByNameOnly() }
+                .map { WaitingItem(it.key, "deleted ${it.json.hashCode()}") }
+        }
+
     private suspend fun gone(space: RecordSpace, name: String?): Gone {
         val keys = store.readableKeys(space, setOf(PLANTS, PROPAGATIONS, SyncKinds.PHOTOS))
         suspend fun live(kind: String) = store.findMany(space, kind, keys.filter { it.kind == kind }.map { it.id })
-            .count { it.data["deletedAt"].let { day -> day == null || day is JsonNull } }
+            .count { !it.data.isDeletedToAll() }
         return Gone(name, live(PLANTS), live(PROPAGATIONS), live(SyncKinds.PHOTOS))
     }
 

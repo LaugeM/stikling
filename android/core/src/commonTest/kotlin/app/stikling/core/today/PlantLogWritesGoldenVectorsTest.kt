@@ -11,8 +11,13 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Instant
+import app.stikling.core.storedRecord
+import app.stikling.core.readAs
 
-class PlantLogWritesGoldenVectorsTest {
+open class PlantLogWritesGoldenVectorsTest {
+    /** Whether the stored records have their fields spelled another way. */
+    protected open val respelled = false
+
     private val space = RecordSpace(RecordOwner.Collection, "synthetic-collection")
     private val zone = UtcOffset(hours = 1).asTimeZone()
     private val all get() = wireJson.parseToJsonElement(goldenVectors("plant-log-writes")).jsonObject.getValue("cases").jsonArray
@@ -33,7 +38,7 @@ class PlantLogWritesGoldenVectorsTest {
             val label = case.text("name")
             val input = case.getValue("input").jsonObject
             val expected = case.getValue("expected").jsonObject
-            val stored = RawRecord.read(space, "careLogs", input.getValue("stored").toString())
+            val stored = storedRecord(space, "careLogs", input.getValue("stored").toString(), respelled)
             val plants = input.strings("plants")
             val notes = input.optional("text")
             val day = LocalDate.parse(input.text("day"))
@@ -62,9 +67,9 @@ class PlantLogWritesGoldenVectorsTest {
                 for (kind in listOf("timeline","careLogs")) {
                     val want = expected.getValue(kind).jsonArray
                     val actual = rows.filter { it.first.key.kind == kind }
-                    assertEquals(want, JsonArray(actual.map { it.first.data }), label)
+                    assertEquals(want, JsonArray(actual.map { it.first.data }).readAs(respelled), label)
                     actual.forEachIndexed { index, (row, fresh) ->
-                        if (fresh) assertEquals(want[index].jsonObject.keys.toList(), row.data.keys.toList(), label)
+                        if (fresh && !respelled) assertEquals(want[index].jsonObject.keys.toList(), row.data.keys.toList(), label)
                     }
                 }
             }
@@ -170,4 +175,8 @@ class PlantLogWritesGoldenVectorsTest {
         val attach = helper.addPhotos(plant, listOf(PlantLogPhoto(plant, PlantLogMoment(ctx.now))))
         assertEquals(JsonPrimitive("Note"), (attach.single() as RecordWrite.New).record.data["kind"])
     }
+}
+
+class RespelledPlantLogWritesGoldenVectorsTest : PlantLogWritesGoldenVectorsTest() {
+    override val respelled = true
 }

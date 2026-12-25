@@ -1,5 +1,6 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.respelledRows
 import app.stikling.core.goldenVectors
 import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
@@ -10,14 +11,16 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
-class PropagationListTest {
+open class PropagationListTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     @Test
     fun webListAndProfile() = runTest {
         val cases = Json.parseToJsonElement(goldenVectors("propagation-list")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())
         for (case in cases) {
             val input = case.jsonObject.getValue("input").jsonObject
-            val store = TodayStore(JsonObject(input + ("propagations" to input.getValue("batches"))))
+            val store = TodayStore(spell(JsonObject(input - "batches" - "today" - "search" + ("propagations" to input.getValue("batches")))))
             val loader = PropagationLoader(store, store.space, TimeZone.UTC)
             val list = loader.load(LocalDate.parse(input.getValue("today").jsonPrimitive.content), "en")
             assertFalse("timeline" in store.reads)
@@ -46,6 +49,18 @@ class PropagationListTest {
             }
             assertEquals(case.jsonObject["expected"], actual)
         }
+    }
+
+    @Test
+    fun aNewerStageUnderAnotherSpellingKeepsTheBatchInTheList() = runTest {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val input = """{"propagations":[{"id":"$id","nickname":"Paper cutting","stage":"Started","Stage":"Budding",
+            "startedOn":"2026-04-01","createdAt":"2026-04-01T09:00:00Z","updatedAt":"2026-04-01T09:00:00Z"}]}"""
+        val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+
+        val list = PropagationLoader(store, store.space, TimeZone.UTC).load(LocalDate(2026, 4, 6), "en")
+
+        assertEquals(listOf(id), list.filter(Progress.All).map { it.id })
     }
 
     @Test
@@ -130,4 +145,9 @@ class PropagationListTest {
         assertTrue(history.entries.isEmpty())
         assertTrue(history.care.isEmpty())
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledPropagationListTest : PropagationListTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

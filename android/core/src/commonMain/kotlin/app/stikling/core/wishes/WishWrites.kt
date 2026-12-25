@@ -10,12 +10,12 @@ import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.webField
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
@@ -66,7 +66,9 @@ data class WishGot(val writes: List<RecordWrite>, val marked: Boolean)
 object WishWrites {
     private fun blank(text: String?) = text == null || DotNetText.trim(text).isEmpty()
 
-    private fun JsonObject.text(key: String) = this[key].string
+    private fun JsonObject.text(key: String) = webField(key).string
+
+    private fun JsonObject.has(key: String) = webField(key).let { it != null && it !== JsonNull }
 
     // The tolerant reading Core gives an enum stored as text: a name it knows, else null.
     private fun decodeQualifier(text: String?): String? =
@@ -76,7 +78,7 @@ object WishWrites {
         text?.let { DotNetEnum.parse(it, WishPriority.entries) }?.name
 
     private fun JsonObject.qualifier(): String? {
-        val primitive = this["nameQualifier"] as? JsonPrimitive ?: return null
+        val primitive = webField("nameQualifier") as? JsonPrimitive ?: return null
         return if (primitive.isString) decodeQualifier(primitive.content) else null
     }
 
@@ -148,7 +150,7 @@ object WishWrites {
     }
 
     /** Wish.IsGot: the day it was got is set. */
-    fun isGot(wish: JsonObject): Boolean = wish.hasValue("gotOn")
+    fun isGot(wish: JsonObject): Boolean = wish.has("gotOn")
 
     private fun checkRole(wish: RawRecord, context: WriteContext, role: CollectionRole) {
         require(wish.key.space == context.space && context.space.owner == RecordOwner.Collection) {
@@ -269,20 +271,20 @@ object WishWrites {
 
     private fun enumField(data: JsonObject, key: String, value: String?, decode: (String?) -> String?,
                           edits: MutableList<JsonEdit>) {
-        val primitive = data[key] as? JsonPrimitive
+        val primitive = data.webField(key) as? JsonPrimitive
         val stored = if (primitive?.isString == true) decode(primitive.content) else null
         if (stored != value) edits.set(key, value.json())
     }
 
     private fun priceField(data: JsonObject, value: JsonElement?, edits: MutableList<JsonEdit>) {
-        val stored = data["mostToPay"]?.takeIf { it !is JsonNull }
+        val stored = data.webField("mostToPay")?.takeIf { it !is JsonNull }
         if (stored != value) edits.set("mostToPay", value ?: JsonNull)
     }
 
     // The wish's live photos, newest first, as IPhotoRepository.GetForAsync lists them.
     private fun livePhotos(wish: RawRecord, photos: List<RawRecord>, zone: TimeZone): List<RawRecord> =
         photos.filter { photo ->
-            guid(photo.data.text("subjectId")) == wish.key.id && !photo.data.hasValue("deletedAt")
+            guid(photo.data.text("subjectId")) == wish.key.id && !photo.data.has("deletedAt")
         }.sortedByDescending { photo ->
             val raw = photo.data.text("takenAt")
             requireNotNull(raw?.let { timestamp(it, zone) }) { "A photo's takenAt cannot be read." }
@@ -303,7 +305,7 @@ object WishWrites {
         val writes = mutableListOf<RecordWrite>()
         for (photo in own)
             writes.add(RecordWrite.Edit(photo.key, softDelete(photo.data, context.now, context.zone)))
-        if (!wish.data.hasValue("deletedAt"))
+        if (!wish.data.has("deletedAt"))
             writes.add(RecordWrite.Edit(wish.key, softDelete(wish.data, context.now, context.zone)))
         return WishDelete(writes, own.map { it.key.id })
     }
@@ -317,7 +319,7 @@ object WishWrites {
             "A photo belongs to the collection it is read from."
         }
         require(photo.key.kind == RecordKinds.photos.name) { "The record is not a photo." }
-        require(!photo.data.hasValue("deletedAt")) { "The photo is already deleted." }
+        require(!photo.data.has("deletedAt")) { "The photo is already deleted." }
         require(HelperSync.maySend(RecordKinds.photos.name, photo.json, context.createdBy.orEmpty(), role)) {
             "This role cannot change a photo."
         }
@@ -327,7 +329,7 @@ object WishWrites {
     /** The plant or propagation a got wish's photos went to, as [markGot] picks it, or null. */
     fun became(wish: RawRecord): RecordKey? {
         val data = wish.data
-        if (!data.hasValue("gotOn")) return null
+        if (!data.has("gotOn")) return null
         val plant = guid(data.text("plantId"))
         val id = plant ?: guid(data.text("propagationId")) ?: return null
         return RecordKey(wish.key.space, if (plant != null) RecordKinds.plants.name else RecordKinds.propagations.name, id)
@@ -338,7 +340,7 @@ object WishWrites {
                 context: WriteContext, role: CollectionRole): WishGot {
         checkRole(wish, context, role)
         val data = wish.data
-        if (data.hasValue("deletedAt") || data.hasValue("gotOn")) return WishGot(emptyList(), false)
+        if (data.has("deletedAt") || data.has("gotOn")) return WishGot(emptyList(), false)
         val plant = plantId?.let { requireNotNull(guid(it)) { "The plant id must be a GUID." } }
         val propagation = propagationId?.let { requireNotNull(guid(it)) { "The propagation id must be a GUID." } }
         val edits = mutableListOf<JsonEdit>()
@@ -364,7 +366,7 @@ object WishWrites {
         val edits = mutableListOf<JsonEdit>()
         if (data.text("subjectType") != type) edits.set("subjectType", JsonPrimitive(type))
         if (guid(data.text("subjectId")) != subject) edits.set("subjectId", JsonPrimitive(subject))
-        if ((data["isReference"] as? JsonPrimitive)?.booleanOrNull != true) edits.set("isReference", JsonPrimitive(true))
+        if ((data.webField("isReference") as? JsonPrimitive)?.booleanOrNull != true) edits.set("isReference", JsonPrimitive(true))
         edits.putUpdatedAt(data, now, zone)
         return RecordWrite.Edit(photo.key, edits)
     }
@@ -373,7 +375,7 @@ object WishWrites {
     fun putBack(wish: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
         checkRole(wish, context, role)
         val data = wish.data
-        if (data.hasValue("deletedAt") || !data.hasValue("gotOn")) return emptyList()
+        if (data.has("deletedAt") || !data.has("gotOn")) return emptyList()
         val edits = mutableListOf<JsonEdit>()
         edits.set("gotOn", JsonNull)
         if (guid(data.text("plantId")) != null) edits.set("plantId", JsonNull)

@@ -76,6 +76,9 @@ class MediaSyncTest {
         media.putFile(home, id(n), full)
     }
 
+    private fun spelled(kind: String, n: Int, fields: String) =
+        RawRecord.read(home, kind, """{"id":"${id(n)}","updatedAt":"2026-11-01T12:00:00Z",$fields}""")
+
     /** The server took the records, as sync does before the images. */
     private suspend fun recordsSent() =
         records.markSent(records.pending(home, setOf("photos", "files"), 1000, null))
@@ -101,6 +104,30 @@ class MediaSyncTest {
     private fun puts() = server.calls.filter { it.startsWith("put") }
 
     private fun storedCalls() = server.calls.filter { it.startsWith("stored") }
+
+    @Test
+    fun whatOnlySyncCallsDeletedIsRememberedWhenItComesOffTheUploadList() = runTest {
+        for (n in 1..3) takenPhoto(n)
+        for (n in 4..5) addedFile(n)
+        // As the server has them after sync, which reads the exact name
+        val shown = "\"deletedAt\":\"2026-12-01T10:00:00Z\",\"DeletedAt\":null"
+        records.saveLocal(listOf(
+            spelled("photos", 1, "\"createdBy\":\"$ME\",$shown"),
+            spelled("photos", 2, "\"createdBy\":\"someone else\",$shown"),
+            spelled("files", 4, shown),
+        ))
+        delete("photos", 3)
+        delete("files", 5)
+        recordsSent()
+
+        // A helper doesn't have the server take what someone else added
+        upload(CollectionRole.Helper)
+        uploadFiles()
+
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
+        assertEquals(setOf("photos" to id(1), "photos" to id(2), "files" to id(4)), notes().map { it.kind to it.id }.toSet())
+    }
 
     @Test
     fun theThumbnailGoesUpBeforeTheFullImage() = runTest {
@@ -779,6 +806,74 @@ class MediaSyncTest {
         assertTrue(media.hasFile(home, id(4)))
         assertEquals(listOf(id(2)), listedPhotos())
         assertEquals(listOf(id(4)), listedFiles())
+    }
+
+    @Test
+    fun onlyWhatSyncAndTheWebBothReadAsDeletedIsFreed() = runTest {
+        for (n in 1..4) takenPhoto(n)
+        for (n in 5..8) addedFile(n)
+        val at = "2026-10-01T10:00:00Z"
+        val later = "2026-12-01T10:00:00Z"
+        val spellings = listOf(
+            """"deletedAt":"$at","DeletedAt":null""",
+            """"deletedAt":null,"DeletedAt":"$at"""",
+            """"deletedAt":"$at","DeletedAt":"$at"""",
+            """"DeletedAt":"$at","deletedAt":"$at"""",
+        )
+        val saved = spellings.indices.map { spelled("photos", it + 1, spellings[it]) } +
+            spellings.indices.map { spelled("files", it + 5, spellings[it]) }
+        records.saveLocal(saved)
+        val kept = listOf(true, true, false, false)
+
+        sync().forgetDeleted(home, saved)
+        assertEquals(kept, (1..4).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
+        assertEquals(kept, (5..8).map { media.hasFile(home, id(it)) })
+
+        for (n in 1..4) takenPhoto(n).also { records.saveLocal(listOf(saved[n - 1])) }
+        for (n in 5..8) addedFile(n).also { records.saveLocal(listOf(saved[n - 1])) }
+        sweep().freeDeleted(home, Instant.parse(later))
+        assertEquals(kept, (1..4).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
+        assertEquals(kept, (5..8).map { media.hasFile(home, id(it)) })
+    }
+
+    @Test
+    fun aPhotoWithTwoDaysOfDeletionIsKeptThirtyDaysFromTheLater() = runTest {
+        for (n in 1..2) takenPhoto(n)
+        val old = "2026-10-01T10:00:00Z"
+        val new = "2026-11-15T10:00:00Z"
+        records.saveLocal(
+            listOf(
+                spelled("photos", 1, """"deletedAt":"$old","DeletedAt":"$new""""),
+                spelled("photos", 2, """"deletedAt":"$new","DeletedAt":"$old""""),
+            ),
+        )
+
+        sweep().freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+
+        assertEquals(listOf(true, true), (1..2).map { media.hasPhoto(home, id(it), PhotoSize.Full) })
+    }
+
+    @Test
+    fun aFileTheWebStillShowsKeepsTheBytesThatWereBeingWritten() = runTest {
+        records.saveLocal(listOf(record("files", 1), record("files", 2)))
+        server.files[id(1)] = full
+        server.files[id(2)] = full
+        val arriving = mapOf(
+            id(1) to spelled("files", 1, """"deletedAt":"2026-12-01T10:00:00Z","DeletedAt":null"""),
+            id(2) to record("files", 2, "2026-12-01T10:00:00Z"),
+        )
+        val deleting = object : MediaStore by media {
+            override suspend fun putFetchedFile(space: RecordSpace, id: String, bytes: ByteArray) {
+                media.putFetchedFile(space, id, bytes)
+                records.saveLocal(listOf(arriving.getValue(id)))
+            }
+        }
+
+        assertFalse(sync(deleting).fetchFile(COLLECTION, id(1)))
+        assertFalse(sync(deleting).fetchFile(COLLECTION, id(2)))
+
+        assertTrue(media.hasFile(home, id(1)))
+        assertFalse(media.hasFile(home, id(2)))
     }
 
     @Test

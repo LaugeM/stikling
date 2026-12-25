@@ -165,7 +165,7 @@ internal fun validDose(dose: JsonObject): Boolean =
     cleanCareText(dose["name"].string) != null &&
         dose.decimal("amount")?.nonNegative() != false && (dose.decimal("per") ?: "1").positive()
 
-private val doseFields = setOf("productId", "name", "amount", "unit", "per", "perUnit")
+internal val doseFields = setOf("productId", "name", "amount", "unit", "per", "perUnit")
 
 /** A dose keeps its extra fields after the six fields in ProductDose. */
 internal fun careDose(dose: JsonObject, currentName: String? = null): JsonObject = buildJsonObject {

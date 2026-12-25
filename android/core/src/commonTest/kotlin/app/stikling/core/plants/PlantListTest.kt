@@ -1,5 +1,6 @@
 package app.stikling.core.plants
 
+import app.stikling.core.respelledRows
 import app.stikling.core.goldenVectors
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
@@ -7,14 +8,16 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 
-class PlantListTest {
+open class PlantListTest {
+    protected open fun spell(rows: JsonObject) = rows
+
     @Test
     fun webFiltersAndOrder() = runTest {
         val cases = Json.parseToJsonElement(goldenVectors("plant-list")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())
         for (case in cases.map { it.jsonObject }) {
             val input = case.getValue("input").jsonObject
-            val store = TodayStore(input.getValue("collection").jsonObject)
+            val store = TodayStore(spell(input.getValue("collection").jsonObject))
             val plants = PlantReader(store, store.space, TimeZone.UTC).load("en")
             val queries = Json.decodeFromJsonElement<List<PlantQuery>>(input.getValue("queries"))
             val expected = Json.decodeFromJsonElement<List<List<String>>>(case.getValue("expected"))
@@ -67,4 +70,9 @@ class PlantListTest {
         assertEquals("Leaf", row.cover?.description)
         assertFalse("careLogs" in store.reads)
     }
+}
+
+/** The same vectors with every field name spelled another way, so a read by an exact name shows. */
+class RespelledPlantListTest : PlantListTest() {
+    override fun spell(rows: JsonObject) = rows.respelledRows()
 }

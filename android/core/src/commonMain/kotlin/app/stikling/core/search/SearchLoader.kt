@@ -443,7 +443,7 @@ class SearchLoader(
             val event = DotNetEnum.parse(data.text("event") ?: "", TimelineEvent.entries)
             val occurredAt = timestamp(data.text("occurredAt"), zone) ?: MIN_INSTANT
             TimelineData(id, subjectType, subjectId, kind, event, occurredAt, data.rawText("text"),
-                (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>())
+                historyLines(data))
         }
 
         for (entry in timeline) {
@@ -513,7 +513,7 @@ class SearchLoader(
             val pest = data.enumOrDefault("pest", Pest.SpiderMites) ?: return@live null
             val day = data.day("startedOn") ?: return@live null
             val pestName = SearchStrings.pest(language, pest)
-            val plantIds = (data["plantIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
+            val plantIds = (data.webField("plantIds") as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
             // A case with one plant is named for the plant, and left out when that plant is gone
             val only = plantIds.singleOrNull()
             val ownerName = if (only == null) pestName else plantsById[only] ?: return@live null
@@ -709,6 +709,9 @@ private fun JsonObject.flag(name: String): Boolean = (webField(name) as? JsonPri
 private fun JsonObject.day(name: String): LocalDate? = text(name)?.let {
     try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
 }
-private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, default: T): T? =
-    if (webField(name).let { it == null || it is JsonNull }) default
-    else enumValues<T>().firstOrNull { it.name.equals(text(name), ignoreCase = true) }
+private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, default: T): T? {
+    val value = webField(name)
+    if (value == null || value is JsonNull) return default
+    // The web also takes the number of a value, and so does the Plants list
+    return (value as? JsonPrimitive)?.let { DotNetEnum.parse(it.content, enumValues<T>().asList(), ignoreCase = true) }
+}
