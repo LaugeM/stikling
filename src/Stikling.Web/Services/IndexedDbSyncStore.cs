@@ -42,6 +42,10 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task ReleaseMainAsync() =>
         await (await Module).InvokeVoidAsync("releaseMain");
 
+    /// <summary>Releases the main database only when a deleted account's subject matches its recorded owner.</summary>
+    public async Task<bool> ReleaseMainForSubjectAsync(string subject) =>
+        await (await Module).InvokeAsync<bool>("releaseMainForSubject", subject);
+
     public async Task<bool> HasSeparateDatabaseAsync(Guid id) =>
         await (await Module).InvokeAsync<bool>("hasSeparateDatabase", id);
 

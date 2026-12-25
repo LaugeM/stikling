@@ -463,12 +463,12 @@ public sealed class SyncRunner(
         var module = await Module;
         try
         {
-            await module.InvokeVoidAsync("beginSignOut");
+            await module.InvokeVoidAsync("beginSessionEnd");
             await SignOutLockedAsync(keepData, redirectUrl);
         }
         finally
         {
-            await module.InvokeVoidAsync("endSignOut");
+            await module.InvokeVoidAsync("endSessionEnd");
         }
     }
 
@@ -518,23 +518,35 @@ public sealed class SyncRunner(
     {
         signedIn = false;
         await HaltAsync();
+        var module = await Module;
+        await module.InvokeVoidAsync("beginSessionEnd");
 
         try
         {
-            await api.DeleteMeAsync();
-            await account.DeleteUserAsync();
-        }
-        catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException)
-        {
-            signedIn = true;
-            throw;
-        }
+            try
+            {
+                await api.DeleteMeAsync();
+                await account.DeleteUserAsync();
+            }
+            catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException)
+            {
+                signedIn = true;
+                throw;
+            }
 
-        // The server deleted the subscriptions with the account
-        await notifications.TurnOffAsync(fromServer: false);
-        await calendar.ForgetDeviceAsync();
-        await ForgetAsync();
-        await LeaveSharedAsync(keepData, accountDeleted: true);
+            if (await collections.OwnsMainAsync())
+                await store.ReleaseMainAsync();
+
+            // The server deleted the subscriptions with the account
+            await notifications.TurnOffAsync(fromServer: false);
+            await calendar.ForgetDeviceAsync();
+            await ForgetAsync();
+            await LeaveSharedAsync(keepData, accountDeleted: true);
+        }
+        finally
+        {
+            await module.InvokeVoidAsync("endSessionEnd");
+        }
     }
 
     /// <summary>
@@ -546,8 +558,6 @@ public sealed class SyncRunner(
     private async Task LeaveSharedAsync(bool keepData, bool accountDeleted = false)
     {
         var wasShared = collections.IsSharedOpen;
-        // Read before the list of collections goes. The person's own collection is gone or someone else's once the account is
-        var release = accountDeleted && await collections.OwnsMainAsync();
 
         // The checks before this only looked at the open database, so with a shared one open the main
         // database, which may hold unsent changes, is never emptied. The screens don't offer it either
@@ -556,8 +566,6 @@ public sealed class SyncRunner(
 
         if (!keepData || accountDeleted)
             await collections.ForgetAllSharedAsync();
-        if (release)
-            await store.ReleaseMainAsync();
         if (!keepData)
         {
             await store.ClearAllAsync();
@@ -626,6 +634,7 @@ public sealed class SyncRunner(
 
     private async Task SyncOnceAsync(CancellationToken token)
     {
+        string? subject = null;
         try
         {
             Problem = null;
@@ -640,6 +649,7 @@ public sealed class SyncRunner(
                 await ForgetAsync(clearInbox: false);
                 return;
             }
+            subject = session.Subject;
 
             account.SyncVerified = false;
             var me = await api.GetMeAsync();
@@ -770,6 +780,8 @@ public sealed class SyncRunner(
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Gone)
         {
             // Deleted on another device, which ends this sign-in within a minute or so
+            if (subject is not null)
+                await store.ReleaseMainForSubjectAsync(subject);
             Problem = Strings.Account.SyncAccountDeleted;
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Unauthorized)

@@ -546,10 +546,24 @@ export async function saveSyncState(state) {
     const saved = await transact("syncState", "readwrite", tx => {
         const store = tx.objectStore("syncState");
         const kept = store.get("kept");
-        kept.onsuccess = () => {
-            if (!kept.result) store.put({ ...state, id: "state" });
+        const released = store.get("released");
+        let allowed = false;
+        let keptRead = false;
+        let releasedRead = false;
+        function saveIfAllowed() {
+            if (!keptRead || !releasedRead) return;
+            allowed = !kept.result && !released.result;
+            if (allowed) store.put({ ...state, id: "state" });
         };
-        return () => !kept.result;
+        kept.onsuccess = () => {
+            keptRead = true;
+            saveIfAllowed();
+        };
+        released.onsuccess = () => {
+            releasedRead = true;
+            saveIfAllowed();
+        };
+        return () => allowed;
     });
     if (!saved) throw new Error("The session ended during sync");
 }
@@ -635,9 +649,15 @@ export async function prepareSync(openId, target, confirmed) {
         const destination = store.get("destination");
         const first = store.get("firstSignIn");
         const different = store.get("differentSignIn");
+        const released = store.get("released");
         let allowed = false;
 
-        different.onsuccess = () => {
+        let differentRead = false;
+        let releasedRead = false;
+        function prepareIfRead() {
+            if (!differentRead || !releasedRead) return;
+            if (released.result && !confirmed) return;
+
             // This tab loaded the session before a different tab started signing out.
             if (kept.result?.attempt && signOutAtLoad.has(db.name) && !failedSignOuts.has(kept.result.attempt)
                 && kept.result.attempt !== signOutAtLoad.get(db.name)) return;
@@ -661,6 +681,7 @@ export async function prepareSync(openId, target, confirmed) {
                     store.put({ ...rest, id: "state" });
                 }
                 store.delete("kept");
+                store.delete("released");
             }
 
             if (confirmed || (samePerson && sameCollection && (openId || !kept.result || target.isOwner))) {
@@ -690,6 +711,14 @@ export async function prepareSync(openId, target, confirmed) {
                 if (!cursor) allow();
                 else if (cursor.value.kind === "settings") cursor.continue();
             };
+        }
+        different.onsuccess = () => {
+            differentRead = true;
+            prepareIfRead();
+        };
+        released.onsuccess = () => {
+            releasedRead = true;
+            prepareIfRead();
         };
         return () => allowed;
     });
@@ -757,7 +786,24 @@ export async function canAdoptSignedOut() {
 export async function releaseMain() {
     await changeMain(["syncState"], store => {
         for (const id of ["destination", "state", "kept"]) store.delete(id);
+        store.put({ id: "released" });
     });
+}
+
+// A 410 from /me proves the signed-in account was deleted. Release only a main
+// destination previously verified as this same session's own collection.
+export async function releaseMainForSubject(subject) {
+    let released = false;
+    await changeMain(["syncState"], store => {
+        const destination = store.get("destination");
+        destination.onsuccess = () => {
+            if (destination.result?.subject !== subject || destination.result.isOwner !== true) return;
+            for (const id of ["destination", "state", "kept"]) store.delete(id);
+            store.put({ id: "released" });
+            released = true;
+        };
+    });
+    return released;
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,

@@ -744,3 +744,34 @@ test("a stale tab cannot reclaim or write the cursor while sign out is in progre
     assert.equal(await second.prepareSync(null, target, false), true);
     assert.equal((await second.getSyncState()).cursor, 0);
 });
+
+test("a late pull cannot restore the main cursor after the account is deleted", async () => {
+    install();
+    const first = await importFresh(DB, "account-deleted");
+    const second = await importFresh(DB, "account-deleted-late-pull");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    const state = { collectionId: COLLECTION, cursor: 9 };
+    await first.prepareSync(null, target, false);
+    await first.saveSyncState(state);
+    await second.noteSignIn(target.subject);
+
+    await first.releaseMain();
+
+    assert.equal(await first.mainCollectionId(), null);
+    await assert.rejects(second.saveSyncState(state), /session ended during sync/);
+    assert.equal(await first.getSyncState(), null);
+});
+
+test("only a deleted session that owned the main collection releases its destination", async () => {
+    install();
+    const db = await importFresh(DB, "release-deleted-owner");
+    const owner = { personId: "person", subject: "owner", collectionId: COLLECTION, isOwner: true };
+    await db.prepareSync(null, owner, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+
+    assert.equal(await db.releaseMainForSubject("other"), false);
+    assert.equal(await db.mainCollectionId(), COLLECTION);
+    assert.equal(await db.releaseMainForSubject("owner"), true);
+    assert.equal(await db.mainCollectionId(), null);
+    assert.equal(await db.prepareSync(null, owner, false), false);
+});

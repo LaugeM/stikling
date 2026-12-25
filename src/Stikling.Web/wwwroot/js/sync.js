@@ -41,10 +41,10 @@ const waiters = new Set();
 // tabs are told, so what one synced shows in them.
 const sessionLock = "stikling-session";
 
-// Sign out changes the main database and can remove every shared database. Hold the
-// exclusive lock until the session has ended or the failed sign out has been undone.
+// Signing out or deleting an account changes the main database and can remove every shared
+// database. Hold the exclusive lock until the session has ended or the operation has failed.
 let release;
-export function beginSignOut() {
+export function beginSessionEnd() {
     if (!navigator.locks?.request) return;
     return new Promise((resolve, reject) => {
         navigator.locks.request(sessionLock, () => new Promise(done => {
@@ -54,7 +54,7 @@ export function beginSignOut() {
     });
 }
 
-export function endSignOut() {
+export function endSessionEnd() {
     release?.();
     release = null;
 }
