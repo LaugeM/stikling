@@ -42,8 +42,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-home-cache-cleanup: true
       - name: Run the unit tests
         working-directory: android
         run: ./gradlew --parallel --build-cache -Pstikling.testForks=2 :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest
@@ -71,8 +69,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-home-cache-cleanup: true
       - name: Lint the Android app
         working-directory: android
         run: ./gradlew --parallel --build-cache :app:lintDebug
@@ -100,8 +96,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-home-cache-cleanup: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -123,8 +117,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-home-cache-cleanup: true
       - name: Build the debug APK
         working-directory: android
         run: ./gradlew --parallel --build-cache :app:assembleDebug

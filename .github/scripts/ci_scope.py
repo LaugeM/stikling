@@ -19,10 +19,11 @@ def needs_dotnet(paths):
     return any(not SKIP_DOTNET.match(path) for path in cleaned)
 
 
-def changed_paths(base, head):
-    """Files changed between two commits in the current repository."""
+def changed_paths(base, head, cwd=None):
+    """Files changed between two commits in the repository, without rename detection."""
     done = subprocess.run(
-        ["git", "diff", "--name-only", base, head],
+        ["git", "diff", "--name-only", "--no-renames", base, head],
+        cwd=cwd,
         capture_output=True,
         text=True,
         encoding="utf-8",

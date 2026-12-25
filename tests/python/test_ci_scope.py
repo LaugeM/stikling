@@ -1,6 +1,8 @@
 """Tests for .github/scripts/ci_scope.py: which pull request diffs can skip .NET, Bicep and Docker checks."""
 import importlib.util
 import pathlib
+import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -49,6 +51,25 @@ class CiScopeTests(unittest.TestCase):
     def test_empty_diff_defaults_to_running_dotnet(self):
         self.assertTrue(ci_scope.needs_dotnet([]))
         self.assertTrue(ci_scope.needs_dotnet(["", "   "]))
+
+    def test_renaming_a_dotnet_file_into_android_still_runs_dotnet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp)
+            env_args = {"cwd": repo, "check": True, "capture_output": True, "text": True}
+            subprocess.run(["git", "init", "-q"], **env_args)
+            subprocess.run(["git", "config", "user.name", "Test"], **env_args)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], **env_args)
+            (repo / "src").mkdir()
+            (repo / "src" / "Foo.cs").write_text("class Foo {}\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], **env_args)
+            subprocess.run(["git", "commit", "-q", "-m", "initial"], **env_args)
+            (repo / "android").mkdir()
+            subprocess.run(["git", "mv", "src/Foo.cs", "android/Foo.cs"], **env_args)
+            subprocess.run(["git", "commit", "-q", "-m", "move"], **env_args)
+            paths = ci_scope.changed_paths("HEAD~1", "HEAD", cwd=repo)
+            self.assertIn("src/Foo.cs", paths)
+            self.assertIn("android/Foo.cs", paths)
+            self.assertTrue(ci_scope.needs_dotnet(paths))
 
 
 if __name__ == "__main__":
