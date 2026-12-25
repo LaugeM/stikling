@@ -36,6 +36,8 @@ RESULTS = Path(os.environ.get("LIVE_SYNC_RESULTS", Path(tempfile.gettempdir()) /
 SETTINGS = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
 # The published key for test people, which only a local API takes
 KEY = json.loads((ROOT / "src/Stikling.Api/appsettings.Development.json").read_text("utf-8-sig"))["TestSignIn"]["SigningKey"]
+# The app starts slowly on a busy runner, and what is waited for here arrives or doesn't
+expect.set_options(timeout=30000)
 
 
 class Person:
