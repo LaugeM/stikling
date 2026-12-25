@@ -76,30 +76,38 @@ public sealed class PhotoStorage(BlobServiceClient blobs, ILogger<PhotoStorage> 
     /// </summary>
     public async Task DeleteAsync(IEnumerable<string> blobNames)
     {
-        foreach (var name in blobNames)
+        await Parallel.ForEachAsync(blobNames, BlobDeletes.Options, async (name, cancel) =>
         {
             try
             {
-                await ReadyAsync(CancellationToken.None);
-                await container.GetBlobClient(name).DeleteIfExistsAsync();
+                await ReadyAsync(cancel);
+                await BlobDeletes.DeleteAsync(container, name, cancel);
             }
             catch (RequestFailedException e)
             {
-                // The name has only ids in it, never anything a person typed
                 logger.LogWarning("A photo image could not be deleted from Blob Storage ({Status}). It is left behind.", e.Status);
             }
-        }
+            catch (TimeoutException)
+            {
+                logger.LogWarning("A photo image could not be deleted from Blob Storage in time. It is left behind.");
+            }
+        });
     }
 
     /// <summary>Deletes the images whose rows were just removed.</summary>
     public Task DeleteAsync(IEnumerable<PhotoImage> images) => DeleteAsync(images.Select(BlobNameOf).ToList());
 
-    /// <summary>Deletes every blob of the collection, images and files, whether or not it still has a row.</summary>
+    /// <summary>
+    /// Deletes every blob of the collection, images and files, whether or not it still has a row. One that
+    /// can't be deleted stops it with the error, so the caller knows there is something left.
+    /// </summary>
     public async Task DeleteCollectionAsync(Guid collectionId)
     {
         await ReadyAsync(CancellationToken.None);
-        await foreach (var blob in container.GetBlobsAsync(new GetBlobsOptions { Prefix = $"{collectionId}/" }))
-            await container.GetBlobClient(blob.Name).DeleteIfExistsAsync();
+        await Parallel.ForEachAsync(
+            container.GetBlobsAsync(new GetBlobsOptions { Prefix = $"{collectionId}/" }),
+            BlobDeletes.Options,
+            async (blob, cancel) => await BlobDeletes.DeleteAsync(container, blob.Name, cancel));
     }
 
     // The container is made the first time it's needed, so the API starts even if storage can't be reached
