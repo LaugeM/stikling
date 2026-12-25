@@ -59,6 +59,7 @@ import app.stikling.CollectionView
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.R
+import app.stikling.ShownWhole
 import app.stikling.StiklingApplication
 import app.stikling.core.sellers.SellerEntry
 import app.stikling.core.sellers.SellerKind
@@ -538,61 +539,65 @@ private fun SellerDetail(
                 item { SectionLabel(stringResource(R.string.promises_sellers_supplies_seller_tidy)) }
                 when (mode) {
                     SellerMode.Merging -> item {
-                        ChipLabel(stringResource(R.string.promises_sellers_supplies_seller_merge_into))
-                        val group = stringResource(R.string.promises_sellers_supplies_seller_merge_into)
-                        FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (other in detail.mergeChoices) {
-                                PickChip(other.seller.name, mergeTarget == other.seller.id, {
-                                    mergeTarget = other.seller.id
-                                    pickAnother = false
-                                    model.clearProblem()
-                                }, enabled = !model.busy)
-                            }
-                        }
-                        Hint(stringResource(R.string.promises_sellers_supplies_seller_merge_hint, entry.seller.name))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = { if (changed) askingMerge = true else merge() },
-                                    Modifier.heightIn(min = 48.dp),
-                                    enabled = !model.busy && mergeTarget != null && !pickedGone,
-                                ) {
-                                    Text(stringResource(R.string.promises_sellers_supplies_seller_merge))
+                        ShownWhole {
+                            ChipLabel(stringResource(R.string.promises_sellers_supplies_seller_merge_into))
+                            val group = stringResource(R.string.promises_sellers_supplies_seller_merge_into)
+                            FlowRow(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = group },
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (other in detail.mergeChoices) {
+                                    PickChip(other.seller.name, mergeTarget == other.seller.id, {
+                                        mergeTarget = other.seller.id
+                                        pickAnother = false
+                                        model.clearProblem()
+                                    }, enabled = !model.busy)
                                 }
-                                LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
                             }
-                            if (pickAnother) {
-                                Message(stringResource(R.string.promises_sellers_supplies_seller_pick_another),
-                                    error = true, modifier = Modifier.bringIntoViewRequester(errorRequester))
-                            } else if (problem != null && problem.action == SellerAction.Merged && !problem.targetGone) {
-                                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
-                                    else R.string.act_save_failed), error = true,
-                                    modifier = Modifier.bringIntoViewRequester(errorRequester))
+                            Hint(stringResource(R.string.promises_sellers_supplies_seller_merge_hint, entry.seller.name))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { if (changed) askingMerge = true else merge() },
+                                        Modifier.heightIn(min = 48.dp),
+                                        enabled = !model.busy && mergeTarget != null && !pickedGone,
+                                    ) {
+                                        Text(stringResource(R.string.promises_sellers_supplies_seller_merge))
+                                    }
+                                    LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
+                                }
+                                if (pickAnother) {
+                                    Message(stringResource(R.string.promises_sellers_supplies_seller_pick_another),
+                                        error = true, modifier = Modifier.bringIntoViewRequester(errorRequester))
+                                } else if (problem != null && problem.action == SellerAction.Merged && !problem.targetGone) {
+                                    Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                                        else R.string.act_save_failed), error = true,
+                                        modifier = Modifier.bringIntoViewRequester(errorRequester))
+                                }
                             }
                         }
                     }
                     SellerMode.Deleting -> item {
-                        Text(stringResource(R.string.promises_sellers_supplies_seller_delete_confirm, entry.seller.name))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            // One question for both: deleting also drops what was typed
-                            if (changed) Text(stringResource(R.string.plant_form_leave_text))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(
-                                    onClick = { model.remove(collection, sellerId, sellerId) },
-                                    Modifier.heightIn(min = 48.dp),
-                                    enabled = !model.busy,
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                ) {
-                                    Text(stringResource(R.string.plant_page_delete_yes))
+                        ShownWhole {
+                            Text(stringResource(R.string.promises_sellers_supplies_seller_delete_confirm, entry.seller.name))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                // One question for both: deleting also drops what was typed
+                                if (changed) Text(stringResource(R.string.plant_form_leave_text))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(
+                                        onClick = { model.remove(collection, sellerId, sellerId) },
+                                        Modifier.heightIn(min = 48.dp),
+                                        enabled = !model.busy,
+                                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                    ) {
+                                        Text(stringResource(R.string.plant_page_delete_yes))
+                                    }
+                                    LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
                                 }
-                                LinkButton(stringResource(R.string.cancel), { mode = SellerMode.None }, enabled = !model.busy)
-                            }
-                            if (problem != null && problem.action == SellerAction.Deleted) {
-                                Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
-                                    else R.string.act_save_failed), error = true,
-                                    modifier = Modifier.bringIntoViewRequester(errorRequester))
+                                if (problem != null && problem.action == SellerAction.Deleted) {
+                                    Message(stringResource(if (problem.gone) R.string.promises_sellers_supplies_seller_gone
+                                        else R.string.act_save_failed), error = true,
+                                        modifier = Modifier.bringIntoViewRequester(errorRequester))
+                                }
                             }
                         }
                     }
