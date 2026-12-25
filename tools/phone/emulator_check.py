@@ -51,7 +51,7 @@ TABS = ("today", "plants", "propagate", "more")
 FAILED = ("today_failed", "plants_failed", "plant_page_failed", "plant_form_failed", "prop_error", "rooms_failed",
           "ci_load_failed", "problems_app_read_failed", "synced_settings_unreadable",
           "supplies_failed", "away_failed")
-OTHER_TEXTS = ("plant_form_add", "plant_form_genus", "plants_back", "back")
+OTHER_TEXTS = ("account", "plant_form_add", "plant_form_genus", "plants_back", "back")
 
 
 class CheckFailed(Exception):
@@ -309,8 +309,8 @@ class Walk:
             # The tab that is already open keeps its page, so go by another one
             self.tab("today")
             self.tab("more")
-            # More is a static menu, so once its top row is visible there is no need to wait 4 s before scrolling
-            self.phone.wait_for(self.text["rooms_title"], whole=True)
+            # More is a static menu, so once its top card is visible there is no need to wait 4 s before scrolling
+            self.phone.wait_for(self.text["account"], whole=True)
             self.phone.tap(self.phone.find(self.text[row], whole=True, wait=0))
             self.seen(page, self.text.get(expected, expected))
 
