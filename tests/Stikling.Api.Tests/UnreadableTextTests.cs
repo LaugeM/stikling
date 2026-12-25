@@ -490,20 +490,33 @@ public class UnreadableTextTests(ApiFactory api)
     public async Task A_null_for_a_list_or_in_one_is_kept_and_sent_and_does_not_stop_the_server()
     {
         var me = await SignIn();
-        Guid id = Guid.NewGuid(), half = Guid.NewGuid();
+        Guid id = Guid.NewGuid(), half = Guid.NewGuid(), photo = Guid.NewGuid();
         await Push(me, ("plants", Record(id, """ "nickname":"Fern","tags":[null,"rare"],"traits":null,"notLogged":null,"ownFields":null """)));
-        await Store(me, "timeline", half, Record(half, """ "text":"\ud800","photoIds":[null],"edits":null """));
+        var unwritable = Record(half,
+            $$""" "text":"\ud800","PhotoIds":[null,"{{photo}}"],"edits":null,"lines":[{"key":"MovedFromTo","args":[null,{"text":"Kitchen"}]}],"future":[null] """);
+        await Store(me, "timeline", half, unwritable);
 
-        var pulled = (await Pull(me)).Records.ToDictionary(r => r.Data.GetProperty("id").GetGuid(), r => r.Data);
+        var records = (await Pull(me)).Records;
+        var pulled = records.ToDictionary(r => r.Data.GetProperty("id").GetGuid(), r => r.Data);
         Assert.Equal(JsonValueKind.Null, pulled[id].GetProperty("traits").ValueKind);
         Assert.Equal(2, pulled[id].GetProperty("tags").GetArrayLength());
         Assert.Equal("\ufffd", pulled[half].GetProperty("text").GetString());
 
+        // An older app can't read a null in a list of ids. Everything else is there as it was stored
+        var entry = Assert.IsType<TimelineEntry>(Assert.Single(ReadOnADevice(records.Where(r => r.Kind == "timeline"))));
+        Assert.Equal([photo], entry.PhotoIds);
+        Assert.Equal(2, pulled[half].GetProperty("lines")[0].GetProperty("args").GetArrayLength());
+        Assert.Equal(1, pulled[half].GetProperty("future").GetArrayLength());
+
+        // What the device got is still the same version, so it can't take the original's place
+        Assert.Empty((await Push(me, ("timeline", pulled[half].GetRawText()))).Refused);
+        Assert.Equal(unwritable, await Stored(me, half));
+
         await api.WithDbAsync(async db =>
         {
             var collection = await db.Collections.SingleAsync(c => c.Id == me.CollectionId);
-            var records = new ServerRecords(db, collection, me.PersonId, TimeProvider.System, canWrite: false);
-            var plant = Assert.Single(await records.Plants.GetAllAsync());
+            var stored = new ServerRecords(db, collection, me.PersonId, TimeProvider.System, canWrite: false);
+            var plant = Assert.Single(await stored.Plants.GetAllAsync());
             Assert.Equal(["rare"], plant.Tags);
             Assert.Empty(plant.Traits);
         });
