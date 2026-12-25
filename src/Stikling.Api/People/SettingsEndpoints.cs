@@ -2,6 +2,7 @@ using Stikling.Api.Auth;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Stikling.Api.Data;
+using Stikling.Api.Sync;
 using Stikling.Core.Sync;
 
 namespace Stikling.Api.People;
@@ -24,12 +25,12 @@ public static class SettingsEndpoints
                 .Select(s => s.Data)
                 .SingleOrDefaultAsync();
 
-            return data is null ? Results.NoContent() : Results.Text(data, "application/json");
+            return data is null ? Results.NoContent() : Send(data);
         });
 
         settings.MapPut("", async (JsonElement data, HttpRequest request, CurrentPerson current, StiklingDbContext db, TimeProvider clock) =>
         {
-            if (SyncRules.Problem(data, clock.GetUtcNow()) is { } problem)
+            if ((SyncRules.Problem(data, clock.GetUtcNow()) ?? SyncRules.StoredProblem(data.GetRawText())) is { } problem)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = [problem] });
 
             RecordStamp.TryRead(data, out var stamp);
@@ -48,6 +49,9 @@ public static class SettingsEndpoints
         return app;
     }
 
+    private static IResult Send(string stored) =>
+        Results.Text(JsonText.IsWhole(stored) ? stored : SentRecord.OfSettings(stored).GetRawText(), "application/json");
+
     /// <summary>Saves the settings if they are newer than the ones here, and returns whichever is kept.</summary>
     private static async Task<IResult> KeepNewestAsync(StiklingDbContext db, Guid personId, RecordStamp stamp, string data, bool first)
     {
@@ -59,13 +63,14 @@ public static class SettingsEndpoints
             db.PersonSettings.Add(current = new PersonSettings { PersonId = personId, UpdatedAt = stamp.UpdatedAt, Data = data });
         else if (first)
             return Results.StatusCode(StatusCodes.Status412PreconditionFailed);
-        else if (SyncRules.Replaces(stamp, data, new RecordStamp(personId, current.UpdatedAt, null), current.Data))
+        else if ((stamp.UpdatedAt != current.UpdatedAt || !SentRecord.IsCopyOf(SyncKinds.Settings, current.Data, data))
+            && SyncRules.Replaces(stamp, data, new RecordStamp(personId, current.UpdatedAt, null), current.Data))
         {
             current.UpdatedAt = stamp.UpdatedAt;
             current.Data = data;
         }
 
         await db.SaveChangesAsync();
-        return Results.Text(current.Data, "application/json");
+        return Send(current.Data);
     }
 }

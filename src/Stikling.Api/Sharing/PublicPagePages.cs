@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Stikling.Api.Data;
 using Stikling.Api.Photos;
+using Stikling.Api.Sync;
 using Stikling.Core.Compare;
 using Stikling.Core.Models;
 using Stikling.Core.Sharing;
@@ -280,7 +281,7 @@ public static class PublicPagePages
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null)
             .Select(r => r.Data)
             .ToListAsync();
-        return rows.Select(SharePageEndpoints.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
+        return rows.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
     }
 
     private static async Task<PublicSubjects> SubjectsAsync(StiklingDbContext db, Live live)
@@ -313,7 +314,7 @@ public static class PublicPagePages
             .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.DeletedAt == null && ids.Contains(r.SubjectId))
             .Select(r => r.Data)
             .ToListAsync();
-        var photos = rows.Select(SharePageEndpoints.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
+        var photos = rows.Select(SentRecord.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
         return await SharePageEndpoints.WithImagesAsync(db, collectionId, photos);
     }
 
@@ -501,7 +502,7 @@ public static class PublicPagePages
             .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId && r.DeletedAt == null)
             .Select(r => r.Data)
             .SingleOrDefaultAsync();
-        if (data is null || SharePageEndpoints.Read<Photo>(data) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
+        if (data is null || SentRecord.Read<Photo>(data) is not { } photo || !PublicCollectionPage.ShowsPhoto(photo))
             return Results.NotFound();
 
         Plant? plant = null;

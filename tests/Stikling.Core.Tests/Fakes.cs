@@ -900,6 +900,11 @@ internal sealed class FakePhotoSyncStore : IPhotoSyncStore
 
     public Task<bool> IsPhotoDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
 
+    /// <summary>Photos whose record here hasn't been taken by the server.</summary>
+    public HashSet<Guid> Pending { get; } = [];
+
+    public Task<bool> IsPhotoPendingAsync(Guid id) => Task.FromResult(Pending.Contains(id));
+
     private static IReadOnlyList<Guid> Page(SortedSet<Guid> list, Guid? after, int max) =>
         list.Where(id => after is null || ByText.Compare(id, after.Value) > 0).Take(max).ToList();
 }
@@ -1477,6 +1482,11 @@ internal sealed class FakeFileSyncStore : IFileSyncStore
     public HashSet<Guid> Deleted { get; } = [];
 
     public Task<bool> IsFileDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
+
+    /// <summary>Files whose record here hasn't been taken by the server.</summary>
+    public HashSet<Guid> Pending { get; } = [];
+
+    public Task<bool> IsFilePendingAsync(Guid id) => Task.FromResult(Pending.Contains(id));
 }
 
 /// <summary>The attached files' bytes of one collection on the server. Each file counts as <see cref="FileBytes"/> towards <see cref="Limit"/>.</summary>

@@ -22,6 +22,12 @@ public interface IPhotoSyncStore
 
     /// <summary>True when the photo's record on this device is deleted.</summary>
     Task<bool> IsPhotoDeletedAsync(Guid id);
+
+    /// <summary>
+    /// Whether the photo's record is still on the list of changes to send, for example since the server
+    /// refused it. What the server says about the photo is then about an older version of it.
+    /// </summary>
+    Task<bool> IsPhotoPendingAsync(Guid id);
 }
 
 /// <summary>What happened to one image sent to the server.</summary>
@@ -138,6 +144,9 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                     continue;
                 }
 
+                if (refusals.WaitsForRecord(collectionId, id))
+                    continue;
+
                 var keep = false;
                 var sent = false;
                 var turnedAway = false;
@@ -159,6 +168,10 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
 
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden)
                     {
+                        // Final, unless the record here is newer than the one the server answered from. One
+                        // put back here and then refused for its details still needs its images once they're
+                        // put right
+                        keep = await store.IsPhotoPendingAsync(id);
                         turnedAway = false;
                         break;
                     }
@@ -182,6 +195,8 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
 
                 // One the server won't take stays on the list, so it is counted for as long as this device has
                 // the only copy
+                if (keep)
+                    refusals.TurnedAwayForRecord(collectionId, id);
                 if (turnedAway)
                     refused++;
                 else if (!keep)
