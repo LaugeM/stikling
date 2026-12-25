@@ -346,19 +346,21 @@ function webName(name) {
 
 // The same moment written two ways, like Z and +00:00 or with fewer decimals. A Date only holds three
 // decimals, so they are compared apart, up to the seven the app reads.
-function sameMoment(a, b) {
-    const parts = text => {
-        const [, whole, decimals = "", zone] = /^(.+?:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)$/.exec(text ?? "") ?? [];
-        return whole ? `${Date.parse(whole + zone)}.${decimals.slice(0, 7).replace(/0+$/, "")}` : null;
-    };
-    return parts(a) !== null && parts(a) === parts(b);
+function moment(text) {
+    const [, whole, decimals = "", zone] = /^(.+?:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)$/.exec(text ?? "") ?? [];
+    const seconds = whole ? Date.parse(whole + zone) : NaN;
+    return Number.isNaN(seconds) ? null : `${seconds}.${decimals.slice(0, 7).replace(/0+$/, "")}`;
 }
 
 // Whether a stored record is still the version the pages read. They read the last spelling of the field, and
-// a record without it as the first moment there is.
+// a record without it as the first moment there is. A date that can't be read here is never the same as the
+// one the pages read, and refusing it would leave a record nobody can save, so it lets the write through.
 function isVersion(record, version) {
     const last = record && Object.keys(record).findLast(name => webName(name) === "UPDATEDAT");
-    return !!record && sameMoment(last ? record[last] : "0001-01-01T00:00:00Z", version);
+    if (!record)
+        return false;
+    const stored = moment(last ? record[last] : "0001-01-01T00:00:00Z");
+    return stored === null || stored === moment(version);
 }
 
 // With writesOver the value is only put while the stored record still has that updatedAt. Answers whether

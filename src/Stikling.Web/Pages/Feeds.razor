@@ -509,7 +509,7 @@ else
         draft = feed.Copy();
         // As it is saved, so a product's new name isn't taken for something the person changed
         draft.Products = draft.Doses(products);
-        edit = new(draft);
+        edit = new(draft, d => d.Products = d.Doses(products));
     }
 
     private void Cancel()

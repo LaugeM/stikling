@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.Plants;
@@ -67,6 +68,103 @@ public class PropagationFormTests
         change?.Invoke(propagation);
         await propagations.SaveAsync(propagation);
         return propagation;
+    }
+
+    // A sync that brings another device's version while the form is open
+    private void Elsewhere(Propagation propagation, Action<Propagation> change)
+    {
+        var newer = propagation.Copy();
+        newer.UpdatedAt = propagation.UpdatedAt.AddMinutes(1);
+        change(newer);
+        propagations.Propagations[propagation.Id] = newer;
+    }
+
+    private static void Choose(PropagationForm form, EditChoice choice)
+    {
+        foreach (var conflict in form.Edit!.Conflicts)
+            conflict.Choice = choice;
+    }
+
+    [Fact]
+    public async Task The_potted_up_count_is_checked_against_the_plants_there_are_now()
+    {
+        var cutting = await StoredPropagation(p => (p.InitialCount, p.PottedUpCount) = (5, 2));
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        await StoredPlant(p => p.FromPropagationId = cutting.Id);
+        await StoredPlant(p => p.FromPropagationId = cutting.Id);
+        form.Propagation.PottedUpCount = 1;
+
+        var result = await form.SaveAsync([]);
+
+        Assert.Single(result.Errors);
+    }
+
+    [Fact]
+    public async Task Plants_deleted_while_the_form_is_open_do_not_hold_the_count_up()
+    {
+        var cutting = await StoredPropagation(p => (p.InitialCount, p.PottedUpCount) = (5, 1));
+        var plant = await StoredPlant(p => p.FromPropagationId = cutting.Id);
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        plants.Plants.Remove(plant.Id);
+        form.Propagation.PottedUpCount = 0;
+
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        Assert.Equal(0, propagations.Propagations[cutting.Id].PottedUpCount);
+    }
+
+    [Fact]
+    public async Task A_form_left_at_the_question_leaves_no_room_seller_or_container_behind()
+    {
+        var cutting = await StoredPropagation();
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        Elsewhere(cutting, p => p.Nickname = "From the other device");
+        (form.Propagation.Nickname, form.Location, form.SellerText, form.ContainerText) = ("Typed", "Kitchen", "Plant fair", "Glass");
+
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+
+        Assert.Empty(places.Places);
+        Assert.Empty(sellers.Sellers);
+        Assert.Empty(pots.Pots);
+
+        Choose(form, EditChoice.Mine);
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        var stored = propagations.Propagations[cutting.Id];
+        Assert.Equal("Kitchen", places.Current.NameOf(stored.PlaceId));
+        Assert.Equal("Plant fair", sellers.Sellers[stored.SellerId!.Value].Name);
+        Assert.Equal("Glass", pots.Pots[stored.ContainerPotId!.Value].Name);
+    }
+
+    [Fact]
+    public async Task A_container_the_form_links_by_itself_is_not_asked_about()
+    {
+        var glass = new Pot { Name = "Glass", ForPropagation = true };
+        var tray = new Pot { Name = "Tray", ForPropagation = true };
+        await pots.SaveAsync(glass);
+        await pots.SaveAsync(tray);
+        var cutting = await StoredPropagation(p => p.Container = "Glass");
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        Elsewhere(cutting, p => (p.ContainerPotId, p.Container) = (tray.Id, tray.Name));
+        form.Propagation.Nickname = "Typed";
+
+        Assert.False((await form.SaveAsync([])).NeedsAnswer);
+
+        var stored = propagations.Propagations[cutting.Id];
+        Assert.Equal(("Typed", (Guid?)tray.Id), (stored.Nickname, stored.ContainerPotId));
+    }
+
+    [Fact]
+    public async Task A_number_the_form_only_wrote_another_way_is_not_asked_about()
+    {
+        var cutting = await StoredPropagation(p => p.CollectionNumber = "#12");
+        var form = (await Forms().EditAsync(cutting.Id, Label))!;
+        Elsewhere(cutting, p => p.CollectionNumber = "14");
+        form.Propagation.Nickname = "Typed";
+
+        Assert.False((await form.SaveAsync([])).NeedsAnswer);
+
+        Assert.Equal("14", propagations.Propagations[cutting.Id].CollectionNumber);
     }
 
     [Fact]

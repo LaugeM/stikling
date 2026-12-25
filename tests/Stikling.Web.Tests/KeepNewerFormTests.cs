@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Stikling.Core.Feeds;
@@ -168,6 +169,24 @@ public abstract class KeepNewerFormTests<T> : KeepNewerTestSupport where T : Ent
         page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
         Assert.Equal(OtherChanged, Stored.Text(Kind, id, Other));
     }
+
+    [Fact]
+    public async Task A_save_that_never_gets_in_says_so_and_keeps_what_was_typed()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        Stored.BeforeEveryWrite = () => Stored.ChangeElsewhere(Kind, id, "addedByANewerVersion", "again");
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Contains("This was changed somewhere else while it was being saved", page.Find("[role=alert]").TextContent));
+        Assert.Equal("Before", Stored.Text(Kind, id, Mine));
+
+        Stored.BeforeEveryWrite = null;
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+    }
 }
 
 /// <summary>A page whose form opens from Edit on a row of the list, and closes when it has saved.</summary>
@@ -243,6 +262,39 @@ public class KeepNewerSoilMixTests : KeepNewerListFormTests<SoilMix, SoilMixesPa
         page.WaitForAssertion(() => Assert.NotNull(Stored.Record(Kind, mix.Id)["retiredOn"]));
         Assert.Equal("From the other device", Stored.Text(Kind, mix.Id, "notes"));
     }
+
+    [Fact]
+    public async Task Saying_a_mix_is_no_longer_mixed_says_so_when_it_never_gets_in()
+    {
+        var mix = await SeedAsync(Get<IRepository<SoilMix>>(), Before);
+        var page = Open<SoilMixesPage>();
+        page.WaitForAssertion(() => Button(page, "No longer mixing it"));
+        Stored.BeforeEveryWrite = () => Stored.ChangeElsewhere(Kind, mix.Id, "notes", "again");
+
+        Button(page, "No longer mixing it").Click();
+
+        page.WaitForAssertion(() => Assert.NotEmpty(page.Find("[role=alert]").TextContent));
+        Assert.Null(Stored.Record(Kind, mix.Id)["retiredOn"]);
+    }
+
+    [Fact]
+    public async Task The_unit_and_the_amounts_are_one_question()
+    {
+        var mix = await SeedAsync(Get<IRepository<SoilMix>>(),
+            new SoilMix { Name = "Before", Unit = MixUnit.Parts, Ingredients = [new MixIngredient { Name = "Bark", Amount = 2 }] });
+        var page = Open<SoilMixesPage>();
+        page.WaitForAssertion(() => Button(page, "Edit").Click());
+        page.WaitForAssertion(() => page.Find("#mix-name"));
+        Button(page, "Percent").Click();
+        Stored.ChangeElsewhere(Kind, mix.Id, "ingredients", new JsonArray(new JsonObject { ["name"] = "Bark", ["amount"] = 3 }));
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".newer-version fieldset")));
+        Assert.Contains("Bark 2%", page.Find(".newer-version").TextContent);
+        Assert.Contains("3 × Bark", page.Find(".newer-version").TextContent);
+        Assert.Equal("Parts", Stored.Text(Kind, mix.Id, "unit"));
+    }
 }
 
 public class KeepNewerTreatmentRecipeTests : KeepNewerListFormTests<TreatmentRecipe, TreatmentRecipesPage>
@@ -311,6 +363,64 @@ public class KeepNewerPropagationTests : KeepNewerFormTests<Propagation>
     protected override void AssertClosed(IRenderedComponent<IComponent> page) => AssertAt("propagations");
 
     protected override void Type(IRenderedComponent<IComponent> page, string text) => page.Find("#nickname").Change(text);
+
+    [Fact]
+    public async Task A_newer_count_that_does_not_fit_is_asked_about_with_the_reason()
+    {
+        var cutting = await SeedAsync(Get<IPropagationRepository>(), new Propagation { Nickname = "Before", InitialCount = 5, StartedOn = Today.AddDays(-10) });
+        var page = Render<PropagationEditPage>(p => p.Add(x => x.Id, cutting.Id));
+        page.WaitForAssertion(() => page.Find("#nickname"));
+        page.Find("#count").Change("3");
+        Stored.ChangeElsewhere(Kind, cutting.Id, "failedCount", 4);
+        Stored.ChangeElsewhere(Kind, cutting.Id, "sitterNote", "From the other device");
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".newer-version fieldset")));
+        var asked = page.Find(".newer-version").TextContent;
+        Assert.Contains("doesn't fit with something that was changed somewhere else", asked);
+        Assert.NotEmpty(page.FindAll(".newer-version li"));
+        Assert.Contains("As it was when you opened it", asked);
+        Assert.DoesNotContain("What you typed", page.Find(".newer-version fieldset").TextContent);
+    }
+
+    [Fact]
+    public async Task Saving_with_a_choice_missing_says_where()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        page.Find("#sitter-note").Change("Typed");
+        Stored.ChangeElsewhere(Kind, id, "nickname", "From the other device");
+        Stored.ChangeElsewhere(Kind, id, "sitterNote", "From the other device");
+        Save(page);
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".newer-version fieldset").Count));
+        Assert.DoesNotContain("You haven't chosen here yet", page.Markup);
+        page.Find(".newer-version input[value=mine]").Change("mine");
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Contains("You haven't chosen here yet", page.Markup));
+        var fieldsets = page.FindAll(".newer-version fieldset");
+        Assert.DoesNotContain("You haven't chosen here yet", fieldsets[0].TextContent);
+        Assert.Contains("You haven't chosen here yet", fieldsets[1].TextContent);
+        Assert.Equal(page.Find(".newer-missing").Id, fieldsets[1].GetAttribute("aria-describedby"));
+
+        page.FindAll(".newer-version input[value=newer]")[1].Change("newer");
+        Assert.DoesNotContain("You haven't chosen here yet", page.Markup);
+    }
+
+    [Fact]
+    public async Task A_room_that_was_only_typed_has_its_name_in_the_question()
+    {
+        var (id, page) = await OpenFormAsync();
+        page.Find(".room-chip.new").Click();
+        page.Find(".room-picker input").Input("Kitchen");
+        Stored.ChangeElsewhere(Kind, id, "placeId", Guid.NewGuid().ToString());
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Contains("Kitchen", page.Find(".newer-version fieldset").TextContent));
+    }
 }
 
 public class KeepNewerWishTests : KeepNewerFormTests<Wish>

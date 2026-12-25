@@ -357,6 +357,97 @@ public class RecordEditTests
         Assert.Equal((4, 4), (store[draft].InitialCount, store[draft].PottedUpCount));
     }
 
+    // Each pair would be a record nobody wrote if one half came from here and the other from elsewhere
+    [Fact]
+    public Task A_mix_keeps_its_amounts_with_the_unit_they_are_counted_in() => AssertOneQuestion(
+        new SoilMix { Name = "Aroid", Unit = MixUnit.Parts, Ingredients = [new() { Name = "Bark", Amount = 2 }] },
+        here => here.Unit = MixUnit.Percent,
+        elsewhere => elsewhere.Ingredients = [new() { Name = "Bark", Amount = 3 }],
+        nameof(SoilMix.Ingredients), nameof(SoilMix.Unit));
+
+    [Fact]
+    public Task Amounts_added_elsewhere_do_not_stay_on_a_mix_that_no_longer_counts_them() => AssertOneQuestion(
+        new SoilMix { Name = "Aroid", Unit = MixUnit.Parts, Ingredients = [new() { Name = "Bark", Amount = 2 }] },
+        here =>
+        {
+            here.Unit = MixUnit.None;
+            here.Tidy();
+        },
+        elsewhere => elsewhere.Ingredients = [new() { Name = "Bark", Amount = 2 }, new() { Name = "Perlite", Amount = 1 }],
+        nameof(SoilMix.Ingredients), nameof(SoilMix.Unit));
+
+    [Fact]
+    public Task A_recipe_keeps_its_ingredients_with_the_days_before_eating() => AssertOneQuestion(
+        new TreatmentRecipe { Name = "Soap", Ingredients = [new() { Name = "Soap" }], DaysBeforeEating = 1 },
+        here => here.DaysBeforeEating = 0,
+        elsewhere => elsewhere.Ingredients = [new() { Name = "Something stronger" }],
+        nameof(TreatmentRecipe.Ingredients), nameof(TreatmentRecipe.DaysBeforeEating));
+
+    [Fact]
+    public Task A_plan_keeps_its_steps_with_the_wait_before_the_next_round() => AssertOneQuestion(
+        new TreatmentPlan { Name = "Mites", Steps = [new() { What = "Shower" }], RepeatAfterDays = 7 },
+        here => here.RepeatAfterDays = 3,
+        elsewhere => elsewhere.Steps = [new() { What = "Shower" }, new() { What = "Spray", DaysAfter = 5 }],
+        nameof(TreatmentPlan.Steps), nameof(TreatmentPlan.RepeatAfterDays));
+
+    [Fact]
+    public Task A_plant_keeps_how_it_rests_with_when_it_grows() => AssertOneQuestion(
+        new Plant { Nickname = "Tulip", GrowingSeason = GrowingSeason.Summer },
+        here => here.RestHow = RestKind.Cooler,
+        elsewhere => elsewhere.GrowingSeason = GrowingSeason.NoRest,
+        nameof(Plant.GrowingSeason), nameof(Plant.RestHow));
+
+    [Fact]
+    public Task A_plant_keeps_its_soil_mix_with_the_soil() => AssertOneQuestion(
+        new Plant { Nickname = "Hoya", Medium = GrowingMedium.Soil },
+        here => here.SoilMixId = Guid.NewGuid(),
+        elsewhere => elsewhere.Medium = GrowingMedium.Leca,
+        nameof(Plant.Medium), nameof(Plant.SoilMixId));
+
+    [Fact]
+    public Task A_cutting_keeps_its_soil_mix_with_the_soil() => AssertOneQuestion(
+        new Propagation { Nickname = "Hoya", Medium = GrowingMedium.Soil },
+        here => here.SoilMixId = Guid.NewGuid(),
+        elsewhere => elsewhere.Medium = GrowingMedium.Water,
+        nameof(Propagation.Medium), nameof(Propagation.SoilMixId));
+
+    [Fact]
+    public Task What_came_up_stays_with_a_start_from_seed() => AssertOneQuestion(
+        new Propagation { Nickname = "Hoya", Type = PropagationType.Seed, InitialCount = 5 },
+        here => here.SeedsGerminated = 3,
+        elsewhere => elsewhere.Type = PropagationType.Corm,
+        nameof(Propagation.Type), nameof(Propagation.SeedsGerminated));
+
+    private static async Task AssertOneQuestion<T>(T record, Action<T> here, Action<T> elsewhere, params string[] fields) where T : Entity
+    {
+        var store = new Device<T>();
+        await store.SaveAsync(record);
+        var draft = (await store.GetAsync(record.Id))!;
+        var edit = new RecordEdit<T>(draft);
+        here(draft);
+        store.Elsewhere(draft, elsewhere);
+
+        Assert.False((await edit.SaveAsync(draft, store)).Saved);
+
+        Assert.Equal(fields.Order(), Assert.Single(edit.Conflicts).Fields.Order());
+    }
+
+    [Fact]
+    public async Task Only_a_newer_value_that_can_solve_it_is_asked_about()
+    {
+        var store = new Device<Propagation>();
+        var cutting = new Propagation { InitialCount = 5 };
+        await store.SaveAsync(cutting);
+        var draft = (await store.GetAsync(cutting.Id))!;
+        var edit = new RecordEdit<Propagation>(draft);
+        draft.InitialCount = 3;
+        store.Elsewhere(draft, p => (p.PottedUpCount, p.SitterNote, p.Nickname) = (4, "Water on Sundays", "Corms"));
+
+        await edit.SaveAsync(draft, store, p => p.InitialCount < p.PottedUpCount ? ["Too few"] : []);
+
+        Assert.Equal([nameof(Propagation.PottedUpCount)], Assert.Single(edit.Conflicts).Fields);
+    }
+
     /// <summary>A device's storage: what is saved is a copy, and <see cref="Elsewhere"/> is a sync that brings a newer one.</summary>
     private sealed class Device<T> : IRepository<T> where T : Entity
     {

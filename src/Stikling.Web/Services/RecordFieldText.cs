@@ -50,7 +50,7 @@ public static partial class RecordFieldText
         // The names picked in a note are in its text
         if (record is EntryDraft { Text: var text } && conflict.Fields.Contains(nameof(EntryDraft.Mentions)))
             return [new(null, string.IsNullOrWhiteSpace(text) ? Strings.Shared.NewerEmpty : text.Trim())];
-        if (record is SoilMix mix && conflict.Fields is [nameof(SoilMix.Ingredients)] && mix.Ingredients.Count > 0)
+        if (record is SoilMix mix && conflict.Fields.Contains(nameof(SoilMix.Ingredients)) && mix.Ingredients.Count > 0)
             return [new(null, mix.Recipe)];
 
         var shown = Shown(conflict, record.GetType());

@@ -721,7 +721,10 @@ else
             editError = null;
             var outcome = await edit.SaveAsync(draft, asNotes: !Access.CanEdit);
             if (!outcome.Saved)
+            {
+                editError = outcome.Errors.Count > 0 ? string.Join(" ", outcome.Errors) : null;
                 return;
+            }
             CancelEdit();
             await OnMeasurementsChanged.InvokeAsync();
         }

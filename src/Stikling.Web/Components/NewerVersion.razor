@@ -18,15 +18,29 @@
     {
         <h2 id="newer-version-title">@Strings.Shared.NewerTitle</h2>
         <p>@Strings.Shared.NewerText</p>
+        @if (Edit.Reasons.Count > 0)
+        {
+            <p class="newer-reasons">@Strings.Shared.NewerReasons</p>
+            <ul>
+                @foreach (var reason in Edit.Reasons)
+                {
+                    <li>@reason</li>
+                }
+            </ul>
+        }
         @for (var i = 0; i < Edit.Conflicts.Count; i++)
         {
             var conflict = Edit.Conflicts[i];
             var group = $"newer-{i}";
             var ownEntry = own.GetValueOrDefault(conflict);
-            <fieldset @key="conflict">
+            <fieldset @key="conflict" id="@group" tabindex="-1" aria-describedby="@(IsMissing(conflict) ? $"{group}-missing" : null)">
                 <legend>@RecordFieldText.Heading(conflict, newer.GetType(), ownEntry)</legend>
+                @if (IsMissing(conflict))
+                {
+                    <p id="@group-missing" class="newer-missing">@Strings.Shared.NewerMissing</p>
+                }
                 <div class="newer-choices">
-                    @Option(conflict, EditChoice.Mine, group, Strings.Shared.NewerMine, RecordFieldText.Lines(conflict, mine, NameOf, ownEntry))
+                    @Option(conflict, EditChoice.Mine, group, conflict.WasTyped ? Strings.Shared.NewerMine : Strings.Shared.NewerAsOpened, RecordFieldText.Lines(conflict, mine, NameOf, ownEntry))
                     @Option(conflict, EditChoice.Newer, group, Strings.Shared.NewerTheirs, RecordFieldText.Lines(conflict, newer, NameOf, ownEntry))
                 </div>
             </fieldset>
@@ -57,7 +71,9 @@
     private readonly Dictionary<EditConflict, OwnEntry?> own = [];
     private int shown;
 
-    private string? NameOf(Guid id) => names.GetValueOrDefault(id);
+    private string? NameOf(Guid id) => Edit.NewNames.GetValueOrDefault(id) ?? names.GetValueOrDefault(id);
+
+    private static bool IsMissing(EditConflict conflict) => conflict is { WasSkipped: true, Choice: null };
 
     protected override async Task OnParametersSetAsync()
     {
@@ -83,7 +99,9 @@
         if (shown == Edit.TimesAsked)
             return;
         shown = Edit.TimesAsked;
-        await Scripts.ShowAlertAsync("newer-version");
+        // After a save with a choice missing, the first one that is still open
+        var missing = Edit.Conflicts.ToList().FindIndex(IsMissing);
+        await Scripts.ShowAlertAsync(missing < 0 ? "newer-version" : $"newer-{missing}");
     }
 
     private Task BringBackAsync()

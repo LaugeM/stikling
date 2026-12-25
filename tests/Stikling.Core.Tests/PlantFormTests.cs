@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.Pests;
@@ -349,6 +350,162 @@ public class PlantFormTests
         await form.SaveAsync([]);
 
         Assert.False(plants.Plants[saved.Id].InTransition);
+    }
+
+    // A sync that brings another device's version while the form is open
+    private void Elsewhere(Plant plant, Action<Plant> change)
+    {
+        var newer = plant.Copy();
+        newer.UpdatedAt = plant.UpdatedAt.AddMinutes(1);
+        change(newer);
+        plants.Plants[plant.Id] = newer;
+    }
+
+    private static void Choose(PlantForm form, EditChoice choice)
+    {
+        foreach (var conflict in form.Edit!.Conflicts)
+            conflict.Choice = choice;
+    }
+
+    [Fact]
+    public async Task A_form_left_at_the_question_leaves_no_room_or_seller_behind()
+    {
+        var plant = await Stored();
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.Nickname = "From the other device");
+        (form.Plant.Nickname, form.Location, form.SellerText) = ("Typed", "Kitchen / Window", "Plant fair");
+
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+
+        Assert.Empty(places.Places);
+        Assert.Empty(sellers.Sellers);
+
+        Choose(form, EditChoice.Mine);
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        var stored = plants.Plants[plant.Id];
+        Assert.Equal("Kitchen / Window", places.Current.NameOf(stored.PlaceId));
+        Assert.Equal("Plant fair", sellers.Sellers[stored.SellerId!.Value].Name);
+    }
+
+    [Fact]
+    public async Task A_room_that_was_not_kept_is_not_made()
+    {
+        var bedroom = places.Add("Bedroom");
+        var plant = await Stored();
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.PlaceId = bedroom.Id);
+        form.Location = "Kitchen";
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+
+        Choose(form, EditChoice.Newer);
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        Assert.Equal(bedroom.Id, plants.Plants[plant.Id].PlaceId);
+        Assert.Equal(bedroom.Id, Assert.Single(places.Places).Key);
+    }
+
+    [Fact]
+    public async Task Quarantine_does_not_follow_a_place_that_was_not_kept()
+    {
+        var (balcony, living) = OutdoorAndIndoor();
+        var terrace = places.Add("Terrace");
+        terrace.Outdoors = true;
+        var plant = await Stored(p => p.PlaceId = balcony.Id);
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.PlaceId = terrace.Id);
+        form.Location = living.Name;
+        form.BackQuarantine = true;
+        Assert.True((await form.SaveAsync([])).NeedsAnswer);
+
+        Choose(form, EditChoice.Newer);
+        var result = await form.SaveAsync([]);
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(terrace.Id, plants.Plants[plant.Id].PlaceId);
+        Assert.False(plants.Plants[plant.Id].InQuarantine);
+    }
+
+    [Fact]
+    public async Task Quarantine_follows_the_place_that_was_kept()
+    {
+        var (balcony, living) = OutdoorAndIndoor();
+        var terrace = places.Add("Terrace");
+        terrace.Outdoors = true;
+        var plant = await Stored(p => p.PlaceId = balcony.Id);
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.PlaceId = terrace.Id);
+        form.Location = living.Name;
+        form.BackQuarantine = true;
+        await form.SaveAsync([]);
+
+        Choose(form, EditChoice.Mine);
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        Assert.Equal(living.Id, plants.Plants[plant.Id].PlaceId);
+        Assert.Equal(Today, plants.Plants[plant.Id].QuarantinedSince);
+    }
+
+    [Fact]
+    public async Task A_seller_the_form_links_by_itself_is_not_asked_about()
+    {
+        var fair = new Seller { Name = "Plant fair" };
+        var shop = new Seller { Name = "Shop" };
+        await sellers.SaveAsync(fair);
+        await sellers.SaveAsync(shop);
+        var plant = await Stored(p => p.Source = "Plant fair");
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => (p.SellerId, p.Source) = (shop.Id, shop.Name));
+        form.Plant.Nickname = "Typed";
+
+        var result = await form.SaveAsync([]);
+
+        Assert.False(result.NeedsAnswer);
+        var stored = plants.Plants[plant.Id];
+        Assert.Equal(("Typed", (Guid?)shop.Id), (stored.Nickname, stored.SellerId));
+    }
+
+    [Fact]
+    public async Task A_number_the_form_only_wrote_another_way_is_not_asked_about()
+    {
+        var plant = await Stored(p => p.CollectionNumber = "#12");
+        Assert.NotEqual("#12", CollectionNumbers.Normalize("#12"));
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.CollectionNumber = "14");
+        form.Plant.Nickname = "Typed";
+
+        Assert.False((await form.SaveAsync([])).NeedsAnswer);
+
+        Assert.Equal(("Typed", "14"), (plants.Plants[plant.Id].Nickname, plants.Plants[plant.Id].CollectionNumber));
+    }
+
+    [Fact]
+    public async Task A_place_that_is_gone_is_not_asked_about_when_the_plant_was_moved_elsewhere()
+    {
+        var bedroom = places.Add("Bedroom");
+        var plant = await Stored(p => p.PlaceId = Guid.NewGuid());
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        Elsewhere(plant, p => p.PlaceId = bedroom.Id);
+        form.Plant.Nickname = "Typed";
+
+        Assert.False((await form.SaveAsync([])).NeedsAnswer);
+
+        Assert.Equal(bedroom.Id, plants.Plants[plant.Id].PlaceId);
+    }
+
+    [Fact]
+    public async Task A_room_renamed_while_the_form_is_open_is_not_made_again_under_its_old_name()
+    {
+        var kitchen = places.Add("Kitchen");
+        var plant = await Stored(p => p.PlaceId = kitchen.Id);
+        var form = (await Forms().EditAsync(plant.Id, Label))!;
+        places.Places[kitchen.Id] = new Place { Id = kitchen.Id, Name = "Big kitchen", CreatedAt = kitchen.CreatedAt };
+        form.Plant.Nickname = "Typed";
+
+        Assert.Empty((await form.SaveAsync([])).Errors);
+
+        Assert.Equal(kitchen.Id, plants.Plants[plant.Id].PlaceId);
+        Assert.Single(places.Places);
     }
 
     private async Task<OwnField> NumberField()

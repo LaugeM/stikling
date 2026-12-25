@@ -5,6 +5,7 @@
     background: var(--pa-surface);
     border: 1px solid var(--pa-green);
     border-radius: 0.75rem;
+    scroll-margin-top: calc(var(--pa-header-height) + 1rem);
 }
 
 .newer-version h2 {
@@ -23,6 +24,22 @@
     padding: 0;
     background: none;
     border: 0;
+    scroll-margin-top: calc(var(--pa-header-height) + 1rem);
+}
+
+.newer-version ul {
+    margin-bottom: 1rem;
+    padding-left: 1.25rem;
+    max-width: 65ch;
+}
+
+.newer-version .newer-reasons {
+    margin-bottom: 0.25rem;
+}
+
+.newer-version .newer-missing {
+    margin-bottom: 0.4rem;
+    color: var(--pa-alert);
 }
 
 .newer-version fieldset:last-child {

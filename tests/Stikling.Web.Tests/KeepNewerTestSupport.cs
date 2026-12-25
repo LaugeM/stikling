@@ -9,6 +9,7 @@ using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
+using Stikling.Core.Pots;
 using Stikling.Core.Products;
 using Stikling.Core.Propagations;
 using Stikling.Core.Sellers;
@@ -40,6 +41,8 @@ public abstract class KeepNewerTestSupport : FormPageTestSupport
         Services.AddSingleton<IPlantRepository, IndexedDbPlantRepository>();
         Services.AddSingleton<IPropagationRepository, IndexedDbPropagationRepository>();
         Services.AddSingleton<IWishRepository, IndexedDbWishRepository>();
+        Services.AddSingleton<IPotRepository, IndexedDbPotRepository>();
+        Services.AddSingleton<PotService>();
         Services.AddSingleton<ITimelineRepository, IndexedDbTimelineRepository>();
         Services.AddSingleton<IMeasurementRepository, IndexedDbMeasurementRepository>();
         Services.AddSingleton(EmptyRepository.Of<ISupplyRepository>());

@@ -20,6 +20,9 @@ internal sealed class StoredRecords : IJSRuntime, IJSObjectReference
     /// <summary>Runs just before the next write, like a sync that lands between the form's read and its write.</summary>
     public Action? BeforeNextWrite { get; set; }
 
+    /// <summary>Runs before every write until it is taken off, like a sync that never lets the form in.</summary>
+    public Action? BeforeEveryWrite { get; set; }
+
     private Dictionary<string, JsonObject> In(string store) =>
         stores.TryGetValue(store, out var records) ? records : stores[store] = [];
 
@@ -54,6 +57,9 @@ internal sealed class StoredRecords : IJSRuntime, IJSObjectReference
             record.Remove(field);
     }
 
+    /// <summary>A record that is no longer in the database at all, like after signing in to another collection.</summary>
+    public void Forget<T>(RecordKind<T> kind, Guid id) where T : Entity => In(kind.Name).Remove(id.ToString());
+
     private static void Move(JsonObject record) => record["updatedAt"] =
         DateTimeOffset.Parse(record["updatedAt"]!.ToString(), CultureInfo.InvariantCulture).AddMinutes(1).ToString("o", CultureInfo.InvariantCulture);
 
@@ -83,6 +89,7 @@ internal sealed class StoredRecords : IJSRuntime, IJSObjectReference
             BeforeNextWrite = null;
             first();
         }
+        BeforeEveryWrite?.Invoke();
         var value = JsonSerializer.SerializeToNode(args[1], Web)!.AsObject();
         var records = In((string)args[0]!);
         var id = value["id"]!.ToString();

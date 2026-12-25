@@ -501,7 +501,7 @@ else
         errors = [];
         confirming = null;
         draft = use.Mix.Copy();
-        edit = new(draft);
+        edit = new(draft, m => m.Tidy());
     }
 
     private void Cancel()
@@ -557,20 +557,26 @@ else
     private async Task RetireAsync(SoilMix mix)
     {
         busy = true;
+        errors = [];
         try
         {
-            var change = new RecordEdit<SoilMix>(mix);
+            var change = new RecordEdit<SoilMix>(mix, m => m.Tidy());
             var saved = mix.Copy();
             saved.RetiredOn = mix.IsRetired ? null : Today;
             // Deleted elsewhere, there is nothing left to retire. Retired or brought back elsewhere, that stands.
             // Either way the list shows it as it is now
             await Repository.SaveAsync(saved, change);
-            await ReloadAfterSaveAsync(LoadAsync);
+        }
+        catch (InvalidOperationException e)
+        {
+            errors = [e.Message];
+            return;
         }
         finally
         {
             busy = false;
         }
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ConfirmAsync(MixUse use)

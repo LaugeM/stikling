@@ -1631,6 +1631,15 @@ Måske</value>
   <data name="NewerMine" xml:space="preserve">
     <value>Det du har skrevet</value>
   </data>
+  <data name="NewerAsOpened" xml:space="preserve">
+    <value>Som det var da du åbnede</value>
+  </data>
+  <data name="NewerReasons" xml:space="preserve">
+    <value>Det du har skrevet, passer ikke sammen med noget der er ændret et andet sted:</value>
+  </data>
+  <data name="NewerMissing" xml:space="preserve">
+    <value>Du har ikke valgt her endnu.</value>
+  </data>
   <data name="NewerTheirs" xml:space="preserve">
     <value>Den nyere</value>
   </data>

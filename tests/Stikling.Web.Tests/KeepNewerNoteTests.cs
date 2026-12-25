@@ -96,6 +96,62 @@ public class KeepNewerNoteTests : KeepNewerFormTests<TimelineEntry>
             m => m["deletedAt"] is null && m["value"]!.ToString() == "12"));
     }
 
+    // Clearing the text of a note with a measurement leaves an entry of the measurement
+    private void ClearTextElsewhere(Guid id)
+    {
+        Stored.ChangeElsewhere(Kind, id, "text", "Measured: 12 cm tall");
+        Stored.ChangeElsewhere(Kind, id, "event", nameof(TimelineEvent.Measured));
+        Stored.ChangeElsewhere(Kind, id, "kind", nameof(TimelineKind.Change));
+        Stored.ChangeElsewhere(Kind, id, "comesBackOn", null);
+    }
+
+    [Fact]
+    public async Task Text_typed_here_is_kept_when_the_text_was_cleared_elsewhere()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        ClearTextElsewhere(id);
+        Save(page);
+        page.WaitForAssertion(() => page.Find(".newer-version input[value=mine]").Change("mine"));
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        Assert.Equal(nameof(TimelineKind.Note), Stored.Text(Kind, id, "kind"));
+        Assert.Null(Stored.Record(Kind, id)["event"]);
+        Assert.Single(Stored.All(RecordKinds.Measurements), m => m["deletedAt"] is null);
+    }
+
+    [Fact]
+    public async Task A_day_to_come_back_on_is_not_dropped_when_the_text_was_cleared_elsewhere()
+    {
+        var (id, page) = await OpenFormAsync();
+        var day = page.Find(".entry-editor .bring-back input[type=date]");
+        day.Change(Today.AddDays(30).ToString("yyyy-MM-dd"));
+        ClearTextElsewhere(id);
+        Save(page);
+        page.WaitForAssertion(() => page.Find(".newer-version input[value=mine]").Change("mine"));
+
+        Save(page);
+
+        page.WaitForAssertion(() => Assert.Contains("needs some text to come back", page.Markup));
+        Assert.Equal("Measured: 12 cm tall", Stored.Text(Kind, id, "text"));
+    }
+
+    [Fact]
+    public async Task A_note_that_is_gone_from_the_store_can_be_brought_back()
+    {
+        var (id, page) = await OpenFormAsync();
+        Type(page, "Typed");
+        Stored.Forget(Kind, id);
+        Save(page);
+
+        page.WaitForAssertion(() => page.Find(".newer-version .btn-outline-primary").Click());
+
+        page.WaitForAssertion(() => Assert.Equal("Typed", Stored.Text(Kind, id, Mine)));
+        Assert.Equal(plantId.ToString(), Stored.Text(Kind, id, "subjectId"));
+    }
+
     [Fact]
     public async Task What_is_typed_stays_when_a_sync_takes_the_note_away()
     {

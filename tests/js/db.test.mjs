@@ -42,6 +42,19 @@ test("a write over a version is only stored while that version is still the stor
     assert.equal(await db.put("plants", { ...typed }, false, "2026-01-02T01:00:00.0000000+01:00"), true);
 });
 
+test("a stored date that can't be read doesn't keep a record from being saved", async () => {
+    install();
+    const db = await importFresh(DB, "writesOverUnreadable");
+    const typed = { id: "p1", updatedAt: "2026-01-02T00:00:00Z", nickname: "Typed" };
+
+    // The pages read the first two as a moment. The rest are dates nothing in the app writes
+    for (const updatedAt of ["2026-01-01T10:00Z", "2026-01-01", "not a date", "", null, "2026-99-99T10:00:00Z"]) {
+        await db.put("plants", { id: "p1", updatedAt });
+        assert.equal(await db.put("plants", { ...typed }, false, "2026-01-01T10:00:00.0000000+00:00"), true, String(updatedAt));
+        assert.equal((await db.get("plants", "p1")).nickname, "Typed");
+    }
+});
+
 test("a write over a version of a record that isn't there is turned down", async () => {
     install();
     const db = await importFresh(DB, "writesOverMissing");

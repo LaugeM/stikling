@@ -2161,6 +2161,18 @@ Maybe</value>
     <value>What you typed</value>
     <comment>Over the value that is in the form, one of the two to choose between.</comment>
   </data>
+  <data name="NewerAsOpened" xml:space="preserve">
+    <value>As it was when you opened it</value>
+    <comment>Used instead of NewerMine over a value that nobody changed in the form.</comment>
+  </data>
+  <data name="NewerReasons" xml:space="preserve">
+    <value>What you typed doesn't fit with something that was changed somewhere else:</value>
+    <comment>Under NewerText. Followed by a list of what would be wrong if both were saved, in the same words as the form's own errors.</comment>
+  </data>
+  <data name="NewerMissing" xml:space="preserve">
+    <value>You haven't chosen here yet.</value>
+    <comment>Under the name of a field to choose a version of, when the person saved again without choosing.</comment>
+  </data>
   <data name="NewerTheirs" xml:space="preserve">
     <value>The newer one</value>
     <comment>Over the value that was saved somewhere else, one of the two to choose between.</comment>
