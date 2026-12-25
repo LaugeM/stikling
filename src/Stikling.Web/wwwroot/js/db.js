@@ -808,7 +808,8 @@ export async function prepareSync(openId, target, confirmed) {
                 if (counts.some(request => request.result !== 0)) return;
                 const cursor = changes.result;
                 if (!cursor) allow();
-                else if (cursor.value.kind === "settings") cursor.continue();
+                // Taking over deletes the settings of the person before, and these are nowhere else
+                else if (cursor.value.kind === "settings" && !someoneElses) cursor.continue();
             };
         }
         different.onsuccess = () => {

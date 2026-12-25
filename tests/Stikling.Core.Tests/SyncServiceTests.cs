@@ -665,6 +665,8 @@ public class SyncServiceTests
         var result = await Sync(phone);
 
         Assert.True(result.Received > 0);
+        Assert.True(result.ReplacedSettings);
+        Assert.False((await Sync(phone)).ReplacedSettings);
         Assert.Equal(ThemeMode.Dark, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
         Assert.Equal("Dark", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
         Assert.Empty(phone.Pending);
@@ -688,7 +690,7 @@ public class SyncServiceTests
         phone.Save(SyncKinds.Settings, new UserSettings { UpdatedAt = Monday.AddDays(1), Theme = ThemeMode.Dark });
         phone.InheritedSettings = true;
 
-        await Sync(phone);
+        Assert.True((await Sync(phone)).ReplacedSettings);
 
         var kept = (await server.GetSettingsAsync())!.Value;
         Assert.True(kept.GetProperty("highContrast").GetBoolean());

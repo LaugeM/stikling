@@ -1100,6 +1100,33 @@ test("the question can say whose settings go when somebody else takes the databa
     assert.equal(await db.whoseSettings("second"), "unsent");
 });
 
+test("settings somebody else never sent are asked about when they are all there is", async () => {
+    install();
+    const db = await importFresh(DB, "settings-only");
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    const next = { ...target, subject: "second", personId: "other", collectionId: "other" };
+    await db.prepareSync(null, target, false);
+    await db.put("settings", { id: SETTINGS, theme: 2 });
+    await db.forgetSyncState();
+
+    await db.noteSignIn("second");
+    assert.equal(await db.prepareSync(null, next, false), false);
+    assert.equal((await db.get("settings", SETTINGS)).theme, 2);
+    assert.equal(await db.isPending("settings", SETTINGS), true);
+
+    // The one who made them is let in without a question
+    await db.noteSignIn("first");
+    assert.equal(await db.prepareSync(null, target, false), true);
+    assert.equal(await db.isPending("settings", SETTINGS), true);
+
+    // Sent, they are on the server too, so nothing is lost
+    await db.markSent(await db.getPending(["settings"], 10));
+    await db.forgetSyncState();
+    await db.noteSignIn("second");
+    assert.equal(await db.prepareSync(null, next, false), true);
+    assert.equal(await db.get("settings", SETTINGS) ?? null, null);
+});
+
 test("settings from a deleted account give way to those the next person has on the server", async () => {
     install();
     const db = await importFresh(DB, "settings-inherited");

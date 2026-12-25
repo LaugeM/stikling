@@ -101,6 +101,10 @@ public sealed class SyncRunner(
 
     /// <summary>Whose the settings here are, which says what becomes of them when the person agrees.</summary>
     public SettingsFrom ChoiceSettings { get; private set; }
+
+    /// <summary>False when there is nothing here but settings, so the question can't be about plants.</summary>
+    public bool ChoiceHasData { get; private set; }
+
     private SyncChoice? confirmed;
 
     /// <summary>One attempt only, for the person and collection named on the Account page.</summary>
@@ -512,8 +516,11 @@ public sealed class SyncRunner(
     {
         // The sign out can navigate away before it returns. Reset the cursor first.
         var attempt = Guid.NewGuid();
+        bool mainIsOthers;
         try
         {
+            // Nobody can say once the session is over
+            mainIsOthers = await collections.IsMainSomeoneElsesAsync();
             await store.ForgetStateAsync(attempt);
         }
         catch (JSException e)
@@ -533,7 +540,7 @@ public sealed class SyncRunner(
             throw;
         }
 
-        return await AfterSessionAsync(remove, deleted: false);
+        return await AfterSessionAsync(remove, mainIsOthers, deleted: false);
     }
 
     /// <summary>
@@ -550,12 +557,13 @@ public sealed class SyncRunner(
         try
         {
             string? subject;
-            bool ownsMain;
+            bool ownsMain, mainIsOthers;
             try
             {
                 // Nobody can say who it was once the sign-in is deleted
                 subject = (await account.LoadAsync()).Subject;
                 ownsMain = await collections.OwnsMainAsync();
+                mainIsOthers = await collections.IsMainSomeoneElsesAsync();
                 await api.DeleteMeAsync();
                 await account.DeleteUserAsync();
             }
@@ -571,7 +579,7 @@ public sealed class SyncRunner(
             if (!mainGoes)
                 await ReleaseMainAsync(subject, ownsMain);
 
-            var left = await AfterSessionAsync(remove, deleted: true);
+            var left = await AfterSessionAsync(remove, mainIsOthers, deleted: true);
             if (left.Any(c => c.IsMain) && await ReleaseMainAsync(subject, ownsMain))
                 left = [.. left.Select(c => c.IsMain ? c with { Subject = null, PersonId = null, CollectionId = null } : c)];
             return left;
@@ -607,7 +615,7 @@ public sealed class SyncRunner(
     /// if that hadn't happened, so it is logged, and what couldn't be removed is in the answer. Signed out, the main
     /// database is the one that opens.
     /// </summary>
-    private async Task<IReadOnlyList<DeviceCopy>> AfterSessionAsync(IReadOnlyList<DeviceCopy> remove, bool deleted)
+    private async Task<IReadOnlyList<DeviceCopy>> AfterSessionAsync(IReadOnlyList<DeviceCopy> remove, bool mainIsOthers, bool deleted)
     {
         // No page may go on showing what was removed, or the copy of someone who isn't signed in
         var openId = collections.OpenId;
@@ -647,7 +655,7 @@ public sealed class SyncRunner(
         try
         {
             if (remove.Count > 0 || openId is not null)
-                await ApplySettingsAsync(orDefault: remove.Count > 0 || await collections.IsMainSomeoneElsesAsync());
+                await ApplySettingsAsync(orDefault: remove.Count > 0 || mainIsOthers);
         }
         catch (JSException e)
         {
@@ -811,9 +819,10 @@ public sealed class SyncRunner(
             {
                 ChoiceHasSeparateCopy = openId is null && await store.HasSeparateDatabaseAsync(collection.Id);
                 ChoiceSettings = settingsFrom;
+                ChoiceHasData = await collections.OpenHasDataAsync();
                 AwaitingConfirmation = choice;
                 ShowingConfirmation = true;
-                Problem = F(Strings.Account.ConfirmSync, choice.Name);
+                Problem = F(ChoiceHasData ? Strings.Account.ConfirmSync : Strings.Account.ConfirmSyncNoPlants, choice.Name);
                 CollectionId = null;
                 LastSynced = null;
                 return;
@@ -858,9 +867,10 @@ public sealed class SyncRunner(
             // The records are in, so the first sync's notice can go while the photos carry on
             StatusChanged?.Invoke();
 
-            // The person's own database can have opened beside plants somebody else kept, still looking like theirs
+            // The person's own database can have opened beside plants somebody else kept, still looking like theirs.
+            // The same goes for one whose settings took the place of a deleted account's
             if (result.Received > 0 || first)
-                await ApplySettingsAsync(orDefault: first && openId is not null && await collections.IsMainSomeoneElsesAsync());
+                await ApplySettingsAsync(orDefault: result.ReplacedSettings || first && openId is not null && await collections.IsMainSomeoneElsesAsync());
 
             if (result.Received > 0 || adopted)
                 NotifyChanged();
@@ -1037,7 +1047,12 @@ public sealed class SyncRunner(
 
             // Signed out, the main database is the one that opens
             if (collections.IsSharedOpen)
-                await collections.SwitchToAsync(null);
+            {
+                var mainIsOthers = await collections.IsMainSomeoneElsesAsync();
+                await collections.UseMainAsync();
+                await ApplySettingsAsync(orDefault: mainIsOthers);
+                await collections.OpenMainAsync();
+            }
         }
         catch (Exception e) when (e is JSException or HttpRequestException or TaskCanceledException)
         {

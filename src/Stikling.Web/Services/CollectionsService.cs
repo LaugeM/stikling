@@ -488,8 +488,17 @@ public sealed class CollectionsService(
     }
 
     /// <summary>Whether the main database is known to belong to somebody else than the person who is signed in, or to anyone when nobody is.</summary>
-    internal async Task<bool> IsMainSomeoneElsesAsync() =>
-        (await GetCopiesAsync()).Any(c => c.IsMain && c.OwnerFor(account.Subject) == CopyOwner.SomeoneElses);
+    internal async Task<bool> IsMainSomeoneElsesAsync()
+    {
+        var copies = await GetCopiesAsync();
+        // A session that ended by itself no longer says who it was, but the open database does
+        return (account.Subject ?? copies.FirstOrDefault(c => c.Id == openId)?.Subject) is { } subject
+            && copies.Any(c => c.IsMain && c.OwnerFor(subject) == CopyOwner.SomeoneElses);
+    }
+
+    /// <summary>Whether the open database holds anything but settings.</summary>
+    internal async Task<bool> OpenHasDataAsync() =>
+        (await GetCopiesAsync()).Any(c => c.Id == openId && c.HasData);
 
     internal async Task SaveRegistryAsync(CollectionRegistry updated)
     {

@@ -1132,6 +1132,99 @@ class MainCollection(unittest.TestCase):
         self.assertEqual(self.open_database(), "stikling-" + Y)
         self.assertEqual(self.look(), self.plain)
 
+    def test_a_language_does_not_stay_when_the_next_person_has_settings_without_one(self):
+        self.leave_a_look()
+        self.settings_on_server = self.settings_record(theme="Light")
+        self.sign_in()
+        self.button("Keep these plants apart and open “Garden”").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.assertEqual(self.look()[1], "light")
+        self.assertIsNone(self.look()[3])
+
+    def open_a_shared_collection_with_a_look(self):
+        self.collections = [collection(X), collection(Y, "Editor", owner=False)]
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.assertIsNone(self.saved_settings())
+        self.people_row("Garden").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.assertEqual(self.open_database(), "stikling-" + Y)
+        self.choose_a_look()
+        return self.look()
+
+    def test_the_look_stays_when_signing_out_from_a_shared_collection_to_ones_own(self):
+        chosen = self.open_a_shared_collection_with_a_look()
+        self.sign_out()
+        self.page.goto(WEB + "/account")
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=15000)
+        self.assertEqual(self.open_database(), "stikling")
+        self.assertIsNone(self.saved_settings())
+        self.assertEqual(self.look(), chosen)
+
+    def test_a_session_that_ends_by_itself_does_not_leave_a_look_on_somebody_elses_plants(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        plain = self.look()
+        self.sign_out()
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.sign_in()
+        self.button("Keep these plants apart and open “Garden”").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.choose_a_look()
+        with self.page.expect_navigation(url=WEB + "/"):
+            self.page.evaluate("""() => {
+                localStorage.removeItem('stikling-test-signed-in-at');
+                window.dispatchEvent(new StorageEvent('storage', { key: 'stikling-test-signed-in-at', newValue: null }));
+            }""")
+        self.assertEqual(self.open_database(), "stikling")
+        self.assertEqual(self.look(), plain)
+
+    def leave_only_settings(self):
+        self.sign_in()
+        self.choose_a_look()
+        self.offline = True
+        self.sign_out()
+        self.offline = False
+        self.settings.clear()
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.sign_in()
+        card = self.page.locator(".confirm-card")
+        expect(card).to_contain_text("Do you want to sync this device with “Garden”?")
+        expect(card).to_contain_text("has settings that haven't been sent")
+        expect(card).to_contain_text("To keep them, open your collection by itself")
+        expect(card).not_to_contain_text("plants")
+        self.assertEqual(set(self.pulled), {X})
+
+    def test_only_unsent_settings_of_somebody_else_are_asked_about(self):
+        self.leave_only_settings()
+        self.sync("Sync with “Garden”")
+        self.assertEqual(set(self.pulled), {X, Y})
+        self.assertIsNone(self.saved_settings())
+        self.assertEqual(self.settings, [])
+
+    def test_only_unsent_settings_of_somebody_else_can_be_kept(self):
+        self.leave_only_settings()
+        self.button("Open “Garden” by itself").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.assertEqual(self.open_database(), "stikling-" + Y)
+        self.sign_out()
+
+        # She gets them back without a question
+        self.person, self.collections = PERSON, [collection(X)]
+        self.sign_in()
+        expect(self.page.locator(".confirm-card")).to_have_count(0)
+        self.assertEqual([s["theme"] for s in self.settings], ["Dark"])
+
     def test_removing_the_data_takes_the_look_with_it(self):
         self.sign_in()
         self.add_plant()
@@ -1189,6 +1282,15 @@ class MainCollection(unittest.TestCase):
         self.assertEqual(self.settings, [])
         self.assertEqual(self.saved_settings()["theme"], "Light")
         self.assertEqual(self.look()[1:3], ["light", None])
+
+    def test_the_language_of_a_deleted_account_goes_when_the_next_persons_settings_have_none(self):
+        self.delete_the_account_and_keep_a_look()
+        self.settings_on_server = self.settings_record(theme="Light")
+        self.sign_in()
+        self.open_own_collection("Garden")
+        self.sync("Sync with “Garden”")
+        self.assertEqual(self.look()[1], "light")
+        self.assertIsNone(self.look()[3])
 
     def test_signing_out_after_the_account_is_deleted_elsewhere_forgets_the_list(self):
         self.sign_in()

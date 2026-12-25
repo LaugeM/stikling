@@ -37,10 +37,13 @@ else if (account is { SignedIn: true })
         {
             var canOpenSeparately = Collections.OpenId is null && Collections.StoredMain != choice.CollectionId;
             <div class="confirm-card">
-                <p role="alert">@F(Strings.Account.ConfirmSync, choice.Name)</p>
-                <p class="settings-hint">
-                    @(canOpenSeparately ? Strings.Account.ConfirmSyncHint : Strings.Account.ConfirmSyncHintNoSeparate)
-                </p>
+                <p role="alert">@F(Sync.ChoiceHasData ? Strings.Account.ConfirmSync : Strings.Account.ConfirmSyncNoPlants, choice.Name)</p>
+                @if (Sync.ChoiceHasData)
+                {
+                    <p class="settings-hint">
+                        @(canOpenSeparately ? Strings.Account.ConfirmSyncHint : Strings.Account.ConfirmSyncHintNoSeparate)
+                    </p>
+                }
                 @if (Sync.ChoiceHasSeparateCopy)
                 {
                     <p class="settings-hint">@F(Strings.Account.ConfirmSyncSeparateCopy, choice.Name)</p>
@@ -52,6 +55,12 @@ else if (account is { SignedIn: true })
                 else if (Sync.ChoiceSettings == SettingsFrom.SomeoneElseUnsent)
                 {
                     <p class="settings-hint">@Strings.Account.ConfirmSyncSettingsGo</p>
+                    @if (!Sync.ChoiceHasData)
+                    {
+                        <p class="settings-hint">
+                            @(canOpenSeparately ? Strings.Account.ConfirmSyncKeepSettings : Strings.Account.ConfirmSyncKeepSettingsNoSeparate)
+                        </p>
+                    }
                 }
                 <div class="settings-actions">
                     <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
@@ -60,7 +69,7 @@ else if (account is { SignedIn: true })
                     {
                         <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
                                 @onclick="() => Collections.OpenSeparatelyAsync(choice.CollectionId)">
-                            @F(Strings.Account.KeepApartAndOpen, choice.Name)
+                            @F(Sync.ChoiceHasData ? Strings.Account.KeepApartAndOpen : Strings.Account.OpenForItself, choice.Name)
                         </button>
                     }
                 </div>

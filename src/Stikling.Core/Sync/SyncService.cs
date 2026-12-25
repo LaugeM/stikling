@@ -96,7 +96,8 @@ public interface ISyncServer
 /// True when it stopped with more left to fetch, because the server's answers got nowhere. The next sync
 /// carries on from there, and until then the device and the server aren't the same.
 /// </param>
-public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked = 0, bool More = false);
+/// <param name="ReplacedSettings">The person's settings took the place of those a deleted account left on this device.</param>
+public sealed record SyncResult(int Received, int Sent, int Refused, int Blocked = 0, bool More = false, bool ReplacedSettings = false);
 
 /// <summary>
 /// Keeps the records on this device and on the server the same. Each record is compared on its
@@ -109,6 +110,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 {
     /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
     private const int MaxRounds = 100;
+
+    private bool replacedSettings;
 
     private static readonly string KnownKinds = string.Join(",", SyncKinds.All);
 
@@ -125,6 +128,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// <param name="cancellationToken">Stops the sync, e.g. when the app closes or signs out.</param>
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
+        replacedSettings = false;
         var state = await store.GetStateAsync();
         if (state is null || state.CollectionId != collectionId)
             state = await StartOverAsync(collectionId);
@@ -167,7 +171,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             received += await TakeSettingsAsync(pulled);
 
         var (sent, newer, refused, blocked) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, blocked, moreToFetch);
+        return new SyncResult(received + newer, sent, refused, blocked, moreToFetch, replacedSettings);
     }
 
     /// <summary>
@@ -175,9 +179,16 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// which always give way.
     /// </summary>
     private async Task<int> TakeSettingsAsync(JsonElement pulled) =>
-        await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(pulled))
+        await ReplaceInheritedAsync(pulled)
             ? 1
             : await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
+
+    private async Task<bool> ReplaceInheritedAsync(JsonElement theirs)
+    {
+        var replaced = await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(theirs));
+        replacedSettings |= replaced;
+        return replaced;
+    }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
     private async Task<SyncState> StartOverAsync(Guid collectionId)
@@ -304,7 +315,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         }
         catch (HttpRequestException e) when (first && e.StatusCode == HttpStatusCode.PreconditionFailed)
         {
-            if (await server.GetSettingsAsync() is { } theirs && await store.ReplaceInheritedSettingsAsync(JsonText.Repaired(theirs)))
+            if (await server.GetSettingsAsync() is { } theirs && await ReplaceInheritedAsync(theirs))
                 return 1;
             return await MergeFirstSettingsAsync(id, data, cancellationToken);
         }

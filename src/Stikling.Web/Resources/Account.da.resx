@@ -513,6 +513,18 @@
   <data name="ConfirmSyncSettingsGo" xml:space="preserve">
     <value>Den der synkroniserede her før dig, har indstillinger der ikke er sendt. De bliver slettet fra enheden når du synkroniserer.</value>
   </data>
+  <data name="ConfirmSyncNoPlants" xml:space="preserve">
+    <value>Synkronisering er sat på pause. Vil du synkronisere enheden med »{0}«?</value>
+  </data>
+  <data name="ConfirmSyncKeepSettings" xml:space="preserve">
+    <value>Vil du beholde dem, kan du åbne din samling for sig herunder eller logge ud og beholde det der er på enheden.</value>
+  </data>
+  <data name="ConfirmSyncKeepSettingsNoSeparate" xml:space="preserve">
+    <value>Vil du beholde dem, så log ud og behold det der er på enheden.</value>
+  </data>
+  <data name="OpenForItself" xml:space="preserve">
+    <value>Åbn »{0}« for sig</value>
+  </data>
   <data name="KeepApartAndOpen" xml:space="preserve">
     <value>Hold planterne her for sig og åbn »{0}«</value>
     <comment>{0} er samlingens navn.</comment>
@@ -887,7 +899,7 @@
     <value>Kunne ikke få adgang til lageret på enheden. Tjek at der er plads, og prøv igen.</value>
   </data>
   <data name="OpenSeparateCollection" xml:space="preserve">
-    <value>Synkronisering er sat på pause. Åbn »{0}« under Personer for at synkronisere den for sig. Planterne her bliver på enheden.</value>
+    <value>Synkronisering er sat på pause. Åbn »{0}« under Personer for at synkronisere den for sig.</value>
   </data>
   <data name="MediaWaiting" xml:space="preserve">
     <value>Nogle billeder eller filer venter stadig på at blive synkroniseret. De bliver på enheden.</value>

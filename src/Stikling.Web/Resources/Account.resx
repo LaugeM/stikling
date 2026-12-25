@@ -575,6 +575,18 @@
     <value>The person who synced here before has settings that haven't been sent. They are deleted from this device when you sync.</value>
     <comment>Shown with ConfirmSync when somebody else takes over the plants on the device.</comment>
   </data>
+  <data name="ConfirmSyncNoPlants" xml:space="preserve">
+    <value>Sync is paused. Do you want to sync this device with “{0}”?</value>
+  </data>
+  <data name="ConfirmSyncKeepSettings" xml:space="preserve">
+    <value>To keep them, open your collection by itself below, or sign out and keep what is on this device.</value>
+  </data>
+  <data name="ConfirmSyncKeepSettingsNoSeparate" xml:space="preserve">
+    <value>To keep them, sign out and keep what is on this device.</value>
+  </data>
+  <data name="OpenForItself" xml:space="preserve">
+    <value>Open “{0}” by itself</value>
+  </data>
   <data name="KeepApartAndOpen" xml:space="preserve">
     <value>Keep these plants apart and open “{0}”</value>
     <comment>{0} is the name of the collection.</comment>
@@ -990,7 +1002,7 @@
     <value>Couldn't access storage on this device. Check that there's space and try again.</value>
   </data>
   <data name="OpenSeparateCollection" xml:space="preserve">
-    <value>Sync is paused. Open “{0}” under People to sync it separately. The plants here will stay on this device.</value>
+    <value>Sync is paused. Open “{0}” under People to sync it separately.</value>
   </data>
   <data name="MediaWaiting" xml:space="preserve">
     <value>Some photos or files are still waiting to sync. They stay on this device.</value>

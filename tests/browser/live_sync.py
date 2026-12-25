@@ -264,6 +264,20 @@ class LiveSync(unittest.TestCase):
         self.assertEqual(wrong.plants(), {})
         self.assertIsNone(wrong.settings())
 
+    def choose_a_look(self):
+        """What the app leaves on the device when somebody picks a look: their settings, and the copies the first paint uses."""
+        self.choose_settings(theme="Dark", textSize="Largest", highContrast=True, language="en")
+        self.page.evaluate("""() => {
+            stiklingTheme.setMode('dark');
+            stiklingTheme.setLook({ text: 'largest', contrast: true });
+            stiklingLanguage.set('en');
+        }""")
+
+    def look(self):
+        """The copies of the theme, of the text size and contrast, and of the language."""
+        return self.page.evaluate(
+            "['stikling-theme', 'stikling-look', 'stikling-language'].map(key => localStorage.getItem(key))")
+
     def leave_plants(self, person):
         """The person syncs a plant and their settings, changes both without a connection, and signs out keeping them."""
         self.sign_in(person)
@@ -273,13 +287,15 @@ class LiveSync(unittest.TestCase):
         self.assertEqual(person.plants(), {sent: "Sent"})
         self.context.route(API + "/**", lambda route: route.abort())
         unsent = self.add_plant("Never sent")
-        self.choose_settings(textSize="Largest")
+        self.choose_a_look()
         self.sign_out()
+        self.assertNotIn(None, self.look())
         self.context.unroute(API + "/**")
         return sent, unsent
 
     def test_second_person_keeps_the_plants_apart(self):
         anna, bo = Person("anna"), Person("bo")
+        plain = self.look()
         sent, unsent = self.leave_plants(anna)
         self.sign_in(bo)
         expect(self.card()).to_contain_text("has settings that haven't been sent")
@@ -294,13 +310,17 @@ class LiveSync(unittest.TestCase):
         self.assertIsNone(bo.settings())
         self.assertEqual(anna.plants(), {sent: "Sent"})
         self.assertIsNone(anna.settings().get("textSize"))
+        # He has chosen nothing, so the app looks as it does from new
+        self.assertEqual(self.look(), plain)
 
-        # She gets hers back, with what she had not sent
+        # She gets hers back, with what she had not sent. Somebody else has been signed in with her plants open, so she
+        # is asked too, but not about the settings, which are hers
         self.sign_out()
         self.sign_in(anna)
-        if self.page.get_by_text("Sync is paused", exact=False).count():
-            expect(self.card()).not_to_contain_text("settings")
-            self.sync_with()
+        expect(self.card()).to_contain_text("Sync is paused")
+        expect(self.card()).not_to_contain_text("settings")
+        self.assertEqual(anna.plants(), {sent: "Sent"})
+        self.sync_with()
         self.assertEqual(anna.plants(), {sent: "Sent", unsent: "Never sent"})
         self.assertEqual((anna.settings()["theme"], anna.settings()["textSize"]), ("Dark", "Largest"))
         self.assertEqual(bo.plants(), {his: "Bo's"})
@@ -320,11 +340,40 @@ class LiveSync(unittest.TestCase):
         self.assertEqual((anna.settings()["theme"], anna.settings().get("textSize")), ("Dark", None))
         for settings in bo.settings(), self.settings_here():
             self.assertEqual((settings["theme"], settings.get("textSize")), ("Light", None))
-        self.assertEqual(self.page.evaluate("localStorage.getItem('stikling-theme')"), "light")
+        self.assertEqual(self.look()[0], "light")
+        self.assertIsNone(self.look()[2])
 
-    def lose_membership(self):
-        """Bo opens and changes a collection Anna shares with him, and then she takes him out of it."""
+    def test_second_person_is_asked_when_only_unsent_settings_are_left(self):
         anna, bo = Person("anna"), Person("bo")
+        self.sign_in(anna)
+        self.context.route(API + "/**", lambda route: route.abort())
+        self.choose_a_look()
+        self.sign_out()
+        self.context.unroute(API + "/**")
+        self.sign_in(bo)
+        expect(self.card()).to_contain_text("Do you want to sync this device with")
+        expect(self.card()).to_contain_text("has settings that haven't been sent")
+        self.assertEqual(self.settings_here()["theme"], "Dark")
+
+        self.sign_out()
+        self.sign_in(anna)
+        self.expect_no_question()
+        self.assertEqual(anna.settings()["theme"], "Dark")
+        self.assertIsNone(bo.settings())
+
+    def test_own_look_stays_when_signing_out_from_a_shared_collection(self):
+        anna, bo = Person("anna"), Person("bo")
+        self.open_shared(anna, bo)
+        self.choose_a_look()
+        chosen = self.look()
+        self.sync()
+        self.assertEqual(bo.settings()["textSize"], "Largest")
+        self.sign_out()
+        self.assertEqual(self.open_database(), "stikling")
+        self.assertEqual(self.look(), chosen)
+
+    def open_shared(self, anna, bo):
+        """Bo joins Anna's collection and opens it, beside his own in the main database."""
         shared = anna.own_collection()
         for person, name in (anna, "Anna"), (bo, "Bo"):
             person.get("/me")
@@ -338,6 +387,12 @@ class LiveSync(unittest.TestCase):
             self.page.locator(".people-row").filter(has_text="Greenhouse").get_by_role("button", name="Open").click()
         self.page.goto(WEB + "/account")
         self.settle()
+        return shared
+
+    def lose_membership(self):
+        """Bo opens and changes a collection Anna shares with him, and then she takes him out of it."""
+        anna, bo = Person("anna"), Person("bo")
+        shared = self.open_shared(anna, bo)
         plant = self.add_plant("Orchid")
         self.sync()
         self.assertEqual(anna.plants(shared), {plant: "Orchid"})
@@ -409,6 +464,8 @@ class LiveSync(unittest.TestCase):
     def test_settings_of_a_deleted_account_give_way_to_the_next_persons_own(self):
         gone, following = Person("gone"), Person("following")
         plant = self.sync_a_plant_and_settings(gone)
+        self.choose_a_look()
+        self.sync()
         self.delete_account()
         expect(self.page.get_by_text("account is deleted", exact=False)).to_be_visible()
         following.get("/me")
@@ -420,6 +477,9 @@ class LiveSync(unittest.TestCase):
         self.assertEqual(following.plants(), {plant: "Fern"})
         self.assertEqual(following.settings()["theme"], "Light")
         self.assertEqual(self.settings_here()["theme"], "Light")
+        # And nothing of the look from before, also what the person never chose themselves
+        self.assertEqual(self.look()[0], "light")
+        self.assertIsNone(self.look()[2])
 
     def test_deleted_account_removes_the_plants(self):
         gone = Person("gone")
