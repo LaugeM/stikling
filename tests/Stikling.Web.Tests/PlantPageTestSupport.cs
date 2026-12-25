@@ -190,6 +190,11 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(new PropagationService(propagationStore, plantStore, timelineStore,
             EmptyRepository.Of<IPropagationCareLogRepository>(), careLogStore, photos, Clock));
         Services.AddSingleton(new PestCount(pestCaseStore, plantStore, problems));
+        Services.AddSingleton(new RecordNames(plantStore, propagationStore, placeStore, new EmptySellers(),
+            EmptyRepository.Of<IPotRepository>(), EmptyRepository.Of<ISoilMixRepository>(), EmptyRepository.Of<ISoilBatchRepository>(),
+            EmptyRepository.Of<IFeedRepository>(), EmptyRepository.Of<ITreatmentRecipeRepository>(), EmptyRepository.Of<IProductRepository>(),
+            EmptyRepository.Of<IPollenRepository>(), EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<IOwnCareKindRepository>(),
+            EmptyRepository.Of<IOwnFieldRepository>(), EmptyRepository.Of<IOwnMeasureKindRepository>()));
 
         this.AddTileServices();
 

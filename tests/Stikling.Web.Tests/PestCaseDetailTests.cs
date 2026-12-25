@@ -112,6 +112,40 @@ public class PestCaseDetailTests : RoomMapTestSupport
     }
 
     [Fact]
+    public async Task Adding_a_neighbour_keeps_what_another_device_wrote_on_the_case()
+    {
+        var (_, neighbour, pestCase) = await AddCaseWithNeighbourAsync();
+        var cut = CasePage(pestCase.Id);
+        cut.WaitForAssertion(() => cut.Find(".case-main .fold-row"));
+        cut.Find(".case-main .fold-row").Click();
+        var elsewhere = pestCase.Copy();
+        elsewhere.Notes = "From the other device";
+        PestCaseStore.Records[pestCase.Id] = elsewhere;
+
+        cut.FindAll(".neighbour-list button").Single(b => b.TextContent == "Add to case").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains(neighbour.Id, PestCaseStore.Records[pestCase.Id].PlantIds));
+        Assert.Equal("From the other device", PestCaseStore.Records[pestCase.Id].Notes);
+    }
+
+    [Fact]
+    public async Task Adding_a_neighbour_does_not_bring_a_deleted_case_back()
+    {
+        var (_, _, pestCase) = await AddCaseWithNeighbourAsync();
+        var cut = CasePage(pestCase.Id);
+        cut.WaitForAssertion(() => cut.Find(".case-main .fold-row"));
+        cut.Find(".case-main .fold-row").Click();
+        var elsewhere = pestCase.Copy();
+        elsewhere.DeletedAt = Clock.GetUtcNow();
+        PestCaseStore.Records[pestCase.Id] = elsewhere;
+
+        cut.FindAll(".neighbour-list button").Single(b => b.TextContent == "Add to case").Click();
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".neighbour-list")));
+        Assert.True(PestCaseStore.Records[pestCase.Id].IsDeleted);
+    }
+
+    [Fact]
     public async Task Neighbours_fold_behind_one_check_row_until_it_is_clicked()
     {
         var (_, _, pestCase) = await AddCaseWithNeighbourAsync();

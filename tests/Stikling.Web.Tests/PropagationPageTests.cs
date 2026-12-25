@@ -136,7 +136,7 @@ public class PropagationPageTests : PropagationPageTestSupport
         await page.Find(".dock-stage").ClickAsync(Click);
         await page.Find(".sheet .text-danger").ClickAsync(Click);
 
-        var (readStarted, releaseRead) = HoldNextRead(repository);
+        var (readStarted, releaseRead) = HoldNextReadAfterSaving(repository, cutting.Id);
         var save = page.Find(".sheet .btn-danger").ClickAsync(Click);
         try
         {
@@ -163,7 +163,7 @@ public class PropagationPageTests : PropagationPageTestSupport
             .Single(button => button.TextContent.Trim() == "Gave some away")
             .ClickAsync(Click);
 
-        var (readStarted, releaseRead) = HoldNextRead(repository);
+        var (readStarted, releaseRead) = HoldNextReadAfterSaving(repository, cutting.Id);
         var save = page.Find(".sheet .btn-primary").ClickAsync(Click);
         try
         {
@@ -179,12 +179,16 @@ public class PropagationPageTests : PropagationPageTestSupport
         await save;
     }
 
-    private static (Task ReadStarted, TaskCompletionSource ReleaseRead) HoldNextRead(InMemoryPropagations repository)
+    private static (Task ReadStarted, TaskCompletionSource ReleaseRead) HoldNextReadAfterSaving(InMemoryPropagations repository, Guid id)
     {
         var readStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // The save reads the newest version first, and writes a copy of it
+        var before = repository.Records[id];
         repository.BeforeGetAsync = async _ =>
         {
+            if (ReferenceEquals(repository.Records[id], before))
+                return;
             repository.BeforeGetAsync = null;
             readStarted.TrySetResult();
             await releaseRead.Task;

@@ -131,6 +131,7 @@ public class PlantTagsTests
         var timeline = new FakeTimelineRepository();
         var service = new PlantService(plants, timeline, new FixedTime(Now));
         var plant = new Plant { Nickname = "A", QuarantinedSince = Today.AddDays(-21) };
+        plants.Plants[plant.Id] = plant;
 
         await service.SetQuarantineAsync(plant, null, Label);
         await service.SetQuarantineAsync(plant, null, Label); // already out, nothing more to say
@@ -146,7 +147,9 @@ public class PlantTagsTests
         var timeline = new FakeTimelineRepository();
         var service = new PlantService(plants, timeline, new FixedTime(Now));
         var tagged = new Plant { Nickname = "A", Tags = ["for swap"] };
+        plants.Plants[tagged.Id] = tagged;
         var untagged = new Plant { Nickname = "B" };
+        plants.Plants[untagged.Id] = untagged;
 
         var changed = await service.AddTagsAsync([tagged, untagged], ["For swap"]);
 
@@ -154,7 +157,7 @@ public class PlantTagsTests
         Assert.Equal(["for swap"], tagged.Tags);
         Assert.Equal(["For swap"], untagged.Tags);
         Assert.Equal("Tagged For swap", Assert.Single(timeline.Entries).Text);
-        Assert.Same(untagged, Assert.Single(plants.Plants.Values));
+        Assert.Equal(1, plants.Saves);
     }
 
     [Fact]

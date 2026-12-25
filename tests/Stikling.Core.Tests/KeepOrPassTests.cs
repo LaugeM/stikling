@@ -28,6 +28,7 @@ public class KeepOrPassTests
     public async Task A_verdict_on_a_plant_goes_on_its_history_and_a_change_of_mind_adds_a_line()
     {
         var plant = new Plant { Nickname = "Seedling" };
+        plants.Plants[plant.Id] = plant;
 
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Keep, "dark new leaves", null, Label);
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Pass, "dark new leaves", null, Label);
@@ -40,6 +41,7 @@ public class KeepOrPassTests
     public async Task A_rating_alone_is_written_and_unchanged_values_write_nothing()
     {
         var plant = new Plant { Nickname = "Seedling" };
+        plants.Plants[plant.Id] = plant;
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Keep, "slow", null, Label);
 
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Keep, "slow", 4, Label);
@@ -52,6 +54,7 @@ public class KeepOrPassTests
     public async Task Clearing_the_verdict_clears_the_reason_and_rating_too()
     {
         var plant = new Plant { Nickname = "Seedling" };
+        plants.Plants[plant.Id] = plant;
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Keep, "slow", 3, Label);
 
         await PlantService().SetVerdictAsync(plant, null, "ignored", 5, Label);
@@ -64,6 +67,7 @@ public class KeepOrPassTests
     public async Task A_rating_out_of_range_and_a_blank_reason_are_stored_as_nothing()
     {
         var plant = new Plant { Nickname = "Seedling" };
+        plants.Plants[plant.Id] = plant;
 
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Undecided, "   ", 7, Label);
 
@@ -75,6 +79,7 @@ public class KeepOrPassTests
     public async Task A_long_reason_is_cut_to_200_characters()
     {
         var plant = new Plant { Nickname = "Seedling" };
+        plants.Plants[plant.Id] = plant;
 
         await PlantService().SetVerdictAsync(plant, KeepVerdict.Keep, new string('a', 300), null, Label);
 

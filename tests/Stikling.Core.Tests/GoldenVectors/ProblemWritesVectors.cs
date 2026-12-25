@@ -79,6 +79,7 @@ public partial class GoldenVectors
                     else
                     {
                         var item = Read<Problem>(source);
+                        problems.Stored[item.Id] = Read<Problem>(source);
                         if (!item.IsDeleted && item.IsOpen)
                         {
                             try

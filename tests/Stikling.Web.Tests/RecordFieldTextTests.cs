@@ -13,16 +13,14 @@ public class RecordFieldTextTests
     {
         [typeof(Plant)] =
         [
-            nameof(Plant.CoverPhotoId), nameof(Plant.StatusSince), nameof(Plant.PotsTaken), nameof(Plant.LeftBecause), nameof(Plant.CauseOfDeath),
-            nameof(Plant.GetAgain), nameof(Plant.GetAgainWhy), nameof(Plant.LeftTo), nameof(Plant.LeftFor), nameof(Plant.SoldPrice),
-            nameof(Plant.WateringSince), nameof(Plant.RootsWashedOn), nameof(Plant.FirstWaterRootOn), nameof(Plant.FirstNewLeafOn),
-            nameof(Plant.TransitionCheckWeeks), nameof(Plant.PottedWithPlantId), nameof(Plant.PottedWithSince), nameof(Plant.AttentionLater),
+            nameof(Plant.CoverPhotoId), nameof(Plant.StatusSince), nameof(Plant.WateringSince), nameof(Plant.RootsWashedOn),
+            nameof(Plant.FirstWaterRootOn), nameof(Plant.FirstNewLeafOn), nameof(Plant.PottedWithPlantId), nameof(Plant.PottedWithSince),
             nameof(Plant.HiddenFromPublicPage), nameof(Plant.FromPropagationId), nameof(Plant.WeighedOn), nameof(Plant.NotLogged)
         ],
         [typeof(Propagation)] =
         [
             nameof(Propagation.CoverPhotoId), nameof(Propagation.FinishedOn), nameof(Propagation.SeedLotId), nameof(Propagation.SplitFromId),
-            nameof(Propagation.SplitOffCount), nameof(Propagation.AttentionLater), nameof(Propagation.HiddenFromPublicPage)
+            nameof(Propagation.SplitOffCount), nameof(Propagation.HiddenFromPublicPage)
         ],
         [typeof(Wish)] = [nameof(Wish.GotOn), nameof(Wish.PlantId), nameof(Wish.PropagationId)],
         [typeof(Product)] = [],
@@ -49,6 +47,12 @@ public class RecordFieldTextTests
         [typeof(Problem)] = [nameof(Problem.SubjectType), nameof(Problem.SubjectId), nameof(Problem.ClosedOn), nameof(Problem.Outcome), nameof(Problem.TimelineEntryId), nameof(Problem.ClosedTimelineEntryId), nameof(Problem.ReopenedOn), nameof(Problem.ReopenedAt)],
         [typeof(ProblemUpdate)] = [nameof(ProblemUpdate.ProblemId), nameof(ProblemUpdate.TimelineEntryId)],
         [typeof(SitterSheet)] = [nameof(SitterSheet.Layout), nameof(SitterSheet.Visits), nameof(SitterSheet.DefaultMethod), nameof(SitterSheet.UseOwnWords), nameof(SitterSheet.HasMeter), nameof(SitterSheet.HidePhotos), nameof(SitterSheet.HidePlaces), nameof(SitterSheet.HideHowWatered), nameof(SitterSheet.HidePace), nameof(SitterSheet.HideNotes), nameof(SitterSheet.LeftOff)],
+        [typeof(OwnCareKind)] = [],
+        [typeof(OwnMeasureKind)] = [nameof(OwnMeasureKind.IsLength)],
+        [typeof(OwnField)] = [nameof(OwnField.Choices), nameof(OwnField.For), nameof(OwnField.IsLink), nameof(OwnField.Kind), nameof(OwnField.SeveralPicks)],
+        [typeof(NameNote)] = [nameof(NameNote.Key), nameof(NameNote.Level)],
+        [typeof(AttachedFile)] = [nameof(AttachedFile.AddedAt), nameof(AttachedFile.ContentType), nameof(AttachedFile.Size), nameof(AttachedFile.SubjectId), nameof(AttachedFile.SubjectType)],
+        [typeof(PestTreatment)] = [nameof(PestTreatment.CaseId), nameof(PestTreatment.IsRelease), nameof(PestTreatment.Kind), nameof(PestTreatment.Mentions), nameof(PestTreatment.NewTrap), nameof(PestTreatment.NextDueOn), nameof(PestTreatment.OccurredOn), nameof(PestTreatment.OnTrap), nameof(PestTreatment.PlanRound), nameof(PestTreatment.PlanStepId), nameof(PestTreatment.PlantId), nameof(PestTreatment.RecipeId), nameof(PestTreatment.Skipped), nameof(PestTreatment.TreatedPlantIds)],
         [typeof(Seller)] = [nameof(Seller.MergedIntoId)],
         [typeof(Place)] = [nameof(Place.RoomId), nameof(Place.MergedIntoId), nameof(Place.Outdoors), nameof(Place.FrostFree), nameof(Place.Windows), nameof(Place.SunHours), nameof(Place.FromWindow), nameof(Place.InTheWay), nameof(Place.LeftOn), nameof(Place.RoundOrder), nameof(Place.Map)],
         // The names picked in a note are asked about with its text, and a measurement by the kind it is
