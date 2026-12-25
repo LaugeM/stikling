@@ -191,11 +191,18 @@ public sealed class CollectionsService(
         createdBy is { } id && registry is not null && id != registry.PersonId ? NameOf(id) : null;
 
     /// <summary>
+    /// Raised when another collection's database opens, or is about to with a reload, so nothing read from the
+    /// one that was open is used again.
+    /// </summary>
+    public event Action? Switching;
+
+    /// <summary>
     /// Opens another collection and reloads the app at the front page. Null, or the collection the main
     /// database holds, opens the main database.
     /// </summary>
     public async Task SwitchToAsync(Guid? collectionId)
     {
+        Switching?.Invoke();
         await LoadAsync();
         if (collectionId is { } id && id == registry?.MainCollectionId)
             collectionId = null;
@@ -245,7 +252,10 @@ public sealed class CollectionsService(
         // The deleted database stays closed, and the one in use is switched back to the main one
         // here, now that any sync on it has been stopped
         if (wasOpen)
+        {
             await (await Module).InvokeVoidAsync("openCollection", null);
+            Switching?.Invoke();
+        }
 
         if (registry is not null)
         {
@@ -285,6 +295,7 @@ public sealed class CollectionsService(
             // The deleted databases stay closed, and the one in use is switched back to the main one here,
             // also when one of them couldn't be deleted
             await (await Module).InvokeVoidAsync("openCollection", null);
+            Switching?.Invoke();
         }
 
         // Only the signed-in person's. What someone else kept on this device is theirs to remove

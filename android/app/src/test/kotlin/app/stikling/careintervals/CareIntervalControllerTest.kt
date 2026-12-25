@@ -550,6 +550,43 @@ class CareIntervalControllerTest {
         assertNull(session.snapshot().error)
     }
 
+    @Test
+    fun undoFetchesOnlyTheLoggedEntryIdsWithoutScanningAllCareLogs() = runBlocking {
+        val backing = MemoryRecordStore()
+        backing.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        for (i in 1..20) {
+            backing.put(
+                "careLogs",
+                """{"id":"abcdef00-1234-4567-89ab-${(1000 + i).toString().padStart(12, '0')}","plantId":"$plant1","kind":"Watered","occurredOn":"2026-12-01"}""",
+            )
+        }
+        var listedCareLogs = 0
+        val foundIds = mutableListOf<String>()
+        val spy = object : RecordStore by backing {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (kind == RecordKinds.careLogs.name) listedCareLogs++
+                return backing.list(space, kind)
+            }
+
+            override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> {
+                if (kind == RecordKinds.careLogs.name) foundIds += ids
+                return backing.findMany(space, kind, ids)
+            }
+        }
+        val session = TodayCareSession({ spy }, clock, zone, newId = idSeq(750))
+        val group = careGroup(CareKind.Pruned, plant1, "Fern")
+        var state = TodayCareState()
+        assertTrue(session.log(ActiveRecords(), group, group.items, all = false, isCurrent = { true }, saved = {}) { state = it })
+
+        listedCareLogs = 0
+        foundIds.clear()
+        val action = state.done.values.single()
+        assertTrue(session.undo(ActiveRecords(), action, isCurrent = { true }, saved = {}) { state = it })
+        assertEquals(0, listedCareLogs)
+        assertEquals(action.entryIds, foundIds)
+        assertTrue(backing.find(RecordKey(space, RecordKinds.careLogs.name, action.entryIds.single()))!!.data.hasValue("deletedAt"))
+    }
+
     /** Blocks inside withPullLock so tests can deterministically trigger a double tap or collection switch. */
     private class BlockingRecordStore(
         private val delegate: RecordStore,

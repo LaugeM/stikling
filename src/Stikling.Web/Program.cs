@@ -61,6 +61,7 @@ builder.Services.AddScoped<Announcer>();
 builder.Services.AddScoped<LanguageService>();
 builder.Services.AddScoped<DisplayPreferences>();
 builder.Services.AddScoped<IAppLanguage>(services => services.GetRequiredService<LanguageService>());
+builder.Services.AddScoped<IndexedDbReadCache>();
 builder.Services.AddScoped<IndexedDb>();
 builder.Services.AddScoped<Stikling.Core.Sync.IRecordStore>(sp => sp.GetRequiredService<IndexedDb>());
 builder.Services.AddScoped<IPlantRepository, IndexedDbPlantRepository>();
@@ -270,6 +271,20 @@ try
 catch (Exception)
 {
     // Without it the main database is the one that opens
+}
+
+// What is read is held in memory from here on. It has to hear of every change before the pages do, so it listens first
+try
+{
+    var cache = host.Services.GetRequiredService<IndexedDbReadCache>();
+    cache.Listen(
+        host.Services.GetRequiredService<IndexedDbSyncStore>(), host.Services.GetRequiredService<SyncRunner>(),
+        host.Services.GetRequiredService<BackupService>(), host.Services.GetRequiredService<CollectionsService>());
+    await cache.StartAsync();
+}
+catch (Exception)
+{
+    // Without it every read goes to the database
 }
 
 // Lengths, dates and the clock come from the saved settings, so the first screen is written the right way

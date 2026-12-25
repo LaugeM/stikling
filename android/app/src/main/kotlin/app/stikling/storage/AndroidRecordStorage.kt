@@ -1,6 +1,7 @@
 package app.stikling.storage
 
 import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.stikling.core.storage.SignInStore
@@ -37,7 +38,20 @@ internal class AndroidRecordStorage(
         lock.withLock {
             opened?.let { return@withLock it }
             prepare()
-            val driver = AndroidSqliteDriver(RecordDatabase.Schema, context, name)
+            val driver = AndroidSqliteDriver(
+                schema = RecordDatabase.Schema,
+                context = context,
+                name = name,
+                callback = object : AndroidSqliteDriver.Callback(RecordDatabase.Schema) {
+                    override fun onConfigure(db: SupportSQLiteDatabase) {
+                        super.onConfigure(db)
+                        db.enableWriteAheadLogging()
+                        // A commit must be on disk before files are removed on the strength of it, also in a power cut.
+                        db.execSQL("PRAGMA synchronous = FULL")
+                        db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() }
+                    }
+                },
+            )
             // The driver opens the file lazily. Open it here, so a create or migration runs off the main thread.
             driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Value(it.next().value) }, 0)
             val store = SqlRecordStore(RecordDatabase(driver), Dispatchers.IO)

@@ -173,7 +173,17 @@ public sealed class CareService(
     /// Fertilised entry and a topping up takes the products itself. Everything is checked before
     /// anything is saved. Returns how many plants were logged.
     /// </summary>
-    public async Task<int> LogWateringsAsync(IReadOnlyList<PassWatering> items, Func<Enum, string> label)
+    public async Task<int> LogWateringsAsync(IReadOnlyList<PassWatering> items, Func<Enum, string> label) =>
+        (await SaveWateringsAsync(items, label)).Count;
+
+    /// <summary>
+    /// One watering, the way <see cref="LogWateringsAsync"/> logs it. Returns the entries that were saved, so the
+    /// watering screen can add them to what it has read.
+    /// </summary>
+    public async Task<IReadOnlyList<CareLog>> LogWateringAsync(PassWatering item, Func<Enum, string> label) =>
+        [.. (await SaveWateringsAsync([item], label)).SelectMany(p => p.Extra is null ? [p.Entry] : new[] { p.Entry, p.Extra })];
+
+    private async Task<List<(CareLog Entry, CareLog? Extra)>> SaveWateringsAsync(IReadOnlyList<PassWatering> items, Func<Enum, string> label)
     {
         var allProducts = items.Any(i => i.Feed is { Products.Count: > 0 }) ? await products.GetAllAsync() : [];
         var ownKindsOnce = new Lazy<Task<IReadOnlyDictionary<Guid, OwnCareKind>>>(OwnKindLookupAsync);
@@ -230,7 +240,7 @@ public sealed class CareService(
             }
         }
 
-        return planned.Count;
+        return planned;
     }
 
     public Task DeleteAsync(Guid id) => logs.DeleteAsync(id);
@@ -283,12 +293,12 @@ public sealed class CareService(
     /// Takes back a watering or topping up from the watering screen: deletes that entry and the
     /// Fertilised entry logged with it, the one for the same plant and day with a feed that was
     /// saved within 5 seconds of the watering, either side. A feeding logged by hand at another
-    /// time the same day is kept.
+    /// time the same day is kept. Returns the ids of the entries it deleted.
     /// </summary>
-    public async Task UndoWateringAsync(Guid wateringId)
+    public async Task<IReadOnlyList<Guid>> UndoWateringAsync(Guid wateringId)
     {
         if (await logs.GetAsync(wateringId) is not { IsDeleted: false } watering || !IsWatering(watering.Kind))
-            return;
+            return [];
 
         var withIt = watering.Kind == CareKind.Watered
             ? (await logs.GetAllAsync())
@@ -303,6 +313,7 @@ public sealed class CareService(
         await logs.DeleteAsync(wateringId);
         foreach (var fed in withIt)
             await logs.DeleteAsync(fed.Id);
+        return [wateringId, .. withIt.Select(l => l.Id)];
     }
 
     private static bool IsWatering(CareKind kind) => kind is CareKind.Watered or CareKind.ToppedUp;

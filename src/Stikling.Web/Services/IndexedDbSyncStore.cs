@@ -12,6 +12,12 @@ namespace Stikling.Web.Services;
 /// </summary>
 public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.ModulePath), ISyncStore, IPhotoSyncStore, IFileSyncStore
 {
+    /// <summary>
+    /// Raised with the kind after records from the server are saved, and with null after every record is removed.
+    /// These writes don't go through <see cref="IndexedDb"/>, and <see cref="SyncRunner.Received"/> only comes when the whole sync is done.
+    /// </summary>
+    public event Action<string?>? Stored;
+
     public async Task<SyncState?> GetStateAsync() =>
         await (await Module).InvokeAsync<SyncState?>("getSyncState");
 
@@ -50,7 +56,14 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     public async Task SaveFromServerAsync(string kind, IReadOnlyList<ServerCopy> records)
     {
-        await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+        try
+        {
+            await (await Module).InvokeVoidAsync("saveFromServer", kind, records);
+        }
+        finally
+        {
+            Stored?.Invoke(kind);
+        }
     }
 
     public async Task<IReadOnlyList<Guid>> GetUploadsAsync(Guid? after, int max) =>
@@ -130,6 +143,15 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     /// Empties the main database, for signing out and removing everything from this device. The databases
     /// of shared collections are deleted by <see cref="CollectionsService"/>.
     /// </summary>
-    public async Task ClearAllAsync() =>
-        await (await Module).InvokeVoidAsync("clearAll");
+    public async Task ClearAllAsync()
+    {
+        try
+        {
+            await (await Module).InvokeVoidAsync("clearAll");
+        }
+        finally
+        {
+            Stored?.Invoke(null);
+        }
+    }
 }
