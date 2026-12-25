@@ -82,4 +82,25 @@ class TodayPhotosTest {
         assert(!row("Pilea").showsThePhoto())
         assert(!row("Peperomia").showsThePhoto())
     }
+
+    @Test
+    fun aPlantInACareCardShowsItsCoverPhoto() {
+        runBlocking {
+            val store = app.records.open()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""", """{"id":"${id(2)}","nickname":"Ivy"}""")
+            store.put(
+                "careIntervals",
+                """{"id":"${id(3)}","kind":"Fertilised","every":2,"unit":"Weeks","startsOn":"2024-01-01"}""",
+            )
+            store.put("photos", """{"id":"${id(80)}","subjectId":"${id(1)}","subjectType":"Plant"}""")
+            app.media.putFetchedPhoto(space, id(80), PhotoSize.Thumbnail, TestPhotos.jpeg())
+        }
+
+        val photographed = row("Fern, ")
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            photographed.showsThePhoto()
+        }
+        assert(!row("Ivy, ").showsThePhoto())
+    }
 }

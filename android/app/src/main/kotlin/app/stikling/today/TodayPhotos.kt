@@ -1,15 +1,21 @@
 package app.stikling.today
 
 import android.util.Log
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import app.stikling.StiklingApplication
 import app.stikling.core.media.MediaStore
 import app.stikling.core.model.Subject
 import app.stikling.core.photos.covers
+import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.plants.LocalPhoto
 import kotlinx.datetime.TimeZone
 
 /** Where the photos on Today's rows are read from. Without it the rows keep their drawings. */
@@ -24,19 +30,43 @@ internal fun rowPhotos(space: RecordSpace?): RowPhotos? {
     return space?.let { RowPhotos(media, it) }
 }
 
+/** The row's cover photo, or [drawing] when it has none and while the photo is being read. */
+@Composable
+internal fun PhotoOr(
+    row: RowUi, least: Modifier, over: (@Composable BoxScope.() -> Unit)? = null, drawing: @Composable () -> Unit,
+) {
+    val photos = LocalRowPhotos.current
+    val photoId = row.photoId
+    if (photoId == null || photos == null) {
+        drawing()
+        return
+    }
+    LocalPhoto(
+        photos.media, photos.space, PlantPicture(photoId, null, null), row.name, least,
+        shape = RoundedCornerShape(10.dp), inRow = true, instead = drawing, over = over,
+    )
+}
+
 /** Gives each row about a plant or cutting its cover photo. Only the ones on the page are looked up. */
 internal suspend fun TodayUi.Ready.withPhotos(
     store: RecordStore, space: RecordSpace, subjects: List<Subject>, zone: TimeZone,
 ): TodayUi.Ready {
     val sections = todo + listOfNotNull(worthALook)
-    val shown = sections.flatMap { it.rows + it.coming } + back?.rows.orEmpty()
+    val groups = sections.flatMap { it.care + it.careComing }
+    val shown = sections.flatMap { it.rows + it.coming } + groups.flatMap { it.rows } + back?.rows.orEmpty()
     val wanted = shown.mapNotNull { it.subjectId }.toSet()
     if (wanted.isEmpty()) return this
     val covers = store.covers(space, subjects.filter { it.id in wanted }, zone) {
         Log.w("Stikling", "Today's photos could not be read", it)
     }
-    fun List<RowUi>.covered() = map { row -> row.copy(photoId = row.subjectId?.let(covers::get)) }
-    fun SectionUi.covered() = copy(rows = rows.covered(), coming = coming.covered())
+    fun RowUi.covered() = copy(photoId = subjectId?.let(covers::get))
+    fun List<RowUi>.covered() = map { it.covered() }
+    // A care card builds its rows again from its items after something is marked done, so both get the photo
+    fun CareGroupUi.covered() = copy(rows = rows.covered(), items = items.map { it.copy(row = it.row.covered()) })
+    fun SectionUi.covered() = copy(
+        rows = rows.covered(), coming = coming.covered(),
+        care = care.map { it.covered() }, careComing = careComing.map { it.covered() },
+    )
     return copy(
         todo = todo.map { it.covered() },
         worthALook = worthALook?.covered(),

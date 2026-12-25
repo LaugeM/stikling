@@ -82,10 +82,8 @@ import app.stikling.careintervals.TodayCareActions
 import app.stikling.careintervals.CareAnnouncer
 import app.stikling.careintervals.careErrorBanner
 import app.stikling.careintervals.careIntervalCard
-import app.stikling.core.plants.PlantPicture
 import app.stikling.largeText
 import app.stikling.plants.ControlShape
-import app.stikling.plants.LocalPhoto
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.rememberKeptListState
 import app.stikling.rooms.Message
@@ -645,19 +643,10 @@ private fun Badge(text: String) {
  */
 @Composable
 private fun ThumbTile(row: RowUi, size: Dp) {
-    val photos = LocalRowPhotos.current
-    val shape = RoundedCornerShape(10.dp)
-    val least = Modifier.sizeIn(minWidth = size, minHeight = size)
-    val photoId = row.photoId
-    if (photoId == null || photos == null) {
-        Drawing(row.thumb, size)
-        return
-    }
-    LocalPhoto(
-        photos.media, photos.space, PlantPicture(photoId, null, null), row.name, least, shape = shape, inRow = true,
-        instead = { Drawing(row.thumb, size) },
+    PhotoOr(
+        row, Modifier.sizeIn(minWidth = size, minHeight = size),
         over = row.thumb.days?.let { days -> { DaysOnPhoto(days, Modifier.align(Alignment.BottomStart)) } },
-    )
+    ) { Drawing(row.thumb, size) }
 }
 
 @Composable

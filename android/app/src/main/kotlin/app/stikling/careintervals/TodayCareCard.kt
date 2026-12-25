@@ -54,6 +54,7 @@ import app.stikling.OutlineButton
 import app.stikling.R
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
+import app.stikling.today.PhotoOr
 import app.stikling.today.RowUi
 import app.stikling.takesFocus
 import kotlinx.coroutines.delay
@@ -354,18 +355,20 @@ private fun DuePlantRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                Modifier.size(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.tertiaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_propagate),
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = colors.tertiary,
-                )
+            PhotoOr(row, Modifier.size(44.dp)) {
+                Box(
+                    Modifier.size(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.tertiaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_propagate),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = colors.tertiary,
+                    )
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
