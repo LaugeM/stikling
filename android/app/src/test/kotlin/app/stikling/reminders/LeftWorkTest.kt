@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** All tests in a process share it, so what one app left running would make the next test wait for it. */
+/** The apps of many tests share a process, and one that left work running would make a later test wait for it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = BeforeSettingsPull::class)
 class LeftWorkTest {
