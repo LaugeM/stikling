@@ -128,21 +128,7 @@ public sealed class ServerRecords
             .Where(r => r.CollectionId == collection.Id && r.Kind == kind.Name)
             .Select(r => r.Data)
             .ToListAsync();
-        var list = new List<T>();
-        foreach (var data in rows)
-        {
-            T? entity;
-            try
-            {
-                entity = JsonSerializer.Deserialize<T>(JsonText.Repaired(data), Json);
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-            if (entity is not null)
-                list.Add(entity);
-        }
+        var list = rows.Select(SentRecord.Read<T>).OfType<T>().ToList();
         cache[kind.Name] = list;
         return list;
     }

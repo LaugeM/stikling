@@ -12,16 +12,23 @@ import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.MediaServer
+import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.PhotoUsage
+import app.stikling.core.sync.StoredPhoto
+import app.stikling.core.sync.UploadOutcome
 import app.stikling.storage.FileMediaStore
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
 import java.io.File
 import java.io.IOException
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -328,6 +335,62 @@ class LocalRemovalTest {
             refuse(settings)
             refuse(home)
             assertTrue(removal().remove(person, removal().check(person).waiting).nothing)
+            checkOnlySignedOutIsLeft()
+        }
+    }
+
+    /** A server that answers every image and file the same. */
+    private class Answering(private val outcome: UploadOutcome) : MediaServer {
+        override suspend fun storedPhotos(collectionId: String, ids: List<String>) = emptyList<StoredPhoto>()
+        override suspend fun uploadPhoto(collectionId: String, photoId: String, size: PhotoSize, bytes: ByteArray) = outcome
+        override suspend fun downloadPhoto(collectionId: String, photoId: String, size: PhotoSize): ByteArray? = null
+        override suspend fun storedFiles(collectionId: String, ids: List<String>) = emptyList<String>()
+        override suspend fun uploadFile(collectionId: String, fileId: String, bytes: ByteArray) = outcome
+        override suspend fun downloadFile(collectionId: String, fileId: String): ByteArray? = null
+        override suspend fun photoUsage(collectionId: String) = PhotoUsage(0, 0)
+    }
+
+    private suspend fun syncMedia(answer: UploadOutcome) =
+        MediaSync(store, images(), Answering(answer), TimeZone.UTC, { home }) { Clock.System.now() }
+            .sync(home.id, person, CollectionRole.Editor)
+
+    @Test
+    fun whatTheServerTurnedAwayForItsRefusedRecordCannotBeSent() = runBlocking {
+        // The server doesn't have the record (404), or has it as deleted (410).
+        for (answer in listOf(UploadOutcome.NotYet, UploadOutcome.Gone)) {
+            synced()
+            val keys = listOf(RecordKey(home, "photos", id(5)), RecordKey(home, "files", id(5)))
+            suspend fun change(text: String) {
+                for (key in keys) store.edit(key, listOf(JsonEdit.Set(listOf(JsonStep.Field("x")), JsonPrimitive(text))))
+            }
+            suspend fun refuseRecords() =
+                store.noteRefused(store.pending(home, kinds, 100, null).map { WaitingItem(it.key, it.mark) })
+            change("a")
+            images().queuePhotoUpload(home, id(5))
+            images().queueFileUpload(home, id(5))
+            refuseRecords()
+            // The server can have an older version of the record, and then it takes the bytes.
+            checkRefused(Waiting(media = 2, turnedAway = 2, canSend = true))
+
+            syncMedia(answer)
+            checkRefused(Waiting(turnedAway = 4))
+
+            // A new change can be accepted, and the bytes after it.
+            change("b")
+            checkRefused(Waiting(changes = 2, media = 2, canSend = true))
+            refuseRecords()
+            syncMedia(answer)
+            checkRefused(Waiting(turnedAway = 4))
+            val pending = store.pending(home, kinds, 100, null)
+            store.markSent(pending)
+            checkRefused(Waiting(media = 2, canSend = true))
+
+            change("c")
+            refuseRecords()
+            syncMedia(answer)
+            val shown = removal().check(person).waiting
+            assertFalse(shown.canSend)
+            assertTrue(removal().remove(person, shown).nothing)
             checkOnlySignedOutIsLeft()
         }
     }

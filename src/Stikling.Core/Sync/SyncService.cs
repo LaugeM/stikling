@@ -105,7 +105,8 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped
 /// any other and spreads to the other devices. What changed on the server is found by its change
 /// numbers rather than by dates, so a device clock that is off can't make a change get skipped.
 /// </summary>
-public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null)
+/// <param name="refusals">Hears which records were refused, so the photos and files synced after them can wait for those.</param>
+public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null, RefusedUploads? refusals = null)
 {
     /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
     private const int MaxRounds = 100;
@@ -277,6 +278,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             }
         }
 
+        refusals?.RecordsSent(collectionId, [.. refused.Select(r => r.Id)]);
         return (sent, newer, refused.Count, dropped.Count);
     }
 

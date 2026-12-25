@@ -142,6 +142,9 @@ public static class RecordEndpoints
                         case RecordWrite.Older:
                             if (Sent(current!.Kind, current.Data, current.CreatedBy) is { } here)
                                 newer.Add(here);
+                            // Without an answer the device would believe its version was kept
+                            else
+                                refused.Add(new RefusedRecord(index, "A newer version is here, but it has text that can't be read."));
                             break;
                         default:
                             // Neither wins when it's the same version again, e.g. sent twice because an answer got lost.

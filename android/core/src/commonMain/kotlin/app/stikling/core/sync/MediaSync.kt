@@ -9,6 +9,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.select
+import app.stikling.core.storage.waitingFor
 import app.stikling.core.storage.RecordOwner as SpaceOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -62,7 +63,8 @@ data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResul
  * The photos and files the server has said it will never take, by the mark they had on the upload
  * list. They stay on the list, since this device has the only copy, but the same bytes aren't sent
  * over and over. Pass the same one to every [MediaSync] of a server. It is only kept in memory, so
- * each is tried once more after a restart, when a newer server may take it. Only one sync at a
+ * each is tried once more after a restart, when a newer server may take it. It also holds what waits
+ * for a record the server refuses, by the marks of both. Only one sync at a
  * time may use it, so start a new one with each sign-in rather than empty it.
  */
 class RefusedUploads {
@@ -190,6 +192,8 @@ class MediaSync(
                     refused++
                     continue
                 }
+                val refusedRecord = records.turnedAwayMark(RecordKey(space, SyncKinds.FILES, id))
+                if (waitsForRecord(space, entry, refusedRecord)) continue
                 val bytes = media.file(space, id)
                 val outcome =
                     if (bytes == null) UploadOutcome.NotHere else server.uploadFile(collectionId, id, bytes)
@@ -205,9 +209,11 @@ class MediaSync(
                 if (outcome == UploadOutcome.Refused) {
                     refuse(space, SyncKinds.FILES, entry)
                     refused++
-                } else if (isTurnedAwayWhilePending(outcome, RecordKey(space, SyncKinds.FILES, id))) {
-                    continue
-                } else if (outcome != UploadOutcome.NotYet) {
+                } else if (outcome == UploadOutcome.NotYet ||
+                    isTurnedAwayWhilePending(outcome, RecordKey(space, SyncKinds.FILES, id))
+                ) {
+                    waitForRecord(space, SyncKinds.FILES, entry, refusedRecord)
+                } else {
                     if (outcome == UploadOutcome.Forbidden) {
                         records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.FILES, id)))
                     }
@@ -270,6 +276,18 @@ class MediaSync(
         records.noteRefusedUploads(listOf(WaitingItem(RecordKey(space, kind, entry.id), entry.mark)))
     }
 
+    /**
+     * Whether the server has turned the entry away for its record, while it refuses that record as it is
+     * now. The bytes are tried once first, since the server can have the record and only refuse the last
+     * change to it. They are sent again as soon as it takes the record, or the record is changed.
+     */
+    private fun waitsForRecord(space: RecordSpace, entry: MediaUpload, refusedRecord: String?) =
+        refusedRecord != null && refusals.has(space, entry.copy(mark = waitingFor(entry.mark, refusedRecord)))
+
+    private suspend fun waitForRecord(space: RecordSpace, kind: String, entry: MediaUpload, refusedRecord: String?) {
+        if (refusedRecord != null) refuse(space, kind, entry.copy(mark = waitingFor(entry.mark, refusedRecord)))
+    }
+
     private suspend fun forgetNotes(space: RecordSpace, kind: String, ids: Set<String>) {
         if (ids.isNotEmpty()) records.forgetMediaOnlyHere(ids.map { RecordKey(space, kind, it) })
     }
@@ -328,6 +346,8 @@ class MediaSync(
                     done += entry
                     continue
                 }
+                val refusedRecord = records.turnedAwayMark(RecordKey(space, SyncKinds.PHOTOS, id))
+                if (waitsForRecord(space, entry, refusedRecord)) continue
                 var keep = false
                 var sent = false
                 var turnedAway = false
@@ -372,6 +392,7 @@ class MediaSync(
                     }
                 }
 
+                if (keep) waitForRecord(space, SyncKinds.PHOTOS, entry, refusedRecord)
                 if (turnedAway) {
                     refused++
                     // While the other size waits for the record, the photo is tried again next time.

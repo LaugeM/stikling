@@ -225,6 +225,10 @@ class MemoryRecordStore : SignInStore {
 
     override suspend fun noteRefused(changes: List<WaitingItem>) = mutex.withLock { refused = refused + changes }
 
+    override suspend fun turnedAwayMark(key: RecordKey) = mutex.withLock {
+        marks[key]?.takeIf { WaitingItem(key, it) in refused } ?: dropped[key]
+    }
+
     override suspend fun noteRefusedUploads(uploads: List<WaitingItem>) =
         mutex.withLock { refusedUploads = refusedUploads + uploads }
 

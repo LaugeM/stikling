@@ -84,7 +84,8 @@ class SyncRulesTest {
             """{"\ud800":1,"\udC00":"\ud800\ud83c\udf31"}""" to """{"\ufffd":1,"\ufffd":"\ufffd\ud83c\udf31"}""",
             """["\\ud800","\\\ud800","\ud800\\udc00"]""" to """["\\ud800","\\\ufffd","\ufffd\\udc00"]""",
             """["\ud800\n\udc00"]""" to """["\ufffd\n\ufffd"]""",
-            "[\"\uD800\",\"\uDF31x\"]" to """["\ufffd","\ufffdx"]""",
+            // Made here, since the JavaScript compiler can write half a pair in a literal as a question mark.
+            "[\"${Char(0xD800)}\",\"${Char(0xDF31)}x\"]" to """["\ufffd","\ufffdx"]""",
         )) {
             assertEquals(expected, repairedJson(json))
             assertEquals(expected, repairedJson(expected))

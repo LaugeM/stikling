@@ -23,6 +23,8 @@ internal static class SentRecord
         MaxDepth = 32,
     };
 
+    private static readonly JsonSerializerOptions OnTheServer = new(JsonSerializerDefaults.Web);
+
     /// <summary>
     /// The record to send, or null when no device could read it. It then stays here and in the export only.
     /// </summary>
@@ -48,6 +50,25 @@ internal static class SentRecord
                 ["deletedAt"] = JsonValue.Create(record.GetProperty("deletedAt")),
             }.Deserialize<JsonElement>()))
             : null;
+    }
+
+    /// <summary>
+    /// A stored record for the server's own use, on its pages and in its writer. It reads what a device gets, so
+    /// they show the same. Null for one no device gets, and for one this version can't read, like one from a
+    /// newer app, which is then left out instead of breaking the rest.
+    /// </summary>
+    public static T? Read<T>(string stored) where T : Entity
+    {
+        try
+        {
+            return JsonText.IsWhole(stored)
+                ? JsonSerializer.Deserialize<T>(stored, OnTheServer)
+                : Of(RecordKinds.All.Single(k => k.Type == typeof(T)).Name, stored)?.Deserialize<T>(OnTheServer);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The person's settings to send. What can't be read is left out, and has its default on the device.</summary>

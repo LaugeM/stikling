@@ -99,7 +99,10 @@ interface RecordStore {
      */
     suspend fun noteRefused(changes: List<WaitingItem>) {}
 
-    /** The same for photos and files that stay on the upload list. */
+    /** The mark of the record's last change when the server refused it or the role can't send it, until it is changed again. */
+    suspend fun turnedAwayMark(key: RecordKey): String? = null
+
+    /** The same for photos and files that stay on the upload list, also by the mark [waitingFor] gives. */
     suspend fun noteRefusedUploads(uploads: List<WaitingItem>) {}
 
     /** Give every record in this space a fresh change mark, including tombstones. */

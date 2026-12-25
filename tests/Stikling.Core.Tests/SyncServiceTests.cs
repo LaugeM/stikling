@@ -741,6 +741,39 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task A_photos_images_wait_for_its_refused_record_and_follow_it_in_the_sync_that_sends_it()
+    {
+        var refusals = new RefusedUploads();
+        var images = new FakePhotoSyncStore();
+        var imageServer = new FakePhotoServer(images);
+        async Task SyncAll()
+        {
+            await new SyncService(phone, server, new FixedTime(server.Now), refusals).SyncAsync(collectionId, Editor);
+            await new PhotoSyncService(images, imageServer, refusals).SyncAsync(collectionId, Editor);
+        }
+
+        // One the app can't write into a request, and one the server refuses
+        foreach (var refused in new[] { """ "caption":"\ud800" """, """ "caption":"No" """ })
+        {
+            var id = images.Take();
+            images.Pending.Add(id);
+            Change(SyncKinds.Photos, id, Raw(id, refused));
+            server.Refuse = r => r.Data.GetProperty("caption").GetString() == "No" ? "No." : null;
+            imageServer.Tried.Clear();
+            for (var i = 0; i < 3; i++)
+                await SyncAll();
+            Assert.Single(imageServer.Tried);
+
+            Change(SyncKinds.Photos, id, Raw(id, """ "caption":"Fine" """, Monday.AddHours(1)));
+            images.Pending.Clear();
+            imageServer.Records.Add(id);
+            await SyncAll();
+            Assert.Empty(images.Uploads);
+            Assert.Contains((id, PhotoSize.Full), imageServer.Sent);
+        }
+    }
+
+    [Fact]
     public async Task Settings_with_text_that_cant_be_written_are_refused_whole_when_they_say_deleted()
     {
         var id = Guid.NewGuid();

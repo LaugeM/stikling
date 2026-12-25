@@ -237,6 +237,8 @@ class SqlRecordStore(
 
     override suspend fun noteRefused(changes: List<WaitingItem>) = transactions.write { changes.forEach(::noteRefused) }
 
+    override suspend fun turnedAwayMark(key: RecordKey) = transactions.read { turnedAwayMark(key) }
+
     override suspend fun noteRefusedUploads(uploads: List<WaitingItem>) =
         transactions.write { uploads.forEach(::noteRefusedUpload) }
 

@@ -9,6 +9,8 @@ using Stikling.Api.Collections;
 using Stikling.Api.Data;
 using Stikling.Api.Sync;
 using Stikling.Core.Models;
+using Stikling.Core.People;
+using Stikling.Core.Sharing;
 using Stikling.Core.Sync;
 using static Stikling.Api.People.MeEndpoints;
 
@@ -200,11 +202,20 @@ public class UnreadableTextTests(ApiFactory api)
         var next = await Pull(me, alone.Next);
         Assert.Equal(good, Assert.Single(ReadOnADevice(next.Records)).Id);
 
-        // Nor is it sent back to a device with an older version
-        var older = await Push(me, ("careLogs", Record(bad, "\"notes\":\"Old\"", "2026-09-27T12:00:00+00:00")));
-        Assert.Empty(older.Newer);
-        Assert.Empty(older.Refused);
+        // Nor is it sent back to a device with an older version, which hears that its version wasn't kept
+        var older = await Push(me,
+            ("careLogs", Record(good, "\"notes\":\"Old\"", "2026-09-27T12:00:00+00:00")),
+            ("careLogs", Record(bad, "\"notes\":\"Old\"", "2026-09-27T12:00:00+00:00")));
+        Assert.Equal(good, Assert.Single(older.Newer).Data.GetProperty("id").GetGuid());
+        var refused = Assert.Single(older.Refused);
+        Assert.Equal(1, refused.Index);
+        Assert.False(HelperSync.IsHelperReason(refused.Reason));
         Assert.Equal(data, await Stored(me, bad));
+
+        // A new edit is kept as always
+        var edited = Record(bad, "\"notes\":\"New\"", Later);
+        Assert.Empty((await Push(me, ("careLogs", edited))).Refused);
+        Assert.Equal(edited, await Stored(me, bad));
     }
 
     [Fact]
@@ -446,6 +457,33 @@ public class UnreadableTextTests(ApiFactory api)
         var pulled = Assert.Single((await Pull(me)).Records).Data;
         Assert.Equal("Renamed", pulled.GetProperty("nickname").GetString());
         Assert.Equal("\ufffd", pulled.GetProperty("future").GetString());
+    }
+
+    [Fact]
+    public async Task The_server_reads_a_record_stored_before_as_devices_get_it()
+    {
+        var me = await SignIn();
+        Guid id = Guid.NewGuid(), withheld = Guid.NewGuid();
+        var data = Record(id, """ "createdAt":"\ud800","statusSince":"\ud800","nickname":"Fern" """);
+        await Store(me, "plants", id, data);
+        // No device gets this one, so nothing else shows it either
+        await Store(me, "plants", withheld, Record(withheld, """ "status":"\ud800","nickname":"Moss" """));
+
+        await api.WithDbAsync(async db =>
+        {
+            var collection = await db.Collections.SingleAsync(c => c.Id == me.CollectionId);
+            var records = new ServerRecords(db, collection, me.PersonId, TimeProvider.System, canWrite: false);
+            Assert.Equal("Fern", Assert.Single(await records.Plants.GetAllAsync()).Nickname);
+        });
+
+        var share = await me.Client.PostAsJsonAsync($"/collections/{me.CollectionId}/shares",
+            new CreateShareLinkRequest(SubjectType.Plant, id, "Europe/Copenhagen"), ApiFactory.Json);
+        var link = (await share.Content.ReadFromJsonAsync<ShareLinkInfo>(ApiFactory.Json))!;
+        var page = await api.CreateClient().GetAsync($"/s/{link.Url[(link.Url.LastIndexOf('/') + 1)..]}");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("Fern", await page.Content.ReadAsStringAsync());
+
+        Assert.Equal(data, await Stored(me, id));
     }
 
     [Fact]

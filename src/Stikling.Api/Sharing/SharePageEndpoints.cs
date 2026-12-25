@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Stikling.Api.Data;
 using Stikling.Api.Photos;
+using Stikling.Api.Sync;
 using Stikling.Core.Models;
 using Stikling.Core.Sharing;
 using Stikling.Core.Sync;
@@ -25,8 +26,6 @@ public static class SharePageEndpoints
     /// <summary>No scripts, no frames, nothing from elsewhere but the app's font.</summary>
     public const string ContentSecurityPolicy =
         "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src https://stikling.app; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static IEndpointRouteBuilder MapSharePages(this IEndpointRouteBuilder app)
     {
@@ -118,7 +117,7 @@ public static class SharePageEndpoints
                 .SingleOrDefaultAsync();
 
             // The same rules the page follows: the subject's own photos, not a reference photo, and not one that is left out
-            if (!subject || data is null || Read<Photo>(data) is not { } photo || photo.IsDeleted || photo.IsReference || link.LeftOutPhotoIds.Contains(photoId))
+            if (!subject || data is null || SentRecord.Read<Photo>(data) is not { } photo || photo.IsDeleted || photo.IsReference || link.LeftOutPhotoIds.Contains(photoId))
                 return Results.NotFound();
             var own = photo.SubjectType == link.SubjectType && photo.SubjectId == link.SubjectId;
             if (!own && !(link.SubjectType == SubjectType.Plant && await IsRootingPhotoAsync(db, link, photo)))
@@ -260,7 +259,7 @@ public static class SharePageEndpoints
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.Id == id && r.DeletedAt == null)
             .Select(r => r.Data)
             .SingleOrDefaultAsync();
-        return data is null || Read<T>(data) is not { IsDeleted: false } record ? null : record;
+        return data is null || SentRecord.Read<T>(data) is not { IsDeleted: false } record ? null : record;
     }
 
     /// <summary>
@@ -277,7 +276,7 @@ public static class SharePageEndpoints
                 .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null && r.SubjectId == value)
                 .Select(r => r.Data)
                 .ToListAsync();
-            return subject.Select(Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
+            return subject.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
         }
 
         var path = $"$.{property}";
@@ -287,19 +286,6 @@ public static class SharePageEndpoints
             .AsNoTracking()
             .Select(r => r.Data)
             .ToListAsync();
-        return rows.Select(Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
-    }
-
-    // A record this version can't read, like one from a newer app, is left out instead of breaking the page
-    internal static T? Read<T>(string data) where T : class
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<T>(JsonText.Repaired(data), Json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        return rows.Select(SentRecord.Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
     }
 }

@@ -88,6 +88,62 @@ public class FileSyncServiceTests
         Assert.Empty(phone.Uploads);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_file_isnt_sent_again_while_its_record_is_refused(bool deletedThere)
+    {
+        var id = phone.Add();
+        phone.Pending.Add(id);
+        if (deletedThere)
+            server.Deleted.Add(id);
+
+        // Tried once, since the server can have the record and only refuse the last change to it
+        for (var i = 0; i < 3; i++)
+        {
+            refusals.RecordsSent(collectionId, [id]);
+            await Sync();
+        }
+        Assert.Single(server.Tried);
+        Assert.Equal([id], phone.Uploads);
+
+        // The record is accepted, so it goes in the same sync
+        phone.Pending.Clear();
+        server.Deleted.Clear();
+        server.Records.Add(id);
+        refusals.RecordsSent(collectionId, []);
+        await Sync();
+        Assert.Contains(id, server.Sent);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_file_goes_up_when_only_the_last_change_to_its_record_is_refused()
+    {
+        var id = Add();
+        phone.Pending.Add(id);
+        refusals.RecordsSent(collectionId, [id]);
+
+        await Sync();
+
+        Assert.Contains(id, server.Sent);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_file_whose_record_is_only_new_is_tried_in_every_sync()
+    {
+        var id = phone.Add();
+        phone.Pending.Add(id);
+        refusals.RecordsSent(collectionId, []);
+
+        await Sync();
+        await Sync();
+
+        Assert.Equal(2, server.Tried.Count);
+        Assert.Equal([id], phone.Uploads);
+    }
+
     [Fact]
     public async Task A_file_deleted_elsewhere_comes_off_the_list()
     {

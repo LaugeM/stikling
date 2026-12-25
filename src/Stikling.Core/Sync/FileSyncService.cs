@@ -83,6 +83,9 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                     continue;
                 }
 
+                if (refusals.WaitsForRecord(collectionId, id))
+                    continue;
+
                 var outcome = refusals.Has(collectionId, id)
                     ? UploadOutcome.Refused
                     : await server.UploadFileAsync(collectionId, id, cancellationToken);
@@ -101,8 +104,10 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                     refusals.Add(collectionId, id);
                     refused++;
                 }
-                else if (outcome != UploadOutcome.NotYet
-                    && !(outcome is UploadOutcome.Gone or UploadOutcome.Forbidden && await store.IsFilePendingAsync(id)))
+                else if (outcome == UploadOutcome.NotYet
+                    || outcome is UploadOutcome.Gone or UploadOutcome.Forbidden && await store.IsFilePendingAsync(id))
+                    refusals.TurnedAwayForRecord(collectionId, id);
+                else
                     done.Add(id);
                 if (outcome == UploadOutcome.Uploaded)
                     uploaded++;

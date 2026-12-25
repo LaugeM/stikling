@@ -144,6 +144,9 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                     continue;
                 }
 
+                if (refusals.WaitsForRecord(collectionId, id))
+                    continue;
+
                 var keep = false;
                 var sent = false;
                 var turnedAway = false;
@@ -192,6 +195,8 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
 
                 // One the server won't take stays on the list, so it is counted for as long as this device has
                 // the only copy
+                if (keep)
+                    refusals.TurnedAwayForRecord(collectionId, id);
                 if (turnedAway)
                     refused++;
                 else if (!keep)
