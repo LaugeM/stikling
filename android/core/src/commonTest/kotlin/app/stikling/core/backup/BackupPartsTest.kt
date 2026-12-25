@@ -75,6 +75,18 @@ class BackupPartsTest {
     )
 
     @Test
+    fun numberedPhotosAndFilesStayWithTheirCutting() {
+        fun numbered(row: JsonObject) = JsonObject(row + ("SubjectType" to JsonPrimitive(1)))
+        val backup = file(propagations = listOf(record(cutting)),
+            photos = listOf(numbered(photo(photoId(1), "Plant", cutting))),
+            files = listOf(numbered(attachment(fileId(1), "Plant", cutting, 100))))
+        val parts = BackupParts.plan(backup, maxBytes = 50, sizeOf = { 100 }).parts
+        assertEquals(1, parts.size)
+        assertEquals(setOf(photoId(1)), parts.single().photoIds)
+        assertEquals(setOf(fileId(1)), parts.single().fileIds)
+    }
+
+    @Test
     fun aCollectionThatFitsIsOnePartWithEverything() {
         val backup = file(
             plants = listOf(record(monstera)),

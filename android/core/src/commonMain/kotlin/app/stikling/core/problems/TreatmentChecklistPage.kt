@@ -25,7 +25,7 @@ private fun JsonObject.ordinal(name: String, names: List<String>, default: Int):
     }
 }
 private fun JsonObject.date(name: String) = text(name)?.let(LocalDate::parse)
-private fun JsonObject.stitch(fields: JsonObject): JsonObject = JsonObject(filterKeys { old -> fields.keys.none { it.equals(old,true) } } + fields)
+private fun JsonObject.stitch(fields: JsonObject): JsonObject = JsonObject(filterKeys { old -> fields.keys.none { it.isWebField(old) } } + fields)
 private fun List<String>.array() = JsonArray(map(::JsonPrimitive))
 private val kinds = PestTreatmentKind.entries.map { it.name }
 

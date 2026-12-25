@@ -36,6 +36,16 @@ class RoundWritesTest {
         updatedAt = updatedAt)
 
     @Test
+    fun aReadingStoredByNumberCanBeCorrected() {
+        val record = stored("careLogs", "PlantId" to JsonPrimitive(plantId),
+            "Kind" to JsonPrimitive(CareKind.MoistureReading.ordinal), "Moisture" to JsonPrimitive(2))
+        val write = assertIs<RecordWrite.Edit>(RoundWrites.reading(plantId, 7, record, day, context))
+        val saved = record.editToSave(write.edits).data
+        assertEquals(JsonPrimitive(7), saved.webField("moisture"))
+        assertEquals(record.data["Kind"], saved["Kind"])
+    }
+
+    @Test
     fun replacingAReadingKeepsFieldsItDoesNotKnow() {
         val record = reading("2026-12-18T07:00:00.0000000+00:00")
         val edited = apply(RoundWrites.reading(plantId, 7, record, day, context), record).data

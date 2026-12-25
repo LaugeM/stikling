@@ -72,13 +72,7 @@ object PlantActionWrites {
         permit(role, ctx)
         val target = placeId?.let(::guid)
         require(placeId == null || target != null) { "format" }
-        val moving = mutableListOf<RawRecord>()
-        for (record in selected) {
-            require(record.key.space == ctx.space && record.key.kind == RecordKinds.plants.name) { "record" }
-            if (deleted(record.data)) continue
-            require(PlantRecordRules.readable(record.data)) { "record" }
-            if (PlantRow(record.data).id("placeId") != target) moving += record
-        }
+        val moving = live(selected, ctx).filter { PlantRow(it.data).id("placeId") != target }
         // A refusal in any plant aborts the whole action before anything is returned
         return moving.flatMap { record ->
             val after: MutableMap<String, JsonElement> = LinkedHashMap(record.data)
@@ -267,7 +261,7 @@ object PlantActionWrites {
         permit(role, ctx)
         val cleaned = formText(note) ?: return emptyList()
         require(record.key.space == ctx.space && record.key.kind == RecordKinds.plants.name) { "record" }
-        val data = record.data
+        val data = plantAsRead(record).data
         if (deleted(data)) return emptyList()
         require(PlantRecordRules.readable(data)) { "record" }
         if (formText(PlantRow(data).text("nameNote")) != null) return emptyList()
@@ -353,7 +347,9 @@ object PlantActionWrites {
         permit(role, ctx)
         val adding = PlantRecordRules.labels(tags)
         val plans = mutableListOf<Triple<RawRecord, MutableMap<String, JsonElement>, List<PlantLine>>>()
-        for (record in selected) {
+        // AddTagsAsync includes deleted plants when they were explicitly selected.
+        for (stored in selected) {
+            val record = plantAsRead(stored)
             require(record.key.space == ctx.space && record.key.kind == RecordKinds.plants.name) { "record" }
             require(PlantRecordRules.readable(record.data)) { "record" }
             val row = PlantRow(record.data)
@@ -423,15 +419,17 @@ object PlantActionWrites {
     /** The stored plant a single-plant action changes. A deleted plant is refused, as the screens refuse it. */
     private fun plant(record: RawRecord, ctx: WriteContext): JsonObject {
         require(record.key.space == ctx.space && record.key.kind == RecordKinds.plants.name) { "record" }
-        require(!deleted(record.data)) { "deleted" }
-        require(PlantRecordRules.readable(record.data)) { "record" }
-        return record.data
+        val data = plantAsRead(record).data
+        require(!deleted(data)) { "deleted" }
+        require(PlantRecordRules.readable(data)) { "record" }
+        return data
     }
 
     /** The live, readable plants of [selected], with the record checks every action makes up front. */
     private fun live(selected: List<RawRecord>, ctx: WriteContext): List<RawRecord> {
         val rows = mutableListOf<RawRecord>()
-        for (record in selected) {
+        for (stored in selected) {
+            val record = plantAsRead(stored)
             require(record.key.space == ctx.space && record.key.kind == RecordKinds.plants.name) { "record" }
             if (deleted(record.data)) continue
             require(PlantRecordRules.readable(record.data)) { "record" }
@@ -468,7 +466,7 @@ object PlantActionWrites {
      */
     private fun save(record: RawRecord, after: MutableMap<String, JsonElement>,
                      ctx: WriteContext): RecordWrite.Edit {
-        val stored = record.data
+        val stored = plantAsRead(record).data
         val created = (stored["createdAt"] as? JsonPrimitive)?.contentOrNull
         if ((timestamp(created, ctx.zone) ?: formEpoch) == formEpoch)
             after["createdAt"] = JsonPrimitive(formStamp(ctx.now))

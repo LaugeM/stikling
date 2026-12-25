@@ -38,7 +38,7 @@ object BasicPlantFormWrites {
                   role: CollectionRole, ctx: WriteContext): List<RecordWrite> {
         checkRole(role, ctx)
         require(before.key.space == ctx.space && before.key.kind == RecordKinds.plants.name) { "record" }
-        val data = before.data
+        val data = plantAsRead(before).data
         require(data["deletedAt"].let { it == null || it == JsonNull }) { "deleted" }
         require(defaults.all { (key, value) -> key in basic || key !in data || data[key] == value }) { "advancedForm" }
         require(name != null && formText(name) != null) { "name" }

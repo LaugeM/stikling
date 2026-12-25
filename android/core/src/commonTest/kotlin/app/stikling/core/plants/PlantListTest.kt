@@ -12,6 +12,14 @@ open class PlantListTest {
     protected open fun spell(rows: JsonObject) = rows
 
     @Test
+    fun theListReadsNumberedOrigins() = runTest {
+        val store = TodayStore(Json.parseToJsonElement(
+            """{"plants":[{"id":"abcdef00-1234-4567-89ab-000000000001","Origin":3}]}""").jsonObject)
+        val rows = PlantReader(store, store.space, TimeZone.UTC).load("en")
+        assertEquals("Gift", rows.filter(PlantQuery()).single().origin)
+    }
+
+    @Test
     fun webFiltersAndOrder() = runTest {
         val cases = Json.parseToJsonElement(goldenVectors("plant-list")).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())

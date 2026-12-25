@@ -1,5 +1,6 @@
 package app.stikling.core.plants
 
+import app.stikling.core.plantform.PlantOriginName
 import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.webField
 import app.stikling.core.model.*
@@ -170,7 +171,7 @@ class PlantReader(internal val store: RecordStore, internal val space: RecordSpa
         return PlantRow(
             plant, places.roomOf(plant.placeId), places.nameOf(plant.placeId), data.flag("favourite"),
             problem, data.text("collectionNumber"), data.text("notes"), data.text("source"),
-            data.text("acquiredOn"), data.text("origin"), data.enumOrDefault("medium", GrowingMedium.Soil),
+            data.text("acquiredOn"), data.enumOrDefault("origin", PlantOriginName.Purchased)?.name, data.enumOrDefault("medium", GrowingMedium.Soil),
             status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
             data.text("livesWith"),
         )

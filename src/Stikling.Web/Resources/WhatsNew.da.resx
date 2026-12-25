@@ -513,4 +513,7 @@
   <data name="Dec2026Unreadable" xml:space="preserve">
     <value>Hvis Stikling ikke kan læse en oplysning, kan du stadig se resten af dine planter og stiklinger. Du får besked når der mangler noget.</value>
   </data>
+  <data name="Dec2026SearchKindName" xml:space="preserve">
+    <value>Søgningen finder nu gamle målinger under det nye navn på en slags, du har omdøbt, sådan som historikken viser dem.</value>
+  </data>
 </root>

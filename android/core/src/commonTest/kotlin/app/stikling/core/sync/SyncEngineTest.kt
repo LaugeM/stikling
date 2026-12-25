@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.storage.webField
+
 import app.stikling.core.backup.BackupFile
 import app.stikling.core.backup.BackupMerge
 import app.stikling.core.backup.BackupRestore
@@ -220,6 +222,34 @@ class SyncEngineTest {
 
     private fun cases(name: String) = wireJson.parseToJsonElement(goldenVectors(name)).jsonObject
         .getValue("cases").jsonArray.map { it.jsonObject }
+
+
+    @Test
+    fun aPendingMergeFromAnOlderVersionSurvivesUpload() {
+        val json = """{"id":"$person","updatedAt":"$now","deletedAt":"$now","MergedIntoId":"$SETTINGS_ID"}"""
+        for (kind in listOf("places", "sellers")) {
+            val upload = SyncEngine.forPush(kind, json, person, CollectionRole.Editor)!!
+            val stored = SyncRules.asStored(kind, upload.data, zone).recordObject()!!
+            assertEquals(JsonPrimitive(SETTINGS_ID), stored["mergedIntoId"])
+        }
+    }
+
+    @Test
+    fun unknownSettingsWithDistinctSpellingsSurviveWhenTheServerHasNeither() = runTest {
+        val local = """{"id":"$SETTINGS_ID","updatedAt":"$now","deletedAt":null,"future":1,"Future":2}"""
+        val saved = afterFirstRace(local, otherChoices)
+        assertEquals(JsonPrimitive(1), saved["future"])
+        assertEquals(JsonPrimitive(2), saved["Future"])
+    }
+
+    @Test
+    fun aRestoredUnknownSettingDoesNotReplaceTheServersChoice() = runTest {
+        val local = """{"id":"$SETTINGS_ID","updatedAt":"$now","deletedAt":null,"futureOption":false,"language":"en"}"""
+        val theirs = """{"id":"$SETTINGS_ID","updatedAt":"$now","FutureOption":true}"""
+        val saved = afterFirstRace(local, theirs)
+        assertEquals(JsonPrimitive(true), saved.webField("futureOption"))
+        assertEquals(JsonPrimitive("en"), saved["language"])
+    }
 
     @Test
     fun recordsMadeFromAnInterruptedUploadGiveWayWhenTheFirstDeviceFinishes() = runTest {
@@ -847,12 +877,16 @@ class SyncEngineTest {
 
         val result = afterFirstRace(first.json, theirs)
 
-        assertEquals(ThemeMode.System, app.stikling.core.settings.SettingsReader(result).choice("theme", ThemeMode.entries))
+        assertEquals(JsonPrimitive("System"), result.webField("theme"))
+        assertEquals(JsonPrimitive("System"), result["theme"])
+        assertFalse("Theme" in result)
         assertEquals(JsonPrimitive("da"), result["language"])
         assertEquals(JsonPrimitive(42), result["future"])
         // A whole record restored with an older member spelling is not an explicit default choice.
         val restored = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","DeletedAt":null,"theme":"System"}"""
         assertEquals(JsonPrimitive("Dark"), afterFirstRace(restored, otherChoices)["theme"])
+        val numbered = restored.replace("\"System\"", "0")
+        assertEquals(JsonPrimitive("Dark"), afterFirstRace(numbered, otherChoices)["theme"])
     }
 
     @Test

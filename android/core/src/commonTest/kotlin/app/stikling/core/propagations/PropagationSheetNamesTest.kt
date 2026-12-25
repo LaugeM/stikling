@@ -37,6 +37,12 @@ open class PropagationSheetNamesTest {
     }
 
     @Test
+    fun careCanBeStoredByNumber() = runTest {
+        put("propagationCareLogs", 50, """"propagationId":"${id(1)}","occurredOn":"2026-01-05","kind":1""")
+        assertEquals(PropagationCareKind.ChangedWater, sheet().care.single().kind)
+    }
+
+    @Test
     fun theRoomCountsABatchStandingInIt() = runTest {
         put("places", 20, """"name":"Kitchen"""")
         put("propagations", 2, """"placeId":"${id(20)}"""")
