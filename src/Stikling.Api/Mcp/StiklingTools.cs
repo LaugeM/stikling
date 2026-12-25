@@ -230,7 +230,7 @@ public sealed class StiklingTools
                     return refused;
 
                 var today = records.Time.Today();
-                var plants = (await records.Plants.GetAllAsync()).Where(p => p is { InCollection: true, IsDeleted: false }).ToList();
+                var plants = (await records.FindManyAsync(RecordKinds.Plants, ids)).Where(p => p.InCollection).ToList();
                 var cases = await records.PestCases.GetAllAsync();
                 var outcome = SprayDraft.Build(
                     new SprayRequest(ids, caseId, parsedPest, cleanUsed, asPlanned, extra, daysBeforeEating, cleanNotes),
