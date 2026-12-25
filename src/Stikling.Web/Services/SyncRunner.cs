@@ -982,6 +982,20 @@ public sealed class SyncRunner(
             _ = SyncNowAsync();
     }
 
+    /// <summary>
+    /// Another tab is signing out or removing data, and waits for the syncs in the others. The one running here stops
+    /// after the step it is in, and starts over once the other tab is done, if somebody is still signed in.
+    /// </summary>
+    [JSInvokable]
+    public async Task OnSessionEnding()
+    {
+        if (!busy)
+            return;
+
+        await HaltAsync();
+        _ = SyncNowAsync();
+    }
+
     /// <summary>Another tab on the same collection finished a sync, so what it got is worth reloading for here.</summary>
     [JSInvokable]
     public void OnSyncedElsewhere()
