@@ -39,17 +39,28 @@ public readonly record struct TextRange(int Start, int Length);
 /// <param name="OwnerId">The owner's id, or the case's id when there is no single owner.</param>
 /// <param name="OwnerName">The plant or propagation, else the pest.</param>
 /// <param name="Label">"Note", "Update", "Watered", "Problem" or "Pests".</param>
-/// <param name="Snippet">A piece of the note around the first match, with an ellipsis at a cut end.</param>
-/// <param name="Ranges">The matches in <see cref="Snippet"/>, in order and not overlapping.</param>
 public sealed record SearchNote(
     NoteSource Source,
     DateTimeOffset Date,
     SubjectType? OwnerType,
     Guid OwnerId,
     string OwnerName,
-    string Label,
-    string Snippet,
-    IReadOnlyList<TextRange> Ranges);
+    string Label)
+{
+    private readonly Func<(string Snippet, IReadOnlyList<TextRange> Ranges)> cut = () => ("", []);
+    private (string Snippet, IReadOnlyList<TextRange> Ranges)? shown;
+
+    /// <param name="cut">Cuts the snippet out of the note. Only called for a note that is shown, since a search can find thousands.</param>
+    internal SearchNote(NoteSource source, DateTimeOffset date, SubjectType? ownerType, Guid ownerId, string ownerName, string label,
+        Func<(string Snippet, IReadOnlyList<TextRange> Ranges)> cut)
+        : this(source, date, ownerType, ownerId, ownerName, label) => this.cut = cut;
+
+    /// <summary>A piece of the note around the first match, with an ellipsis at a cut end.</summary>
+    public string Snippet => (shown ??= cut()).Snippet;
+
+    /// <summary>The matches in <see cref="Snippet"/>, in order and not overlapping.</summary>
+    public IReadOnlyList<TextRange> Ranges => (shown ??= cut()).Ranges;
+}
 
 /// <summary>One row in the results.</summary>
 /// <param name="Id">The record's id. Empty for a tag.</param>

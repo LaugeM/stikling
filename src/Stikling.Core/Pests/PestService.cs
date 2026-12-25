@@ -157,7 +157,8 @@ public static class PestService
         int cleanWeeks = DefaultCleanWeeks,
         PutOffs? putOffs = null)
     {
-        var list = treatments.ToList();
+        // Only the case's own treatments count, so everything below reads through those alone
+        var list = treatments.Where(t => !t.IsDeleted && t.CaseId == item.Id).ToList();
         var next = NextDue(item, list, putOffs);
         var index = item.PlanRunning ? PlanProgress.CurrentIndex(item, list) : -1;
         var doneOn = PlanProgress.DoneOn(item, list);
@@ -258,27 +259,50 @@ public static class PestService
         Plant plant,
         IEnumerable<PestCase> cases,
         IEnumerable<PestTreatment> treatments,
-        Places places)
+        Places places) =>
+        new CheckDays(cases, treatments).LatestFor(plant, places);
+
+    // The newest look at each plant and on each case, read once so many plants can be asked about
+    private sealed class CheckDays
     {
-        var logged = treatments.Where(t => !t.IsDeleted).ToList();
-        DateOnly? latest = null;
+        private readonly Dictionary<Guid, DateOnly> byPlant = [];
+        private readonly List<(PestCase Case, DateOnly Day)> byCase = [];
 
-        foreach (var t in logged)
+        public CheckDays(IEnumerable<PestCase> cases, IEnumerable<PestTreatment> treatments)
         {
-            if (t.PlantId == plant.Id && t.Kind == PestTreatmentKind.Checked)
-                latest = Later(latest, t.OccurredOn);
-        }
-
-        foreach (var c in cases.Where(c => !c.IsDeleted && Covers(c, plant, places)))
-        {
-            foreach (var t in logged.Where(t => t.CaseId == c.Id))
+            var ofCase = new Dictionary<Guid, DateOnly>();
+            foreach (var t in treatments.Where(t => !t.IsDeleted))
             {
-                if (t.Kind == PestTreatmentKind.Checked || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
-                    latest = Later(latest, t.OccurredOn);
+                var isCheck = t.Kind == PestTreatmentKind.Checked;
+                if (isCheck && t.PlantId is { } plantId)
+                    Keep(byPlant, plantId, t.OccurredOn);
+                if (isCheck || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
+                    Keep(ofCase, t.CaseId, t.OccurredOn);
+            }
+
+            foreach (var c in cases)
+            {
+                if (!c.IsDeleted && ofCase.TryGetValue(c.Id, out var day))
+                    byCase.Add((c, day));
             }
         }
 
-        return latest;
+        public DateOnly? LatestFor(Plant plant, Places places)
+        {
+            DateOnly? latest = byPlant.TryGetValue(plant.Id, out var own) ? own : null;
+            foreach (var (item, day) in byCase)
+            {
+                if ((latest is not { } so || day > so) && Covers(item, plant, places))
+                    latest = day;
+            }
+            return latest;
+        }
+
+        private static void Keep(Dictionary<Guid, DateOnly> days, Guid id, DateOnly day)
+        {
+            if (!days.TryGetValue(id, out var seen) || day > seen)
+                days[id] = day;
+        }
     }
 
     /// <summary>
@@ -296,11 +320,11 @@ public static class PestService
             return [];
 
         var all = plants.Where(p => !p.IsDeleted && p.InCollection).ToList();
-        var caseList = cases.ToList();
-        var logged = treatments.ToList();
+        var picked = item.PlantIds.ToHashSet();
+        var checks = new CheckDays(cases, treatments);
 
         var rooms = all
-            .Where(p => item.PlantIds.Contains(p.Id) && p.PlaceId is not null)
+            .Where(p => picked.Contains(p.Id) && p.PlaceId is not null)
             .Select(p => places.RoomOf(p.PlaceId))
             .OfType<Place>()
             .Select(r => r.Id)
@@ -308,17 +332,15 @@ public static class PestService
             .ToList();
 
         return all
-            .Where(p => !item.PlantIds.Contains(p.Id)
+            .Where(p => !picked.Contains(p.Id)
                 && p.PlaceId is not null
                 && rooms.Any(r => places.IsIn(p.PlaceId, r)))
-            .Select(p => new Neighbour(p, LastChecked(p, caseList, logged, places)))
+            .Select(p => new Neighbour(p, checks.LatestFor(p, places)))
             .OrderBy(n => n.LastChecked is null ? 0 : 1)
             .ThenBy(n => n.LastChecked)
             .ThenBy(n => n.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
-
-    private static DateOnly Later(DateOnly? a, DateOnly b) => a is { } x && x > b ? x : b;
 
     /// <summary>Every case described, newest first, so the list screen is one call.</summary>
     public static IReadOnlyList<PestCaseView> Describe(

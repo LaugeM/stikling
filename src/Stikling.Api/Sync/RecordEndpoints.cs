@@ -22,7 +22,10 @@ public static class RecordEndpoints
 
             var last = await db.Collections.Where(c => c.Id == collectionId).Select(c => c.LastVersion).SingleAsync(cancellation);
             if (from > last)
-                return new PullResponse([], 0, More: false, StartOver: true);
+                return new PulledPage([], 0, More: false, StartOver: true);
+            // Nothing new, which is what nearly every sync hears
+            if (from == last)
+                return new PulledPage([], from, More: false);
 
             var page = await db.Records
                 .Where(r => r.CollectionId == collectionId && r.Version > from)
@@ -35,8 +38,9 @@ public static class RecordEndpoints
             if (more)
                 page.RemoveAt(page.Count - 1);
 
-            return new PullResponse(
-                page.Select(r => Sent(r.Kind, r.Data, r.CreatedBy)).OfType<SyncRecord>().ToList(),
+            return new PulledPage(
+                page.Select(r => SentRecord.JsonOf(r.Kind, r.Data) is { } data ? new PulledRecord(r.Kind, data, r.CreatedBy) : null)
+                    .OfType<PulledRecord>().ToList(),
                 page.Count > 0 ? page[^1].Version : from,
                 more);
         })
@@ -87,8 +91,7 @@ public static class RecordEndpoints
                 .GroupBy(r => (r.Kind, r.Stamp.Id))
                 .Select(g => g.Aggregate((a, b) => SyncRules.Replaces(b.Stamp, b.Data, a.Stamp, a.Data) ? b : a))
                 .ToList();
-            var kinds = winners.Select(r => r.Kind).Distinct().ToList();
-            var ids = winners.Select(r => r.Stamp.Id).Distinct().ToList();
+            var idsByKind = winners.GroupBy(r => r.Kind, r => r.Stamp.Id).Select(g => (Kind: g.Key, Ids: g.ToList())).ToList();
 
             // Everything the transaction decides is made inside it, so a try that is run again starts clean
             var outcome = await db.RetryingAsync(async () =>
@@ -109,12 +112,14 @@ public static class RecordEndpoints
 
                 var collection = await db.Collections.SingleAsync(c => c.Id == collectionId);
 
-                // By kind as well as id, so SQL Server seeks the key (CollectionId, Kind, Id) instead of
-                // reading the whole collection while it is locked
-                var existing = (await db.Records
-                        .Where(r => r.CollectionId == collectionId && kinds.Contains(r.Kind) && ids.Contains(r.Id))
-                        .ToListAsync())
-                    .ToDictionary(r => (r.Kind, r.Id));
+                // Each kind with its own ids, in one query, so SQL Server seeks exactly the keys that were sent
+                // (CollectionId, Kind, Id) and never every id under every kind while the collection is locked
+                var existing = idsByKind.Count == 0
+                    ? []
+                    : await idsByKind
+                        .Select(k => db.Records.Where(r => r.CollectionId == collectionId && r.Kind == k.Kind && k.Ids.Contains(r.Id)))
+                        .Aggregate((all, next) => all.Concat(next))
+                        .ToDictionaryAsync(r => (r.Kind, r.Id));
 
                 var deletedPhotos = new List<Guid>();
                 var deletedFiles = new List<Guid>();
