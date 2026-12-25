@@ -527,7 +527,7 @@ else
         try
         {
             await Repository.SaveAsync(draft);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
         }
         catch (InvalidOperationException e)
@@ -549,7 +549,7 @@ else
             confirming = null;
             if (draft?.Id == feed.Id)
                 Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

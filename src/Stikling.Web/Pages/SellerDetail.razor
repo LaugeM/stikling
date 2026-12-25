@@ -335,7 +335,7 @@ else
         try
         {
             await work();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (ArgumentException ex)
         {

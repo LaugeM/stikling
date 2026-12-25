@@ -97,7 +97,7 @@ public class UnreadableFormTests : FormPageTestSupport
 
         await Save(composer);
 
-        composer.WaitForAssertion(() => Assert.Contains("couldn't be finished", composer.Find(".record-notice").TextContent));
+        composer.WaitForAssertion(() => Assert.Contains("page isn't up to date", composer.Find(".record-notice").TextContent));
         Assert.DoesNotContain("Couldn't save", composer.Markup);
         Assert.Single(await TimelineStore.GetForAsync(plant.Id));
     }

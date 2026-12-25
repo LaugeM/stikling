@@ -730,7 +730,7 @@ else
             photoStatus = result.Message(guessesMatter: false);
             if (draft?.Id == pot.Id)
                 formPhotos.InsertRange(0, result.Saved);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -817,7 +817,7 @@ else
                 await DeleteFormPhotoAsync(id);
             addedInForm.Clear();
             removedInForm.Clear();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
 
             // Show the list the pot went into, so it can be seen
             if (draft.Kind != kind)
@@ -892,7 +892,7 @@ else
             }
             if (editing?.Id == pot.Id)
                 await CancelAsync();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

@@ -111,6 +111,22 @@ public class GuardrailTests
     }
 
     [Fact]
+    public void Notices_in_dark_dialogs_keep_contrast_and_the_camera_notice_gets_its_own_row()
+    {
+        var notice = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor.css"));
+        var camera = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "GhostCamera.razor.css"));
+        var markup = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordNotice.razor"));
+        var app = File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "css", "app.css"));
+
+        Assert.Contains("background: transparent;", notice);
+        Assert.Contains("color: inherit;", notice);
+        Assert.Contains(".camera ::deep .record-notice.in-dialog", camera);
+        Assert.Contains("flex: 0 0 100%;", camera);
+        Assert.Contains("link-action", markup);
+        Assert.Contains(".record-notice:not(.in-dialog)", app);
+    }
+
+    [Fact]
     public void The_unreadable_notice_sits_above_a_fixed_detail_action_dock()
     {
         var boundary = File.ReadAllText(RepoFile("src", "Stikling.Web", "Components", "RecordBoundary.razor"));

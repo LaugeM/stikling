@@ -135,8 +135,9 @@ public sealed partial class IndexedDb
             return Strings.Shared.UnreadableOther;
         }
 
-        private static Row PlantRow(Plant plant, Places places) =>
-            new(plant.DisplayName, Detail(plant.CollectionNumber, places.NameOf(plant.PlaceId), plant.InCollection ? null : Labels.For(plant.Status)),
+        private static Row PlantRow(Plant plant, Places places, string? pottedWith = null) =>
+            new(plant.DisplayName, Detail(plant.CollectionNumber, places.NameOf(plant.PlaceId),
+                    plant.InCollection ? null : Labels.StatusOf(plant, pottedWith)),
                 $"plants/{plant.Id}");
 
         private static Row CuttingRow(Propagation cutting, Places places) =>
@@ -153,10 +154,16 @@ public sealed partial class IndexedDb
         {
             var places = await Get<IPlaceRepository>().GetPlacesAsync();
             var plants = await Get<IPlantRepository>().GetAllAsync();
+            var byId = plants.ToDictionary(plant => plant.Id);
+            Row RowFor(Plant plant) =>
+                PlantRow(plant, places,
+                    plant.PottedWithPlantId is { } id && byId.TryGetValue(id, out var pottedWith)
+                        ? pottedWith.DisplayName
+                        : null);
             return new(Strings.Layout.Plants,
             [
-                new(null, Sorted(plants.Where(p => p.InCollection).Select(p => PlantRow(p, places)))),
-                new(Strings.Plants.ListStatusGone, Sorted(plants.Where(p => !p.InCollection).Select(p => PlantRow(p, places))))
+                new(null, Sorted(plants.Where(p => !p.IsGone).Select(RowFor))),
+                new(Strings.Plants.ListStatusGone, Sorted(plants.Where(p => p.IsGone).Select(RowFor)))
             ]);
         }
 

@@ -416,7 +416,7 @@ else
             if (!editing && level != SupplyLevel.Have)
                 await StockService.MarkAsync(draft.Id, level == SupplyLevel.Low ? SupplyEntryKind.RunningLow : SupplyEntryKind.Out,
                     null, null, null, Time.GetLocalNow());
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
         }
         catch (InvalidOperationException e)
@@ -445,7 +445,7 @@ else
                 _ => SupplyEntryKind.Counted
             };
             await StockService.MarkAsync(status.Supply.Id, kind, null, null, null, Time.GetLocalNow());
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -477,7 +477,7 @@ else
             return;
         await StockService.MarkAsync(boughtFor.Supply.Id, SupplyEntryKind.Bought, details.Amount, details.Price, details.SellerId, Time.MomentOn(details.Day));
         boughtOpen = false;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task SaveCountedAsync(decimal amount)
@@ -486,7 +486,7 @@ else
             return;
         await StockService.MarkAsync(countedFor.Supply.Id, SupplyEntryKind.Counted, amount, null, null, Time.GetLocalNow());
         countedOpen = false;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task DeleteAsync(SupplyStatus status)
@@ -498,7 +498,7 @@ else
             confirming = null;
             if (draft?.Id == status.Supply.Id)
                 Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

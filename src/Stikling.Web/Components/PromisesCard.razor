@@ -279,8 +279,11 @@
         {
             await Promises.SaveAsync(promise);
             CloseForm();
-            await LoadAsync();
-            await Changed.InvokeAsync();
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
         }
         catch (InvalidOperationException ex)
         {
@@ -326,8 +329,11 @@
         {
             await Promises.HandOverAsync(promise, paid, Labels.For);
             CloseHandOver();
-            await LoadAsync();
-            await Changed.InvokeAsync();
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
         }
         catch (Stikling.Core.PartlySavedException ex)
         {
@@ -335,8 +341,11 @@
             Logger.LogError(ex, "A step after handing over the promise failed");
             CloseHandOver();
             warning = F(Strings.Promises.PartlySaved, promise.To);
-            await LoadAsync();
-            await Changed.InvokeAsync();
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
         }
         catch (InvalidOperationException ex)
         {
@@ -365,8 +374,11 @@
         try
         {
             await Promises.SetStateAsync(promise, PromiseState.Dropped);
-            await LoadAsync();
-            await Changed.InvokeAsync();
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
         }
         catch (InvalidOperationException ex)
         {
@@ -395,8 +407,11 @@
         {
             await Promises.DeleteAsync(id);
             deleting = null;
-            await LoadAsync();
-            await Changed.InvokeAsync();
+            await ReloadAfterSaveAsync(async () =>
+            {
+                await LoadAsync();
+                await Changed.InvokeAsync();
+            });
         }
         catch (Exception ex)
         {

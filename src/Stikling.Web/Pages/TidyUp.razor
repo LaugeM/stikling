@@ -162,7 +162,7 @@ else
         {
             message = await remove() ? F(Strings.Tidy.Removed, name) : F(Strings.Tidy.StillUsed, name);
             confirming = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -182,7 +182,7 @@ else
         {
             await Tidy.NotTheSameAsync(pair.First.Id, pair.Second.Id);
             message = F(Strings.Tidy.NotTheSameDone, pair.First.DisplayName, pair.Second.DisplayName);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {

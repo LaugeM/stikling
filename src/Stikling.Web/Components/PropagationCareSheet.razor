@@ -160,7 +160,7 @@
             var fed = feed is not null && PropagationCareLog.TakesFeed(kind) ? feed : null;
             var doses = fed is null ? null : fed.Doses(await ProductRepository.GetAllAsync());
             await CareService.LogAsync(Propagation, kind, occurredOn, moisture, doses, fed);
-            await OnLogged.InvokeAsync();
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
         }
         catch (InvalidOperationException ex)
         {
@@ -180,7 +180,7 @@
         try
         {
             await CareService.DeleteAsync(entry.Id);
-            await OnRemoved.InvokeAsync();
+            await ReloadAfterSaveAsync(() => OnRemoved.InvokeAsync());
         }
         finally
         {

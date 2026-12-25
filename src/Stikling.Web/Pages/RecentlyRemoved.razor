@@ -133,7 +133,11 @@ else
         {
             if (await Removed.PutBackAsync(item))
             {
-                await Covers.RefreshAsync();
+                await ReloadAfterSaveAsync(async () =>
+                {
+                    await Covers.RefreshAsync();
+                    await LoadAsync();
+                });
                 message = item.Kind switch
                 {
                     RemovedKind.Photo => F(Strings.Tidy.PutBackDonePhoto, item.Owner?.Name ?? ""),
@@ -146,8 +150,8 @@ else
             {
                 message = Strings.Tidy.PutBackFailed;
                 openLink = null;
+                await LoadAsync();
             }
-            await LoadAsync();
         }
         catch (Exception ex)
         {

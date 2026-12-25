@@ -278,7 +278,7 @@ else
         {
             await Crosses.SaveGerminationTestAsync(test);
             draft = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -302,7 +302,7 @@ else
         {
             await Crosses.DeleteGerminationTestAsync(id);
             deleting = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -335,7 +335,7 @@ else
             var lot = view.Lot.Copy();
             lot.UsedUpOn = used ? Time.Today() : null;
             await Crosses.SaveLotAsync(lot);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {

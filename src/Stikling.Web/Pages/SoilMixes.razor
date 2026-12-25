@@ -523,7 +523,7 @@ else
         try
         {
             await Repository.SaveAsync(mix);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
         }
         catch (InvalidOperationException e)
@@ -548,7 +548,7 @@ else
             var saved = mix.Copy();
             saved.RetiredOn = mix.IsRetired ? null : Today;
             await Repository.SaveAsync(saved);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -572,7 +572,7 @@ else
             confirming = null;
             if (editing?.Id == mix.Id)
                 Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -644,7 +644,7 @@ else
                 ? await BatchService.TopUpAsync(batchId, litres, batchDay)
                 : await BatchService.MixAsync(mix, litres, batchDay);
             CloseBatchForm();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
 
             takeoffLines = await BatchService.TakeoffAsync(mix, litres);
             if (takeoffLines.Count > 0)
@@ -695,7 +695,7 @@ else
         {
             await BatchService.DeleteMixingAsync(mixing.Id);
             openMixings = await BatchService.GetMixingsAsync(option.Id);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -709,7 +709,7 @@ else
         try
         {
             await BatchService.SetUsedUpAsync(option.Batch, !option.Batch.IsUsedUp);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -726,7 +726,7 @@ else
             confirmingBatch = null;
             if (openBatch == option.Id)
                 openBatch = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -763,7 +763,7 @@ else
         {
             await BatchService.LinkSuppliesAsync(mix, linkDraft);
             linking = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (InvalidOperationException e)
         {

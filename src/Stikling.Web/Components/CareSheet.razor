@@ -529,7 +529,7 @@
             ph = null;
             showReadings = false;
             occurredOn = Today;
-            await OnLogged.InvokeAsync();
+            await ReloadAfterSaveAsync(() => OnLogged.InvokeAsync());
         }
         catch (Exception ex)
         {

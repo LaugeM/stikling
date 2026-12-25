@@ -1229,7 +1229,7 @@ else
         if (propagation is null)
             return;
         await PropagationService.SetNameNoteAsync(propagation.Id, note);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The batch this was split off from, unless it is gone. Never needs more than its name from a deleted one
@@ -1574,7 +1574,7 @@ else
                 message = photoMessage;
             }
             historyVersion++;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (InvalidOperationException ex)
         {
@@ -1701,7 +1701,7 @@ else
         more = More.None;
         editingLeaf = null;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private decimal potUpWarnCm = PotSizeChange.DefaultWarnCm;
@@ -1775,7 +1775,7 @@ else
     private async Task HistoryChangedDatesAsync()
     {
         moment = null;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The date being changed in place in the stage sheet, and the day the field holds while it is open
@@ -1868,7 +1868,7 @@ else
             message = null;
             editingDate = StageDate.None;
             historyVersion++;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (InvalidOperationException ex)
         {
@@ -1904,7 +1904,7 @@ else
             message = null;
             editingDate = StageDate.None;
             historyVersion++;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -2168,7 +2168,7 @@ else
         {
             // The units were moved. Only a history line is missing, so go on to the new propagation
             Logger.LogError(later, "A step after splitting units off failed");
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             message = F(Strings.Propagations.DetSplitFailed, later.Message);
             stageView = StageView.None;
             split = null;

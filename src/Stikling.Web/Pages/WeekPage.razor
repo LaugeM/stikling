@@ -261,7 +261,7 @@ else
             error = F(Strings.Care.TodayCareLogFailed, failure.Message);
         }
         asking = null;
-        await RefreshAsync();
+        await ReloadAfterSaveAsync(RefreshAsync);
         busy = false;
     }
 

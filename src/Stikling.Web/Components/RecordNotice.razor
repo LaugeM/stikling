@@ -6,7 +6,7 @@
 {
     <div class="record-notice @(InDialog ? "in-dialog" : null) @(AboveDock ? "above-dock" : null)" role="alert">
         <span>@notice</span>
-        <button type="button" class="btn btn-link btn-sm" @onclick="Boundary.Dismiss">@Strings.Common.Close</button>
+        <button type="button" class="btn btn-link btn-sm link-action" @onclick="Boundary.Dismiss">@Strings.Common.Close</button>
     </div>
 }
 

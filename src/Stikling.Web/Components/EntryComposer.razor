@@ -451,7 +451,7 @@
 
         // Outside the try, since the entry is saved and the page not showing it is another problem
         if (saved)
-            await OnAdded.InvokeAsync();
+            await ReloadAfterSaveAsync(() => OnAdded.InvokeAsync());
     }
 
     // Closing the sheet, however it's done, drops the draft, so it can't turn up later on a note

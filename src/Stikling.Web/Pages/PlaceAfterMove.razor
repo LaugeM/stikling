@@ -151,7 +151,7 @@ else
         {
             await Moving.PlaceAsync(picks.Select(p => (p.Value.Type, p.Key, p.Value.RoomId)).ToList());
             picks.Clear();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {

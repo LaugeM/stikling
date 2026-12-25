@@ -218,7 +218,7 @@
                 HarvestUnit = harvestAmount is null ? null : harvestUnit,
                 Notes = notes
             }, Today);
-            await OnDone.InvokeAsync();
+            await ReloadAfterSaveAsync(() => OnDone.InvokeAsync());
         }
         catch (Exception ex)
         {
@@ -238,7 +238,7 @@
         try
         {
             await CareService.DeleteAsync(Entry.Id);
-            await OnDone.InvokeAsync();
+            await ReloadAfterSaveAsync(() => OnDone.InvokeAsync());
         }
         catch (Exception ex)
         {

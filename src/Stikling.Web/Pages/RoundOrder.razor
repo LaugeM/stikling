@@ -167,7 +167,7 @@ else
         {
             await RoomService.SetRoundOrderAsync(Id, [.. rows.Select(r => r.Id)]);
             message = Strings.Moving.OrderSaved;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -184,7 +184,7 @@ else
         try
         {
             await RoomService.SetRoundOrderAsync(Id, null);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             message = Strings.Moving.OrderUsualDone;
         }
         catch (Exception ex)

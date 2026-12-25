@@ -25,6 +25,8 @@
     position: static;
     margin-bottom: 1rem;
     padding: 0.6rem 0.75rem;
+    background: transparent;
+    color: inherit;
     border: 1px solid var(--pa-border);
     border-radius: 0.75rem;
     box-shadow: none;

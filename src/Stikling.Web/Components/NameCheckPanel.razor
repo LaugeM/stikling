@@ -233,7 +233,7 @@
                 message = Strings.NameCheck.EvidenceLeftOff;
             draft = null;
             formOpen = false;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (InvalidOperationException)
         {

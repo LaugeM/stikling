@@ -257,7 +257,7 @@ else
         try
         {
             await StockService.RunningLowForProductAsync(product);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -397,7 +397,7 @@ else
         try
         {
             await Repository.SaveAsync(draft);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
         }
         catch (InvalidOperationException e)
@@ -420,7 +420,7 @@ else
             confirming = null;
             if (draft?.Id == product.Id)
                 Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

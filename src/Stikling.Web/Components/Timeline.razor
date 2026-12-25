@@ -610,19 +610,25 @@ else
         // Only an editor can change measurements. The ones on a deleted entry don't show anywhere
         if (Access.CanEdit)
             await TimelineService.RemoveMeasurementsAsync(entry.Id);
-        await LoadAsync();
-        await OnMeasurementsChanged.InvokeAsync();
-        if (cleared.Count > 0)
-            await OnSubjectChanged.InvokeAsync();
+        await ReloadAfterSaveAsync(async () =>
+        {
+            await LoadAsync();
+            await OnMeasurementsChanged.InvokeAsync();
+            if (cleared.Count > 0)
+                await OnSubjectChanged.InvokeAsync();
+        });
     }
 
     private async Task DeletePhotoAsync(Photo photo)
     {
         await RemovePhotoAsync(photo.Id);
         await TimelineService.RemoveEmptiedEntriesAsync(SubjectId, photo.Id, asNotes: !Access.CanEdit);
-        await LoadAsync();
-        await OnMeasurementsChanged.InvokeAsync();
-        viewerIndex = photos.Count == 0 ? null : Math.Min(viewerIndex ?? 0, photos.Count - 1);
+        await ReloadAfterSaveAsync(async () =>
+        {
+            await LoadAsync();
+            await OnMeasurementsChanged.InvokeAsync();
+            viewerIndex = photos.Count == 0 ? null : Math.Min(viewerIndex ?? 0, photos.Count - 1);
+        });
     }
 
     private async Task RemovePhotoAsync(Guid photoId)
@@ -709,7 +715,7 @@ else
             busy = false;
         }
 
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private DateOnly LocalDay(DateTimeOffset moment) => Time.LocalDay(moment);
@@ -722,13 +728,16 @@ else
         // A photo added as a reference has no entry, so back in the history it needs one to show
         await TimelineService.EnsureOnHistoryAsync(photo);
         viewerIndex = null;
-        await LoadAsync();
-        // A reference photo can't be the cover, so the newest photo left in the history takes over.
-        // A photo coming back to a page with no cover becomes it.
-        if (photo.IsReference && photo.Id == CoverPhotoId)
-            await OnCoverChanged.InvokeAsync(photos.Where(p => !p.IsReference).MaxBy(p => p.TakenAt)?.Id);
-        else if (!photo.IsReference && CoverPhotoId is null)
-            await OnCoverChanged.InvokeAsync(photo.Id);
+        await ReloadAfterSaveAsync(async () =>
+        {
+            await LoadAsync();
+            // A reference photo can't be the cover, so the newest photo left in the history takes over.
+            // A photo coming back to a page with no cover becomes it.
+            if (photo.IsReference && photo.Id == CoverPhotoId)
+                await OnCoverChanged.InvokeAsync(photos.Where(p => !p.IsReference).MaxBy(p => p.TakenAt)?.Id);
+            else if (!photo.IsReference && CoverPhotoId is null)
+                await OnCoverChanged.InvokeAsync(photo.Id);
+        });
     }
 
     private Task FrameAsync((Photo Photo, PhotoFrame? Frame) change) => Photos.SetFrameAsync(change.Photo, change.Frame);

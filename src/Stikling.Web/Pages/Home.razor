@@ -1285,7 +1285,7 @@ else
         try
         {
             await SettingsService.SetEasyDayAsync(day);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -1562,7 +1562,7 @@ else
     private async Task NoteDoneAsync(TimelineEntry entry)
     {
         await TimelineService.MarkCameBackDoneAsync(entry);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The parts of the buttons' names that say which note they are for: the name of what the note is
@@ -1589,7 +1589,7 @@ else
     private async Task NoteAgainAsync(TimelineEntry entry)
     {
         await TimelineService.BringBackAgainAsync(entry);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task CareUndoAsync(CareAction action)
@@ -1719,7 +1719,7 @@ else
             var emptied = due.ToList();
             var before = sections.OuterPot.Due.Select(d => d.Plant.Id).ToList();
             await Care.MarkOuterPotEmptiedAsync(emptied.Select(d => d.CareLogId).ToList());
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Announcer.Say(F(Strings.Care.TodayEmptiedAnnounce, emptied.Count == 1 ? emptied[0].Plant.DisplayName : Labels.Plants(emptied.Count)));
             var left = sections.OuterPot.Due.Select(d => d.Plant.Id).ToList();
             if (emptied.Count == 1)
@@ -1947,7 +1947,7 @@ else
                 LostTrackChoice.LostTrackMode.StartOver => await PlantService.LostTrackAsync(chosen),
                 _ => await PlantService.NotLoggedAsync(chosen, logs, null),
             };
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -1961,7 +1961,7 @@ else
         try
         {
             await AwayService.ImBackAsync(Today);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -1975,7 +1975,7 @@ else
         try
         {
             await TimelineService.LookedOverAsync(row.Subject is Plant ? SubjectType.Plant : SubjectType.Propagation, row.Subject.Id);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {
@@ -2164,8 +2164,11 @@ else
     private async Task LookedAsync()
     {
         looking = null;
-        await LoadAsync();
-        await Badge.SetAsync(DueCount);
+        await ReloadAfterSaveAsync(async () =>
+        {
+            await LoadAsync();
+            await Badge.SetAsync(DueCount);
+        });
     }
 
     // Looked it over and it's clean: logs a check on the plant and lets it out of quarantine
@@ -2173,14 +2176,14 @@ else
     {
         await PestTreatments.SaveAsync(PestService.StartPlantCheck(plant, Today));
         await PlantService.SetQuarantineAsync(plant, null, Labels.For);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // Yes, it's dormant: the same as the button on the plant's page, from today
     private async Task WentDormantAsync(Plant plant)
     {
         await PlantService.SetDormantAsync(plant, Today, Labels.For);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ResolveAsync(PestCaseView view)
@@ -2188,7 +2191,7 @@ else
         view.Case.Status = PestCaseStatus.Resolved;
         view.Case.ResolvedOn = Today;
         await PestCases.SaveAsync(view.Case);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The plan is over: watch the case from here. Setting the status through StatusChanged keeps the clean count right
@@ -2198,7 +2201,7 @@ else
         view.Case.Status = PestCaseStatus.Monitoring;
         PestService.StatusChanged(view.Case, from, Today, data.PestTreatments);
         await PestCases.SaveAsync(view.Case);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The case stays Active and goes on at the plain interval from the last real treatment
@@ -2206,7 +2209,7 @@ else
     {
         view.Case.PlanStoppedOn = Today;
         await PestCases.SaveAsync(view.Case);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ClearFlagAsync(AttentionItem item)
@@ -2279,7 +2282,7 @@ else
         {
             var before = sections.WaterChanges.Select(d => d.Propagation.Id).ToList();
             await PropagationCare.LogAsync(propagation, PropagationCareKind.ChangedWater, Today);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Announcer.Say(F(Strings.Care.TodayWaterChangedAnnounce, propagation.DisplayName));
             FocusAfterLeaving(propagation.Id, before, sections.WaterChanges.Select(d => d.Propagation.Id).ToList(),
                 ButtonOf(waterChangedButtons), waterChangesHeading);

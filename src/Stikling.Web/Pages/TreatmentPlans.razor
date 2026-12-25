@@ -153,7 +153,7 @@ else
         try
         {
             await Repository.SaveAsync(draft);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             Cancel();
         }
         catch (InvalidOperationException e)
@@ -173,7 +173,7 @@ else
         {
             await Repository.DeleteAsync(plan.Id);
             Cancel();
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

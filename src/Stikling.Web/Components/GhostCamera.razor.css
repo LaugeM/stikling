@@ -264,6 +264,11 @@
 @media (min-width: 64rem) {
     .camera {
         flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .camera ::deep .record-notice.in-dialog {
+        flex: 0 0 100%;
     }
 
     .camera-stage {

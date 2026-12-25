@@ -644,7 +644,7 @@ else
         try
         {
             await Moving.UseAgainAsync(Id);
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -728,7 +728,7 @@ else
             await RoomService.SetNotesAsync(here.Place.Id, draft);
             editingNote = false;
             message = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -749,7 +749,7 @@ else
         {
             await RoomService.SetFrostFreeAsync(here.Place.Id, on);
             message = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -770,7 +770,7 @@ else
         {
             await RoomService.SetOutdoorsAsync(here.Place.Id, on);
             message = null;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -803,7 +803,7 @@ else
 
             await RoomService.RenameAsync(here.Place.Id, name);
             menu = Menu.None;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -865,7 +865,7 @@ else
             }
 
             menu = Menu.None;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
             expanded.Add(spot.Id);
         }
         catch (ArgumentException ex)
@@ -949,7 +949,7 @@ else
             if (result.Saved.Count > 0)
             {
                 addOpen = false;
-                await LoadAsync();
+                await ReloadAfterSaveAsync(LoadAsync);
             }
         }
         catch (Exception ex)

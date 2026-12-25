@@ -45,8 +45,8 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     private IndexedDb? displaySource;
     // What the private scope has read. Its services ask for the same stores over and over.
     private readonly Dictionary<(string Store, Type Type), Task> displayed = [];
-    // The search for a store's bad records that is running, shared by the reads that failed at the same time
-    private readonly Dictionary<(string Store, Type Type), Task> searching = [];
+    // The row-by-row read after a typed read failed, shared with the shorter view if it opens next
+    private readonly Dictionary<(string Store, Type Type), Task> rowReads = [];
     private readonly HashSet<(string Store, Guid Id)> unreadable = [];
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -74,25 +74,20 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
             // Sync has replaced what couldn't be read
             if (unreadable.Count != 0)
                 unreadable.RemoveWhere(record => record.Store == store);
+            ClearRowReads(store);
             return all;
         }
         catch (Exception e) when (IsDecodingError(e))
         {
-            // Only pay for a second read and individual decoding after the typed read failed.
-            if (!searching.TryGetValue((store, typeof(T)), out var search))
-            {
-                searching[(store, typeof(T))] = search = ReadRowsAsync<T>(store);
-                try
-                {
-                    await search;
-                }
-                finally
-                {
-                    searching.Remove((store, typeof(T)));
-                }
-            }
+            // Share the row-by-row read with concurrent requests and the shorter view that follows.
+            var key = (store, typeof(T));
+            if (!rowReads.TryGetValue(key, out var search))
+                rowReads[key] = search = ReadRowsAsync<T>(store);
             if ((await (Task<(List<T>, bool Complete)>)search).Complete)
+            {
+                rowReads.Remove(key);
                 throw;
+            }
             throw new UnreadableRecordException(store);
         }
     }
@@ -100,17 +95,42 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
     // A store known to hold a bad record is read row by row at once, since the typed read would only fail again
     private async Task<List<T>> ReadForDisplayAsync<T>(string store)
     {
-        if (!unreadable.Any(record => record.Store == store))
+        var key = (store, typeof(T));
+        if (unreadable.Any(record => record.Store == store))
         {
-            try
-            {
-                return await (await Module).InvokeAsync<List<T>>("getAll", store);
-            }
-            catch (Exception e) when (IsDecodingError(e))
-            {
-            }
+            if (rowReads.Remove(key, out var cached))
+                return (await (Task<(List<T>, bool Complete)>)cached).Item1;
+            return (await ReadRowsAsync<T>(store)).Readable;
         }
-        return (await ReadRowsAsync<T>(store)).Readable;
+
+        try
+        {
+            return await (await Module).InvokeAsync<List<T>>("getAll", store);
+        }
+        catch (Exception e) when (IsDecodingError(e))
+        {
+            if (!rowReads.TryGetValue(key, out var rows))
+                rowReads[key] = rows = ReadRowsAsync<T>(store);
+            var result = await (Task<(List<T>, bool Complete)>)rows;
+            rowReads.Remove(key);
+            return result.Item1;
+        }
+    }
+
+    private void ClearRowReads(string store)
+    {
+        foreach (var key in rowReads.Keys.Where(key => key.Store == store).ToList())
+            rowReads.Remove(key);
+    }
+
+    internal void RecordsSavedFromServer(string store, IReadOnlyList<ServerCopy> records)
+    {
+        foreach (var record in records)
+        {
+            if (RecordStamp.TryRead(record.Data, out var stamp))
+                unreadable.Remove((store, stamp.Id));
+        }
+        ClearRowReads(store);
     }
 
     private async Task<(List<T> Readable, bool Complete)> ReadRowsAsync<T>(string store)
@@ -194,6 +214,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         if (unreadable.Count != 0)
             await CheckKnownRecordAsync(store, value);
         await (await Module).InvokeVoidAsync("put", store, value);
+        ClearRowReads(store);
         Changed?.Invoke();
         StoreChanged?.Invoke(store);
     }
@@ -208,6 +229,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         if (values.Count == 0)
             return;
         await (await Module).InvokeVoidAsync("putMany", store, values);
+        ClearRowReads(store);
         Changed?.Invoke();
         StoreChanged?.Invoke(store);
     }
@@ -219,6 +241,7 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         if (unreadable.Contains((store, id)))
             throw new UnreadableRecordException(store);
         await (await Module).InvokeVoidAsync("remove", store, id);
+        ClearRowReads(store);
         Changed?.Invoke();
         StoreChanged?.Invoke(store);
     }

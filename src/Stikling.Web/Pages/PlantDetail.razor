@@ -2357,7 +2357,7 @@ else
         if (plant is null)
             return;
         await PlantService.SetNameNoteAsync(plant.Id, note);
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // "3rd generation from the kitchen Monstera", the oldest one linking to its page
@@ -2761,7 +2761,7 @@ else
             var (message, _) = await SubjectPhotos.TakeAsync(input, plant);
             actionNote = message;
         }
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     });
 
     private async Task LoadAsync()
@@ -2905,7 +2905,7 @@ else
     {
         more = More.None;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     // The Leaves card: the plant's own leaves and those of the cutting it came from
@@ -2958,7 +2958,7 @@ else
         more = More.None;
         editingLeaf = null;
         historyVersion++;
-        await LoadAsync();
+        await ReloadAfterSaveAsync(LoadAsync);
     }
 
     private async Task ReloadFloweringAsync()
@@ -3473,11 +3473,13 @@ else
     // These change other plants too, so the page is read again after
     private async Task SaveChangeAsync(Func<Task> change)
     {
+        var saved = false;
         await ChangeAsync(async () =>
         {
             try
             {
                 await change();
+                saved = true;
             }
             catch (InvalidOperationException ex)
             {
@@ -3486,7 +3488,10 @@ else
             }
             actionNote = null;
         });
-        await LoadAsync();
+        if (saved)
+            await ReloadAfterSaveAsync(LoadAsync);
+        else
+            await LoadAsync();
     }
 
     private Task PotTogetherAsync() => SaveChangeAsync(async () =>
@@ -3590,7 +3595,7 @@ else
             await PestTreatmentRepository.SaveAsync(entry);
             more = More.None;
             actionNote = Strings.PlantDetail.CheckedNoSigns;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         finally
         {

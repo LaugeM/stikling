@@ -20,6 +20,8 @@
 @code {
     [CascadingParameter] public RouteData Route { get; set; } = default!;
 
+    [Parameter] public RouteData? RouteOverride { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private RouteData route = default!;
@@ -43,14 +45,15 @@
 
     protected override void OnParametersSet()
     {
+        var currentRoute = RouteOverride ?? Route;
         // The new route arrives a step before the new page does. Without waiting for the page, the old one
         // would start again under the new route.
         if (route is null)
-            route = Route;
-        else if (route != Route && !ReferenceEquals(content, ChildContent))
+            route = currentRoute;
+        else if (route != currentRoute && !ReferenceEquals(content, ChildContent))
         {
-            var otherPage = !SamePage(route, Route);
-            route = Route;
+            var otherPage = !SamePage(route, currentRoute);
+            route = currentRoute;
             if (otherPage || failure is not null)
                 StartOver();
         }

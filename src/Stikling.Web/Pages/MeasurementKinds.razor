@@ -184,7 +184,7 @@ else
             }
 
             sheetOpen = false;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (InvalidOperationException ex)
         {
@@ -211,7 +211,7 @@ else
         {
             await MeasureService.RemoveOwnKindAsync(editing.Id);
             sheetOpen = false;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {

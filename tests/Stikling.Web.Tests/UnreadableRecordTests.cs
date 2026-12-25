@@ -380,6 +380,75 @@ public class UnreadableRecordTests
         Assert.Empty(browser.Written);
     }
 
+    [Fact]
+    public async Task A_bad_detail_in_a_side_pane_does_not_replace_the_list_and_close_then_another_item_can_open()
+    {
+        const string second = "33333333-3333-3333-3333-333333333333";
+        browser.Store(RecordKinds.Plants.Name,
+            $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
+            $$"""{"id":"{{second}}","nickname":"Philodendron"}""");
+        await using var context = Context();
+        var page = Page<PaneHost>(context, Route<Plants>());
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Care", page.Find("[role=alert]").TextContent);
+            Assert.Contains("Monstera", page.Markup);
+        });
+        Assert.Contains("The list stays available", page.Markup);
+
+        page.Find("#close").Click();
+        Assert.Empty(page.FindAll("[role=alert]"));
+        Assert.Contains("The list stays available", page.Markup);
+
+        page.Find("#next").Click();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Care", page.Find("[role=alert]").TextContent);
+            Assert.Contains("Philodendron", page.Markup);
+        });
+        Assert.Contains("The list stays available", page.Markup);
+    }
+
+    private sealed class PaneHost : ComponentBase
+    {
+        private Guid? opened = new(Good);
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddAttribute(1, "id", "plant-list");
+            builder.AddContent(2, "The list stays available");
+            builder.CloseElement();
+            builder.OpenElement(3, "button");
+            builder.AddAttribute(4, "id", "next");
+            builder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () =>
+                opened = Guid.Parse("33333333-3333-3333-3333-333333333333")));
+            builder.AddContent(6, "Open another plant");
+            builder.CloseElement();
+            builder.OpenElement(7, "button");
+            builder.AddAttribute(8, "id", "close");
+            builder.AddAttribute(9, "onclick", EventCallback.Factory.Create(this, () => opened = null));
+            builder.AddContent(10, "Close");
+            builder.CloseElement();
+            if (opened is { } id)
+            {
+                builder.OpenComponent<RecordBoundary>(11);
+                builder.SetKey(id);
+                builder.AddAttribute(12, nameof(RecordBoundary.RouteOverride), Route<PlantDetail>(id));
+                builder.AddAttribute(13, nameof(RecordBoundary.ChildContent), Component<PaneFailure>());
+                builder.CloseComponent();
+            }
+        }
+    }
+
+    private sealed class PaneFailure : RecordComponent
+    {
+        protected override Task OnInitializedAsync() =>
+            Task.FromException(new UnreadableRecordException(RecordKinds.CareLogs.Name));
+    }
+
     private sealed class StrictList : RecordComponent
     {
         [Inject] public IPlantRepository Plants { get; set; } = default!;
@@ -532,6 +601,8 @@ public class UnreadableRecordTests
     {
         browser.Store(RecordKinds.Plants.Name,
             $$"""{"id":"{{Good}}","nickname":"Monstera"}""",
+            $$"""{"id":"66666666-6666-6666-6666-666666666666","nickname":"Potted one","pottedWithPlantId":"{{Good}}"}""",
+            """{"id":"77777777-7777-7777-7777-777777777777","nickname":"Elsewhere","livesElsewhere":true,"livesWith":"Grandma"}""",
             """{"id":"33333333-3333-3333-3333-333333333333","nickname":"Dead one","status":"Died"}""",
             $$"""{"id":"{{Bad}}","createdAt":"some day"}""");
         await using var context = Context();
@@ -539,12 +610,16 @@ public class UnreadableRecordTests
 
         page.WaitForAssertion(() => Assert.Equal(2, page.FindAll("section").Count));
         Assert.DoesNotContain("Dead one", page.FindAll("section")[0].TextContent);
+        Assert.Contains("Monstera", page.FindAll("section")[0].TextContent);
+        Assert.Contains("Potted one", page.FindAll("section")[0].TextContent);
+        Assert.Contains("Potted with Monstera", page.FindAll("section")[0].TextContent);
+        Assert.Contains("Lives with Grandma", page.FindAll("section")[0].TextContent);
         Assert.Equal("Gone", page.FindAll("section")[1].QuerySelector("h2")!.TextContent);
         Assert.Contains("Dead one", page.FindAll("section")[1].TextContent);
     }
 
     [Fact]
-    public async Task Reads_of_a_bad_store_at_the_same_time_share_one_search_and_the_shorter_view_reads_it_once()
+    public async Task Reads_of_a_bad_store_at_the_same_time_share_one_search_and_the_shorter_view_reuses_it()
     {
         var plants = new IndexedDbPlantRepository(db, TimeProvider.System);
         browser.Slow = true;
@@ -566,7 +641,26 @@ public class UnreadableRecordTests
         var before = browser.PlantReads;
         var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Rooms>()));
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[role=alert]")));
-        Assert.Equal(1, browser.PlantReads - before);
+        Assert.Equal(0, browser.PlantReads - before);
+    }
+
+    [Fact]
+    public async Task A_successful_sync_repair_clears_the_unreadable_store_marker_without_another_read()
+    {
+        await using var context = Context();
+        var source = context.Services.GetRequiredService<IndexedDb>();
+        await Assert.ThrowsAsync<UnreadableRecordException>(() => source.GetAllAsync(RecordKinds.Plants));
+        var reads = browser.PlantReads;
+
+        using var document = JsonDocument.Parse(
+            $$"""{"id":"{{Bad}}","nickname":"Fixed","updatedAt":"2026-01-01T00:00:00Z"}""");
+        await new IndexedDbSyncStore(browser, source).SaveFromServerAsync(RecordKinds.Plants.Name,
+            [new ServerCopy(document.RootElement.Clone(), null)]);
+
+        var page = context.Render<ReadOnlyPage>(p => p.Add(c => c.Route, Route<Help>()));
+        page.WaitForAssertion(() => Assert.DoesNotContain("Plants", page.Find("[role=alert]").TextContent));
+        Assert.Equal(reads, browser.PlantReads);
+        Assert.Equal("Fixed", (await source.GetAllAsync(RecordKinds.Plants)).Single(plant => plant.Id == new Guid(Bad)).Nickname);
     }
 
     [Fact]
@@ -832,6 +926,22 @@ public class UnreadableRecordTests
                     var id = args![1]!.ToString()!;
                     return Read<TValue>(Stored(args[0]).FirstOrDefault(r => r.Contains(id)) ?? "null");
                 case "put" or "putMany" or "remove":
+                    Written.Add(identifier);
+                    return ValueTask.FromResult(default(TValue)!);
+                case "saveFromServer":
+                    var store = (string)args![0]!;
+                    var current = Stored(store);
+                    foreach (var copy in (IReadOnlyList<ServerCopy>)args[1]!)
+                    {
+                        var incomingId = copy.Data.GetProperty("id").GetString();
+                        current.RemoveAll(record =>
+                        {
+                            using var existing = JsonDocument.Parse(record);
+                            return existing.RootElement.TryGetProperty("id", out var existingId)
+                                && existingId.GetString() == incomingId;
+                        });
+                        current.Add(copy.Data.GetRawText());
+                    }
                     Written.Add(identifier);
                     return ValueTask.FromResult(default(TValue)!);
                 default:

@@ -188,7 +188,7 @@ else
             }
 
             sheetOpen = false;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
@@ -211,7 +211,7 @@ else
         {
             await KindService.RemoveAsync(editing.Id);
             sheetOpen = false;
-            await LoadAsync();
+            await ReloadAfterSaveAsync(LoadAsync);
         }
         catch (Exception ex)
         {
