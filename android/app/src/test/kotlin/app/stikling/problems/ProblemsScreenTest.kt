@@ -3,6 +3,8 @@ package app.stikling.problems
 import android.app.Application
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -298,6 +300,7 @@ class ProblemsScreenTest {
         runBlocking { store.saveLocal(listOf(RawRecord.read(space, "pestCases", stored.toString().replace("On the new leaf", "From elsewhere")))) }
         tap("Save")
         waitFor("There is a newer version")
+        app.onNode(hasText("There is a newer version") and isFocused()).assertExists()
     }
 
     @Test

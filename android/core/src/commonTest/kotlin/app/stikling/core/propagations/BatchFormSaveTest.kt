@@ -10,6 +10,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.hasValue
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
@@ -388,7 +389,18 @@ class BatchFormSaveTest {
     fun aNewFormSavedAgainAsksAboutWhatWasChangedElsewhereAfterTheFirstSave() {
         val draft = new(records()).edit { it.write("nickname", "Cuttings") }
 
-        assertEquals(listOf("nickname"), conflicts(draft, madeAndChanged(draft, "nickname" to "Newer", "notes" to "Newer")).map { it.unit.name })
+        val now = madeAndChanged(draft, "nickname" to "Newer", "notes" to "Newer")
+        val conflict = conflicts(draft, now).single()
+        assertEquals("nickname", conflict.unit.name)
+
+        for ((choice, name) in listOf(EditChoice.Mine to "Cuttings", EditChoice.Newer to "Newer")) {
+            val answered = plan(draft, now, answers = EditAnswers().pick(conflict, choice))
+            val stored = when (answered) {
+                is PlantFormOutcome.Save -> after(now, answered.records)
+                else -> now.also { assertEquals(PlantFormOutcome.SavedBefore, answered) }
+            }.raw(RecordKinds.propagations).single().data
+            assertEquals(name to "Newer", stored.batchText("nickname") to stored.batchText("notes"))
+        }
     }
 
     @Test

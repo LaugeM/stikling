@@ -177,6 +177,7 @@ class BatchFormScreenTest {
         tap("Save")
 
         await("There is a newer version")
+        ui.onNode(hasText("There is a newer version") and isFocused()).assertExists()
         assertEquals("Wilma", batches().single().text("nickname"))
         ui.onNode(hasText("Wilma") and isSelectable()).performScrollTo().assertIsNotSelected()
         ui.onNode(hasText("Fred") and isSelectable()).performScrollTo().performClick()
@@ -366,5 +367,35 @@ class BatchFormScreenTest {
         ui.waitUntil(10_000) { batches().single().text("nickname") == "Fred" }
         assertEquals(null, batches().single().text("deletedAt"))
         assertEquals("7", batches().single().text("madeUp"))
+    }
+
+    @Test
+    fun aRestoredNewFormOfOneDeletedElsewhereSaysSo() {
+        val restart = Restart(ui)
+        restart.show(app, listOf("newbatch:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Alocasia")
+
+        // Saved just before the app was ended, and deleted somewhere else before it came back
+        restart.stop()
+        seed(batch = """{"id":"${id(2)}","updatedAt":"2026-12-20T10:00:00Z","deletedAt":"2026-12-20T10:00:00Z"}""")
+        restart.start()
+
+        await("That propagation doesn't exist or was deleted.")
+    }
+
+    @Test
+    fun aRestoredNewFormThatWasNeverSavedStillOpens() {
+        val restart = Restart(ui)
+        restart.show(app, listOf("newbatch:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        type("Genus", "Alocasia")
+
+        restart.now()
+
+        await(hasSetTextAction() and hasText("Genus"))
+        box("Genus").assertTextContains("Alocasia")
+        ui.onNode(hasText("Start propagation") and hasClickAction()).performClick()
+        ui.waitUntil(10_000) { batches().singleOrNull()?.text("genus") == "Alocasia" }
     }
 }

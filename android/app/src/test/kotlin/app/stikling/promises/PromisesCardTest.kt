@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -274,6 +276,23 @@ class PromisesCardTest {
         tapSave()
         await { rows("promises").single().text("to") == "Ben" }
         assertEquals("12.5", rows("promises").single().text("price"))
+    }
+
+    @Test
+    fun aStateFromANewerVersionOfTheAppIsPickedUntilAnotherOneIs() {
+        show(plant(1), promise(10, "Plant", 1, "Anna", state = "Lent"))
+        tap(R.string.rooms_edit)
+        val unknown = app.onNode(hasText("Unknown") and isSelectable())
+        unknown.performScrollTo().assertIsSelected()
+
+        app.onNode(hasText("Asked") and isSelectable()).performScrollTo().performClick()
+        unknown.assertIsNotSelected()
+        unknown.performClick()
+        unknown.assertIsSelected()
+        app.onNode(hasText("Asked") and isSelectable()).performClick()
+        tapSave()
+
+        await { rows("promises").single().text("state") == "Asked" }
     }
 
     @Test

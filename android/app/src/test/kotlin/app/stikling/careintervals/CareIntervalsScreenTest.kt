@@ -316,6 +316,40 @@ class CareIntervalsScreenTest {
     }
 
     @Test
+    fun oneMovedElsewhereToARoomThatIsGoneShowsTheRoomItAsksFor() {
+        val room = TodayRecords.id(70)
+        val stored = """{"id":"$interval1","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01","updatedAt":"2026-12-01T10:00:00Z"}"""
+        val s = store("plants" to """{"id":"$plant1","nickname":"Fern"}""", "careIntervals" to stored)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space), active = ActiveRecords(), openStore = remember { { s } }, language = "en",
+                        isCurrent = { true }, saved = {}, onBack = {}, clock = clock, zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("All plants (1)")
+        app.onNodeWithText("All plants (1)", substring = true).performClick()
+        waitFor("Edit interval")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Typed here")
+        runBlocking {
+            s.saveLocal(listOf(
+                RawRecord.read(space, "places", """{"id":"$room","name":"Sunroom","deletedAt":"2026-12-02T10:00:00Z"}"""),
+                RawRecord.read(space, "careIntervals", stored.replace("\"Everywhere\"", "\"Room\",\"placeId\":\"$room\"")),
+            ))
+        }
+
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("Pick the room it covers.")
+        app.settle()
+
+        app.onNodeWithText("Pick the room it covers.").assertIsDisplayed()
+        app.onNodeWithText("+ New room").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun oneDeletedElsewhereKeepsItsFormAndAsks() {
         val stored = """{"id":"$interval1","kind":"Pruned","every":2,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01","updatedAt":"2026-12-01T10:00:00Z"}"""
         val s = store("plants" to """{"id":"$plant1","nickname":"Fern"}""", "careIntervals" to stored)
@@ -744,6 +778,14 @@ class CareIntervalsScreenTest {
 
         active = editor.copy(role = CollectionRole.Viewer)
         app.settle()
+
+        // Wherever the form is scrolled to
+        val ended = "You can't change care intervals in this collection."
+        app.onNodeWithText(ended).assertIsDisplayed()
+        app.onNodeWithText("Add interval").performScrollTo()
+        app.onNodeWithText(ended).assertIsDisplayed()
+        app.onNodeWithText("Pick plants").performScrollTo()
+        app.onNodeWithText(ended).assertIsDisplayed()
 
         app.onNodeWithText("Halfway through").performScrollTo().assertIsDisplayed()
         app.onNodeWithText("Add interval").performScrollTo().assertIsNotEnabled()

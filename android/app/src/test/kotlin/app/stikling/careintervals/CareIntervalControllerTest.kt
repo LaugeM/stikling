@@ -769,6 +769,42 @@ class CareIntervalControllerTest {
         assertEquals(1, store.list(space, "places").size)
     }
 
+    /** The interval was moved to a room elsewhere, and that room was deleted, while the form showed all plants. */
+    private suspend fun movedToARoomThatIsGone(): Triple<MemoryRecordStore, OpenedInterval, CareIntervalDraft> {
+        val store = MemoryRecordStore()
+        store.put("careIntervals", stored)
+        val opened = opened(store)
+        store.room(""","deletedAt":"2026-06-02T10:00:00Z"""")
+        store.put("careIntervals", inRoom)
+        val draft = opened.draft.copy(everyText = "3")
+        assertEquals(SaveIntervalResult.Invalid(listOf(CareIntervalProblem.PickRoom)), controller(store).save(opened, draft, "en"))
+        val asked = draft.withoutRoom()
+        // The form has to show the room it asks for
+        assertEquals(CareScope.Room to null, asked.scope to asked.roomText)
+        return Triple(store, opened, asked)
+    }
+
+    @Test
+    fun aRoomIsPickedForAnIntervalMovedToOneThatIsGone() = runBlocking {
+        val (store, opened, draft) = movedToARoomThatIsGone()
+
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, draft.copy(roomText = "Sunroom"), "en"))
+
+        val made = store.list(space, "places").single { it.data["deletedAt"].string == null }
+        assertEquals("Sunroom" to made.key.id, made.data["name"].string to store.interval()["placeId"].string)
+        assertEquals(3, store.interval()["every"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun allPlantsCanStillBePickedForAnIntervalMovedToARoomThatIsGone() = runBlocking {
+        val (store, opened, draft) = movedToARoomThatIsGone()
+
+        assertEquals(SaveIntervalResult.Saved, controller(store).save(opened, draft.setScope(CareScope.Everywhere, false), "en"))
+
+        assertEquals("Everywhere" to null, store.interval()["scope"].string to store.interval()["placeId"].string)
+        assertEquals(3, store.interval()["every"]?.jsonPrimitive?.int)
+    }
+
     @Test
     fun aNewRoomIsNotLeftBehindWhenItsIntervalCantBeSaved() = runBlocking {
         val backing = MemoryRecordStore()
