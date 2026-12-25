@@ -166,3 +166,83 @@ test("googlephotos downloads in parallel with bounded concurrency, keeps order a
     assert.equal(progress[0][1], 1);
     assert.equal(progress[0][2], 12);
 });
+
+// Runs one Google Photos import of `count` photos, counting the bitmaps saveFile has open at once.
+// decode(n, gphotos) runs inside the n-th decode, to fail it or cancel the import there.
+async function importPicked(tag, count, decode = () => {}) {
+    install();
+    globalThis.document.addEventListener = () => {};
+    globalThis.document.removeEventListener = () => {};
+    globalThis.google = globalThis.window.google = {
+        accounts: {
+            oauth2: {
+                initTokenClient(cfg) {
+                    return { requestAccessToken() { cfg.callback({ access_token: "tok", expires_in: 3600 }); } };
+                }
+            }
+        }
+    };
+
+    const gphotos = await importFresh(GPHOTOS, tag);
+    const stats = { decoded: 0, open: 0, peakOpen: 0, inFlight: 0, peakInFlight: 0 };
+    globalThis.createImageBitmap = async () => {
+        const n = ++stats.decoded;
+        stats.peakOpen = Math.max(stats.peakOpen, ++stats.open);
+        await new Promise(r => setTimeout(r, 5));
+        try {
+            decode(n, gphotos);
+        } catch (error) {
+            stats.open--;
+            throw error;
+        }
+        return { width: 4000, height: 3000, close() { stats.open--; } };
+    };
+
+    const mediaItems = Array.from({ length: count }, (_, i) => ({
+        type: "PHOTO",
+        mediaFile: { baseUrl: `https://lh3.googleusercontent.com/p-${i}`, filename: `p-${i}.jpg`, mimeType: "image/jpeg" }
+    }));
+    const polling = { pollInterval: "0.001s", timeoutIn: "60s" };
+    globalThis.fetch = async (url, init) => {
+        if (url.includes("mediaItems?")) return new Response(JSON.stringify({ mediaItems }));
+        if (init?.method === "DELETE") return new Response("");
+        if (url.includes("/sessions"))
+            return new Response(JSON.stringify({ id: "s1", pickerUri: "https://p/s1", mediaItemsSet: true, pollingConfig: polling }));
+
+        stats.peakInFlight = Math.max(stats.peakInFlight, ++stats.inFlight);
+        await new Promise(r => setTimeout(r, 2));
+        stats.inFlight--;
+        return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), { headers: { "Content-Type": "image/jpeg" } });
+    };
+
+    assert.equal((await gphotos.start("cid", 50)).status, "ready");
+    const result = await gphotos.wait({ async invokeMethodAsync() {} });
+    return { result, stats };
+}
+
+test("googlephotos decodes one photo at a time while downloads stay parallel", async () => {
+    const { result, stats } = await importPicked("serial", 12);
+    assert.equal(result.saved.length, 12);
+    assert.equal(stats.peakOpen, 1);
+    assert.equal(stats.peakInFlight, 5);
+});
+
+test("a photo that can't be saved doesn't stop the ones queued behind it", async () => {
+    const { result, stats } = await importPicked("save-error", 8, n => {
+        if (n === 2) throw new Error("decode failed");
+    });
+    assert.equal(result.status, "done");
+    assert.equal(result.saved.length, 7);
+    assert.equal(result.failed, 1);
+    assert.equal(stats.peakOpen, 1);
+});
+
+test("cancelling keeps the saved photos and starts no further saves", async () => {
+    const { result, stats } = await importPicked("cancel-save", 12, (n, gphotos) => {
+        if (n === 2) gphotos.cancel();
+    });
+    assert.equal(result.status, "done");
+    assert.equal(result.saved.length, 2);
+    assert.equal(result.failed, 0);
+    assert.equal(stats.decoded, 2);
+});

@@ -1,7 +1,7 @@
 // Picking photos from Google Photos with Google's Photos Picker API. The app gets a short-lived
 // token from Google, makes a picking session, the person picks in Google Photos, and the picked
-// photos are downloaded one at a time and saved with saveFile from photos.js. Nothing goes
-// through Stikling's API.
+// photos are downloaded a few at a time and saved one at a time with saveFile from photos.js.
+// Nothing goes through Stikling's API.
 //
 // The token is only held in a variable here, with its expiry. It is never stored and never
 // passed to .NET, so closing the page drops it.
@@ -169,7 +169,7 @@ async function listItems(id) {
 }
 
 // Polls until the person has picked, then downloads and saves each photo. Progress(n, total)
-// is called on dotnetRef before each one.
+// is called on dotnetRef as they are handled.
 export async function wait(dotnetRef) {
     const current = session;
     if (!current) return { status: "timedOut" };
@@ -226,6 +226,14 @@ async function fetchAll(items, dotnetRef, isCancelled) {
         await reportProgress(1);
     }
 
+    // saveFile decodes the photo at full size, so only one runs at a time to keep memory down
+    let queue = Promise.resolve();
+    const save = file => {
+        const result = queue.then(() => isCancelled() ? null : saveFile(file));
+        queue = result.catch(() => { });
+        return result;
+    };
+
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     fetchAbort = controller;
     try {
@@ -249,7 +257,7 @@ async function fetchAll(items, dotnetRef, isCancelled) {
                             type: blob.type || item.mediaFile.mimeType,
                             lastModified: Date.parse(item.createTime) || Date.now()
                         });
-                        details = await saveFile(file);
+                        details = await save(file);
                     }
                 } catch {
                     if (!isCancelled()) networkFailed = true;

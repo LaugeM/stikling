@@ -237,3 +237,31 @@ test("dropped connection mid-upgrade aborts install without harming the prior ca
     const v2Cache = storage.stores.get("offline-cache-v2");
     assert.equal(await v2Cache?.match(`${SCOPE}__stikling-sri-manifest__`), undefined);
 });
+
+test("a damaged body in a cache with a matching hash manifest is fetched again, not copied", async () => {
+    const storage = makeCacheStorage();
+    const filesV1 = { "index.html": INDEX_V1, "css/app.css": "body{color:green}" };
+    await loadWorker(manifestOf("v1", filesV1), storage, makeServer(filesV1, [])).install();
+    await storage.stores.get("offline-cache-v1").put(`${SCOPE}css/app.css`, new Response("damaged", { status: 200 }));
+
+    const filesV2 = { "index.html": INDEX_V2, "css/app.css": "body{color:green}" };
+    const log = [];
+    await loadWorker(manifestOf("v2", filesV2), storage, makeServer(filesV2, log)).install();
+
+    assert.ok(log.some(x => x.rel === "css/app.css"));
+    const cached = await storage.stores.get("offline-cache-v2").match(`${SCOPE}css/app.css`);
+    assert.equal(await cached.text(), "body{color:green}");
+});
+
+test("a fingerprinted file that fails from the browser cache is asked for again with no-cache", async () => {
+    const storage = makeCacheStorage();
+    const wasm = "_framework/System.Core.1111111111.wasm";
+    const files = { "index.html": INDEX_V1, [wasm]: "wasm" };
+    const log = [];
+    let failures = 1;
+    await loadWorker(manifestOf("v1", files), storage,
+        makeServer(files, log, { failOn: rel => rel === wasm && failures-- > 0 })).install();
+
+    assert.deepEqual(log.filter(x => x.rel === wasm).map(x => x.cacheMode), ["default", "no-cache"]);
+    assert.ok(await storage.stores.get("offline-cache-v1").match(`${SCOPE}${wasm}`));
+});

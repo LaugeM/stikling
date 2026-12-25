@@ -105,8 +105,8 @@ const isOnDemand = url => onDemandAssets.some(pattern => pattern.test(url));
 // so this works both at the domain root and in a subfolder.
 const baseUrl = new URL(self.registration.scope);
 const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
-// Internal map of relative asset URL -> verified SRI hash stored inside each offline-cache-* so the next
-// deploy can copy unchanged responses straight across instead of re-downloading them.
+// Internal map of relative asset URL -> SRI hash stored inside each offline-cache-* so the next deploy
+// can skip the files that changed. The rest are still checked against their hash before being copied.
 const hashManifestKey = new URL('__stikling-sri-manifest__', baseUrl).href;
 const fingerprintedAsset = /^_framework\/.+\.[a-z0-9]{10}\.[a-z]+$/;
 
@@ -143,12 +143,7 @@ async function onInstall(event) {
         toFetch.push(...otherAssets);
     }
 
-    if (toFetch.length > 0) {
-        await cache.addAll(toFetch.map(asset => new Request(asset.url, {
-            integrity: asset.hash,
-            cache: fingerprintedAsset.test(asset.url) ? 'default' : 'no-cache'
-        })));
-    }
+    await Promise.all(toFetch.map(asset => cacheAsset(cache, asset)));
 
     // Store the verified URL -> hash map only after every asset above succeeded
     const nextHashes = {};
@@ -161,6 +156,17 @@ async function onInstall(event) {
         }));
     } catch (error) {
         console.warn('Service worker: could not store asset hash manifest', error);
+    }
+}
+
+// A fingerprinted file can come from the browser's own cache. If that copy fails, it is asked for again
+async function cacheAsset(cache, asset) {
+    const add = mode => cache.add(new Request(asset.url, { integrity: asset.hash, cache: mode }));
+    if (!fingerprintedAsset.test(asset.url)) return add('no-cache');
+    try {
+        await add('default');
+    } catch {
+        await add('no-cache');
     }
 }
 
@@ -180,7 +186,7 @@ async function loadPreviousCaches() {
                             hashes = parsed;
                     }
                 } catch {
-                    // Corrupted or missing manifest: fall back to SHA-256 verification or network fetch
+                    // Corrupted or missing manifest: the hash check alone decides
                     hashes = null;
                 }
                 previous.push({ prevCache, hashes });
@@ -191,7 +197,7 @@ async function loadPreviousCaches() {
     } catch {
         return [];
     }
-    // Check caches with a valid hash manifest first so unchanged entries reuse in O(1)
+    // Check caches with a valid hash manifest first, since they can skip changed files without reading them
     previous.sort((a, b) => (b.hashes ? 1 : 0) - (a.hashes ? 1 : 0));
     return previous;
 }
@@ -215,13 +221,13 @@ async function tryReuseAsset(cache, asset, previousCaches) {
     const assetUrl = new URL(asset.url, baseUrl).href;
     for (const { prevCache, hashes } of previousCaches) {
         try {
-            const hasEntry = hashes !== null && Object.prototype.hasOwnProperty.call(hashes, asset.url);
-            if (hasEntry && hashes[asset.url] !== asset.hash)
+            if (hashes !== null && Object.prototype.hasOwnProperty.call(hashes, asset.url)
+                && hashes[asset.url] !== asset.hash)
                 continue;
             const cached = await prevCache.match(assetUrl);
             if (!cached || !cached.ok || cached.redirected)
                 continue;
-            if (!hasEntry && !(await matchesIntegrity(cached, asset.hash)))
+            if (!(await matchesIntegrity(cached, asset.hash)))
                 continue;
             await cache.put(assetUrl, cached);
             return true;
