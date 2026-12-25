@@ -8,6 +8,8 @@
 // a lower case GUID with dashes means the main one. Switching sets the key and reloads the app.
 const MAIN_DB = "stikling";
 const OPEN_KEY = "stikling-open-collection";
+// Set to the same id while that copy is only open to look at (CollectionsService.LookAtAsync)
+const LOOK_KEY = "stikling-looking-at";
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DB_VERSION = 41;
 
@@ -21,6 +23,7 @@ const NOT_RECORDS = new Set(["photoBlobs", "changes", "syncState", "photoUploads
 
 let dbPromise;
 let openName;
+let looking = false;
 
 // What the other modules keep of a database's contents, like image addresses, is let go when
 // another database is opened or the data is removed. They register here
@@ -40,11 +43,28 @@ export function openDatabaseName() {
     let id = null;
     try {
         id = localStorage.getItem(OPEN_KEY);
+        looking = !!id && localStorage.getItem(LOOK_KEY) === id;
     } catch {
         // Blocked storage means the main database
     }
     openName = id && GUID.test(id) ? `${MAIN_DB}-${id}` : MAIN_DB;
     return openName;
+}
+
+// Whether the open copy is only there to look at. Nothing is written to it then, not even what the app does by itself.
+function onlyLooking() {
+    openDatabaseName();
+    return looking;
+}
+
+// The copy turned out to be of a collection the person is in, so it goes on as the open one
+export function stopLooking() {
+    looking = false;
+    try {
+        localStorage.removeItem(LOOK_KEY);
+    } catch {
+        // Nothing was remembered
+    }
 }
 
 function openDb() {
@@ -276,7 +296,11 @@ function openNamed(name) {
 // Runs work in one transaction over the stores, and resolves once it has committed. The work
 // returns a function that gives the result, since requests only have theirs by then.
 async function transact(storeNames, mode, work) {
-    const db = await openDb();
+    if (mode === "readwrite" && onlyLooking()) throw new Error("This copy is only open to look at");
+    return transactIn(await openDb(), storeNames, mode, work);
+}
+
+function transactIn(db, storeNames, mode, work) {
     return new Promise((resolve, reject) => {
         const tx = db.transaction(storeNames, mode);
         const result = work(tx);
@@ -366,6 +390,8 @@ function isVersion(record, version) {
 // With writesOver the value is only put while the stored record still has that updatedAt. Answers whether
 // it was put when insertOnly or writesOver is given.
 export async function put(storeName, value, insertOnly = false, writesOver = null) {
+    // How the app looks is saved with the collection. While only looking, a change to it lasts until the app reloads
+    if (storeName === "settings" && onlyLooking()) return insertOnly || writesOver ? false : undefined;
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -514,6 +540,7 @@ function deletedDay(record) {
 // A deleted photo keeps its images for 30 days so it can be put back. This frees the images of the ones
 // deleted before the cutoff, and takes them off both photo lists. The photo records stay.
 export async function freeDeletedPhotoImages(cutoff) {
+    if (onlyLooking()) return;
     const before = Date.parse(cutoff);
     await transact(["photos", "photoBlobs", "photoUploads", "photoDownloads"], "readwrite", tx => {
         const request = tx.objectStore("photos").getAll();
@@ -593,14 +620,345 @@ export async function getSyncState() {
 }
 
 export async function saveSyncState(state) {
-    await run("syncState", "readwrite", store => store.put({ ...state, id: "state" }));
+    // A pull can finish after another tab signed out, especially without Web Locks.
+    // Only prepareSync may put a kept cursor back into use.
+    const saved = await transact("syncState", "readwrite", tx => {
+        const store = tx.objectStore("syncState");
+        const kept = store.get("kept");
+        const released = store.get("released");
+        let allowed = false;
+        let keptRead = false;
+        let releasedRead = false;
+        function saveIfAllowed() {
+            if (!keptRead || !releasedRead) return;
+            allowed = !kept.result && !released.result;
+            if (allowed) store.put({ ...state, id: "state" });
+        };
+        kept.onsuccess = () => {
+            keptRead = true;
+            saveIfAllowed();
+        };
+        released.onsuccess = () => {
+            releasedRead = true;
+            saveIfAllowed();
+        };
+        return () => allowed;
+    });
+    if (!saved) throw new Error("The session ended during sync");
 }
 
-// For signing out. Signed out the main database is the one that opens, so its state goes too when a
-// shared collection is open.
-export async function forgetSyncState() {
-    await run("syncState", "readwrite", store => store.delete("state"));
-    if (openDatabaseName() !== MAIN_DB) await changeMain(["syncState"], store => store.delete("state"));
+// Even a database with empty queues can hold the only copy after an older sign out.
+function collectionStores(names) {
+    return names.filter(name => !["syncState", "settings", "changes"].includes(name));
+}
+
+export async function hasUnconfirmedData(currentId) {
+    const names = collectionStores(Array.from((await openDb()).objectStoreNames));
+    return transact(["syncState", ...names], "readonly", tx => {
+        const store = tx.objectStore("syncState");
+        const destination = store.get("destination");
+        const different = store.get("differentSignIn");
+        const state = store.get("state");
+        const kept = store.get("kept");
+        const counts = names.map(name => tx.objectStore(name).count());
+        return () => {
+            // A failed /me alone doesn't put an established owner's copies in doubt.
+            const known = currentId && !different.result && destination.result?.collectionId === currentId
+                && (state.result ?? kept.result)?.collectionId === currentId;
+            return !known && counts.some(request => request.result !== 0);
+        };
+    });
+}
+
+// A different person can open their own copy of an invited collection separately.
+export async function mainCollectionId(personId = null) {
+    let state, kept, destination;
+    await changeMain(["syncState"], store => {
+        state = store.get("state");
+        kept = store.get("kept");
+        destination = store.get("destination");
+    }, "readonly");
+    if (personId && destination.result && destination.result.personId !== personId) return null;
+    return state.result?.collectionId ?? kept.result?.collectionId ?? destination.result?.collectionId ?? null;
+}
+
+// A different sign-in may make changes even if /me never answers. Keep that doubt until
+// someone agrees to sync. Signing back in as the first person doesn't clear it.
+const signOutAtLoad = new Map();
+// This tab's own sign outs that failed. The session never ended, so they don't stop it from syncing
+const failedSignOuts = new Set();
+
+// lastSynced is the owner and collection of the main database's last sync, when an earlier version made
+// it in the session that is still going (AccountService checks that). Only what is known on the first load
+// after the update counts, and it is dropped for good once a later load can't say the same.
+// lastPerson is who this device last asked the server about. An earlier version never wrote a sign-in down here, so
+// when that is somebody else than the main database's own, they have been signed in with it since.
+export async function noteSignIn(subject, lastSynced = null, lastPerson = null) {
+    function note(store, name) {
+        const kept = store.get("kept");
+        kept.onsuccess = () => signOutAtLoad.set(name, kept.result?.attempt);
+        const destination = store.get("destination");
+        const first = store.get("firstSignIn");
+        first.onsuccess = () => {
+            const previous = destination.result ?? first.result;
+            const synced = name === MAIN_DB ? lastSynced : null;
+            if (!previous) store.put({ ...synced, id: "firstSignIn", subject });
+            else if (previous.subject !== subject || (name === MAIN_DB && lastPerson
+                && destination.result?.personId && destination.result.personId !== lastPerson))
+                store.put({ id: "differentSignIn" });
+            if (first.result?.personId && (first.result.subject !== subject
+                || first.result.personId !== synced?.personId || first.result.collectionId !== synced.collectionId))
+                store.put({ id: "firstSignIn", subject: first.result.subject });
+        };
+    }
+    await changeMain(["syncState"], store => note(store, MAIN_DB));
+    const name = openDatabaseName();
+    if (name !== MAIN_DB && !looking)
+        await transact("syncState", "readwrite", tx => note(tx.objectStore("syncState"), name));
+}
+
+// Check and claim the database in one transaction before even the first pull. Older
+// versions kept the collection id while signed in, but erased it on sign out.
+export async function prepareSync(openId, target, confirmed) {
+    const db = await openDb();
+    if (db.name !== (openId ? MAIN_DB + "-" + openId : MAIN_DB) || (openId && openId !== target.collectionId))
+        throw new Error("The open database changed before sync");
+
+    const names = Array.from(db.objectStoreNames);
+    return transact(names, "readwrite", tx => {
+        const store = tx.objectStore("syncState");
+        const state = store.get("state");
+        const kept = store.get("kept");
+        const destination = store.get("destination");
+        const first = store.get("firstSignIn");
+        const different = store.get("differentSignIn");
+        const released = store.get("released");
+        let allowed = false;
+
+        let differentRead = false;
+        let releasedRead = false;
+        function prepareIfRead() {
+            if (!differentRead || !releasedRead) return;
+            if (released.result && !confirmed) return;
+
+            // This tab loaded the session before a different tab started signing out.
+            if (kept.result?.attempt && signOutAtLoad.has(db.name) && !failedSignOuts.has(kept.result.attempt)
+                && kept.result.attempt !== signOutAtLoad.get(db.name)) return;
+
+            const previous = destination.result;
+            const cursor = state.result ?? kept.result;
+            const sameCollection = cursor?.collectionId === target.collectionId;
+            const samePerson = target.subject && previous?.subject === target.subject &&
+                previous.personId === target.personId && previous.collectionId === target.collectionId && !different.result;
+
+            // Whose the settings here are, sent or not: the person this database last synced for. Before that nobody has
+            // claimed them, and who signed in first says nothing about who made them, so they follow whoever syncs
+            const before = previous?.subject;
+            const someoneElses = !!before && !!target.subject && before !== target.subject;
+
+            function allow() {
+                allowed = true;
+                if (someoneElses) {
+                    tx.objectStore("settings").clear();
+                    tx.objectStore("changes").delete(SETTINGS_CHANGE);
+                    store.delete("inheritedSettings");
+                } else if (released.result?.deleted) {
+                    // Nobody can come back for them, so they follow, but never over the settings the person already has
+                    const settings = tx.objectStore("settings").count();
+                    settings.onsuccess = () => {
+                        if (settings.result > 0) store.put({ id: "inheritedSettings" });
+                    };
+                }
+                store.put({ ...target, id: "destination" });
+                store.delete("differentSignIn");
+                store.delete("firstSignIn");
+                // Returning to the same collection only needs a fresh pull. Requeuing every
+                // record would count even unchanged server copies as unsent for a viewer.
+                if (!sameCollection) store.delete("state");
+                else if (!state.result) {
+                    const { attempt, ...rest } = cursor;
+                    store.put({ ...rest, id: "state" });
+                }
+                store.delete("kept");
+                store.delete("released");
+            }
+
+            if (confirmed || (samePerson && sameCollection && (openId || !kept.result || target.isOwner))) {
+                allow();
+                return;
+            }
+
+            // A matching old cursor identifies the collection but not who made pending
+            // changes. Settings belong to the person and never go to the collection.
+            const legacy = !previous && !different.result && state.result && sameCollection;
+
+            // Unless the owner has been signed in since that cursor was last used, so the changes are theirs.
+            if (legacy && !openId && target.isOwner && target.subject && first.result?.subject === target.subject
+                && first.result.personId === target.personId && first.result.collectionId === target.collectionId) {
+                allow();
+                return;
+            }
+
+            const check = legacy || (openId && sameCollection) || (samePerson && sameCollection)
+                ? ["photoUploads", "fileUploads"]
+                : collectionStores(names);
+            const counts = check.map(name => tx.objectStore(name).count());
+            const changes = tx.objectStore("changes").openCursor();
+            changes.onsuccess = () => {
+                if (counts.some(request => request.result !== 0)) return;
+                const cursor = changes.result;
+                if (!cursor) allow();
+                // Taking over deletes the settings of the person before, and these are nowhere else
+                else if (cursor.value.kind === "settings" && !someoneElses) cursor.continue();
+            };
+        }
+        different.onsuccess = () => {
+            differentRead = true;
+            prepareIfRead();
+        };
+        released.onsuccess = () => {
+            releasedRead = true;
+            prepareIfRead();
+        };
+        return () => allowed;
+    });
+}
+
+// Whose the settings in the open database are, seen from the person signed in, for the question before
+// they take it over: "inherited" from an account that is deleted, "theirs" when another person made them,
+// "unsent" when some of those were never sent, or null when they are the person's own or nobody's.
+export function whoseSettings(subject) {
+    return transact(["syncState", "settings", "changes"], "readonly", tx => {
+        const destination = tx.objectStore("syncState").get("destination");
+        const released = tx.objectStore("syncState").get("released");
+        const settings = tx.objectStore("settings").count();
+        const unsent = tx.objectStore("changes").count(SETTINGS_CHANGE);
+        return () => {
+            if (released.result?.deleted) return settings.result > 0 ? "inherited" : null;
+            const before = destination.result?.subject;
+            if (!before || !subject || before === subject) return null;
+            return unsent.result > 0 ? "unsent" : "theirs";
+        };
+    });
+}
+
+// The settings the server has for the person take the place of those a deleted account left, whichever is newest,
+// since a change made here meanwhile was made on top of the deleted person's. False when they are the person's own.
+export async function replaceInheritedSettings(settings) {
+    return transact(["syncState", "settings", "changes"], "readwrite", tx => {
+        const store = tx.objectStore("syncState");
+        const inherited = store.get("inheritedSettings");
+        inherited.onsuccess = () => {
+            if (!inherited.result) return;
+            tx.objectStore("settings").put(settings);
+            tx.objectStore("changes").delete(SETTINGS_CHANGE);
+            store.delete("inheritedSettings");
+        };
+        return () => !!inherited.result;
+    });
+}
+
+// Signed out the main database opens, even when a shared collection was open. Leave the
+// destination in place and put the reset cursor out of reach of signed out code and old apps.
+export async function forgetSyncState(attempt = null) {
+    function forget(store) {
+        const state = store.get("state");
+        state.onsuccess = () => {
+            if (state.result?.collectionId)
+                store.put({ ...state.result, cursor: 0, id: "kept", attempt });
+            store.delete("state");
+        };
+    }
+    // Signed out edits always go to main, even if resetting the second database fails.
+    await changeMain(["syncState"], forget);
+    if (openDatabaseName() === MAIN_DB || looking) return;
+    try {
+        await transact("syncState", "readwrite", tx => forget(tx.objectStore("syncState")));
+    } catch (error) {
+        // The sign out stops here, so main goes on where it was
+        await resumeAfterFailedSignOut(attempt).catch(() => { });
+        throw error;
+    }
+}
+
+// Only undo the move made by this failed attempt. A previous sign out, or one in
+// another tab, must still require consent for work done while signed out.
+export async function resumeAfterFailedSignOut(attempt) {
+    // Noted first, in case the cursor can't be put back
+    if (attempt) failedSignOuts.add(attempt);
+
+    function resume(store) {
+        const state = store.get("state");
+        const kept = store.get("kept");
+        kept.onsuccess = () => {
+            if (!attempt || state.result || kept.result?.attempt !== attempt) return;
+            const { attempt: discarded, ...cursor } = kept.result;
+            store.put({ ...cursor, id: "state" });
+            store.delete("kept");
+        };
+    }
+    try {
+        await changeMain(["syncState"], resume);
+    } finally {
+        if (openDatabaseName() !== MAIN_DB && !looking)
+            await transact("syncState", "readwrite", tx => resume(tx.objectStore("syncState")));
+    }
+}
+
+// Whether what the app makes by itself may be added to the main database while nobody is signed in. Someone
+// who can't edit the kept collection could never send it.
+export async function canAdoptSignedOut() {
+    let entries;
+    await changeMain(["syncState"], store => {
+        entries = ["destination", "state", "kept"].map(id => store.get(id));
+    }, "readonly");
+    const [destination, state, kept] = entries.map(request => request.result);
+    return destination ? destination.isOwner === true : !state && !kept;
+}
+
+export async function mainReleased() {
+    let released = false;
+    await changeMain(["syncState"], store => {
+        const request = store.get("released");
+        request.onsuccess = () => released = !!request.result;
+    }, "readonly");
+    return released;
+}
+
+// Choosing to keep unclaimed local records apart makes their database available again later.
+export async function releaseUnclaimedMain() {
+    let released = false;
+    await changeMain(["syncState"], store => {
+        const destination = store.get("destination");
+        const before = store.get("released");
+        before.onsuccess = () => {
+            if (destination.result) return;
+            for (const id of ["state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
+            // The settings of a deleted account are still that
+            store.put({ ...before.result, id: "released" });
+            released = true;
+        };
+    });
+    return released;
+}
+
+// The signed-in account is deleted, here or on another device (a 410 from /me). The records kept here then
+// belong to no collection until someone is asked. The destination says whose they are, and another person's
+// is never released. listedAsOwner is what the saved list of collections says. It can be missing or somebody
+// else's, so it only counts for older data without a destination, or a collection handed over since.
+export async function releaseMainForSubject(subject, listedAsOwner = false) {
+    let released = false;
+    await changeMain(["syncState"], store => {
+        const destination = store.get("destination");
+        destination.onsuccess = () => {
+            const known = destination.result;
+            if (known ? known.subject !== subject || !(known.isOwner || listedAsOwner) : !listedAsOwner) return;
+            for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn", "inheritedSettings"]) store.delete(id);
+            store.put({ id: "released", deleted: true });
+            released = true;
+        };
+    });
+    return released;
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,
@@ -644,8 +1002,11 @@ export async function isPending(kind, id) {
 
 // Takes sent records off the change list, unless they changed again since they were read
 export async function markSent(sent) {
-    await transact("changes", "readwrite", tx => {
+    const settings = sent.some(({ kind }) => kind === "settings");
+    await transact(settings ? ["changes", "syncState"] : "changes", "readwrite", tx => {
         const changes = tx.objectStore("changes");
+        // Now the server has them as the person's own
+        if (settings) tx.objectStore("syncState").delete("inheritedSettings");
         for (const { kind, id, mark } of sent) {
             const key = `${kind}/${id}`;
             const request = changes.get(key);
@@ -700,13 +1061,15 @@ export async function saveFromServer(kind, copies) {
         : [kind, "changes"];
     await transact(stores, "readwrite", tx => {
         const store = tx.objectStore(kind);
-        for (const { data, replaces } of copies) {
+        for (const { data, replaces, acknowledged, compared } of copies) {
             const request = store.get(data.id);
             request.onsuccess = () => {
                 if ((request.result?.updatedAt ?? null) !== replaces) return;
+                if ((acknowledged || compared) && JSON.stringify(request.result) !== JSON.stringify(compared ?? data)) return;
 
-                store.put(data);
                 tx.objectStore("changes").delete(`${kind}/${data.id}`);
+                if (acknowledged) return;
+                store.put(data);
                 if (photos && deletedDay(data)) forgetPhoto(tx, data.id);
                 else if (photos && !data.deletedAt) queueDownloadIfMissing(tx, data.id);
                 else if (files && deletedDay(data)) forgetFile(tx, data.id);
@@ -812,21 +1175,13 @@ export async function countFileUploads() {
     return await run("fileUploads", "readonly", store => store.count());
 }
 
-// Empties every store of the main database, for signing out and removing the data from this device.
-// The databases of other collections are deleted instead, see deleteCollectionDatabase.
-export async function clearAll() {
-    await changeMain(null, store => store.clear());
-    forgetData();
-}
-
-// Does the same to each of the named stores of the main database, or to all of them, in one step
-async function changeMain(stores, change) {
+// Makes the same change to each of the named stores of the main database in one step, whichever one is open
+async function changeMain(names, change, mode = "readwrite") {
     const inUse = openDatabaseName() === MAIN_DB;
     const db = inUse ? await openDb() : await openNamed(MAIN_DB);
-    const names = stores ?? Array.from(db.objectStoreNames);
     try {
         await new Promise((resolve, reject) => {
-            const tx = db.transaction(names, "readwrite");
+            const tx = db.transaction(names, mode);
             for (const name of names) change(tx.objectStore(name));
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
@@ -838,28 +1193,207 @@ async function changeMain(stores, change) {
     }
 }
 
-// Deletes the database of a collection, with everything in it. Never the main one. Rejects when
-// the delete itself fails; when another tab keeps it open, that tab closes its connection by
-// itself (onversionchange) and the delete goes through after. The connection open here is
-// closed, but the name in use is NOT switched back: the caller does that with openCollection,
-// once any sync on the collection has been stopped, so a sync that is still running can never
-// write into the main database by mistake.
-export async function deleteCollectionDatabase(collectionId) {
-    const id = String(collectionId).toLowerCase();
-    if (!GUID.test(id)) return;
+// Opening an absent database would create it. Abort that upgrade so an invitation
+// alone never makes a separate database or prevents the first sync of the main one.
+async function openExisting(name) {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onupgradeneeded = () => request.transaction.abort();
+        request.onerror = () => request.error.name === "AbortError" ? resolve(null) : reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    });
+}
 
-    const name = `${MAIN_DB}-${id}`;
+const SETTINGS_CHANGE = "settings/5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51";
+export const nameOf = id => id ? `${MAIN_DB}-${id}` : MAIN_DB;
+
+// One that was emptied but couldn't be deleted holds nothing at all, not even whose it was, and doesn't count
+export async function hasSeparateDatabase(id) {
+    const db = await openExisting(nameOf(id));
+    if (!db) return false;
+    try {
+        const names = Array.from(db.objectStoreNames);
+        if (names.length === 0) return false;
+        return await transactIn(db, names, "readonly", tx => {
+            const counts = names.map(name => tx.objectStore(name).count());
+            return () => counts.some(request => request.result > 0);
+        });
+    } finally {
+        db.close();
+    }
+}
+
+// Every list of collections kept on this device, whoever's it is, as CollectionRegistry writes them
+function savedLists() {
+    const lists = [];
+    for (const key of storedKeys("stikling-collections-")) {
+        try {
+            const list = JSON.parse(localStorage.getItem(key));
+            if (Array.isArray(list?.collections)) lists.push(list);
+        } catch {
+            // One that can't be read has nothing to say
+        }
+    }
+    return lists;
+}
+
+function storedKeys(prefix) {
+    const keys = [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key?.startsWith(prefix)) keys.push(key);
+        }
+    } catch {
+        // Blocked storage holds nothing
+    }
+    return keys;
+}
+
+// The ids of the collections that have a database of their own here. Where the browser can't list its databases,
+// every id anyone's list or the kept times name is a place to look, and each is looked for.
+export async function separateIds() {
+    const ids = [];
+    for (const id of await possibleIds())
+        if (await hasSeparateDatabase(id)) ids.push(id);
+    return ids;
+}
+
+async function possibleIds() {
+    if (indexedDB.databases) {
+        const found = (await indexedDB.databases()).map(d => d.name ?? "");
+        return found.filter(name => name.startsWith(MAIN_DB + "-")).map(name => name.slice(MAIN_DB.length + 1)).filter(id => GUID.test(id));
+    }
+
+    const places = new Set(savedLists().flatMap(list => list.collections.map(c => c?.id)));
+    for (const prefix of ["stikling-last-sync-", "stikling-last-backup-"])
+        for (const key of storedKeys(prefix)) places.add(key.slice(prefix.length));
+    for (const key of storedKeys(OPEN_KEY)) places.add(localStorage.getItem(key));
+    return [...places].filter(id => GUID.test(id));
+}
+
+// Every copy on this device, main first, as each describes itself. DeviceCopy in C# is the same record, and
+// DeviceCopies decides what may be done with them.
+export async function listCopies() {
+    const lists = savedLists();
+    const copies = [];
+    for (const id of [null, ...await possibleIds()]) {
+        const copy = await describe(id, lists);
+        if (copy) copies.push(copy);
+    }
+    return copies;
+}
+
+async function describe(id, lists) {
+    const db = await openExisting(nameOf(id));
+    if (!db) return null;
+    try {
+        const names = Array.from(db.objectStoreNames);
+        // Made by something else than the app, or never filled
+        if (!names.includes("syncState")) return null;
+
+        return await transactIn(db, names, "readonly", tx => {
+            const [destination, state, kept] = ["destination", "state", "kept"].map(key => tx.objectStore("syncState").get(key));
+            const records = collectionStores(names).map(name => tx.objectStore(name).count());
+            const counted = countUnsent(tx, names);
+            const settings = tx.objectStore("changes").count(SETTINGS_CHANGE);
+            return () => {
+                const unsent = counted();
+                const held = records.reduce((sum, request) => sum + request.result, 0);
+                const known = destination.result;
+                const collectionId = collectionIn(id, state, kept, destination);
+                return {
+                    id, collectionId, ...unsent, records: held,
+                    personId: known?.personId ?? null,
+                    subject: known?.subject ?? null,
+                    ...nameFor(collectionId, known, lists),
+                    // A theme chosen before anything was added is nothing to ask about
+                    onlySettings: held === 0 && unsent.media === 0 && unsent.pending === settings.result,
+                };
+            };
+        });
+    } finally {
+        db.close();
+    }
+}
+
+// The collection a copy holds, from what its syncState says
+function collectionIn(id, ...entries) {
+    return id ?? entries.map(request => request.result?.collectionId).find(held => held) ?? null;
+}
+
+// What an older version synced has no name in it, so any list that mentions the collection lends one
+function nameFor(collectionId, known, lists) {
+    if (known?.name) return { name: known.name, ownerName: known.ownerName ?? null, personName: known.personName ?? null, isOwner: !!known.isOwner };
+    const mentions = lists.flatMap(list => list.collections.filter(c => c?.id === collectionId).map(entry => ({ list, entry })));
+    const { list, entry } = mentions.find(m => m.list.personId === known?.personId) ?? mentions[0] ?? {};
+    const same = !!list && !!known && list.personId === known.personId;
+    return {
+        name: entry?.name ?? null,
+        ownerName: entry?.ownerName ?? null,
+        personName: same ? list.personName ?? null : null,
+        isOwner: !!known?.isOwner,
+    };
+}
+
+function countUnsent(tx, names) {
+    const [pending, photos, files] = ["changes", "photoUploads", "fileUploads"]
+        .map(name => names.includes(name) ? tx.objectStore(name).count() : { result: 0 });
+    return () => ({ pending: pending.result, media: photos.result + files.result });
+}
+
+// Takes one copy off the device: the main database is emptied, and any other one is deleted. "shown" is the copy
+// as the person saw it before saying yes. When it has since become somebody else's or another collection's, or holds more that isn't sent,
+// nothing is removed and the answer is false. The caller keeps other tabs from syncing meanwhile.
+//
+// The name in use is NOT switched back when the open copy goes: the caller does that with openCollection, once any
+// sync on it has been stopped, so one that is still running can never write into the main database by mistake.
+export async function removeCopy(id, shown) {
+    if (id && !GUID.test(id)) return false;
+    const name = nameOf(id);
+    const db = await openExisting(name);
+    if (!db) return true;
+
+    let same = false;
+    try {
+        const names = Array.from(db.objectStoreNames);
+        await transactIn(db, names, "readwrite", tx => {
+            const unsent = countUnsent(tx, names);
+            const [state, kept, destination] = ["state", "kept", "destination"].map(key => tx.objectStore("syncState").get(key));
+            destination.onsuccess = () => {
+                const { pending, media } = unsent();
+                same = (destination.result?.subject ?? null) === (shown.subject ?? null)
+                    && collectionIn(id, state, kept, destination) === (shown.collectionId ?? null)
+                    && pending <= shown.pending && media <= shown.media;
+                if (same) for (const store of names) tx.objectStore(store).clear();
+            };
+        });
+    } finally {
+        db.close();
+    }
+    if (!same) return false;
+
+    if (id) await deleteEmptied(name);
+    if (openDatabaseName() === name) forgetData();
+    return true;
+}
+
+// The data is gone by now, so a database that can't be deleted, or that another tab holds on to for a moment, is no
+// failure. An empty one is never listed.
+async function deleteEmptied(name) {
     if (openName === name) {
         const db = await dbPromise?.catch(() => null);
         db?.close();
         dbPromise = undefined;
     }
 
-    await new Promise((resolve, reject) => {
+    await new Promise(resolve => {
         const request = indexedDB.deleteDatabase(name);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error ?? new Error(`Could not delete the "${name}" database`));
-        request.onblocked = () => resolve();
+        request.onsuccess = request.onblocked = () => resolve();
+        request.onerror = () => {
+            console.warn(`Could not delete the emptied "${name}" database`, request.error);
+            resolve();
+        };
     });
 }
 
@@ -872,9 +1406,11 @@ export async function openCollection(collectionId) {
     try {
         if (id) localStorage.setItem(OPEN_KEY, id);
         else localStorage.removeItem(OPEN_KEY);
+        localStorage.removeItem(LOOK_KEY);
     } catch {
         // Blocked storage means the choice only lasts until the reload
     }
+    looking = false;
     if (openName === name) return;
     const db = await dbPromise?.catch(() => null);
     db?.close();

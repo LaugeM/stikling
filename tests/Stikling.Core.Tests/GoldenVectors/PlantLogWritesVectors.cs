@@ -55,7 +55,7 @@ public partial class GoldenVectors
                         changed.OccurredOn = day;
                         changed.Moisture = reading;
                         changed.Notes = text;
-                        await w.Care().UpdateAsync(changed, RoundDay);
+                        await w.Care().UpdateAsync(w.CareLogs, changed, RoundDay);
                         break;
                     case "delete":
                         await w.Care().DeleteAsync(stored.Id);

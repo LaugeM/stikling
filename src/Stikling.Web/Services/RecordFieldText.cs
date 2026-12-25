@@ -125,12 +125,6 @@ public static partial class RecordFieldText
         (nameof(Feed), nameof(Feed.Products)) => Strings.Supplies.FeedsWhatGoesIn,
         (nameof(SoilMix), nameof(SoilMix.Unit)) => Strings.Supplies.MixesAmounts,
         (nameof(SoilMix), nameof(SoilMix.RetiredOn)) => Strings.Supplies.MixesNoLongerMixed,
-        (_, nameof(SoilMix.Ingredients)) => Strings.Supplies.WhatsInIt,
-        (_, nameof(Feed.KeepsMonths)) => Strings.Supplies.FeedsKeeps,
-        (_, nameof(TreatmentRecipe.Method)) => Strings.Pests.RecipesHowToUse,
-        (_, nameof(TreatmentRecipe.DaysBeforeEating)) => Strings.Pests.RecipesDaysBeforeEating,
-        (_, nameof(TreatmentPlan.Steps)) => Strings.Pests.PlansSteps,
-        (_, nameof(TreatmentPlan.RepeatAfterDays)) => Strings.Pests.PlansRepeatDays,
 
         (nameof(Wish), nameof(Wish.Name)) => Strings.Shared.WishEditOwnName,
         (_, nameof(Wish.Priority)) => Strings.Shared.WishEditPriority,
@@ -260,6 +254,13 @@ public static partial class RecordFieldText
 
         (nameof(Seller), nameof(Seller.Kind)) => Strings.Supplies.WhatItIs,
         (nameof(Place), nameof(Place.Notes)) => Strings.Shared.RoomPageNote,
+
+        (_, nameof(SoilMix.Ingredients)) => Strings.Supplies.WhatsInIt,
+        (_, nameof(Feed.KeepsMonths)) => Strings.Supplies.FeedsKeeps,
+        (_, nameof(TreatmentRecipe.Method)) => Strings.Pests.RecipesHowToUse,
+        (_, nameof(TreatmentRecipe.DaysBeforeEating)) => Strings.Pests.RecipesDaysBeforeEating,
+        (_, nameof(TreatmentPlan.Steps)) => Strings.Pests.PlansSteps,
+        (_, nameof(TreatmentPlan.RepeatAfterDays)) => Strings.Pests.PlansRepeatDays,
 
         (_, "Name") => Strings.Supplies.Name,
         (nameof(Plant) or nameof(Propagation), "Notes") => Strings.PlantDetail.AboutIt,

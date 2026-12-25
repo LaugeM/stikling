@@ -91,6 +91,41 @@ test("a browser that can't tell its tabs apart says so, so nothing is held", () 
     module.changed("plants");
 }));
 
+test("removing the copy the tabs have open is told to the others and not to its own", () => withChannels(async () => {
+    install();
+    fakeDocument();
+    const open = fakeChannels();
+    const first = await importFresh(READCACHE, "remover");
+    const second = await importFresh(READCACHE, "watcher");
+    const mine = page(), other = page();
+    first.watch(mine);
+    second.watch(other);
+
+    first.removed(null);
+
+    assert.deepEqual(other.dropped, [["OnRemovedElsewhere", undefined]]);
+    assert.deepEqual(mine.dropped, []);
+    assert.equal(open.size, 2);
+}));
+
+test("removing another copy is told under its own name", () => withChannels(async () => {
+    const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    install();
+    fakeDocument();
+    const open = fakeChannels();
+    const module = await importFresh(READCACHE, "removes-another");
+    const mine = page();
+    module.watch(mine);
+    const heard = [];
+    new BroadcastChannel(`stikling-records-stikling-${id}`).onmessage = event => heard.push(event.data);
+
+    module.removed(id);
+
+    assert.equal(heard.length, 1);
+    assert.deepEqual(mine.dropped, []);
+    assert.equal(open.size, 2);
+}));
+
 test("forget closes the channel and stops listening", () => withChannels(async () => {
     install();
     const listeners = fakeDocument();

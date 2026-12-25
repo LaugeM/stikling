@@ -501,8 +501,8 @@
   <data name="Dec2026AndroidBringItBack" xml:space="preserve">
     <value>I Android-appen kan en note nu sættes til at vende tilbage, og noter, hvis dag er kommet, vises på I dag under Noter der dukker op igen.</value>
   </data>
-  <data name="Dec2026Unreadable" xml:space="preserve">
-    <value>Hvis Stikling ikke kan læse en oplysning, kan du stadig se resten af dine planter og stiklinger. Du får besked når der mangler noget.</value>
+  <data name="Dec2026KeptCollection" xml:space="preserve">
+    <value>Når du logger ud og beholder dine planter, husker Stikling hvilken samling de hører til. Under Konto kan du stadig se om der er ændringer du ikke har lov til at sende.</value>
   </data>
   <data name="Dec2026RemovedKindName" xml:space="preserve">
     <value>Hvis du omdøber en plejetype eller en type måling du selv har tilføjet, og senere fjerner den, viser plejeloggen og dine målinger nu det nye navn på alle dine enheder.</value>
@@ -512,6 +512,9 @@
   </data>
   <data name="Dec2026KeepNewerMore" xml:space="preserve">
     <value>Bliver noget ændret på en anden enhed mens du redigerer det, beholdes begge ændringer nu også for bestillinger, skadedyrssager, problemer, ting på lageret, potter, rum, sælgere, plejeintervaller, frø, pollen, krydsninger, målinger, logget pleje og arket til plantesitteren.</value>
+  </data>
+  <data name="Dec2026Unreadable" xml:space="preserve">
+    <value>Hvis Stikling ikke kan læse en oplysning, kan du stadig se resten af dine planter og stiklinger. Du får besked når der mangler noget.</value>
   </data>
   <data name="Dec2026KeepNewer" xml:space="preserve">
     <value>Hvis en plante, en stikling, et ønske, en note eller en opskrift bliver ændret på en anden enhed mens du redigerer, bliver begge ændringer nu gemt. Er det samme ændret begge steder, vælger du hvad der skal beholdes, og noget der er slettet imens, kommer kun tilbage hvis du siger ja.</value>

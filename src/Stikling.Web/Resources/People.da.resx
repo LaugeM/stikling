@@ -33,6 +33,12 @@
   <data name="OpenNow" xml:space="preserve">
     <value>Åben nu</value>
   </data>
+  <data name="OtherCopyHint" xml:space="preserve">
+    <value>Der er to kopier af samlingen på enheden. Kun den der er åben, synkroniserer.</value>
+  </data>
+  <data name="OpenOtherCopy" xml:space="preserve">
+    <value>Åbn den anden kopi</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Åbn</value>
   </data>
@@ -82,7 +88,7 @@
     <value>Fjern fra denne enhed</value>
   </data>
   <data name="RemoveFromDeviceExplain" xml:space="preserve">
-    <value>Fjerner {0} og dens billeder fra denne enhed. Din egen samling bliver som den er.</value>
+    <value>Fjerner {0} og dens billeder fra denne enhed. Alt andet på enheden bliver.</value>
   </data>
   <data name="MembersTitle" xml:space="preserve">
     <value>Medlemmer</value>
@@ -255,6 +261,9 @@
   <data name="CantChangeHereNoOwner" xml:space="preserve">
     <value>Du kan ikke ændre det her i {0}. Ejeren kan give dig flere rettigheder.</value>
   </data>
+  <data name="CantChangePaused" xml:space="preserve">
+    <value>Du kan ikke ændre planterne her endnu, fordi »{0}« ligger for sig på denne enhed. På siden Konto kan du åbne »{0}« eller vælge hvad der skal ske med planterne her.</value>
+  </data>
   <data name="ByName" xml:space="preserve">
     <value>af {0}</value>
   </data>
@@ -290,9 +299,6 @@
   </data>
   <data name="NameOwners" xml:space="preserve">
     <value>{0} planter</value>
-  </data>
-  <data name="RemoveNeedsOwnCollection" xml:space="preserve">
-    <value>Vil du fjerne dataene fra denne enhed, skal du først åbne din egen samling, så appen kan tjekke at alt er sendt.</value>
   </data>
   <data name="CopyFailed" xml:space="preserve">
     <value>Linket kunne ikke kopieres automatisk. Det er markeret, så du kan kopiere det selv.</value>
@@ -401,5 +407,71 @@
   </data>
   <data name="RemoveFromDeviceFailed" xml:space="preserve">
     <value>Samlingen kunne ikke fjernes fra denne enhed. Luk andre faner med Stikling, og prøv igen.</value>
+  </data>
+  <data name="OtherCopiesTitle" xml:space="preserve">
+    <value>Også på denne enhed</value>
+  </data>
+  <data name="OtherCopiesHint" xml:space="preserve">
+    <value>De bliver ikke synkroniseret. Du kan åbne en af dem for at se den og gemme en sikkerhedskopi.</value>
+  </data>
+  <data name="CopyClose" xml:space="preserve">
+    <value>Luk den</value>
+  </data>
+  <data name="CopyNoCollection" xml:space="preserve">
+    <value>Planter der ikke er i en samling</value>
+  </data>
+  <data name="CopyNoName" xml:space="preserve">
+    <value>En samling uden navn</value>
+  </data>
+  <data name="CopyDefaultName" xml:space="preserve">
+    <value>Mine planter</value>
+  </data>
+  <data name="CopyKeptBy" xml:space="preserve">
+    <value>{0} har beholdt den på enheden</value>
+  </data>
+  <data name="CopyKeptBySomeone" xml:space="preserve">
+    <value>Nogen har beholdt den på enheden</value>
+  </data>
+  <data name="CopyKeptUnknown" xml:space="preserve">
+    <value>Appen kan ikke se hvem der har beholdt den</value>
+  </data>
+  <data name="CopyOnlyHere" xml:space="preserve">
+    <value>Findes kun på denne enhed</value>
+  </data>
+  <data name="CopyUnsentChanges_One" xml:space="preserve">
+    <value>{0} ændring er ikke sendt</value>
+  </data>
+  <data name="CopyUnsentChanges_Other" xml:space="preserve">
+    <value>{0} ændringer er ikke sendt</value>
+  </data>
+  <data name="CopyUnsentMedia_One" xml:space="preserve">
+    <value>{0} billede eller fil er ikke sendt</value>
+  </data>
+  <data name="CopyUnsentMedia_Other" xml:space="preserve">
+    <value>{0} billeder eller filer er ikke sendt</value>
+  </data>
+  <data name="CopyRemoveTheirs" xml:space="preserve">
+    <value>{0} har beholdt den her. Fjern den kun hvis {0} ikke skal bruge den mere.</value>
+  </data>
+  <data name="CopyRemoveUnsent" xml:space="preserve">
+    <value>Det der ikke er sendt, går tabt. Vil du beholde det, så åbn {0} og gem en sikkerhedskopi først.</value>
+  </data>
+  <data name="CopyRemoveUnsentHere" xml:space="preserve">
+    <value>Det der ikke er sendt, går tabt. Vil du beholde det, så gem en sikkerhedskopi først.</value>
+  </data>
+  <data name="CopyMayBeLast" xml:space="preserve">
+    <value>Det her kan være den sidste kopi.</value>
+  </data>
+  <data name="CopyKeep" xml:space="preserve">
+    <value>Vil du beholde den, så åbn {0} og gem en sikkerhedskopi først.</value>
+  </data>
+  <data name="CopyKeepHere" xml:space="preserve">
+    <value>Vil du beholde den, så gem en sikkerhedskopi først.</value>
+  </data>
+  <data name="LookingLine" xml:space="preserve">
+    <value>Du kigger kun på {0}. Du kan ikke ændre noget her, og intet bliver synkroniseret.</value>
+  </data>
+  <data name="CantChangeLooking" xml:space="preserve">
+    <value>»{0}« er kun åben til at kigge i, så du kan ikke ændre noget. Du kan lukke den på siden Konto.</value>
   </data>
 </root>

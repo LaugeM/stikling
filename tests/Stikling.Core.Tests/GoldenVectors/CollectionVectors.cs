@@ -21,7 +21,7 @@ public partial class GoldenVectors
         {
             var update = CollectionRegistry.Merge(null, Id(3), null, mine, storedMain);
             var collections = mine.Select(c => new { c.Id, c.IsOwner });
-            cases.Add(new(name, new { storedMain, collections }, update.Registry.MainCollectionId));
+            cases.Add(new(name, new { storedMain, collections }, update.MainCollectionId));
         }
 
         Add("nothing to open", null);
