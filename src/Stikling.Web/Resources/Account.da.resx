@@ -601,6 +601,9 @@
   <data name="AccountNotSignedIn" xml:space="preserve">
     <value>Ikke logget ind</value>
   </data>
+  <data name="SignInEnded" xml:space="preserve">
+    <value>Du er blevet logget ud. Samlingen du havde åben, ligger stadig på enheden. Du finder den på siden Konto under »Også på denne enhed«.</value>
+  </data>
   <data name="AccountSignIn" xml:space="preserve">
     <value>Log ind</value>
   </data>

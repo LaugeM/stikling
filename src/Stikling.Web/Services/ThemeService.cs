@@ -37,7 +37,13 @@ public sealed class ThemeService(IJSRuntime js, SettingsService settings)
     /// <param name="orDefault">With nothing saved, go back to how the app looks from new, since the local copy is another person's choice.</param>
     public async Task ApplySavedAsync(bool orDefault = false)
     {
-        var saved = (await settings.GetSavedAsync())?.Theme ?? (orDefault ? ThemeMode.System : null);
+        await ApplyAsync(await settings.GetSavedAsync(), orDefault);
+    }
+
+    /// <summary>The same for settings that aren't in the open database.</summary>
+    internal async Task ApplyAsync(UserSettings? from, bool orDefault)
+    {
+        var saved = from?.Theme ?? (orDefault ? ThemeMode.System : null);
         if (saved is not { } mode || mode == await GetModeAsync())
             return;
 

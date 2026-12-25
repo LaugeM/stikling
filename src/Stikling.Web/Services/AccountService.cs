@@ -287,6 +287,8 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
         StorageFailed = false;
         subject = state.Subject;
         await files.SetAsync(SignedInKey, state.SignedIn ? "yes" : null);
+        if (state.SignedIn)
+            await files.SetAsync(CollectionsService.SignInEndedKey, null);
     }
 
     /// <summary>
