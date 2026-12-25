@@ -897,6 +897,7 @@ class MainCollection(unittest.TestCase):
         card = self.page.locator(".confirm-card")
         expect(card).to_contain_text("You're signed out, but this is still on the device")
         expect(card).to_contain_text("Kitchen")
+        expect(card).not_to_contain_text("kept it on this device")
         self.assertTrue(self.has_plant(plant))
         self.page.evaluate("() => { window.repair(); }")
         self.button("Try to remove it again").click()

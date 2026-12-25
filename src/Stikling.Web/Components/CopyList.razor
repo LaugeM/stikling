@@ -7,7 +7,7 @@
     {
         <li>
             <span class="copy-name">@CollectionText.Name(copy, Subject)</span>
-            @if (CollectionText.KeptBy(copy, Subject) is { } keptBy)
+            @if (WithPerson && CollectionText.KeptBy(copy, Subject) is { } keptBy)
             {
                 <span class="copy-sub">@keptBy</span>
             }
@@ -22,6 +22,10 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<DeviceCopy> Copies { get; set; } = [];
+
+    /// <summary>False when they were all the person's own and nobody is signed in any more, so there is nobody to compare with.</summary>
+    [Parameter]
+    public bool WithPerson { get; set; } = true;
 
     private string? Subject => Accounts.Subject;
 }

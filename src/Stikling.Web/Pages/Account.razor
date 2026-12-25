@@ -285,7 +285,7 @@ else
     {
         <div class="confirm-card confirm-card-danger">
             <p class="mb-2" role="alert">@(accountDeleted ? Strings.Account.AccountDeletedLeft : Strings.Account.AccountSignedOutLeft)</p>
-            <CopyList Copies="left" />
+            <CopyList Copies="left" WithPerson="false" />
             <div class="settings-actions">
                 <button type="button" class="btn btn-danger" disabled="@accountBusy"
                         @onclick="RemoveLeftAsync">@Strings.Account.AccountRemoveAgain</button>
