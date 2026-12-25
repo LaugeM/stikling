@@ -40,10 +40,10 @@ public static class CollectionText
     /// <summary>What is in a copy and nowhere else, or null when the server has all of it.</summary>
     public static string? Unsent(DeviceCopy copy)
     {
-        if (!copy.HasUnsent)
-            return null;
-        if (copy.CollectionId is null)
+        if (copy.OnlyHere)
             return Strings.People.CopyOnlyHere;
+        if (!copy.HasUnsent || copy.CollectionId is null)
+            return null;
 
         var changes = copy.Pending > 0 ? Plural.Of(copy.Pending, Strings.People.CopyUnsentChanges_One, Strings.People.CopyUnsentChanges_Other) : null;
         var media = copy.Media > 0 ? Plural.Of(copy.Media, Strings.People.CopyUnsentMedia_One, Strings.People.CopyUnsentMedia_Other) : null;

@@ -47,6 +47,9 @@ public sealed record DeviceCopy(
 
     public bool HasData => !OnlySettings && (Records > 0 || HasUnsent);
 
+    /// <summary>True when what is in it belongs to no collection, so no server has it, whether or not anything waits to be sent.</summary>
+    public bool OnlyHere => CollectionId is null && HasData;
+
     public CopyOwner OwnerFor(string? subject) =>
         Subject is null ? CopyOwner.Unknown
         : Subject == subject ? CopyOwner.Yours
@@ -71,15 +74,21 @@ public sealed record DeviceCopy(
 public sealed record RemovalPlan(IReadOnlyList<DeviceCopy> Goes, IReadOnlyList<DeviceCopy> Stays)
 {
     /// <summary>
+    /// Those in <see cref="Goes"/> of a collection the person is no longer in, or that is deleted. They don't come back
+    /// with the next sign-in, so each may be the last copy even when all of it was sent.
+    /// </summary>
+    public IReadOnlyList<DeviceCopy> Lost { get; init; } = [];
+
+    /// <summary>
     /// True for nearly everyone: the copy on the screen is the only one with anything in it, and it is the
-    /// person's own collection or one they are in. Then there is nothing to tell apart.
+    /// person's own collection or one they are still in. Then there is nothing to tell apart.
     /// </summary>
     public bool IsJustTheOpenCopy(Guid? openId) =>
-        Stays.Count == 0 && Goes.Where(c => c.HasData).All(c => c.Id == openId && c.CollectionId is not null);
+        Stays.Count == 0 && Goes.Where(c => c.HasData).All(c => c.Id == openId && c.CollectionId is not null && !Lost.Contains(c));
 
     /// <summary>The same, but leaving the main database where it is.</summary>
     public RemovalPlan KeepingMain() =>
-        new([.. Goes.Where(c => !c.IsMain)], [.. Goes.Where(c => c.IsMain && c.HasData), .. Stays]);
+        new([.. Goes.Where(c => !c.IsMain)], [.. Goes.Where(c => c.IsMain && c.HasData), .. Stays]) { Lost = [.. Lost.Where(c => !c.IsMain)] };
 }
 
 /// <summary>The one place that decides which copies the person who is signed in may list, open and remove.</summary>
@@ -91,7 +100,8 @@ public static class DeviceCopies
     /// </summary>
     /// <param name="subject">The person who is signed in, or was until now.</param>
     /// <param name="openId">The open copy's <see cref="DeviceCopy.Id"/>, null for the main database.</param>
-    public static RemovalPlan Removal(IEnumerable<DeviceCopy> copies, string? subject, Guid? openId)
+    /// <param name="registry">The person's list, or null when it isn't known. Then none is called lost.</param>
+    public static RemovalPlan Removal(IEnumerable<DeviceCopy> copies, string? subject, Guid? openId, CollectionRegistry? registry = null)
     {
         List<DeviceCopy> goes = [], stays = [];
         foreach (var copy in copies)
@@ -107,7 +117,10 @@ public static class DeviceCopies
             else if (copy.HasData)
                 stays.Add(copy);
         }
-        return new RemovalPlan(goes, stays);
+        return new RemovalPlan(goes, stays)
+        {
+            Lost = [.. goes.Where(c => c.HasData && registry is not null && c.CollectionId is { } id && registry.Find(id) is null or { Gone: true })],
+        };
     }
 
     /// <summary>

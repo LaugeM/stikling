@@ -634,10 +634,6 @@
     <value>Deleting your account also takes this off the device, even if you keep the other plants. To keep a copy, open the collection and save a backup first.</value>
     <comment>Shown when deleting the account, above a list of the collections.</comment>
   </data>
-  <data name="AccountKeepsOthers" xml:space="preserve">
-    <value>The other plants stay on this device, and the app carries on without an account.</value>
-    <comment>Used instead of AccountKeepsWhatItHas when AccountSeparateRemoved is shown.</comment>
-  </data>
   <data name="AccountDeleteButton" xml:space="preserve">
     <value>Delete account</value>
   </data>
@@ -1006,6 +1002,10 @@
   <data name="AccountSignOutExplainStays" xml:space="preserve">
     <value>What's synced stays on the Stikling server and comes back when you sign in again.</value>
   </data>
+  <data name="AccountSignOutExplainLost" xml:space="preserve">
+    <value>What's synced in the collections you're in stays on the Stikling server and comes back when you sign in again. You can keep a copy on this device as well, or remove it from here.</value>
+    <comment>Used instead of AccountSignOutExplain when the person is no longer in one of the collections on the device.</comment>
+  </data>
   <data name="SignOutRemoves" xml:space="preserve">
     <value>“Remove and sign out” takes this off the device:</value>
   </data>
@@ -1015,8 +1015,16 @@
   <data name="SignOutStaysHint" xml:space="preserve">
     <value>You can open it or remove it on this page once you've signed out.</value>
   </data>
+  <data name="SignOutStaysHintMain" xml:space="preserve">
+    <value>“{0}” opens by itself once you've signed out. You can open or remove the rest on this page.</value>
+    <comment>Used instead of SignOutStaysHint when what stays includes the plants that show when nobody is signed in. {0} is what they are called.</comment>
+  </data>
   <data name="SignOutUnsent" xml:space="preserve">
     <value>What hasn't been sent is lost if you remove it. To keep it, open the collection first, and sync it or save a backup there.</value>
+  </data>
+  <data name="SignOutLost" xml:space="preserve">
+    <value>A collection you're no longer in doesn't come back when you sign in again, and this may be the last copy of it. To keep it, open it and save a backup first, or keep the data when you sign out.</value>
+    <comment>Under the list of what is removed when signing out.</comment>
   </data>
   <data name="AccountSigningOut" xml:space="preserve">
     <value>Signing out…</value>

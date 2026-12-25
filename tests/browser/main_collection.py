@@ -36,6 +36,7 @@ class MainCollection(unittest.TestCase):
         self.pulled = []
         self.offline = False
         self.list_down = False
+        self.settings = []
         self.name = None
         self.account_deleted = False
         self.context = self.browser.new_context(locale="en", service_workers="block")
@@ -76,6 +77,7 @@ class MainCollection(unittest.TestCase):
             return route.fulfill(json=dict(records=[], next=1, more=False))
         if path == "/me/settings":
             if request.method == "PUT":
+                self.settings.append(request.post_data_json)
                 return route.fulfill(json=request.post_data_json)
             return route.fulfill(status=204)
         if path.endswith("/leave"):
@@ -95,9 +97,9 @@ class MainCollection(unittest.TestCase):
     def button(self, text):
         return self.page.get_by_role("button", name=text, exact=True)
 
-    def sign_in(self):
+    def sign_in(self, name=None):
         self.page.goto(WEB + "/sign-in")
-        self.page.locator("#test-person").fill("first" if self.person == PERSON else "second")
+        self.page.locator("#test-person").fill(name or ("first" if self.person == PERSON else "second"))
         self.button("Sign in as a test person").click()
         self.page.wait_for_url(WEB + "/account")
         expect(self.button("Sync now")).to_be_enabled(timeout=10000)
@@ -874,8 +876,6 @@ class MainCollection(unittest.TestCase):
         self.button("Delete account").click()
         card = self.page.locator(".confirm-card-danger")
         expect(card).to_be_visible()
-        if self.page.locator("#delete-here-too").count():
-            self.page.locator("#delete-here-too").check()
         expect(card).not_to_contain_text("empty afterwards")
         expect(card.locator("li")).to_contain_text("Anna kept it on this device")
         expect(card.locator("li")).to_contain_text("1 change hasn't been sent")
@@ -960,6 +960,120 @@ class MainCollection(unittest.TestCase):
         self.page.goto(WEB + "/account")
         self.button("Remove from this device").click()
         expect(self.page.locator(".confirm-card-danger")).to_contain_text("1 change hasn't been sent")
+
+    def lose_garden(self):
+        """Everything in Garden is sent, and then the person is no longer in it."""
+        self.hand_over()
+        self.open_garden()
+        self.add_plant(nickname="Orchid")
+        self.sync()
+        self.collections = [c for c in self.collections if c["id"] != Y]
+        self.sync()
+
+    def test_removing_a_lost_collection_never_asks_about_the_plants_in_main(self):
+        self.lose_garden()
+        self.button("Remove from this device").click()
+        card = self.page.locator(".confirm-card-danger")
+        expect(card).to_contain_text("Garden")
+        # The reload that follows is answered with nothing, so the page stays and what it shows until then can be seen
+        reloads = []
+
+        def stay(route):
+            reloads.append(route.request.url)
+            route.fulfill(status=204)
+
+        self.page.route(WEB + "/", stay)
+        self.button("Remove").click()
+        self.wait_until_gone("stikling-" + Y)
+        for _ in range(100):
+            if reloads:
+                break
+            self.page.wait_for_timeout(50)
+        self.page.wait_for_timeout(500)
+        self.assertEqual(len(reloads), 1)
+        expect(card).to_have_count(0)
+        self.page.unroute(WEB + "/")
+
+    def kept_about(self, *names):
+        return self.page.evaluate("names => Object.keys(localStorage).filter(key => names.some(name => key.includes(name)))", list(names))
+
+    def test_deleting_the_account_and_keeping_the_plants_forgets_the_list(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.page.evaluate("() => localStorage.setItem('stikling-page-tag-renames', '[]')")
+        self.assertEqual(len(self.kept_about("collections-", "current-person")), 2)
+        self.button("Delete account").click()
+        self.button("Delete account").click()
+        expect(self.page.get_by_text("account is deleted", exact=False)).to_be_visible()
+        self.assertEqual(self.kept_about("collections-", "current-person", "page-tag-renames"), [])
+
+    def expect_a_lost_copy_in_the_question(self, name):
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        card = self.page.locator(".confirm-card")
+        expect(card.locator("li").filter(has_text=name)).to_contain_text("You're no longer in it")
+        expect(card).to_contain_text("may be the last copy")
+        expect(card).not_to_contain_text("What's synced stays on the Stikling server and comes back")
+
+    def test_signing_out_says_that_a_lost_collection_does_not_come_back(self):
+        self.lose_garden()
+        self.expect_a_lost_copy_in_the_question("Garden")
+
+    def test_signing_out_says_that_a_lost_collection_in_main_does_not_come_back(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.collections = [collection(Y)]
+        self.sync()
+        self.expect_a_lost_copy_in_the_question("Kitchen")
+
+    def test_signing_out_says_which_kept_copy_opens_by_itself(self):
+        self.name = "Anna"
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.sign_out()
+        self.person, self.name = OTHER, "Bo"
+        self.leave_a_separate_copy(Y, "Garden")
+        self.person, self.name, self.collections = str(UUID(int=9)), "Cy", [collection(str(UUID(int=10)))]
+        self.sign_in(name="third")
+        self.button("Sign out").click()
+        expect(self.button("Keep and sign out")).to_be_enabled()
+        card = self.page.locator(".confirm-card")
+        expect(card.locator("li")).to_have_count(2)
+        expect(card).to_contain_text("“Kitchen” opens by itself once you've signed out")
+
+    def test_removing_a_copy_takes_the_tag_renames_that_waited_for_it(self):
+        self.lose_garden()
+        self.page.evaluate("key => localStorage.setItem('stikling-page-tag-renames-' + key, '[]')", Y)
+        self.button("Remove from this device").click()
+        self.button("Remove").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertEqual(self.kept_about("page-tag-renames"), [])
+
+    def test_the_next_person_never_gets_settings_or_tag_renames_of_the_one_before(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.offline = True
+        self.page.evaluate("""async () => {
+            localStorage.setItem('stikling-page-tag-renames', '[{"from":"rare","to":"Rare"}]');
+            const db = await import('/js/db.js');
+            await db.put('settings', {id: '5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51', latitude: 55.5,
+                createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z'});
+        }""")
+        self.sign_out()
+        self.offline = False
+        self.settings.clear()
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.sign_in()
+        self.sync("Sync with “Garden”")
+        self.assertIn(Y, self.pulled)
+        self.assertEqual(self.settings, [])
+        self.assertEqual(self.kept_about("page-tag-renames"), [])
+        self.assertIsNone(self.page.evaluate(
+            "async () => await (await import('/js/db.js')).get('settings', '5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51') ?? null"))
 
     def test_signing_out_does_not_wait_for_a_whole_sync_in_another_tab(self):
         self.sign_in()

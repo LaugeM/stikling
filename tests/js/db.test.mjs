@@ -185,6 +185,34 @@ test("removeCopy takes nothing when the copy isn't the one the person said yes t
     assert.equal(await db.removeCopy(COLLECTION, now), true);
 });
 
+test("removeCopy takes nothing when main has gone over to another collection since it was shown", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "removeother");
+    await fill(db, null, { subject: "anna", collectionId: COLLECTION }, [["plants", "p1"]]);
+    const before = await shown(db);
+    await db.put("syncState", { id: "destination", subject: "anna", collectionId: "other" });
+
+    assert.equal(await db.removeCopy(null, before), false);
+    assert.equal(fake.storeData("stikling", "plants").size, 1);
+    assert.equal(await db.removeCopy(null, await shown(db)), true);
+});
+
+test("a database that was emptied but couldn't be deleted is no separate copy", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "emptied");
+    await fill(db, COLLECTION, { subject: "anna" }, []);
+    await db.openCollection(null);
+    fake.indexedDB.databases = async () => [...fake.indexedDB.dbs.keys()].map(name => ({ name }));
+    assert.equal(await db.hasSeparateDatabase(COLLECTION), true);
+    assert.deepEqual(await db.separateIds(), [COLLECTION]);
+
+    fake.indexedDB.failDelete.add(`stikling-${COLLECTION}`);
+    await db.removeCopy(COLLECTION, await shown(db, COLLECTION));
+
+    assert.equal(await db.hasSeparateDatabase(COLLECTION), false);
+    assert.deepEqual(await db.separateIds(), []);
+});
+
 test("removeCopy ignores what isn't a collection id, and one that isn't here is gone already", async () => {
     const fake = install();
     const db = await importFresh(DB, "removeignore");
@@ -960,6 +988,28 @@ test("a separate database waits for consent before sending a previous viewer's w
     assert.equal(await db.countPending(), 1);
     assert.equal(await db.prepareSync(COLLECTION, next, true), true);
     assert.equal(await db.prepareSync(COLLECTION, next, false), true);
+});
+
+test("settings stay with the person who made them when somebody else takes the database over", async () => {
+    install();
+    const db = await importFresh(DB, "settings-person");
+    const id = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51";
+    const target = { personId: "person", subject: "first", collectionId: COLLECTION, isOwner: true };
+    // Chosen before anyone signed in, they follow the first person
+    await db.put("settings", { id });
+    assert.equal(await db.prepareSync(null, target, false), true);
+    assert.equal(await db.isPending("settings", id), true);
+    await db.put("plants", { id: "p1" });
+    assert.equal(await db.prepareSync(null, target, true), true);
+    assert.equal(await db.isPending("settings", id), true);
+
+    const next = { ...target, subject: "second", personId: "other", collectionId: "other" };
+    assert.equal(await db.prepareSync(null, next, false), false);
+    assert.ok(await db.get("settings", id));
+    assert.equal(await db.prepareSync(null, next, true), true);
+    assert.equal(await db.isPending("settings", id), false);
+    assert.equal(await db.get("settings", id), null);
+    assert.equal(await db.isPending("plants", "p1"), true);
 });
 
 test("a server author cannot overwrite a concurrent edit with the same timestamp", async () => {

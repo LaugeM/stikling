@@ -11,6 +11,10 @@
             {
                 <span class="copy-sub">@keptBy</span>
             }
+            @if (Lost.Contains(copy))
+            {
+                <span class="copy-sub">@Strings.People.CollectionGone</span>
+            }
             @if (CollectionText.Unsent(copy) is { } unsent)
             {
                 <span class="copy-sub">@unsent</span>
@@ -22,6 +26,10 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<DeviceCopy> Copies { get; set; } = [];
+
+    /// <summary>Those of a collection the person is no longer in, see <see cref="RemovalPlan.Lost"/>.</summary>
+    [Parameter]
+    public IReadOnlyList<DeviceCopy> Lost { get; set; } = [];
 
     /// <summary>False when they were all the person's own and nobody is signed in any more, so there is nobody to compare with.</summary>
     [Parameter]

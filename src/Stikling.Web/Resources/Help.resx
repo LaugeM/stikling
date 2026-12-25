@@ -309,7 +309,7 @@
     <comment>Question in the "Your data and backups" part of the Help page.</comment>
   </data>
   <data name="HappensWhenSignOutA1" xml:space="preserve">
-    <value>You choose whether to keep a copy on this device or remove it. What has synced stays with your account either way and comes back when you sign in again. Collections shared with you are removed from this device when you remove the data, and come back when you sign in again. Plants someone else has kept on this device stay.</value>
+    <value>You choose whether to keep a copy on this device or remove it. What has synced stays with your account either way and comes back when you sign in again. Collections shared with you are removed from this device when you remove the data, and come back when you sign in again. A collection you're no longer in doesn't come back, so save a backup before you remove it if you want to keep it. Plants someone else has kept on this device stay. So does a collection when the app can't tell who kept it, for example one that hasn't been open since an older version of the app. You can remove it on the Account page.</value>
     <comment>Answer to "What happens when I sign out?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenSignOutA2" xml:space="preserve">
@@ -337,7 +337,7 @@
     <comment>Answer to "How do I delete my account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="DeleteAccountA2" xml:space="preserve">
-    <value>You choose whether this device keeps what it has. If it does, the app carries on without an account, like before you signed in. Collections kept separately from the plants you see when signed out are removed either way, but not those someone else has kept here. Your other devices stop syncing and keep what is on them.</value>
+    <value>You choose whether this device keeps what it has. If it does, the app carries on without an account, like before you signed in. Collections kept separately from the plants you see when signed out are removed either way, but not those someone else has kept here, or those where the app can't tell who kept them. You can remove those on the Account page. Your other devices stop syncing and keep what is on them.</value>
     <comment>Answer to "How do I delete my account?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhoSeePlantsQ" xml:space="preserve">

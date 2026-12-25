@@ -82,7 +82,7 @@ else
             <button type="button" class="btn btn-outline-primary" disabled="@busy"
                     @onclick="SaveBackupAsync">@Strings.People.SaveBackup</button>
             <button type="button" class="btn btn-outline-primary" disabled="@busy"
-                    @onclick="ReadRemovingAsync">@Strings.People.RemoveFromDevice</button>
+                    @onclick="() => ReadRemovingAsync(gone.Id)">@Strings.People.RemoveFromDevice</button>
         </div>
         @if (backupMessage is not null)
         {
@@ -90,7 +90,7 @@ else
         }
         @if (removingFromDevice is { } removing)
         {
-            <RemoveCopyCard Copy="removing" OnCancel="() => removingFromDevice = null" OnTried="ReadRemovingAsync" />
+            <RemoveCopyCard Copy="removing" OnCancel="() => removingFromDevice = null" OnTried="() => ReadRemovingAsync(gone.Id)" />
         }
     }
     else if (registry is not null && current is { } here)
@@ -1028,13 +1028,16 @@ else
         }
     }
 
-    /// <summary>Opens the question about taking the lost collection off this device, with what is in it now.</summary>
-    private async Task ReadRemovingAsync()
+    /// <summary>
+    /// Opens the question about taking the lost collection off this device, with what is in it now, or closes it once
+    /// that copy is gone. The main database is the open one by then, so the open one is never what to look for.
+    /// </summary>
+    private async Task ReadRemovingAsync(Guid lost)
     {
         message = null;
         try
         {
-            removingFromDevice = (await Collections.GetCopiesAsync()).FirstOrDefault(c => c.Id == Collections.OpenId);
+            removingFromDevice = (await Collections.GetCopiesAsync()).FirstOrDefault(c => c.Id == lost);
         }
         catch (JSException)
         {

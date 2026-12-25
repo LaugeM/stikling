@@ -38,9 +38,20 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     /// Claims the open database for this collection, when it may sync. What is written down with it is how the
     /// database later says whose it is and what to call it, see <see cref="DeviceCopy"/>.
     /// </summary>
-    public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, string? personName, RegisteredCollection collection, bool confirmed) =>
-        await (await Module).InvokeAsync<bool>("prepareSync", openId,
-            new { personId, subject, personName, collectionId = collection.Id, collection.IsOwner, collection.Name, collection.OwnerName }, confirmed);
+    /// <remarks>Settings another person left in it are taken out, since they belong to them and not to the collection.</remarks>
+    public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, string? personName, RegisteredCollection collection, bool confirmed)
+    {
+        if (!await (await Module).InvokeAsync<bool>("prepareSync", openId,
+            new { personId, subject, personName, collectionId = collection.Id, collection.IsOwner, collection.Name, collection.OwnerName }, confirmed))
+            return false;
+
+        if (preparedFor != (personId, collection.Id))
+            Stored?.Invoke(SyncKinds.Settings);
+        preparedFor = (personId, collection.Id);
+        return true;
+    }
+
+    private (Guid Person, Guid Collection)? preparedFor;
 
     /// <summary>Every copy of a collection on this device, the main database first, as each describes itself.</summary>
     public async Task<IReadOnlyList<DeviceCopy>> ListCopiesAsync() =>
@@ -52,13 +63,13 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     /// <summary>
     /// Empties the main database, or deletes any other. False when the copy has changed hands or has more unsent in it
-    /// than <paramref name="shown"/>, and then nothing is removed.
+    /// than <paramref name="shown"/>, or the main database holds another collection by now, and then nothing is removed.
     /// </summary>
     public async Task<bool> RemoveCopyAsync(DeviceCopy shown)
     {
         try
         {
-            return await (await Module).InvokeAsync<bool>("removeCopy", shown.Id, new { shown.Subject, shown.Pending, shown.Media });
+            return await (await Module).InvokeAsync<bool>("removeCopy", shown.Id, new { shown.CollectionId, shown.Subject, shown.Pending, shown.Media });
         }
         finally
         {

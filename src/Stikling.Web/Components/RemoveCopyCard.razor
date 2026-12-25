@@ -37,13 +37,23 @@
     [Parameter]
     public EventCallback OnTried { get; set; }
 
+    private Guid? askedAbout; // the id of the copy the question was opened for, null for the main database
     private bool busy;
     private bool failed;
 
     private string Name => CollectionText.Name(Copy, Accounts.Subject);
 
+    protected override void OnInitialized() => askedAbout = Copy.Id;
+
     private async Task RemoveAsync()
     {
+        // Yes was said to one copy. The page around the card can come to show another, and that one is never removed
+        if (Copy.Id != askedAbout)
+        {
+            failed = true;
+            return;
+        }
+
         busy = true;
         failed = false;
         try

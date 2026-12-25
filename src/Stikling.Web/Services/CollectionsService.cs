@@ -165,7 +165,7 @@ public sealed class CollectionsService(
     public async Task<RemovalPlan> GetRemovalAsync()
     {
         await FollowSessionAsync();
-        return DeviceCopies.Removal(await GetCopiesAsync(), account.Subject, openId);
+        return DeviceCopies.Removal(await GetCopiesAsync(), account.Subject, openId, registry);
     }
 
     /// <summary>The copies nothing else on the screen leads to, see <see cref="DeviceCopies.OutOfReach"/>.</summary>
@@ -292,7 +292,7 @@ public sealed class CollectionsService(
     /// Opens another collection and reloads the app at the front page. Null, or the collection the main
     /// database holds, opens the main database. So does the one proposed for a main database whose plants
     /// aren't in any of the person's collections. They were on the device first, so it opens at the Account page,
-    /// which asks about them. Plants that are known to be somebody else's are left out of it.
+    /// which asks about them. An empty one has nothing to ask about. Plants that are known to be somebody else's are left out of it.
     /// </summary>
     public Task SwitchToAsync(Guid? collectionId) => SwitchToAsync(collectionId, openSeparately: false);
 
@@ -351,10 +351,11 @@ public sealed class CollectionsService(
                 collectionId = null;
             else if (!openSeparately && id == registry?.MainCollectionId && id != StoredMain
                 && (await GetCopiesAsync()) is var copies && copies.All(c => c.Id != id)
-                && copies.FirstOrDefault(c => c.IsMain)?.OwnerFor(account.Subject) != CopyOwner.SomeoneElses)
+                && copies.FirstOrDefault(c => c.IsMain) is var main && main?.OwnerFor(account.Subject) != CopyOwner.SomeoneElses)
             {
                 collectionId = null;
-                page = "/account";
+                if (main is { HasData: true })
+                    page = "/account";
             }
         }
 
@@ -397,8 +398,8 @@ public sealed class CollectionsService(
 
             await files.SetAsync(OpenCollection.KeyFor(SyncRunner.LastSyncKey, copy.Id), null);
             await files.SetAsync(OpenCollection.KeyFor(DeviceFiles.LastBackupKey, copy.Id), null);
-            if (copy.Id is { } id && registry?.Find(id) is not null)
-                await SaveRegistryAsync(registry with { Collections = [.. registry.Collections.Where(c => c.Id != id)] });
+            await files.SetAsync(OpenCollection.KeyFor(PendingTagRenames.Key, copy.Id), null);
+            await ForgetLineAsync(copy);
         }
 
         if (copies.Any(c => c.Id == openId && !left.Contains(c)))
@@ -419,6 +420,24 @@ public sealed class CollectionsService(
         }
     }
 
+    // The line about a separate copy that is gone, in the list of the person whose it was. Their list needn't be the one in use
+    private async Task ForgetLineAsync(DeviceCopy copy)
+    {
+        if (copy.Id is not { } id)
+            return;
+
+        var inUse = registry is not null && (copy.PersonId ?? registry.PersonId) == registry.PersonId;
+        var list = inUse ? registry : await ReadRegistryAsync(files, copy.PersonId?.ToString("D"));
+        if (list?.Find(id) is null)
+            return;
+
+        var rest = list with { Collections = [.. list.Collections.Where(c => c.Id != id)] };
+        if (inUse)
+            await SaveRegistryAsync(rest);
+        else
+            await files.SetAsync(CollectionRegistry.KeyFor(list.PersonId), rest.Collections.Count == 0 ? null : rest.ToJson());
+    }
+
     /// <summary>Switches the database in use to the main one without reloading. Any sync on the other one has been stopped.</summary>
     public async Task UseMainAsync()
     {
@@ -432,12 +451,13 @@ public sealed class CollectionsService(
     /// Forgets the person's list of collections, once their data is removed or their account deleted. A collection that
     /// still has a copy here keeps its line, since the copy may have no name of its own.
     /// </summary>
-    internal async Task ForgetListAsync()
+    /// <param name="deleted">Whether the account is deleted. What stays in the main database is in no collection then, so it lends no name.</param>
+    internal async Task ForgetListAsync(bool deleted)
     {
         await LoadAsync();
         if (registry is not null)
         {
-            var stays = (await GetCopiesAsync()).Where(c => c.HasData).Select(c => c.CollectionId).ToHashSet();
+            var stays = (await GetCopiesAsync()).Where(c => c.HasData && !(deleted && c.IsMain)).Select(c => c.CollectionId).ToHashSet();
             var kept = registry with { Collections = [.. registry.Collections.Where(c => stays.Contains(c.Id)).Select(c => c with { People = [] })] };
             await files.SetAsync(CollectionRegistry.KeyFor(registry.PersonId), kept.Collections.Count == 0 ? null : kept.ToJson());
         }

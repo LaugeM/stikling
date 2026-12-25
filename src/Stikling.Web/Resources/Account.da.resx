@@ -571,9 +571,6 @@
   <data name="AccountSeparateRemoved" xml:space="preserve">
     <value>Når du sletter din konto, bliver det her også fjernet fra enheden, også selvom du beholder de andre planter. Vil du have en kopi, så åbn samlingen og gem en sikkerhedskopi først.</value>
   </data>
-  <data name="AccountKeepsOthers" xml:space="preserve">
-    <value>De andre planter bliver på enheden, og appen fortsætter uden en konto.</value>
-  </data>
   <data name="AccountDeleteButton" xml:space="preserve">
     <value>Slet konto</value>
   </data>
@@ -901,6 +898,9 @@
   <data name="AccountSignOutExplainStays" xml:space="preserve">
     <value>Det der er synkroniseret, bliver på Stikling-serveren og kommer tilbage når du logger ind igen.</value>
   </data>
+  <data name="AccountSignOutExplainLost" xml:space="preserve">
+    <value>Det der er synkroniseret i de samlinger du er med i, bliver på Stikling-serveren og kommer tilbage når du logger ind igen. Du kan også beholde en kopi på denne enhed eller fjerne den herfra.</value>
+  </data>
   <data name="SignOutRemoves" xml:space="preserve">
     <value>»Fjern og log ud« fjerner det her fra enheden:</value>
   </data>
@@ -910,8 +910,14 @@
   <data name="SignOutStaysHint" xml:space="preserve">
     <value>Du kan åbne det eller fjerne det her på siden når du er logget ud.</value>
   </data>
+  <data name="SignOutStaysHintMain" xml:space="preserve">
+    <value>»{0}« åbner af sig selv når du er logget ud. Resten kan du åbne eller fjerne her på siden.</value>
+  </data>
   <data name="SignOutUnsent" xml:space="preserve">
     <value>Det der ikke er sendt, går tabt hvis du fjerner det. Vil du beholde det, så åbn samlingen først og synkroniser den eller gem en sikkerhedskopi der.</value>
+  </data>
+  <data name="SignOutLost" xml:space="preserve">
+    <value>En samling du ikke er med i mere, kommer ikke tilbage når du logger ind igen, og det her kan være den sidste kopi. Vil du beholde den, så åbn den og gem en sikkerhedskopi først, eller behold dataene når du logger ud.</value>
   </data>
   <data name="AccountSigningOut" xml:space="preserve">
     <value>Logger ud…</value>

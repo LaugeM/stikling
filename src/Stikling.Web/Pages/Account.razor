@@ -77,7 +77,7 @@ else if (account is { SignedIn: true })
         <div class="confirm-card">
             <p>
                 <strong>@Strings.Account.AccountSignOutHeading</strong><br />
-                @(asked.Plan is null || asked.CanRemove ? Strings.Account.AccountSignOutExplain : Strings.Account.AccountSignOutExplainStays)
+                @(asked.Plan is null || asked.CanRemove ? SignOutExplain(asked) : Strings.Account.AccountSignOutExplainStays)
             </p>
             @if (asked.Plan is not { } plan)
             {
@@ -113,8 +113,12 @@ else if (account is { SignedIn: true })
                     @if (asked.CanRemove)
                     {
                         <p class="mb-2">@Strings.Account.SignOutRemoves</p>
-                        <CopyList Copies="WithData(plan.Goes)" />
-                        @if (plan.Goes.Any(c => c.HasUnsent))
+                        <CopyList Copies="WithData(plan.Goes)" Lost="plan.Lost" />
+                        @if (plan.Lost.Count > 0)
+                        {
+                            <p class="settings-hint">@Strings.Account.SignOutLost</p>
+                        }
+                        @if (plan.Goes.Any(c => c.HasUnsent || c.OnlyHere))
                         {
                             <p class="settings-hint">@Strings.Account.SignOutUnsent</p>
                         }
@@ -125,7 +129,11 @@ else if (account is { SignedIn: true })
                         <CopyList Copies="plan.Stays" />
                         @if (plan.Stays.Any(c => !c.IsMain))
                         {
-                            <p class="settings-hint">@Strings.Account.SignOutStaysHint</p>
+                            <p class="settings-hint">
+                                @(plan.Stays.FirstOrDefault(c => c.IsMain) is { } opens
+                                    ? F(Strings.Account.SignOutStaysHintMain, CollectionText.Name(opens, Accounts.Subject))
+                                    : Strings.Account.SignOutStaysHint)
+                            </p>
                         }
                     }
                 }
@@ -212,7 +220,7 @@ else if (account is { SignedIn: true })
             @if (WithData(deletion.KeepingMain().Goes) is { Count: > 0 } separate)
             {
                 <p class="mb-2" role="alert">@Strings.Account.AccountSeparateRemoved</p>
-                <CopyList Copies="separate" />
+                <CopyList Copies="separate" Lost="deletion.Lost" />
             }
             @if (MainToChoose is { } main)
             {
@@ -223,6 +231,10 @@ else if (account is { SignedIn: true })
                         @(DeletionIsSimple ? Strings.Account.AccountRemoveHereToo : F(Strings.Account.AccountRemoveMainToo, CollectionText.Name(main, Accounts.Subject)))
                     </label>
                 </div>
+                @if (deletion.Lost.Contains(main))
+                {
+                    <p class="settings-hint">@Strings.People.CollectionGone</p>
+                }
                 @if (!DeletionIsSimple && CollectionText.Unsent(main) is { } unsent)
                 {
                     <p class="settings-hint">@unsent</p>
@@ -309,6 +321,12 @@ else
     {
         public bool CanRemove => Simple || Plan?.Goes.Any(c => c.HasData) == true;
     }
+
+    // What was lost doesn't come back, so it isn't promised. Before the plan is there, what is open is all that is known
+    private string SignOutExplain(SignOutCheck asked) =>
+        (asked.Plan is { } plan ? plan.Lost.Count > 0 : Collections.Current is null or { Gone: true })
+            ? Strings.Account.AccountSignOutExplainLost
+            : Strings.Account.AccountSignOutExplain;
 
     private AccountState? account;
     private bool accountChecking;

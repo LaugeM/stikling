@@ -528,7 +528,7 @@ public sealed class SyncRunner(
             throw;
         }
 
-        return await AfterSessionAsync(remove, cursorReset: true);
+        return await AfterSessionAsync(remove, deleted: false);
     }
 
     /// <summary>
@@ -566,9 +566,9 @@ public sealed class SyncRunner(
             if (!mainGoes)
                 await ReleaseMainAsync(subject, ownsMain);
 
-            var left = await AfterSessionAsync(remove, cursorReset: false);
+            var left = await AfterSessionAsync(remove, deleted: true);
             if (left.Any(c => c.IsMain) && await ReleaseMainAsync(subject, ownsMain))
-                left = [.. left.Select(c => c.IsMain ? c with { Subject = null, PersonId = null } : c)];
+                left = [.. left.Select(c => c.IsMain ? c with { Subject = null, PersonId = null, CollectionId = null } : c)];
             return left;
         }
         finally
@@ -582,7 +582,10 @@ public sealed class SyncRunner(
     {
         try
         {
-            return await store.ReleaseMainForSubjectAsync(subject, ownsMain);
+            if (!await store.ReleaseMainForSubjectAsync(subject, ownsMain))
+                return false;
+            await ForgetMainRenamesAsync();
+            return true;
         }
         catch (JSException e)
         {
@@ -591,12 +594,15 @@ public sealed class SyncRunner(
         }
     }
 
+    // The public pages they were for belong to the collection the main database held until now
+    private Task ForgetMainRenamesAsync() => files.SetAsync(OpenCollection.KeyFor(PendingTagRenames.Key, null), null);
+
     /// <summary>
     /// What follows once the person is signed out or their account deleted, for certain. A failure here must not read as
     /// if that hadn't happened, so it is logged, and what couldn't be removed is in the answer. Signed out, the main
     /// database is the one that opens.
     /// </summary>
-    private async Task<IReadOnlyList<DeviceCopy>> AfterSessionAsync(IReadOnlyList<DeviceCopy> remove, bool cursorReset)
+    private async Task<IReadOnlyList<DeviceCopy>> AfterSessionAsync(IReadOnlyList<DeviceCopy> remove, bool deleted)
     {
         // No page may go on showing what was removed, or the copy of someone who isn't signed in
         var openId = collections.OpenId;
@@ -607,7 +613,8 @@ public sealed class SyncRunner(
             // so only this device is told
             await notifications.TurnOffAsync(fromServer: false);
             await calendar.ForgetDeviceAsync();
-            await ForgetAsync(cursorReset);
+            // Signing out reset the cursor before the session ended
+            await ForgetAsync(cursorReset: !deleted);
         }
         catch (JSException e)
         {
@@ -616,11 +623,12 @@ public sealed class SyncRunner(
 
         IReadOnlyList<DeviceCopy> left = [];
         if (remove.Count > 0)
-        {
             left = await collections.RemoveCopiesAsync(remove);
+        if (remove.Count > 0 || deleted)
+        {
             try
             {
-                await collections.ForgetListAsync();
+                await collections.ForgetListAsync(deleted);
             }
             catch (JSException e)
             {
@@ -786,7 +794,12 @@ public sealed class SyncRunner(
             }
 
             if (openId is null)
+            {
+                if (collections.StoredMain != collection.Id)
+                    await ForgetMainRenamesAsync();
                 collections.StoredMain = collection.Id;
+            }
+            var first = CollectionId != collection.Id;
             CollectionId = collection.Id;
             account.SyncVerified = true;
             var access = collection.AccessFor(me.PersonId);
@@ -815,7 +828,8 @@ public sealed class SyncRunner(
             // The records are in, so the first sync's notice can go while the photos carry on
             StatusChanged?.Invoke();
 
-            if (result.Received > 0)
+            // Settings the person before left in the database were taken out as this one took it over
+            if (result.Received > 0 || first)
             {
                 try
                 {
@@ -863,8 +877,8 @@ public sealed class SyncRunner(
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Gone)
         {
             // Deleted on another device, which ends this sign-in within a minute or so
-            if (subject is not null)
-                await store.ReleaseMainForSubjectAsync(subject);
+            if (subject is not null && await store.ReleaseMainForSubjectAsync(subject))
+                await ForgetMainRenamesAsync();
             Problem = Strings.Account.SyncAccountDeleted;
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Unauthorized)

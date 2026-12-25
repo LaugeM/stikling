@@ -729,8 +729,16 @@ export async function prepareSync(openId, target, confirmed) {
             const samePerson = target.subject && previous?.subject === target.subject &&
                 previous.personId === target.personId && previous.collectionId === target.collectionId && !different.result;
 
+            // Who the settings here belong to, sent or not. Chosen before anyone signed in, they follow the first person
+            const before = previous?.subject ?? first.result?.subject;
+            const someoneElses = !!before && !!target.subject && before !== target.subject;
+
             function allow() {
                 allowed = true;
+                if (someoneElses) {
+                    tx.objectStore("settings").clear();
+                    tx.objectStore("changes").delete(SETTINGS_CHANGE);
+                }
                 store.put({ ...target, id: "destination" });
                 store.delete("differentSignIn");
                 store.delete("firstSignIn");
@@ -1129,10 +1137,20 @@ async function openExisting(name) {
 const SETTINGS_CHANGE = "settings/5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51";
 export const nameOf = id => id ? `${MAIN_DB}-${id}` : MAIN_DB;
 
+// One that was emptied but couldn't be deleted holds nothing at all, not even whose it was, and doesn't count
 export async function hasSeparateDatabase(id) {
     const db = await openExisting(nameOf(id));
-    db?.close();
-    return !!db;
+    if (!db) return false;
+    try {
+        const names = Array.from(db.objectStoreNames);
+        if (names.length === 0) return false;
+        return await transactIn(db, names, "readonly", tx => {
+            const counts = names.map(name => tx.objectStore(name).count());
+            return () => counts.some(request => request.result > 0);
+        });
+    } finally {
+        db.close();
+    }
 }
 
 // Every list of collections kept on this device, whoever's it is, as CollectionRegistry writes them
@@ -1165,6 +1183,13 @@ function storedKeys(prefix) {
 // The ids of the collections that have a database of their own here. Where the browser can't list its databases,
 // every id anyone's list or the kept times name is a place to look, and each is looked for.
 export async function separateIds() {
+    const ids = [];
+    for (const id of await possibleIds())
+        if (await hasSeparateDatabase(id)) ids.push(id);
+    return ids;
+}
+
+async function possibleIds() {
     if (indexedDB.databases) {
         const found = (await indexedDB.databases()).map(d => d.name ?? "");
         return found.filter(name => name.startsWith(MAIN_DB + "-")).map(name => name.slice(MAIN_DB.length + 1)).filter(id => GUID.test(id));
@@ -1174,11 +1199,7 @@ export async function separateIds() {
     for (const prefix of ["stikling-last-sync-", "stikling-last-backup-"])
         for (const key of storedKeys(prefix)) places.add(key.slice(prefix.length));
     for (const key of storedKeys(OPEN_KEY)) places.add(localStorage.getItem(key));
-
-    const ids = [];
-    for (const id of places)
-        if (GUID.test(id) && await hasSeparateDatabase(id)) ids.push(id);
-    return ids;
+    return [...places].filter(id => GUID.test(id));
 }
 
 // Every copy on this device, main first, as each describes itself. DeviceCopy in C# is the same record, and
@@ -1186,7 +1207,7 @@ export async function separateIds() {
 export async function listCopies() {
     const lists = savedLists();
     const copies = [];
-    for (const id of [null, ...await separateIds()]) {
+    for (const id of [null, ...await possibleIds()]) {
         const copy = await describe(id, lists);
         if (copy) copies.push(copy);
     }
@@ -1210,7 +1231,7 @@ async function describe(id, lists) {
                 const unsent = counted();
                 const held = records.reduce((sum, request) => sum + request.result, 0);
                 const known = destination.result;
-                const collectionId = id ?? state.result?.collectionId ?? kept.result?.collectionId ?? known?.collectionId ?? null;
+                const collectionId = collectionIn(id, state, kept, destination);
                 return {
                     id, collectionId, ...unsent, records: held,
                     personId: known?.personId ?? null,
@@ -1224,6 +1245,11 @@ async function describe(id, lists) {
     } finally {
         db.close();
     }
+}
+
+// The collection a copy holds, from what its syncState says
+function collectionIn(id, ...entries) {
+    return id ?? entries.map(request => request.result?.collectionId).find(held => held) ?? null;
 }
 
 // What an older version synced has no name in it, so any list that mentions the collection lends one
@@ -1247,7 +1273,7 @@ function countUnsent(tx, names) {
 }
 
 // Takes one copy off the device: the main database is emptied, and any other one is deleted. "shown" is the copy
-// as the person saw it before saying yes. When it has since become somebody else's, or holds more that isn't sent,
+// as the person saw it before saying yes. When it has since become somebody else's or another collection's, or holds more that isn't sent,
 // nothing is removed and the answer is false. The caller keeps other tabs from syncing meanwhile.
 //
 // The name in use is NOT switched back when the open copy goes: the caller does that with openCollection, once any
@@ -1263,10 +1289,11 @@ export async function removeCopy(id, shown) {
         const names = Array.from(db.objectStoreNames);
         await transactIn(db, names, "readwrite", tx => {
             const unsent = countUnsent(tx, names);
-            const destination = tx.objectStore("syncState").get("destination");
+            const [state, kept, destination] = ["state", "kept", "destination"].map(key => tx.objectStore("syncState").get(key));
             destination.onsuccess = () => {
                 const { pending, media } = unsent();
                 same = (destination.result?.subject ?? null) === (shown.subject ?? null)
+                    && collectionIn(id, state, kept, destination) === (shown.collectionId ?? null)
                     && pending <= shown.pending && media <= shown.media;
                 if (same) for (const store of names) tx.objectStore(store).clear();
             };
