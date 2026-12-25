@@ -38,13 +38,13 @@ public static class WeekAhead
         var water = settings.WateringReminder
             ? WateringRound.Due(data.Plants, data.CareLogs, data.PlantChanges, id => data.PotsById.GetValueOrDefault(id),
                 data.Lights, data.Places, data.Stretches, Seasons.HemisphereOf(clock), clock, putOffs,
-                settings.RoundDays, Days)
+                settings.RoundDays, Days, index: data.Index)
             : [];
 
         var care = data.CareIntervals.Count == 0
             ? []
             : CareIntervals.Plan(data.CareIntervals, data.Plants, data.Places, data.CareLogs, data.OwnCareKinds, data.Feeds,
-                clock, settings.RoundDays, putOffs);
+                clock, settings.RoundDays, putOffs, data.Index.CareLogsByPlant);
 
         DateOnly AfterAway(DateOnly day)
         {
