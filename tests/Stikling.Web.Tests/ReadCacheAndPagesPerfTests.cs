@@ -590,7 +590,10 @@ public class ReadCacheAndPagesPerfTests : PlantPageTestSupport
         Assert.Equal(1, nameFiles.Loads);
         // Found by its own name while the list is still on its way
         Assert.Contains("Hoya", cut.Markup);
+        // The list arriving draws the page again, which replaces the search box's handler
+        var renders = cut.RenderCount;
         nameFiles.Hold.SetResult();
+        cut.WaitForState(() => cut.RenderCount > renders);
         cut.Find("input[type=search]").Input("hoya");
         Assert.Contains("Hoya", cut.Markup);
     }

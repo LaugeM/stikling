@@ -623,7 +623,8 @@ else
             return Task.CompletedTask;
         return RowAsync(row, async () =>
         {
-            TakeOut(row.Plant.Id, await Care.UndoWateringAsync(id));
+            // The entry may already be deleted elsewhere, which undoes nothing, and the row still has to let it go
+            TakeOut(row.Plant.Id, [id, .. await Care.UndoWateringAsync(id)]);
             return F(Strings.Care.WaterUndone, row.Plant.DisplayName);
         }, "Undoing a watering failed", Focus.Same);
     }

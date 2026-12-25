@@ -180,6 +180,26 @@ public class WaterPlantsTests : BunitContext
         Assert.Contains("Ficus", Assert.Single(cut.FindAll("li.pass-item.done")).TextContent);
     }
 
+    [Fact]
+    public async Task Undoing_a_watering_that_was_deleted_elsewhere_still_clears_the_row()
+    {
+        await plantStore.SaveAsync(new Plant { Nickname = "Aloe" });
+        var cut = Render<WaterPlants>();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("li.pass-item")));
+        await cut.Find("li.pass-item .pass-anyway").ClickAsync(new());
+        var watered = Assert.Single(careLogStore.Records.Values);
+
+        // A copy, since the page holds the same object as the store
+        careLogStore.Records[watered.Id] = new CareLog
+        {
+            Id = watered.Id, PlantId = watered.PlantId, Kind = watered.Kind,
+            OccurredOn = watered.OccurredOn, DeletedAt = Clock.GetUtcNow()
+        };
+        await cut.Find("li.pass-item.done button").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll("li.pass-item.done"));
+    }
+
     /// <summary>Two rooms, a plant due for water in one and one with the reminder off in the other.</summary>
     private async Task AddDuePlantInTwoRoomsAsync()
     {

@@ -1229,7 +1229,9 @@ else
     // are found by their own names until it is here.
     private async Task LoadDictionaryAsync()
     {
-        dictionary = await Names.GetDictionaryAsync();
+        // A list that couldn't be read comes back empty, and is left out so a later search asks again
+        var loaded = await Names.GetDictionaryAsync();
+        dictionary = loaded == PlantDictionary.Empty ? null : loaded;
         wishMatches = WishSearch.OpenWishes(wishes, search, dictionary);
         await InvokeAsync(StateHasChanged);
     }
@@ -1629,7 +1631,7 @@ else
         taggedElsewhere = PlantTags.LivingElsewhere(livingElsewhere, pickedTags);
         FindGroups();
         wishMatches = WishSearch.OpenWishes(wishes, search, dictionary);
-        if (dictionary is null && dictionaryLoading is null && wishes.Count > 0 && !string.IsNullOrWhiteSpace(search))
+        if (dictionary is null && dictionaryLoading is null or { IsCompleted: true } && wishes.Count > 0 && !string.IsNullOrWhiteSpace(search))
             dictionaryLoading = LoadDictionaryAsync();
         SortTable();
         if (started)

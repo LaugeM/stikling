@@ -233,10 +233,16 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         RequireWritable();
         if (unreadable.Count != 0)
             await CheckKnownRecordAsync(store, value);
-        await (await Module).InvokeVoidAsync("put", store, value);
-        RecordAction.Wrote();
-        Changed?.Invoke();
-        StoreChanged?.Invoke(store);
+        try
+        {
+            await (await Module).InvokeVoidAsync("put", store, value);
+            RecordAction.Wrote();
+            Changed?.Invoke();
+        }
+        finally
+        {
+            StoreChanged?.Invoke(store);
+        }
     }
 
     /// <summary>Puts many values in one store in one transaction, e.g. a restore writing a whole list at once.</summary>
@@ -248,10 +254,16 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
                 await CheckKnownRecordAsync(store, value);
         if (values.Count == 0)
             return;
-        await (await Module).InvokeVoidAsync("putMany", store, values);
-        RecordAction.Wrote();
-        Changed?.Invoke();
-        StoreChanged?.Invoke(store);
+        try
+        {
+            await (await Module).InvokeVoidAsync("putMany", store, values);
+            RecordAction.Wrote();
+            Changed?.Invoke();
+        }
+        finally
+        {
+            StoreChanged?.Invoke(store);
+        }
     }
 
     public async Task DeleteAsync(string store, Guid id)
@@ -260,10 +272,16 @@ public sealed partial class IndexedDb(IJSRuntime js, ILogger<IndexedDb>? logger 
         // Reading the whole store without trouble, as a page does after a sync, takes the record out of here
         if (unreadable.Contains((store, id)))
             throw new UnreadableRecordException(store);
-        await (await Module).InvokeVoidAsync("remove", store, id);
-        RecordAction.Wrote();
-        Changed?.Invoke();
-        StoreChanged?.Invoke(store);
+        try
+        {
+            await (await Module).InvokeVoidAsync("remove", store, id);
+            RecordAction.Wrote();
+            Changed?.Invoke();
+        }
+        finally
+        {
+            StoreChanged?.Invoke(store);
+        }
     }
 
     public async Task<long> CountAsync(string store) =>
