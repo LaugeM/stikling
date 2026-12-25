@@ -517,10 +517,9 @@ private fun CareIntervalEditScreen(
         }
     }
 
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
-            Modifier.widthIn(max = PageWidth).fillMaxWidth()
-                .imePadding()
+            Modifier.weight(1f).widthIn(max = PageWidth).fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -553,15 +552,13 @@ private fun CareIntervalEditScreen(
                             stringResource(R.string.ci_off_edit, ownName)
                         }
 
-                        if (!canEdit) {
-                            Text(
-                                stringResource(R.string.ci_not_allowed), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                style = MaterialTheme.typography.bodyLarge, color = colors.error,
-                            )
-                        }
                         if (errors.isNotEmpty()) {
+                            // They are at the top, and the Save button is at the bottom
+                            val card = remember { BringIntoViewRequester() }
+                            LaunchedEffect(errors) { card.bringIntoView() }
                             Column(
                                 Modifier.fillMaxWidth()
+                                    .bringIntoViewRequester(card)
                                     .clip(CardShape)
                                     .background(colors.errorContainer)
                                     .border(1.dp, colors.error, CardShape)
@@ -987,6 +984,15 @@ private fun CareIntervalEditScreen(
                     }
                 }
             }
+        }
+        // Under the form and not in it, so it is seen wherever the form is scrolled to
+        if (!canEdit && draft != null) {
+            Text(
+                stringResource(R.string.ci_not_allowed),
+                Modifier.widthIn(max = PageWidth).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.bodyLarge, color = colors.error,
+            )
         }
     }
 

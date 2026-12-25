@@ -30,7 +30,10 @@ internal data class CareIntervalDraft(
     val plantIds: List<String> = emptyList(),
     val notes: String = "",
     val confirmingDelete: Boolean = false,
-    /** The room the form opened with was deleted since and taken out of the form, so its name now means a new room. */
+    /**
+     * The room of the interval was deleted since, and the form has asked for another one. The name of the room it opened
+     * with now means a new room, and what the form covers is what was picked after that.
+     */
     val roomPickedAgain: Boolean = false,
 ) {
     val isFeed: Boolean get() = kind == CareKind.Fertilised
@@ -72,9 +75,12 @@ internal data class CareIntervalDraft(
         plantIds = if (plantId in plantIds) plantIds - plantId else plantIds + plantId,
     )
 
-    /** After the save said that a room has to be picked. A room that is gone leaves the form. */
-    fun withoutRoom() = if (scope != CareScope.Room) this
-        else copy(roomText = null, typingRoom = false, typingSpot = false, roomDraft = "", roomPickedAgain = true)
+    /**
+     * After the save said that a room has to be picked. A room that is gone leaves the form. The interval can also have
+     * been moved to it somewhere else, and then the form showed something else and shows the rooms now.
+     */
+    fun withoutRoom() = setScope(CareScope.Room, false)
+        .copy(roomText = null, typingRoom = false, typingSpot = false, roomDraft = "", roomPickedAgain = true)
 
     /** True when leaving would drop something. What is only open or in another order doesn't count. */
     fun differsFrom(other: CareIntervalDraft) = compared() != other.compared()

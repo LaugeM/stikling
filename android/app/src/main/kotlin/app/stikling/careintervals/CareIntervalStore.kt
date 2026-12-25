@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareIntervalData
+import app.stikling.core.care.CareIntervalInput
 import app.stikling.core.care.CareIntervalProblem
 import app.stikling.core.care.CareIntervalReader
 import app.stikling.core.care.CareIntervalWrites
@@ -175,11 +176,12 @@ internal class CareIntervalController(
         val mine = CareIntervalWrites.clean(draft.toInput(newPlace ?: if (sameRoom) openedPlace else place?.id))
 
         val merged = if (opened == null || base == null) mine else {
-            val newer = read(base.row)
-            CareIntervalWrites.merge(
-                CareIntervalWrites.clean(opened.draft.toInput(openedPlace)), mine,
-                CareIntervalWrites.clean(CareIntervalDraft.from(newer, data.places).toInput(placeNow(newer.placeId))), answers,
-            )
+            val before = CareIntervalWrites.clean(opened.draft.toInput(openedPlace))
+            val row = read(base.row)
+            val newer = CareIntervalWrites.clean(CareIntervalDraft.from(row, data.places).toInput(placeNow(row.placeId)))
+            // Once the form has asked for another room than one that is gone, there is nothing left to choose there
+            val asked = draft.roomPickedAgain && isGone(newer.placeId)
+            CareIntervalWrites.merge(before, mine, if (asked) newer.covering(before) else newer, answers)
         }
         val usesNew = newPlace != null && merged.placeId == newPlace
         if (!usesNew && merged.scope == CareScope.Room && isGone(merged.placeId)) throw NotValid(listOf(CareIntervalProblem.PickRoom))
@@ -191,6 +193,11 @@ internal class CareIntervalController(
             else base.writes(listOf(CareIntervalWrites.edit(base.row, input, ctx, role, data.rawOwnKinds)), ctx)
         return if (usesNew) place?.writes.orEmpty() + writes else writes
     }
+
+    /** Covers what [other] does. */
+    private fun CareIntervalInput.covering(other: CareIntervalInput) = copy(
+        scope = other.scope, onlySemiHydro = other.onlySemiHydro, placeId = other.placeId, tag = other.tag, plantIds = other.plantIds,
+    )
 
     suspend fun delete(id: String): DeleteIntervalResult {
         if (!writeLock.tryLock()) return DeleteIntervalResult.Busy
