@@ -16,6 +16,7 @@ import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,8 +50,14 @@ class OnePlantViewModelTest {
 
     @Test
     fun aCollectionWithNoPlantsSaysThereAreNoneToLookAtYet() {
-        val viewModel = OnePlantViewModel(app, clock)
+        // The reading is held, or it can be over before the view model is made.
+        val opening = CompletableDeferred<Unit>()
+        val viewModel = OnePlantViewModel(app, clock, openStore = {
+            opening.await()
+            app.records.open()
+        })
         assertEquals(OnePlantUi.Loading, viewModel.state.value)
+        opening.complete(Unit)
 
         val empty = viewModel.waitFor { it is OnePlantUi.Empty } as OnePlantUi.Empty
 
