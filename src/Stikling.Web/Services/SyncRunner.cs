@@ -272,21 +272,35 @@ public sealed class SyncRunner(
     }
 
     /// <summary>
-    /// Stops syncing and waits for any sync that is running, so the open collection's database can be
-    /// deleted safely. Used when the open collection is taken off this device, before the app reloads.
+    /// Takes copies off this device while no tab syncs, for a collection the person left or lost and for one nothing
+    /// else leads to. The app reloads when the open one goes, and otherwise syncing carries on.
     /// </summary>
-    public async Task StopAsync()
+    /// <param name="reload">Whether to reload once they are all gone, even when the open one wasn't among them.</param>
+    /// <returns>Those that couldn't be removed, or have more in them that isn't sent than the person saw, as they are now.</returns>
+    /// <exception cref="JSException">The other tabs couldn't be kept from syncing, so nothing was removed.</exception>
+    public async Task<IReadOnlyList<DeviceCopy>> RemoveCopiesAsync(IReadOnlyList<DeviceCopy> copies, bool reload = false)
     {
-        signedIn = false;
-        await HaltAsync();
-    }
-
-    /// <summary>Carries on after <see cref="StopAsync"/>, when what it was stopped for didn't happen.</summary>
-    public void StartAgain(bool wasSignedIn)
-    {
-        signedIn = wasSignedIn;
-        if (signedIn)
-            _ = SyncNowAsync();
+        var wasSignedIn = signedIn;
+        var open = collections.OpenId;
+        var mustReload = false;
+        var module = await BeginSessionEndAsync();
+        try
+        {
+            var left = await collections.RemoveCopiesAsync(copies);
+            mustReload = left.Count == 0 && reload || copies.Any(c => c.Id == open) && left.All(c => c.Id != open);
+            return left;
+        }
+        finally
+        {
+            await module.InvokeVoidAsync("endSessionEnd");
+            if (mustReload)
+                await collections.OpenMainAsync();
+            else
+            {
+                signedIn = wasSignedIn;
+                _ = SyncNowAsync();
+            }
+        }
     }
 
     /// <summary>
@@ -320,6 +334,9 @@ public sealed class SyncRunner(
     {
         try
         {
+            await collections.LoadAsync();
+            if (collections.LookingAt is not null)
+                return;
             if (await store.CanAdoptSignedOutAsync() && await adoption.WithoutAccountAsync(await store.GetStateAsync(), await account.WasSignedInAsync()))
                 NotifyChanged(); // so a page opened first shows them
         }
@@ -327,19 +344,6 @@ public sealed class SyncRunner(
         {
             logger.LogWarning(e, "Finding out whether this device has an account failed");
         }
-    }
-
-    /// <summary>How much would be lost by removing the data from this device right now. Photos counts attached files too.</summary>
-    public async Task<(int Pending, int Photos)> CountUnsentAsync()
-    {
-        var pending = await store.CountPendingAsync();
-        var photos = await store.CountPhotoUploadsAsync() + await store.CountFileUploadsAsync();
-        if (collections.IsSharedOpen)
-            return (pending, photos);
-
-        // Removing the main database at sign out also removes the shared databases.
-        var shared = await collections.CountSharedUnsentAsync();
-        return (pending + shared.Pending, photos + shared.Photos);
     }
 
     /// <summary>How many of these photos haven't been sent to the server yet. Nothing is waiting when nobody is signed in.</summary>
@@ -459,16 +463,17 @@ public sealed class SyncRunner(
     }
 
     /// <summary>
-    /// Signs out after any sync that is running. The data stays on the device unless
-    /// <paramref name="keepData"/> is false. Keeping it also keeps its sync destination.
+    /// Signs out after the step a running sync is in, and then takes the copies in <paramref name="remove"/> off the
+    /// device. What isn't among them stays as it is, and so does what it syncs with.
     /// </summary>
-    /// <exception cref="JSException">Clerk couldn't sign out, usually because there is no connection.</exception>
-    public async Task SignOutAsync(bool keepData, string redirectUrl)
+    /// <returns>The copies that are still here although they were to go. The person is signed out all the same.</returns>
+    /// <exception cref="JSException">Clerk couldn't sign out, usually because there is no connection. Nothing was removed.</exception>
+    public async Task<IReadOnlyList<DeviceCopy>> SignOutAsync(IReadOnlyList<DeviceCopy> remove, string redirectUrl)
     {
         var module = await BeginSessionEndAsync();
         try
         {
-            await SignOutLockedAsync(keepData, redirectUrl);
+            return await SignOutLockedAsync(remove, redirectUrl);
         }
         finally
         {
@@ -498,7 +503,7 @@ public sealed class SyncRunner(
         }
     }
 
-    private async Task SignOutLockedAsync(bool keepData, string redirectUrl)
+    private async Task<IReadOnlyList<DeviceCopy>> SignOutLockedAsync(IReadOnlyList<DeviceCopy> remove, string redirectUrl)
     {
         // The sign out can navigate away before it returns. Reset the cursor first.
         var attempt = Guid.NewGuid();
@@ -523,33 +528,29 @@ public sealed class SyncRunner(
             throw;
         }
 
-        // Only now that the sign-out went through. Without a session the server can't be asked, so
-        // only this device is told. Never throws
-        await notifications.TurnOffAsync(fromServer: false);
-        await calendar.ForgetDeviceAsync();
-
-        await ForgetAsync(cursorReset: true);
-        await LeaveSharedAsync(keepData);
+        return await AfterSessionAsync(remove, cursorReset: true);
     }
 
     /// <summary>
-    /// Deletes the account after any sync that is running: first everything on the server, then
-    /// the sign-in at Clerk. The data stays on the device unless <paramref name="keepData"/> is
-    /// false, and the app carries on without an account. If it stops halfway, asking again
-    /// finishes it.
+    /// Deletes the account after the step a running sync is in: first everything on the server, then
+    /// the sign-in at Clerk. Then the copies in <paramref name="remove"/> are taken off the device, and the app
+    /// carries on without an account. If it stops halfway, asking again finishes it.
     /// </summary>
+    /// <returns>The copies that are still here although they were to go. The account is deleted all the same.</returns>
     /// <exception cref="HttpRequestException">The server couldn't be reached or didn't delete it.</exception>
     /// <exception cref="JSException">Clerk couldn't delete the sign-in.</exception>
-    public async Task DeleteAccountAsync(bool keepData)
+    public async Task<IReadOnlyList<DeviceCopy>> DeleteAccountAsync(IReadOnlyList<DeviceCopy> remove)
     {
         var module = await BeginSessionEndAsync();
         try
         {
             string? subject;
+            bool ownsMain;
             try
             {
                 // Nobody can say who it was once the sign-in is deleted
                 subject = (await account.LoadAsync()).Subject;
+                ownsMain = await collections.OwnsMainAsync();
                 await api.DeleteMeAsync();
                 await account.DeleteUserAsync();
             }
@@ -559,13 +560,16 @@ public sealed class SyncRunner(
                 throw;
             }
 
-            await store.ReleaseMainForSubjectAsync(subject, await collections.OwnsMainAsync());
+            // What stays in the main database can't go on belonging to an account that is gone. Before anything that
+            // reloads the app. One that is to be removed still has to say whose it is, so it is let go only if it is left
+            var mainGoes = remove.Any(c => c.IsMain);
+            if (!mainGoes)
+                await ReleaseMainAsync(subject, ownsMain);
 
-            // The server deleted the subscriptions with the account
-            await notifications.TurnOffAsync(fromServer: false);
-            await calendar.ForgetDeviceAsync();
-            await ForgetAsync();
-            await LeaveSharedAsync(keepData, accountDeleted: true);
+            var left = await AfterSessionAsync(remove, cursorReset: false);
+            if (left.Any(c => c.IsMain) && await ReleaseMainAsync(subject, ownsMain))
+                left = [.. left.Select(c => c.IsMain ? c with { Subject = null, PersonId = null } : c)];
+            return left;
         }
         finally
         {
@@ -573,32 +577,63 @@ public sealed class SyncRunner(
         }
     }
 
-    /// <summary>
-    /// After signing out or deleting the account. Removing the data takes every shared collection's database
-    /// with it, and the main database is emptied. A deleted account is in no shared collection any more, so
-    /// their databases go even when the person keeps their own data. Signed out, the main database is the one that opens, so
-    /// when a shared one was open the app is reloaded to it.
-    /// </summary>
-    private async Task LeaveSharedAsync(bool keepData, bool accountDeleted = false)
+    // The account is deleted by now, so a failure here must not read as if it wasn't
+    private async Task<bool> ReleaseMainAsync(string? subject, bool ownsMain)
     {
-        var wasShared = collections.IsSharedOpen;
-
-        // The checks before this only looked at the open database, so with a shared one open the main
-        // database, which may hold unsent changes, is never emptied. The screens don't offer it either
-        if (wasShared)
-            keepData = true;
-
-        if (!keepData || accountDeleted)
-            await collections.ForgetAllSharedAsync();
-        if (!keepData)
+        try
         {
-            await store.ClearAllAsync();
-            // Files shared to the app through the share target go with the rest of the data
-            await IfLoadedAsync(m => m.InvokeVoidAsync("clearShareInbox"));
+            return await store.ReleaseMainForSubjectAsync(subject, ownsMain);
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Letting go of the main database after deleting the account failed");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// What follows once the person is signed out or their account deleted, for certain. A failure here must not read as
+    /// if that hadn't happened, so it is logged, and what couldn't be removed is in the answer. Signed out, the main
+    /// database is the one that opens.
+    /// </summary>
+    private async Task<IReadOnlyList<DeviceCopy>> AfterSessionAsync(IReadOnlyList<DeviceCopy> remove, bool cursorReset)
+    {
+        // No page may go on showing what was removed, or the copy of someone who isn't signed in
+        var openId = collections.OpenId;
+        var reload = openId is not null || remove.Any(c => c.Id == openId);
+        try
+        {
+            // Without a session the server can't be asked, and it deletes the subscriptions with an account,
+            // so only this device is told
+            await notifications.TurnOffAsync(fromServer: false);
+            await calendar.ForgetDeviceAsync();
+            await ForgetAsync(cursorReset);
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Clearing up after the session failed");
         }
 
-        if (wasShared)
-            await collections.SwitchToAsync(null);
+        IReadOnlyList<DeviceCopy> left = [];
+        if (remove.Count > 0)
+        {
+            left = await collections.RemoveCopiesAsync(remove);
+            try
+            {
+                await collections.ForgetListAsync();
+            }
+            catch (JSException e)
+            {
+                logger.LogWarning(e, "Forgetting the list of collections failed");
+            }
+        }
+
+        // The page has to say what is left, so then the app isn't reloaded until that is settled
+        if (left.Count == 0 && reload)
+            await collections.OpenMainAsync();
+        else if (left.Count > 0 && collections.IsSharedOpen)
+            await collections.UseMainAsync();
+        return left;
     }
 
     // Before the first sync since the app opened, the one this device synced with last time
@@ -674,6 +709,7 @@ public sealed class SyncRunner(
                 return;
             }
             subject = session.Subject;
+            await collections.FollowSessionAsync();
 
             account.SyncVerified = false;
             var me = await api.GetMeAsync();
@@ -684,7 +720,15 @@ public sealed class SyncRunner(
             // Which collection this device syncs, and what the person may do in it. The main database holds
             // one collection and every other collection has a database of its own, of which one is open
             var openId = collections.OpenId;
+            var wasLooking = collections.LookingAt is not null;
             var registry = await collections.ApplyMeAsync(me);
+
+            // Nothing in a copy that is only open to look at syncs, until it turns out to be of a collection the person is in
+            if (collections.LookingAt is not null)
+                return;
+            if (wasLooking)
+                NotifyChanged();
+
             if (openId is not null && collections.OpenId is null)
             {
                 await collections.SwitchToAsync(null);
@@ -714,9 +758,9 @@ public sealed class SyncRunner(
             }
 
             token.ThrowIfCancellationRequested();
-            // A collection already kept separately must stay reachable there. Claiming
-            // the main database for it would hide the separate copy and its pending work.
-            if (await collections.MustOpenSeparatelyAsync(collection.Id))
+            // A collection already kept separately stays there, and an empty main database has nothing to ask about.
+            // With plants in it the question comes back at every sign-in, until they have been synced or removed
+            if (await collections.MustOpenSeparatelyAsync(collection.Id) && !await collections.MainHasDataAsync())
             {
                 CollectionId = null;
                 LastSynced = null;
@@ -725,7 +769,7 @@ public sealed class SyncRunner(
             }
 
             var choice = new SyncChoice(me.PersonId, collection.Id, CollectionText.Name(collection), collection.IsOwner);
-            if (!await store.PrepareSyncAsync(openId, me.PersonId, session.Subject, collection.Id, collection.IsOwner, approval == choice))
+            if (!await store.PrepareSyncAsync(openId, me.PersonId, session.Subject, me.Name, collection, approval == choice))
             {
                 ChoiceHasSeparateCopy = openId is null && await store.HasSeparateDatabaseAsync(collection.Id);
                 AwaitingConfirmation = choice;

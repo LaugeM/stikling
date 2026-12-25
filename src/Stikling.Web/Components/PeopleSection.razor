@@ -82,23 +82,15 @@ else
             <button type="button" class="btn btn-outline-primary" disabled="@busy"
                     @onclick="SaveBackupAsync">@Strings.People.SaveBackup</button>
             <button type="button" class="btn btn-outline-primary" disabled="@busy"
-                    @onclick="() => removingFromDevice = true">@Strings.People.RemoveFromDevice</button>
+                    @onclick="ReadRemovingAsync">@Strings.People.RemoveFromDevice</button>
         </div>
         @if (backupMessage is not null)
         {
             <p class="settings-message" role="status">@backupMessage</p>
         }
-        @if (removingFromDevice)
+        @if (removingFromDevice is { } removing)
         {
-            <div class="confirm-card confirm-card-danger">
-                <p>@F(Strings.People.RemoveFromDeviceExplain, CollectionText.Name(gone))</p>
-                <div class="settings-actions">
-                    <button type="button" class="btn btn-danger" disabled="@busy"
-                            @onclick="() => RemoveFromDeviceAsync(gone.Id)">@Strings.Common.Remove</button>
-                    <button type="button" class="btn btn-link" disabled="@busy"
-                            @onclick="() => removingFromDevice = false">@Strings.Common.Cancel</button>
-                </div>
-            </div>
+            <RemoveCopyCard Copy="removing" OnCancel="() => removingFromDevice = null" OnTried="ReadRemovingAsync" />
         }
     }
     else if (registry is not null && current is { } here)
@@ -333,7 +325,7 @@ else
             <p class="settings-hint mt-0">@Strings.People.YourNameHint</p>
         }
 
-        @if (CanHandOverNow || (access.CanLeave && Collections.IsSharedOpen) || (access.IsOwner && Collections.IsSharedOpen))
+        @if (CanHandOverNow || access.CanLeave || (access.IsOwner && Collections.IsSharedOpen))
         {
             <div class="people-end">
                 @if (CanHandOverNow)
@@ -374,8 +366,7 @@ else
                     }
                 }
 
-                @* Not while the main database holds it too, since leaving couldn't take that copy off the device *@
-                @if (access.CanLeave && Collections.IsSharedOpen && !hasOtherCopy)
+                @if (access.CanLeave)
                 {
                     @if (leaving)
                     {
@@ -409,7 +400,7 @@ else
                                 <p class="settings-message" role="status">@backupMessage</p>
                             }
                             <div class="settings-actions">
-                                <button type="button" class="btn btn-danger" disabled="@busy"
+                                <button type="button" class="btn btn-danger" disabled="@(busy || checkingUnsent)"
                                         @onclick="LeaveAsync">@Strings.People.Leave</button>
                                 <button type="button" class="btn btn-link" disabled="@busy"
                                         @onclick="() => leaving = false">@Strings.Common.Cancel</button>
@@ -437,6 +428,8 @@ else
     {
         <p class="settings-message" role="alert">@message</p>
     }
+
+    <OtherCopies />
 }
 
 @code {
@@ -463,9 +456,10 @@ else
     private RoleChoice? raisingChoice;
     private int roleEpoch;
     private Guid? savingRole;
-    private bool removingFromDevice;
+    private DeviceCopy? removingFromDevice;
     private bool leaving;
     private bool checkingUnsent;
+    private IReadOnlyList<DeviceCopy> leavingCopies = []; // the person's own copies of the collection they are about to leave
     private int unsentChanges;
     private int unsentPhotos;
     private bool handingOver;
@@ -985,7 +979,8 @@ else
         try
         {
             await Sync.SyncNowAsync();
-            (unsentChanges, unsentPhotos) = await Sync.CountUnsentAsync();
+            leavingCopies = [.. (await Collections.GetRemovalAsync()).Goes.Where(c => c.CollectionId == current?.Id)];
+            (unsentChanges, unsentPhotos) = (leavingCopies.Sum(c => c.Pending), leavingCopies.Sum(c => c.Media));
         }
         catch (JSException)
         {
@@ -1017,9 +1012,10 @@ else
                 return;
             }
 
-            // Takes the database off the device and opens the person's own collection, reloading the app
+            // Takes their copies off the device and opens the main database, reloading the app
             leaving = false;
-            await Collections.RemoveFromDeviceAsync(here.Id);
+            if ((await Sync.RemoveCopiesAsync(leavingCopies)).Count > 0)
+                message = Strings.People.RemoveFromDeviceFailed;
             await LoadAsync(refresh: true);
         }
         catch (JSException)
@@ -1032,23 +1028,18 @@ else
         }
     }
 
-    private async Task RemoveFromDeviceAsync(Guid id)
+    /// <summary>Opens the question about taking the lost collection off this device, with what is in it now.</summary>
+    private async Task ReadRemovingAsync()
     {
-        busy = true;
         message = null;
         try
         {
-            await Collections.RemoveFromDeviceAsync(id);
-            removingFromDevice = false;
-            await LoadAsync(refresh: false);
+            removingFromDevice = (await Collections.GetCopiesAsync()).FirstOrDefault(c => c.Id == Collections.OpenId);
         }
         catch (JSException)
         {
-            message = Strings.People.RemoveFromDeviceFailed;
-        }
-        finally
-        {
-            busy = false;
+            removingFromDevice = null;
+            message = Strings.Account.AccountStorageFailed;
         }
     }
 

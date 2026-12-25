@@ -116,10 +116,20 @@ public class CollectionRegistryTests
     {
         var before = CollectionRegistry.Merge(null, Me, "Anna", [Own(), Shared()], storedMain: SharedId);
 
-        var update = CollectionRegistry.Merge(before, Me, "Anna", [Own()], storedMain: SharedId, mainHasSeparateCopy: true);
+        var update = CollectionRegistry.Merge(before, Me, "Anna", [Own()], storedMain: SharedId, separate: [SharedId]);
 
         Assert.True(update.Find(SharedId)!.Gone);
         Assert.Equal(OwnId, update.MainCollectionId);
+    }
+
+    [Fact]
+    public void A_collection_the_person_left_without_ever_opening_it_here_is_not_listed()
+    {
+        var before = Merge(null, null, Own(), Shared());
+
+        var update = CollectionRegistry.Merge(before, Me, "Anna", [Own()], storedMain: OwnId, separate: []);
+
+        Assert.Equal([OwnId], update.Collections.Select(c => c.Id));
     }
 
     [Fact]

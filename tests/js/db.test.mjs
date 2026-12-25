@@ -84,14 +84,69 @@ test("a connection that arrives after the blocked failure is closed and not used
     assert.equal(await db.get("plants", "x"), null);
 });
 
-test("deleteCollectionDatabase keeps the name in use until openCollection switches back", async () => {
+// What a copy looks like to the person who says yes to removing it
+const shown = async (db, id = null) => (await db.listCopies()).find(copy => copy.id === id);
+
+async function fill(db, id, destination, entries) {
+    await db.openCollection(id);
+    if (destination) await db.put("syncState", { id: "destination", ...destination });
+    for (const [store, key] of entries) await db.put(store, { id: key });
+}
+
+test("listCopies says what each database holds, whose it is and what isn't sent", async () => {
     const fake = install();
-    const db = await importFresh(DB, "deletekeepsname");
+    const db = await importFresh(DB, "list");
+    await fill(db, null, null, [["plants", "p1"]]);
+    await fill(db, COLLECTION, { personId: "a", subject: "anna", name: "Kitchen", personName: "Anna", isOwner: true },
+        [["plants", "p2"], ["photoUploads", "photo"], ["fileUploads", "file"]]);
+    fake.indexedDB.databases = async () => [...fake.indexedDB.dbs.keys()].map(name => ({ name }));
+    fake.indexedDB.dbs.set("stikling-something-else", fake.indexedDB.dbs.get("stikling"));
 
-    await db.openCollection(COLLECTION);
-    assert.equal(db.openDatabaseName(), `stikling-${COLLECTION}`);
+    const [main, kitchen, ...rest] = await db.listCopies();
 
-    await db.deleteCollectionDatabase(COLLECTION);
+    assert.deepEqual(rest, []);
+    assert.deepEqual([main.id, main.collectionId, main.subject, main.name, main.pending, main.media], [null, null, null, null, 1, 0]);
+    assert.deepEqual(kitchen, {
+        id: COLLECTION, collectionId: COLLECTION, personId: "a", subject: "anna", name: "Kitchen", ownerName: null, personName: "Anna",
+        isOwner: true, records: 3, pending: 1, media: 2, onlySettings: false
+    });
+});
+
+test("listCopies finds the copies of everyone where the browser can't list its databases", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "list-places");
+    const [second, never] = [COLLECTION.replace(/^./, "2"), COLLECTION.replace(/^./, "3")];
+    await fill(db, COLLECTION, { personId: "a", subject: "anna" }, [["plants", "p1"]]);
+    await fill(db, second, null, [["plants", "p2"]]);
+    await db.openCollection(null);
+    fake.localStorage.setItem("stikling-current-person", "b");
+    fake.localStorage.setItem("stikling-collections-a", JSON.stringify({ personId: "a", personName: "Anna", collections: [{ id: COLLECTION, name: "Kitchen" }, { id: never, name: "Never opened" }] }));
+    fake.localStorage.setItem("stikling-collections-b", "not json");
+    fake.localStorage.setItem(`stikling-last-sync-${second}`, "2026-01-01");
+
+    const copies = await db.listCopies();
+
+    assert.deepEqual(copies.map(c => c.id), [COLLECTION, second]);
+    // The database says whose it is, and only its own person's list lends the name
+    assert.deepEqual([copies[0].name, copies[0].personName, copies[0].subject], ["Kitchen", "Anna", "anna"]);
+    assert.equal(fake.indexedDB.dbs.has(`stikling-${never}`), false);
+});
+
+test("a theme chosen before anything was added is only settings", async () => {
+    install();
+    const db = await importFresh(DB, "only-settings");
+    await db.put("settings", { id: "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51" });
+    assert.equal((await shown(db)).onlySettings, true);
+    await db.put("plants", { id: "p1" });
+    assert.equal((await shown(db)).onlySettings, false);
+});
+
+test("removeCopy deletes a separate copy but keeps the name in use until openCollection switches back", async () => {
+    const fake = install();
+    const db = await importFresh(DB, "removekeepsname");
+    await fill(db, COLLECTION, null, [["plants", "p1"]]);
+
+    assert.equal(await db.removeCopy(COLLECTION, await shown(db, COLLECTION)), true);
 
     // The name in use is NOT switched back here, so an in-flight sync can't write into the main database
     assert.equal(db.openDatabaseName(), `stikling-${COLLECTION}`);
@@ -102,33 +157,77 @@ test("deleteCollectionDatabase keeps the name in use until openCollection switch
     assert.equal(fake.localStorage.getItem("stikling-open-collection"), null);
 });
 
-test("a failed database delete rejects instead of being swallowed", async () => {
+test("removeCopy empties a copy whose database can't be deleted", async () => {
     const fake = install();
     const db = await importFresh(DB, "deletefails");
-
+    await fill(db, COLLECTION, null, [["plants", "p1"]]);
     fake.indexedDB.failDelete.add(`stikling-${COLLECTION}`);
-    await assert.rejects(db.deleteCollectionDatabase(COLLECTION), /Could not delete/);
+
+    assert.equal(await db.removeCopy(COLLECTION, await shown(db, COLLECTION)), true);
+
+    assert.equal(fake.storeData(`stikling-${COLLECTION}`, "plants").size, 0);
 });
 
-test("deleteCollectionDatabase ignores anything that isn't a collection id", async () => {
+test("removeCopy takes nothing when the copy isn't the one the person said yes to", async () => {
     const fake = install();
-    const db = await importFresh(DB, "deleteignore");
+    const db = await importFresh(DB, "removechanged");
+    await fill(db, COLLECTION, { subject: "anna" }, [["plants", "p1"]]);
+    const before = await shown(db, COLLECTION);
 
-    await db.deleteCollectionDatabase("not-a-guid");
-    await db.deleteCollectionDatabase(null);
+    await db.put("plants", { id: "p2" });
+    assert.equal(await db.removeCopy(COLLECTION, before), false);
+    assert.equal(await db.removeCopy(COLLECTION, { ...await shown(db, COLLECTION), subject: "bo" }), false);
+    assert.equal(fake.storeData(`stikling-${COLLECTION}`, "plants").size, 2);
+
+    // Less that isn't sent is no reason to ask again
+    const now = await shown(db, COLLECTION);
+    await db.markSent([{ kind: "plants", id: "p2", mark: (await db.get("changes", "plants/p2")).mark }]);
+    assert.equal(await db.removeCopy(COLLECTION, now), true);
 });
 
-test("countSharedUnsent includes records, photos and files from a separate copy", async () => {
+test("removeCopy ignores what isn't a collection id, and one that isn't here is gone already", async () => {
     const fake = install();
-    const db = await importFresh(DB, "count-shared-unsent");
-    await db.openCollection(COLLECTION);
-    await db.put("changes", { id: "plant", kind: "plants" });
-    const separate = fake.indexedDB.dbs.get(`stikling-${COLLECTION}`);
-    separate.objectStoreNames.contains = name => separate.objectStoreNames.includes(name);
-    await db.put("photoUploads", { id: "photo" });
-    await db.put("fileUploads", { id: "file" });
+    const db = await importFresh(DB, "removeignore");
 
-    assert.deepEqual(await db.countSharedUnsent([COLLECTION]), [1, 2]);
+    assert.equal(await db.removeCopy("not-a-guid", {}), false);
+    assert.equal(await db.removeCopy(COLLECTION, {}), true);
+    assert.equal(fake.indexedDB.dbs.size, 0);
+});
+
+test("nothing is written to a copy that is only open to look at", async () => {
+    const fake = install();
+    const first = await importFresh(DB, "look-fill");
+    await fill(first, COLLECTION, { subject: "anna" }, [["plants", "p1"]]);
+    fake.localStorage.setItem("stikling-looking-at", COLLECTION);
+    const db = await importFresh(DB, "look");
+
+    await db.put("settings", { id: "s" });
+    await db.freeDeletedPhotoImages("2026-01-01");
+    await db.noteSignIn("bo");
+    await db.forgetSyncState("attempt");
+    await assert.rejects(db.put("plants", { id: "p2" }), /only open to look at/);
+    await assert.rejects(db.remove("plants", "p1"), /only open to look at/);
+    assert.equal((await db.getAll("plants")).length, 1);
+    assert.equal((await db.getAll("settings")).length, 0);
+    assert.equal(await db.get("syncState", "differentSignIn"), null);
+
+    // Opened as a collection the person is in, it is written to again
+    db.stopLooking();
+    await db.put("plants", { id: "p2" });
+    assert.equal(fake.localStorage.getItem("stikling-looking-at"), null);
+});
+
+test("a sign-in in an earlier version is noticed from who the device asked the server about last", async () => {
+    install();
+    const db = await importFresh(DB, "earlier-version");
+    await db.put("syncState", { id: "destination", personId: "a", subject: "anna", collectionId: COLLECTION });
+
+    await db.noteSignIn("anna", null, "a");
+    assert.equal(await db.get("syncState", "differentSignIn"), null);
+    await db.noteSignIn("anna", null, null);
+    assert.equal(await db.get("syncState", "differentSignIn"), null);
+    await db.noteSignIn("anna", null, "b");
+    assert.notEqual(await db.get("syncState", "differentSignIn"), null);
 });
 
 test("forgetSyncState forgets the open database and nothing else in it", async () => {
@@ -163,35 +262,25 @@ test("forgetSyncState while a collection is open forgets the main database too a
     assert.equal(main.closeCount, closesBefore + 1);
 });
 
-test("clearAll empties every store of the main database", async () => {
-    const fake = install();
-    const db = await importFresh(DB, "clearmain");
-
-    await db.put("plants", { id: "p1" });
-    await db.put("syncState", { id: "state", cursor: 5 });
-
-    await db.clearAll();
-
-    assert.deepEqual(await db.getAll("plants"), []);
-    assert.equal(await db.get("syncState", "state"), null);
-});
-
-test("clearAll while a collection is open clears the main database and closes it again", async () => {
+test("removeCopy empties every store of the main database, whichever copy is open", async () => {
     const fake = install();
     const db = await importFresh(DB, "clearother");
 
     await db.put("plants", { id: "p1" });
+    await db.put("syncState", { id: "state", cursor: 5 });
     const main = fake.indexedDB.dbs.get("stikling");
 
     await db.openCollection(COLLECTION);
+    const before = await shown(db);
     const closesBefore = main.closeCount;
-    await db.clearAll();
+    assert.equal(await db.removeCopy(null, before), true);
 
     assert.equal(fake.storeData("stikling", "plants").size, 0);
+    assert.equal(fake.storeData("stikling", "syncState").size, 0);
     assert.equal(main.closeCount, closesBefore + 1);
 });
 
-test("clearAll closes the other database even when clearing fails", async () => {
+test("removeCopy closes the database even when emptying it fails", async () => {
     const fake = install();
     const db = await importFresh(DB, "clearfail");
 
@@ -199,10 +288,11 @@ test("clearAll closes the other database even when clearing fails", async () => 
     const main = fake.indexedDB.dbs.get("stikling");
 
     await db.openCollection(COLLECTION);
+    const before = await shown(db);
     const closesBefore = main.closeCount;
     main.failMode = "abortNull";
 
-    await assert.rejects(db.clearAll(), /aborted/);
+    await assert.rejects(db.removeCopy(null, before), /aborted/);
     assert.equal(main.closeCount, closesBefore + 1);
 });
 

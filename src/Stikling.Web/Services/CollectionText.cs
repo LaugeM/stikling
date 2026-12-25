@@ -21,6 +21,35 @@ public static class CollectionText
         _ => label.Text,
     };
 
+    /// <summary>What to call a copy on this device, to the person with this sign-in, or null when nobody is signed in.</summary>
+    public static string Name(DeviceCopy copy, string? subject) => copy.LabelFor(subject) switch
+    {
+        { Kind: CollectionLabelKind.Named } label when CollectionNames.IsServerDefault(label.Text) => Strings.People.CopyDefaultName,
+        { } label => Name(label),
+        null => copy.CollectionId is null ? Strings.People.CopyNoCollection : Strings.People.CopyNoName,
+    };
+
+    /// <summary>Who kept a copy on this device, or null when it is the person's own or its name already says that nobody did.</summary>
+    public static string? KeptBy(DeviceCopy copy, string? subject) => copy.OwnerFor(subject) switch
+    {
+        CopyOwner.Yours => null,
+        CopyOwner.SomeoneElses => string.IsNullOrWhiteSpace(copy.PersonName) ? Strings.People.CopyKeptBySomeone : F(Strings.People.CopyKeptBy, copy.PersonName),
+        _ => copy.CollectionId is null ? null : Strings.People.CopyKeptUnknown,
+    };
+
+    /// <summary>What is in a copy and nowhere else, or null when the server has all of it.</summary>
+    public static string? Unsent(DeviceCopy copy)
+    {
+        if (!copy.HasUnsent)
+            return null;
+        if (copy.CollectionId is null)
+            return Strings.People.CopyOnlyHere;
+
+        var changes = copy.Pending > 0 ? Plural.Of(copy.Pending, Strings.People.CopyUnsentChanges_One, Strings.People.CopyUnsentChanges_Other) : null;
+        var media = copy.Media > 0 ? Plural.Of(copy.Media, Strings.People.CopyUnsentMedia_One, Strings.People.CopyUnsentMedia_Other) : null;
+        return string.Join(". ", new[] { changes, media }.Where(text => text is not null));
+    }
+
     /// <summary>The line under a collection's name: whose it is and what the person can do in it.</summary>
     public static string Hint(RegisteredCollection collection)
     {

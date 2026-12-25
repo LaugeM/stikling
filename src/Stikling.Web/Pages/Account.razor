@@ -1,5 +1,6 @@
 @page "/account"
 @implements IDisposable
+@using Stikling.Core.People
 @using Stikling.Core.Sync
 @inject AccountService Accounts
 @inject SyncRunner Sync
@@ -71,54 +72,79 @@ else if (account is { SignedIn: true })
         <p class="settings-message" role="alert">@problem</p>
     }
 
-    @if (signOut is { } unsent)
+    @if (signOut is { } asked)
     {
         <div class="confirm-card">
             <p>
                 <strong>@Strings.Account.AccountSignOutHeading</strong><br />
-                @Strings.Account.AccountSignOutExplain
+                @(asked.Plan is null || asked.CanRemove ? Strings.Account.AccountSignOutExplain : Strings.Account.AccountSignOutExplainStays)
             </p>
-            @if (unsent.Checking)
+            @if (asked.Plan is not { } plan)
             {
                 <p class="settings-hint" role="status">@Strings.Account.AccountSendingLatest</p>
             }
             else
             {
                 <p class="settings-hint">
-                    @(unsent.MainName is { } name ? F(Strings.Account.SignedOutCollection, name) : Strings.Account.SignedOutLocal)
+                    @(asked.MainName is { } name ? F(Strings.Account.SignedOutCollection, name) : Strings.Account.SignedOutLocal)
                 </p>
-                @if (unsent.Unconfirmed)
+                @if (asked.Unconfirmed && plan.Goes.Any(c => c.Id == Collections.OpenId))
                 {
                     <p class="settings-hint">@Strings.Account.UnconfirmedData</p>
                 }
-                @if (unsent.Photos > 0)
+                @if (asked.Simple)
                 {
-                    <p class="settings-hint">
-                        @Plural.Of(unsent.Photos, Strings.Account.AccountUnsentPhotos_One, Strings.Account.AccountUnsentPhotos_Other)
-                    </p>
+                    @if (plan.Goes.Sum(c => c.Media) is > 0 and var media)
+                    {
+                        <p class="settings-hint">
+                            @Plural.Of(media, Strings.Account.AccountUnsentPhotos_One, Strings.Account.AccountUnsentPhotos_Other)
+                        </p>
+                    }
+                    @if (plan.Goes.Sum(c => c.Pending) is > 0 and var pending)
+                    {
+                        <p class="settings-hint">
+                            @Plural.Of(pending, Strings.Account.AccountUnsentChanges_One, Strings.Account.AccountUnsentChanges_Other)
+                        </p>
+                    }
                 }
-                @if (unsent.Pending > 0)
+                else
                 {
-                    <p class="settings-hint">
-                        @Plural.Of(unsent.Pending, Strings.Account.AccountUnsentChanges_One, Strings.Account.AccountUnsentChanges_Other)
-                    </p>
+                    @* More than one copy, or one that isn't the person's, so each is named *@
+                    @if (asked.CanRemove)
+                    {
+                        <p class="mb-2">@Strings.Account.SignOutRemoves</p>
+                        <CopyList Copies="WithData(plan.Goes)" />
+                        @if (plan.Goes.Any(c => c.HasUnsent))
+                        {
+                            <p class="settings-hint">@Strings.Account.SignOutUnsent</p>
+                        }
+                    }
+                    @if (plan.Stays.Count > 0)
+                    {
+                        <p class="mb-2">@Strings.Account.SignOutStays</p>
+                        <CopyList Copies="plan.Stays" />
+                        @if (plan.Stays.Any(c => !c.IsMain))
+                        {
+                            <p class="settings-hint">@Strings.Account.SignOutStaysHint</p>
+                        }
+                    }
                 }
-            }
-            @if (Collections.IsSharedOpen)
-            {
-                <p class="settings-hint">@Strings.People.RemoveNeedsOwnCollection</p>
             }
             <div class="settings-actions">
-                <button type="button" class="btn btn-primary" disabled="@(accountBusy || unsent.Checking)"
-                        @onclick="() => SignOutAsync(keepData: true)">@Strings.Account.AccountKeepAndSignOut</button>
-                @if (!Collections.IsSharedOpen)
+                <button type="button" class="btn btn-primary" disabled="@(accountBusy || asked.Plan is null)"
+                        @onclick="() => SignOutAsync([])">@Strings.Account.AccountKeepAndSignOut</button>
+                @if (asked.Plan is null || asked.CanRemove)
                 {
-                    <button type="button" class="btn btn-danger" disabled="@(accountBusy || unsent.Checking)"
-                            @onclick="() => SignOutAsync(keepData: false)">@Strings.Account.AccountRemoveAndSignOut</button>
+                    <button type="button" class="btn btn-danger" disabled="@(accountBusy || asked.Plan is null)"
+                            @onclick="() => SignOutAsync(asked.Plan?.Goes ?? [])">@Strings.Account.AccountRemoveAndSignOut</button>
                 }
                 <button type="button" class="btn btn-link" disabled="@accountBusy"
                         @onclick="() => signOut = null">@Strings.Common.Cancel</button>
             </div>
+            @if (accountBusy)
+            {
+                <p class="settings-hint" role="status">@Strings.Account.AccountSigningOut</p>
+            }
         </div>
     }
 
@@ -183,27 +209,37 @@ else if (account is { SignedIn: true })
                 <strong>@Strings.Account.AccountDeleteHeading</strong><br />
                 @Strings.Account.AccountDeleteExplain
             </p>
-            @if (separateNames.Count > 0)
+            @if (WithData(deletion.KeepingMain().Goes) is { Count: > 0 } separate)
             {
-                <p role="alert">
-                    @F(Strings.Account.AccountSeparateRemoved, string.Join(", ", separateNames))@(sharedPending ? " " + Strings.Account.SharedPending : "")
-                </p>
+                <p class="mb-2" role="alert">@Strings.Account.AccountSeparateRemoved</p>
+                <CopyList Copies="separate" />
             }
-            @if (Collections.IsSharedOpen)
-            {
-                <p class="settings-hint">@Strings.People.RemoveNeedsOwnCollection</p>
-                <p class="settings-hint">@KeepsText</p>
-            }
-            else
+            @if (MainToChoose is { } main)
             {
                 <div class="form-check mt-2">
                     <input type="checkbox" class="form-check-input" id="delete-here-too" @bind="removeHereToo"
                            disabled="@accountBusy" />
-                    <label class="form-check-label" for="delete-here-too">@Strings.Account.AccountRemoveHereToo</label>
+                    <label class="form-check-label" for="delete-here-too">
+                        @(DeletionIsSimple ? Strings.Account.AccountRemoveHereToo : F(Strings.Account.AccountRemoveMainToo, CollectionText.Name(main, Accounts.Subject)))
+                    </label>
                 </div>
-                <p class="settings-hint">
-                    @(removeHereToo ? Strings.Account.AccountEmptyAfter : KeepsText)
-                </p>
+                @if (!DeletionIsSimple && CollectionText.Unsent(main) is { } unsent)
+                {
+                    <p class="settings-hint">@unsent</p>
+                }
+            }
+            @if (DeletionIsSimple && !removeHereToo)
+            {
+                <p class="settings-hint">@Strings.Account.AccountKeepsWhatItHas</p>
+            }
+            else if (WithData(StaysAfterDeletion) is { Count: > 0 } stays)
+            {
+                <p class="mb-2">@Strings.Account.AccountStaysAfter</p>
+                <CopyList Copies="stays" />
+            }
+            else if (MainGoes)
+            {
+                <p class="settings-hint">@Strings.Account.AccountEmptyAfter</p>
             }
             <div class="settings-actions">
                 <button type="button" class="btn btn-danger" disabled="@accountBusy"
@@ -211,6 +247,10 @@ else if (account is { SignedIn: true })
                 <button type="button" class="btn btn-link" disabled="@accountBusy"
                         @onclick="() => deleting = false">@Strings.Common.Cancel</button>
             </div>
+            @if (accountBusy)
+            {
+                <p class="settings-hint" role="status">@Strings.Account.AccountDeleting</p>
+            }
         </div>
     }
     else if (signOut is null)
@@ -241,6 +281,21 @@ else
         <a class="btn btn-link btn-sm link-action" href="sign-in">@Strings.Account.AccountSignIn</a>
     </div>
     <p class="settings-hint">@Strings.Account.AccountOptional</p>
+    @if (left.Count > 0)
+    {
+        <div class="confirm-card confirm-card-danger">
+            <p class="mb-2" role="alert">@(accountDeleted ? Strings.Account.AccountDeletedLeft : Strings.Account.AccountSignedOutLeft)</p>
+            <CopyList Copies="left" />
+            <div class="settings-actions">
+                <button type="button" class="btn btn-danger" disabled="@accountBusy"
+                        @onclick="RemoveLeftAsync">@Strings.Account.AccountRemoveAgain</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <OtherCopies TopLevel="true" />
+    }
     @if (accountMessage is not null)
     {
         <p class="settings-message" role="status">@accountMessage</p>
@@ -248,8 +303,12 @@ else
 }
 
 @code {
-    /// <summary>What removing the data at sign-out would lose, once a last sync has had its go.</summary>
-    private sealed record SignOutCheck(bool Checking, int Pending = 0, int Photos = 0, string? MainName = null, bool Unconfirmed = false);
+    /// <summary>What removing the data at sign-out takes and leaves, once a last sync has had its go. No plan until then.</summary>
+    /// <param name="Simple">Nothing here but the open copy, so there is nothing to tell apart.</param>
+    private sealed record SignOutCheck(RemovalPlan? Plan = null, bool Simple = false, string? MainName = null, bool Unconfirmed = false)
+    {
+        public bool CanRemove => Simple || Plan?.Goes.Any(c => c.HasData) == true;
+    }
 
     private AccountState? account;
     private bool accountChecking;
@@ -260,8 +319,9 @@ else
     private string? accountMessage;
     private SignOutCheck? signOut;
     private bool deleting; // the question about deleting the account is open
-    private bool sharedPending;
-    private IReadOnlyList<string> separateNames = []; // the collections that go with the account
+    private RemovalPlan deletion = new([], []); // what goes with the account and what doesn't
+    private IReadOnlyList<DeviceCopy> left = []; // what was to be removed and is still here, after signing out or deleting
+    private bool accountDeleted;
     private bool removeHereToo;
     private bool downloading;
     private PhotoUsage? photoUsage;
@@ -485,16 +545,25 @@ else
         }
     }
 
-    private string KeepsText => separateNames.Count > 0 ? Strings.Account.AccountKeepsOthers : Strings.Account.AccountKeepsWhatItHas;
+    private static IReadOnlyList<DeviceCopy> WithData(IEnumerable<DeviceCopy> copies) => [.. copies.Where(c => c.HasData)];
+
+    private bool DeletionIsSimple => Collections.OpenId is null && deletion.IsJustTheOpenCopy(null);
+
+    // The main database stays unless it is chosen. An empty one is nothing to choose about when others are named
+    private DeviceCopy? MainToChoose => deletion.Goes.FirstOrDefault(c => c.IsMain && (c.HasData || DeletionIsSimple));
+
+    private bool MainGoes => removeHereToo || (MainToChoose is null && Collections.IsSharedOpen);
+
+    private IReadOnlyList<DeviceCopy> GoesWithDeletion => MainGoes ? deletion.Goes : deletion.KeepingMain().Goes;
+
+    private IReadOnlyList<DeviceCopy> StaysAfterDeletion => MainGoes ? deletion.Stays : deletion.KeepingMain().Stays;
 
     private async Task AskDeleteAccount()
     {
         accountMessage = null;
         try
         {
-            separateNames = await Collections.SeparateNamesAsync();
-            var shared = await Collections.CountSharedUnsentAsync();
-            sharedPending = shared.Pending + shared.Photos > 0;
+            deletion = await Collections.GetRemovalAsync();
         }
         catch (JSException)
         {
@@ -509,24 +578,38 @@ else
     {
         accountBusy = true;
         accountMessage = null;
+        var done = DeletionIsSimple ? Strings.Account.AccountDeleted
+            : StaysAfterDeletion.Any(c => c is { IsMain: true, HasData: true }) ? Strings.Account.AccountDeletedOthersKept
+            : Strings.Account.AccountDeletedOnly;
         try
         {
-            await Sync.DeleteAccountAsync(keepData: !removeHereToo);
-            if (removeHereToo)
-            {
-                // Starts the app afresh, so no page still holds what was removed
-                Nav.NavigateTo("", forceLoad: true);
-                return;
-            }
-
+            left = await Sync.DeleteAccountAsync(GoesWithDeletion);
+            accountDeleted = true;
             account = new AccountState(false, null);
             deleting = false;
-            accountMessage = separateNames.Count > 0 ? Strings.Account.AccountDeletedOthersKept : Strings.Account.AccountDeleted;
+            accountMessage = left.Count > 0 ? null : done;
         }
         catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
         {
-            // The sign-in goes after the account on the server, so without it only the clearing up here failed
-            accountMessage = await Accounts.WasSignedInAsync() ? Strings.Account.AccountDeleteFailed : Strings.Account.AccountDeletedDataLeft;
+            accountMessage = Strings.Account.AccountDeleteFailed;
+        }
+        finally
+        {
+            accountBusy = false;
+        }
+    }
+
+    /// <summary>Another try at what couldn't be removed. What is listed is as it was last read, so more of it can't go unseen.</summary>
+    private async Task RemoveLeftAsync()
+    {
+        accountBusy = true;
+        try
+        {
+            left = await Sync.RemoveCopiesAsync(left, reload: true);
+        }
+        catch (JSException)
+        {
+            // Still listed, with the way to try again
         }
         finally
         {
@@ -538,17 +621,17 @@ else
     private async Task AskSignOutAsync()
     {
         accountMessage = null;
-        signOut = new SignOutCheck(Checking: true);
+        signOut = new SignOutCheck();
         StateHasChanged();
 
         await Sync.SyncNowAsync();
         try
         {
-            var (pending, photos) = await Sync.CountUnsentAsync();
+            var plan = await Collections.GetRemovalAsync();
             var mainName = await Sync.MainCollectionNameAsync();
             var unconfirmed = await Sync.HasUnconfirmedDataAsync();
             if (signOut is not null)
-                signOut = new SignOutCheck(Checking: false, pending, photos, mainName, unconfirmed);
+                signOut = new SignOutCheck(plan, plan.IsJustTheOpenCopy(Collections.OpenId), mainName, unconfirmed);
         }
         catch (JSException)
         {
@@ -557,20 +640,14 @@ else
         }
     }
 
-    private async Task SignOutAsync(bool keepData)
+    private async Task SignOutAsync(IReadOnlyList<DeviceCopy> remove)
     {
         accountBusy = true;
         accountMessage = null;
         try
         {
-            await Sync.SignOutAsync(keepData, Nav.Uri);
-            if (!keepData)
-            {
-                // Starts the app afresh, so no page still holds what was removed
-                Nav.NavigateTo("", forceLoad: true);
-                return;
-            }
-
+            left = await Sync.SignOutAsync(remove, Nav.Uri);
+            accountDeleted = false;
             account = new AccountState(false, null);
             signOut = null;
         }

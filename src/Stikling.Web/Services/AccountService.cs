@@ -263,6 +263,9 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
     internal bool StorageFailed { get; private set; }
     private string? subject;
 
+    /// <summary>The sign-in that is going on, which the databases on the device know their person by. Null until it has been checked, and when nobody is signed in.</summary>
+    internal string? Subject => subject;
+
     private async Task RememberAsync(AccountState state)
     {
         if (!state.SignedIn || state.Subject != subject)
@@ -271,7 +274,8 @@ public sealed class AccountService(IJSRuntime js, NavigationManager nav, DeviceF
         {
             try
             {
-                await (await Module).InvokeVoidAsync("noteSignIn", state.Subject, await LastSyncedAsync(state));
+                await (await Module).InvokeVoidAsync("noteSignIn", state.Subject, await LastSyncedAsync(state),
+                    await files.GetAsync(CollectionsService.PersonKey));
             }
             catch (JSException e)
             {

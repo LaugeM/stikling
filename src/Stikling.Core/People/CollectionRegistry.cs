@@ -77,8 +77,8 @@ public sealed record CollectionRegistry(
     /// <item>A registry of another person is never merged: the caller reads the one of the person who is signed in.</item>
     /// <item>The suggested main collection is the one the database holds if the person is still in it,
     /// else the one they own, else the first. Only the database can say whether it is safe to sync.</item>
-    /// <item>A collection that has left <c>/me</c> is kept as gone. The main database's is dropped, unless the
-    /// device also has a separate copy of it.</item>
+    /// <item>A collection that has left <c>/me</c> is kept as gone while it has a separate database here. Without one
+    /// there is nothing to open.</item>
     /// </list>
     /// </summary>
     /// <param name="previous">The registry from before, if any.</param>
@@ -86,10 +86,12 @@ public sealed record CollectionRegistry(
     /// <param name="storedMain">
     /// The collection the main database syncs with, read from that database even when another is open.
     /// </param>
-    /// <param name="mainHasSeparateCopy">Whether <paramref name="storedMain"/> has a separate database here too.</param>
+    /// <param name="separate">
+    /// The collections with a database of their own on this device. Without it, every collection but the main one is taken to have one.
+    /// </param>
     public static CollectionRegistry Merge(
         CollectionRegistry? previous, Guid personId, string? personName,
-        IReadOnlyList<RegisteredCollection> mine, Guid? storedMain, bool mainHasSeparateCopy = false)
+        IReadOnlyList<RegisteredCollection> mine, Guid? storedMain, IReadOnlyCollection<Guid>? separate = null)
     {
         if (previous is not null && previous.PersonId != personId)
             previous = null;
@@ -110,10 +112,10 @@ public sealed record CollectionRegistry(
             });
         }
 
-        // Only a separate database can be opened as a former collection.
+        bool HasSeparate(Guid id) => separate?.Contains(id) ?? id != storedMain;
         foreach (var before in previous?.Collections ?? [])
         {
-            if (mine.Any(c => c.Id == before.Id) || (before.Id == storedMain && !mainHasSeparateCopy))
+            if (mine.Any(c => c.Id == before.Id) || !HasSeparate(before.Id))
                 continue;
             collections.Add(before with { Gone = true });
         }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.JSInterop;
+using Stikling.Core.People;
 using Stikling.Core.Sync;
 
 namespace Stikling.Web.Services;
@@ -24,8 +25,32 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<bool> HasUnconfirmedDataAsync(Guid? currentId) =>
         await (await Module).InvokeAsync<bool>("hasUnconfirmedData", currentId);
 
-    public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, Guid collectionId, bool isOwner, bool confirmed) =>
-        await (await Module).InvokeAsync<bool>("prepareSync", openId, new { personId, subject, collectionId, isOwner }, confirmed);
+    /// <summary>
+    /// Claims the open database for this collection, when it may sync. What is written down with it is how the
+    /// database later says whose it is and what to call it, see <see cref="DeviceCopy"/>.
+    /// </summary>
+    public async Task<bool> PrepareSyncAsync(Guid? openId, Guid personId, string? subject, string? personName, RegisteredCollection collection, bool confirmed) =>
+        await (await Module).InvokeAsync<bool>("prepareSync", openId,
+            new { personId, subject, personName, collectionId = collection.Id, collection.IsOwner, collection.Name, collection.OwnerName }, confirmed);
+
+    /// <summary>Every copy of a collection on this device, the main database first, as each describes itself.</summary>
+    public async Task<IReadOnlyList<DeviceCopy>> ListCopiesAsync() =>
+        await (await Module).InvokeAsync<List<DeviceCopy>?>("listCopies") ?? [];
+
+    /// <summary>The collections with a database of their own on this device.</summary>
+    public async Task<IReadOnlyCollection<Guid>> SeparateIdsAsync() =>
+        await (await Module).InvokeAsync<List<Guid>?>("separateIds") ?? [];
+
+    /// <summary>
+    /// Empties the main database, or deletes any other. False when the copy has changed hands or has more unsent in it
+    /// than <paramref name="shown"/>, and then nothing is removed.
+    /// </summary>
+    public async Task<bool> RemoveCopyAsync(DeviceCopy shown) =>
+        await (await Module).InvokeAsync<bool>("removeCopy", shown.Id, new { shown.Subject, shown.Pending, shown.Media });
+
+    /// <summary>The copy that was only looked at is one the person syncs after all.</summary>
+    public async Task StopLookingAsync() =>
+        await (await Module).InvokeVoidAsync("stopLooking");
 
     /// <summary>Resets the cursor on sign out without losing which collection the main database holds.</summary>
     public async Task ForgetStateAsync(Guid? attempt = null) =>
@@ -157,11 +182,4 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
 
     private async Task<bool> IsDeletedAsync(string kind, Guid id) =>
         (await GetAsync(kind, [id])).Any(r => RecordStamp.TryRead(r, out var stamp) && stamp.DeletedAt is not null);
-
-    /// <summary>
-    /// Empties the main database, for signing out and removing everything from this device. The databases
-    /// of shared collections are deleted by <see cref="CollectionsService"/>.
-    /// </summary>
-    public async Task ClearAllAsync() =>
-        await (await Module).InvokeVoidAsync("clearAll");
 }

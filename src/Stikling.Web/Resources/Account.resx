@@ -631,7 +631,7 @@
     <value>This device keeps what it has, and the app carries on without an account.</value>
   </data>
   <data name="AccountSeparateRemoved" xml:space="preserve">
-    <value>These collections are kept separately on this device: {0}. Deleting your account removes them from it, even if you keep the other plants. To keep a copy, open the collection and save a backup first.</value>
+    <value>Deleting your account also takes this off the device, even if you keep the other plants. To keep a copy, open the collection and save a backup first.</value>
     <comment>Shown when deleting the account. {0} is the names of the collections, separated by commas.</comment>
   </data>
   <data name="AccountKeepsOthers" xml:space="preserve">
@@ -715,10 +715,6 @@
   </data>
   <data name="AccountDeleteFailed" xml:space="preserve">
     <value>Couldn't delete your account. Check that you're online and try again.</value>
-  </data>
-  <data name="AccountDeletedDataLeft" xml:space="preserve">
-    <value>Your account is deleted, but some of its data may still be on this device, because it couldn't all be removed. To remove the rest, clear Stikling's data in your browser. Save a backup first if there are plants here you want to keep.</value>
-    <comment>Shown when the account was deleted but clearing up on the device failed.</comment>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
     <value>Couldn't finish signing out. Check your connection and the space available on this device, then try again.</value>
@@ -995,9 +991,6 @@
   <data name="MediaWaiting" xml:space="preserve">
     <value>Some photos or files are still waiting to sync. They stay on this device.</value>
   </data>
-  <data name="SharedPending" xml:space="preserve">
-    <value>Some of the changes, photos or files in them haven't been sent to the server.</value>
-  </data>
   <data name="BackupSaveUnreadable" xml:space="preserve">
     <value>No backup was saved, because this version of Stikling can't read one of your records. The record is still on this device. Check for an update, then try again.</value>
     <comment>After Save backup, when a record can't be read.</comment>
@@ -1009,5 +1002,44 @@
   <data name="BackupPhotosUnreadable" xml:space="preserve">
     <value>Stikling can't read one of your saved records, so it can't list or download photos. They are still on this device. Check for an update.</value>
     <comment>On the backup page, when its photo list can't be read.</comment>
+  </data>
+  <data name="AccountSignOutExplainStays" xml:space="preserve">
+    <value>What's synced stays on the Stikling server and comes back when you sign in again.</value>
+  </data>
+  <data name="SignOutRemoves" xml:space="preserve">
+    <value>“Remove and sign out” takes this off the device:</value>
+  </data>
+  <data name="SignOutStays" xml:space="preserve">
+    <value>This stays on the device whatever you choose:</value>
+  </data>
+  <data name="SignOutStaysHint" xml:space="preserve">
+    <value>You can open it or remove it on this page once you've signed out.</value>
+  </data>
+  <data name="SignOutUnsent" xml:space="preserve">
+    <value>What hasn't been sent is lost if you remove it. To keep it, open the collection first, and sync it or save a backup there.</value>
+  </data>
+  <data name="AccountSigningOut" xml:space="preserve">
+    <value>Signing out…</value>
+  </data>
+  <data name="AccountDeleting" xml:space="preserve">
+    <value>Deleting your account…</value>
+  </data>
+  <data name="AccountRemoveMainToo" xml:space="preserve">
+    <value>Remove “{0}” from this device too</value>
+  </data>
+  <data name="AccountStaysAfter" xml:space="preserve">
+    <value>This stays on the device:</value>
+  </data>
+  <data name="AccountSignedOutLeft" xml:space="preserve">
+    <value>You're signed out, but this is still on the device. Close other tabs with Stikling and try again.</value>
+  </data>
+  <data name="AccountDeletedLeft" xml:space="preserve">
+    <value>Your account is deleted, but this is still on the device. Close other tabs with Stikling and try again.</value>
+  </data>
+  <data name="AccountRemoveAgain" xml:space="preserve">
+    <value>Try to remove it again</value>
+  </data>
+  <data name="AccountDeletedOnly" xml:space="preserve">
+    <value>Your account is deleted.</value>
   </data>
 </root>

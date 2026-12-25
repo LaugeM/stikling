@@ -1,0 +1,27 @@
+@* Names copies on this device in a question or a message, with who kept each one and what in it hasn't been sent *@
+@using Stikling.Core.People
+@inject AccountService Accounts
+
+<ul class="copy-list">
+    @foreach (var copy in Copies)
+    {
+        <li>
+            <span class="copy-name">@CollectionText.Name(copy, Subject)</span>
+            @if (CollectionText.KeptBy(copy, Subject) is { } keptBy)
+            {
+                <span class="copy-sub">@keptBy</span>
+            }
+            @if (CollectionText.Unsent(copy) is { } unsent)
+            {
+                <span class="copy-sub">@unsent</span>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DeviceCopy> Copies { get; set; } = [];
+
+    private string? Subject => Accounts.Subject;
+}

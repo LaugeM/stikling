@@ -527,16 +527,16 @@
     <value>Sender dine seneste ændringer først…</value>
   </data>
   <data name="AccountUnsentPhotos_One" xml:space="preserve">
-    <value>{0} billede eller fil du har tilføjet her, er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
+    <value>{0} billede eller fil på denne enhed er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
   </data>
   <data name="AccountUnsentPhotos_Other" xml:space="preserve">
-    <value>{0} billeder og filer du har tilføjet her, er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
+    <value>{0} billeder og filer på denne enhed er ikke nået frem til serveren endnu og bliver slettet hvis du fjerner dataene. Gem en sikkerhedskopi først.</value>
   </data>
   <data name="AccountUnsentChanges_One" xml:space="preserve">
-    <value>{0} ændring du har lavet her, er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
+    <value>{0} ændring på denne enhed er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
   </data>
   <data name="AccountUnsentChanges_Other" xml:space="preserve">
-    <value>{0} ændringer du har lavet her, er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
+    <value>{0} ændringer på denne enhed er ikke nået frem til serveren endnu og går tabt hvis du fjerner dataene.</value>
   </data>
   <data name="AccountKeepAndSignOut" xml:space="preserve">
     <value>Behold og log ud</value>
@@ -569,7 +569,7 @@
     <value>Enheden beholder det den har, og appen fortsætter uden en konto.</value>
   </data>
   <data name="AccountSeparateRemoved" xml:space="preserve">
-    <value>Disse samlinger ligger for sig på enheden: {0}. Når du sletter din konto, bliver de fjernet fra den, også selvom du beholder de andre planter. Vil du have en kopi, så åbn samlingen og gem en sikkerhedskopi først.</value>
+    <value>Når du sletter din konto, bliver det her også fjernet fra enheden, også selvom du beholder de andre planter. Vil du have en kopi, så åbn samlingen og gem en sikkerhedskopi først.</value>
   </data>
   <data name="AccountKeepsOthers" xml:space="preserve">
     <value>De andre planter bliver på enheden, og appen fortsætter uden en konto.</value>
@@ -642,9 +642,6 @@
   </data>
   <data name="AccountDeleteFailed" xml:space="preserve">
     <value>Din konto kunne ikke slettes. Tjek at du er online, og prøv igen.</value>
-  </data>
-  <data name="AccountDeletedDataLeft" xml:space="preserve">
-    <value>Din konto er slettet, men noget af dataene ligger måske stadig på enheden, fordi ikke alt kunne fjernes. Slet Stiklings data i din browser for at fjerne resten. Gem en sikkerhedskopi først hvis der er planter her du vil beholde.</value>
   </data>
   <data name="AccountSignOutFailed" xml:space="preserve">
     <value>Kunne ikke logge helt ud. Tjek forbindelsen og den ledige plads på enheden, og prøv igen.</value>
@@ -892,9 +889,6 @@
   <data name="MediaWaiting" xml:space="preserve">
     <value>Nogle billeder eller filer venter stadig på at blive synkroniseret. De bliver på enheden.</value>
   </data>
-  <data name="SharedPending" xml:space="preserve">
-    <value>Nogle af ændringerne, billederne eller filerne i dem er ikke sendt til serveren.</value>
-  </data>
   <data name="BackupSaveUnreadable" xml:space="preserve">
     <value>Der blev ikke gemt nogen sikkerhedskopi, fordi denne version af Stikling ikke kan læse en af dine oplysninger. Den ligger stadig på enheden. Se om der er en opdatering, og prøv så igen.</value>
   </data>
@@ -903,5 +897,44 @@
   </data>
   <data name="BackupPhotosUnreadable" xml:space="preserve">
     <value>Stikling kan ikke læse en af dine gemte oplysninger og kan derfor ikke vise eller hente billederne. De ligger stadig på enheden. Se om der er en opdatering.</value>
+  </data>
+  <data name="AccountSignOutExplainStays" xml:space="preserve">
+    <value>Det der er synkroniseret, bliver på Stikling-serveren og kommer tilbage når du logger ind igen.</value>
+  </data>
+  <data name="SignOutRemoves" xml:space="preserve">
+    <value>»Fjern og log ud« fjerner det her fra enheden:</value>
+  </data>
+  <data name="SignOutStays" xml:space="preserve">
+    <value>Det her bliver på enheden uanset hvad du vælger:</value>
+  </data>
+  <data name="SignOutStaysHint" xml:space="preserve">
+    <value>Du kan åbne det eller fjerne det her på siden når du er logget ud.</value>
+  </data>
+  <data name="SignOutUnsent" xml:space="preserve">
+    <value>Det der ikke er sendt, går tabt hvis du fjerner det. Vil du beholde det, så åbn samlingen først og synkroniser den eller gem en sikkerhedskopi der.</value>
+  </data>
+  <data name="AccountSigningOut" xml:space="preserve">
+    <value>Logger ud…</value>
+  </data>
+  <data name="AccountDeleting" xml:space="preserve">
+    <value>Sletter din konto…</value>
+  </data>
+  <data name="AccountRemoveMainToo" xml:space="preserve">
+    <value>Fjern også »{0}« fra denne enhed</value>
+  </data>
+  <data name="AccountStaysAfter" xml:space="preserve">
+    <value>Det her bliver på enheden:</value>
+  </data>
+  <data name="AccountSignedOutLeft" xml:space="preserve">
+    <value>Du er logget ud, men det her er stadig på enheden. Luk andre faner med Stikling, og prøv igen.</value>
+  </data>
+  <data name="AccountDeletedLeft" xml:space="preserve">
+    <value>Din konto er slettet, men det her er stadig på enheden. Luk andre faner med Stikling, og prøv igen.</value>
+  </data>
+  <data name="AccountRemoveAgain" xml:space="preserve">
+    <value>Prøv at fjerne det igen</value>
+  </data>
+  <data name="AccountDeletedOnly" xml:space="preserve">
+    <value>Din konto er slettet.</value>
   </data>
 </root>

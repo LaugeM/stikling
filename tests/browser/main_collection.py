@@ -35,8 +35,11 @@ class MainCollection(unittest.TestCase):
         self.pulled = []
         self.offline = False
         self.list_down = False
-        page = self.browser.new_page(locale="en", service_workers="block")
-        self.addCleanup(page.close)
+        self.name = None
+        self.account_deleted = False
+        self.context = self.browser.new_context(locale="en", service_workers="block")
+        self.addCleanup(self.context.close)
+        page = self.context.new_page()
         self.addCleanup(self.clear_device)
         self.page = page
         page.route(re.compile(r"^https?://(?!" + re.escape(urlparse(WEB).netloc) + r"/)"), self.respond)
@@ -59,7 +62,9 @@ class MainCollection(unittest.TestCase):
         if path == "/me":
             if self.offline or (self.list_down and request.method == "GET"):
                 return route.abort()
-            return route.fulfill(json=dict(personId=self.person, collections=self.collections))
+            if self.account_deleted:
+                return route.fulfill(status=410)
+            return route.fulfill(json=dict(personId=self.person, name=self.name, collections=self.collections))
         if path.endswith("/records"):
             key = path.split("/")[2]
             if request.method == "POST":
@@ -71,6 +76,9 @@ class MainCollection(unittest.TestCase):
         if path == "/me/settings":
             if request.method == "PUT":
                 return route.fulfill(json=request.post_data_json)
+            return route.fulfill(status=204)
+        if path.endswith("/leave"):
+            self.collections = [c for c in self.collections if c["id"] != path.split("/")[2]]
             return route.fulfill(status=204)
         if path.endswith("/files/stored"):
             return route.fulfill(json=dict(files=[]))
@@ -127,6 +135,11 @@ class MainCollection(unittest.TestCase):
 
     def databases(self):
         return self.page.evaluate("async () => (await indexedDB.databases()).map(d => d.name)")
+
+    def wait_until_gone(self, name):
+        # Its records go in one step, and the empty database once nothing holds on to it
+        self.page.wait_for_function(
+            "async name => !(await indexedDB.databases()).some(d => d.name === name)", arg=name, timeout=5000)
 
     def people_row(self, name):
         return self.page.locator(".people-row").filter(has_text=name)
@@ -236,10 +249,10 @@ class MainCollection(unittest.TestCase):
         self.sign_in()
         self.assertEqual(self.pulled, [])
         self.assertEqual(self.pushed, [])
-        expect(self.page.get_by_text("Open “Garden” under People", exact=False)).to_be_visible()
+        expect(self.button("Sync with “Garden”")).to_be_visible()
         self.button("Sign out").click()
         expect(self.page.locator(".confirm-card")).to_contain_text("only copy")
-        expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
+        expect(self.page.locator(".confirm-card li").filter(has_text="Garden")).to_contain_text("1 change hasn't been sent")
         self.page.goto(WEB + "/plants/new")
         expect(self.page.get_by_text("“Garden” is kept separately on this device", exact=False)).to_be_visible(timeout=15000)
         self.page.get_by_role("main").get_by_role("link", name="Account", exact=True).click()
@@ -259,10 +272,10 @@ class MainCollection(unittest.TestCase):
         self.page.wait_for_url(WEB + "/")
         self.sign_in()
         self.button("Sign out").click()
-        expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
+        expect(self.page.locator(".confirm-card")).to_contain_text("1 change hasn't been sent")
         self.button("Remove and sign out").click()
         self.page.wait_for_url(WEB + "/")
-        self.assertNotIn("stikling-" + Y, self.page.evaluate("async () => (await indexedDB.databases()).map(d => d.name)"))
+        self.wait_until_gone("stikling-" + Y)
 
     def test_failed_registry_save_leaves_an_old_list_that_cannot_redirect_a_sync(self):
         self.hand_over()
@@ -427,7 +440,7 @@ class MainCollection(unittest.TestCase):
         self.page.wait_for_url(WEB + "/account")
         self.sync("Sync with “Kitchen”")
         self.assertEqual(self.pushed, [(X, plant)])
-        self.assertNotIn("stikling-" + X, self.databases())
+        self.wait_until_gone("stikling-" + X)
 
     def test_a_new_account_after_a_deleted_one_can_get_the_kept_plants(self):
         self.sign_in()
@@ -534,7 +547,11 @@ class MainCollection(unittest.TestCase):
         self.claim_main_beside_an_unsent_separate_copy()
         self.button("Sign out").click()
         expect(self.button("Remove and sign out")).to_be_enabled()
-        expect(self.page.locator(".confirm-card")).to_contain_text("1 change made here")
+        card = self.page.locator(".confirm-card")
+        copies = card.locator("li").filter(has_text="Kitchen")
+        expect(copies).to_have_count(2)
+        expect(copies.filter(has_text="1 change hasn't been sent")).to_have_count(1)
+        expect(card).to_contain_text("open the collection first, and sync it or save a backup there")
 
     def test_removing_the_data_deletes_a_separate_copy_after_main_is_claimed(self):
         self.claim_main_beside_an_unsent_separate_copy()
@@ -542,7 +559,7 @@ class MainCollection(unittest.TestCase):
         self.button("Sign out").click()
         self.button("Remove and sign out").click()
         self.page.wait_for_url(WEB + "/")
-        self.assertNotIn("stikling-" + X, self.databases())
+        self.wait_until_gone("stikling-" + X)
         self.assertEqual(self.page.evaluate("async () => (await (await import('/js/db.js')).getAll('plants')).length"), 0)
 
     def test_a_separate_copy_stays_in_reach_when_membership_is_lost_after_main_is_claimed(self):
@@ -557,7 +574,7 @@ class MainCollection(unittest.TestCase):
         self.button("Remove from this device").click()
         self.button("Remove").click()
         self.page.wait_for_url(WEB + "/")
-        self.assertNotIn("stikling-" + X, self.databases())
+        self.wait_until_gone("stikling-" + X)
         self.assertEqual(self.open_database(), "stikling")
         self.assertTrue(self.has_plant(main_plant))
         self.assertNotIn(Y, [key for key, _ in self.pushed])
@@ -568,22 +585,26 @@ class MainCollection(unittest.TestCase):
         self.button("Keep these plants apart and open “Kitchen”").click()
         self.page.wait_for_url(WEB + "/")
         self.page.goto(WEB + "/account")
+        self.add_plant()
+        self.sync()
         self.sign_out()
         self.sign_in()
         self.button("Delete account").click()
         card = self.page.locator(".confirm-card-danger")
-        expect(card).to_contain_text("kept separately on this device: Kitchen")
-        expect(card).to_contain_text("The other plants stay on this device")
+        expect(card.locator("li").filter(has_text="Kitchen")).to_have_count(1)
+        expect(card.locator("li").filter(has_text="Plants that aren't in a collection")).to_have_count(1)
         expect(card).not_to_contain_text("keeps what it has")
         self.button("Delete account").click()
         expect(self.page.get_by_text("The plants you see now are still on this device", exact=False)).to_be_visible()
-        self.assertNotIn("stikling-" + X, self.databases())
+        self.wait_until_gone("stikling-" + X)
         self.assertTrue(self.has_plant(plant))
 
     def test_deleting_the_account_says_that_a_separate_copy_has_unsent_work(self):
         self.return_with_unsent_work_in_a_separate_copy()
         self.button("Delete account").click()
-        expect(self.page.locator(".confirm-card-danger")).to_contain_text("save a backup first. Some of the changes")
+        card = self.page.locator(".confirm-card-danger")
+        expect(card).to_contain_text("open the collection and save a backup first")
+        expect(card.locator("li").filter(has_text="Kitchen")).to_contain_text("1 change hasn't been sent")
 
     def delete_before_the_list_is_fetched(self):
         self.list_down = True
@@ -629,6 +650,306 @@ class MainCollection(unittest.TestCase):
         self.button("Delete account").click()
         expect(self.page.get_by_text("account is deleted", exact=False)).to_be_visible()
         self.assertEqual(self.page.evaluate("async () => (await import('/js/db.js')).mainCollectionId()"), X)
+
+    def leave_a_separate_copy(self, key, name, unsent=True):
+        """The person keeps the plants in main apart, opens their own collection and signs out."""
+        self.collections = [collection(key)]
+        self.sign_in()
+        self.button("Keep these plants apart and open “" + name + "”").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.offline = unsent
+        plant = self.add_plant()
+        if not unsent:
+            self.sync()
+        self.sign_out()
+        self.offline = False
+        return plant
+
+    def in_database(self, name, key):
+        return self.page.evaluate("""async ([name, key]) => {
+            if (!(await indexedDB.databases()).some(d => d.name === name)) return false;
+            const db = await new Promise((resolve, reject) => {
+                const request = indexedDB.open(name);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            try {
+                return await new Promise((resolve, reject) => {
+                    const request = db.transaction('plants').objectStore('plants').get(key);
+                    request.onsuccess = () => resolve(!!request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            } finally { db.close(); }
+        }""", [name, key])
+
+    def copy_row(self, name):
+        return self.page.locator(".copy-rows > li").filter(has_text=name)
+
+    def test_a_copy_can_be_opened_saved_and_removed_after_its_account_is_deleted_elsewhere(self):
+        main_plant, plant = self.return_with_unsent_work_in_a_separate_copy()
+        self.account_deleted = True
+        self.sync()
+        expect(self.page.get_by_text("This account has been deleted", exact=False)).to_be_visible()
+        self.sign_out()
+        self.account_deleted = False
+
+        row = self.copy_row("Kitchen")
+        expect(row).to_contain_text("1 change hasn't been sent")
+        row.get_by_role("button", name="Open", exact=True).click()
+        self.page.wait_for_url(WEB + "/")
+        expect(self.page.locator(".open-collection-line")).to_contain_text("only looking at Kitchen", timeout=15000)
+        self.assertEqual(self.open_database(), "stikling-" + X)
+        self.assertTrue(self.has_plant(plant))
+        self.page.goto(WEB + "/plants/new")
+        expect(self.page.get_by_text("only open to look at", exact=False)).to_be_visible(timeout=15000)
+
+        self.page.goto(WEB + "/account")
+        with self.page.expect_download():
+            self.button("Save a backup").click()
+        self.button("Close it").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertEqual(self.open_database(), "stikling")
+
+        # Another person who signs in finds it too, and can take it off the device
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.sign_in()
+        row = self.copy_row("Kitchen")
+        row.get_by_role("button", name="Remove from this device").click()
+        expect(row.locator(".confirm-card")).to_contain_text("What hasn't been sent is lost")
+        self.button("Remove").click()
+        expect(row).to_have_count(0)
+        self.wait_until_gone("stikling-" + X)
+        self.assertTrue(self.has_plant(main_plant))
+
+    def test_a_copy_open_to_look_at_is_never_changed_or_synced(self):
+        _, plant = self.return_with_unsent_work_in_a_separate_copy()
+        self.sign_out()
+        self.copy_row("Kitchen").get_by_role("button", name="Open", exact=True).click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertRaises(Exception, self.add_plant)
+        self.person, self.collections = OTHER, [collection(Y)]
+        self.pushed.clear()
+        self.sign_in()
+        self.assertEqual(self.pushed, [])
+        self.assertEqual(self.open_database(), "stikling-" + X)
+
+        # The person it belongs to signs in, and it goes on as their open collection
+        self.sign_out()
+        self.page.goto(WEB + "/account")
+        self.copy_row("Kitchen").get_by_role("button", name="Open", exact=True).click()
+        self.page.wait_for_url(WEB + "/")
+        self.person, self.collections = PERSON, [collection(X)]
+        self.sign_in()
+        self.assertEqual(self.pushed, [(X, plant)])
+
+    def test_someone_who_kept_apart_can_remove_only_their_own_data(self):
+        self.name = "Anna"
+        self.sign_in()
+        first = self.add_plant()
+        self.sign_out()
+        self.person, self.name = OTHER, "Bo"
+        self.leave_a_separate_copy(Y, "Garden", unsent=False)
+        self.sign_in()
+        self.people_row("Garden").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.button("Sign out").click()
+        expect(self.button("Keep and sign out")).to_be_enabled()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        copies = self.page.locator(".confirm-card li")
+        expect(copies).to_have_count(2)
+        expect(copies.nth(0)).to_contain_text("Garden")
+        expect(copies.nth(1)).to_contain_text("Anna kept it on this device")
+        self.button("Remove and sign out").click()
+        self.page.wait_for_url(WEB + "/")
+        self.wait_until_gone("stikling-" + Y)
+        self.assertTrue(self.in_database("stikling", first))
+
+    def test_deleting_the_account_takes_the_right_copies_when_the_list_is_another_persons(self):
+        nobodys = self.plant_before_first_sign_in()
+        self.leave_a_separate_copy(X, "Kitchen")
+        self.person = OTHER
+        theirs = self.leave_a_separate_copy(Y, "Garden")
+        self.person, self.collections = PERSON, [collection(X)]
+        self.delete_before_the_list_is_fetched()
+        self.assertTrue(self.in_database("stikling-" + Y, theirs))
+        self.wait_until_gone("stikling-" + X)
+        self.assertTrue(self.in_database("stikling", nobodys))
+
+    def test_removing_the_data_leaves_another_persons_copy_of_the_same_collection(self):
+        self.name = "Anna"
+        self.hand_over()
+        self.sign_out()
+        self.person, self.name = OTHER, "Bo"
+        self.collections = [collection(Y), collection(X, owner=False)]
+        self.sign_in()
+        self.people_row("Kitchen").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.offline = True
+        theirs = self.add_plant()
+        self.sign_out()
+        self.offline = False
+        self.person, self.name, self.collections = PERSON, "Anna", [collection(X)]
+        self.sign_in()
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        card = self.page.locator(".confirm-card")
+        expect(card).not_to_contain_text("made here")
+        self.button("Remove and sign out").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertTrue(self.in_database("stikling-" + X, theirs))
+        self.page.goto(WEB + "/account")
+        expect(self.copy_row("Kitchen")).to_contain_text("Bo kept it on this device")
+
+    def test_the_question_returns_while_main_holds_a_lost_collection(self):
+        self.hand_over()
+        self.open_garden()
+        self.collections = [collection(Y)]
+        self.sign_out()
+        for _ in range(2):
+            self.sign_in()
+            expect(self.button("Sync with “Garden”")).to_be_visible()
+            expect(self.button("Keep these plants apart and open “Garden”")).to_be_visible()
+            self.sign_out()
+        self.sign_in()
+        self.button("Keep these plants apart and open “Garden”").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertEqual(self.open_database(), "stikling-" + Y)
+
+    def test_main_can_be_opened_after_membership_of_its_collection_is_lost(self):
+        main_plant, _ = self.claim_main_beside_an_unsent_separate_copy()
+        self.collections = [collection(Y)]
+        self.sync()
+        self.people_row("Kitchen").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        self.button("Open the other copy").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertEqual(self.open_database(), "stikling")
+        self.assertTrue(self.has_plant(main_plant))
+
+    def test_opening_your_own_collection_leads_to_main_while_it_holds_a_lost_one(self):
+        main_plant, _ = self.claim_main_beside_an_unsent_separate_copy()
+        self.collections = [collection(Y)]
+        self.sync()
+        self.people_row("Kitchen").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.sync()
+        with self.page.expect_navigation():
+            self.people_row("Garden").get_by_role("button", name="Open").click()
+        self.assertEqual(self.open_database(), "stikling")
+        self.wait_until_gone("stikling-" + Y)
+        expect(self.button("Sync with “Garden”")).to_be_visible(timeout=15000)
+
+    def test_work_saved_by_another_person_in_an_older_version_is_asked_about(self):
+        self.sign_in()
+        self.add_plant()
+        self.sync()
+        self.sign_out()
+        self.pushed.clear()
+        # An older version leaves no sign-in in the database, only whose list it used last
+        self.page.evaluate("person => localStorage.setItem('stikling-current-person', person)", OTHER)
+        self.add_plant()
+        self.sign_in()
+        self.assertEqual(self.pushed, [])
+        expect(self.button("Sync with “Kitchen”")).to_be_visible()
+
+    def test_deleting_an_account_names_what_stays_and_never_calls_the_device_empty(self):
+        self.name = "Anna"
+        self.sign_in()
+        self.offline = True
+        self.add_plant()
+        self.sign_out()
+        self.offline = False
+        self.person, self.name, self.collections = OTHER, "Bo", [collection(Y)]
+        self.sign_in()
+        self.button("Delete account").click()
+        card = self.page.locator(".confirm-card-danger")
+        expect(card).to_be_visible()
+        if self.page.locator("#delete-here-too").count():
+            self.page.locator("#delete-here-too").check()
+        expect(card).not_to_contain_text("empty afterwards")
+        expect(card.locator("li")).to_contain_text("Anna kept it on this device")
+        expect(card.locator("li")).to_contain_text("1 change hasn't been sent")
+
+    def test_a_removal_that_fails_after_signing_out_says_so_and_can_be_tried_again(self):
+        self.sign_in()
+        plant = self.add_plant()
+        self.sync()
+        self.button("Sign out").click()
+        expect(self.button("Remove and sign out")).to_be_enabled()
+        self.page.evaluate("""() => {
+            const clear = IDBObjectStore.prototype.clear;
+            IDBObjectStore.prototype.clear = function() { this.transaction.abort(); };
+            window.repair = () => IDBObjectStore.prototype.clear = clear;
+        }""")
+        self.button("Remove and sign out").click()
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible()
+        expect(self.page.get_by_text("Couldn't finish signing out", exact=False)).to_have_count(0)
+        card = self.page.locator(".confirm-card")
+        expect(card).to_contain_text("You're signed out, but this is still on the device")
+        expect(card).to_contain_text("Kitchen")
+        self.assertTrue(self.has_plant(plant))
+        self.page.evaluate("() => { window.repair(); }")
+        self.button("Try to remove it again").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertFalse(self.has_plant(plant))
+
+    def test_removing_a_lost_collection_mentions_what_was_never_sent(self):
+        self.claim_main_beside_an_unsent_separate_copy()
+        self.collections = [collection(Y)]
+        self.sync()
+        self.people_row("Kitchen").get_by_role("button", name="Open").click()
+        self.page.wait_for_url(WEB + "/")
+        self.page.goto(WEB + "/account")
+        self.button("Remove from this device").click()
+        expect(self.page.locator(".confirm-card-danger")).to_contain_text("1 change hasn't been sent")
+
+    def test_signing_out_does_not_wait_for_a_whole_sync_in_another_tab(self):
+        self.sign_in()
+        self.button("Sign out").click()
+        expect(self.button("Keep and sign out")).to_be_enabled()
+
+        # Another tab is in a long sync, where each page of records takes a second and there is always one more
+        other = self.context.new_page()
+        other.add_init_script("""const ask = window.fetch;
+            window.fetch = async (request, ...rest) => {
+                if ((request.url ?? String(request)).includes('/records?'))
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                return ask(request, ...rest);
+            };""")
+
+        def respond(route):
+            if route.request.method == "GET" and "/records?" in route.request.url:
+                route.fulfill(json=dict(records=[], next=1, more=True))
+            else:
+                self.respond(route)
+
+        other.route(re.compile(r"^https?://(?!" + re.escape(urlparse(WEB).netloc) + r"/)"), respond)
+        with other.expect_request("**/records*"):
+            other.goto(WEB + "/account")
+        self.button("Keep and sign out").click()
+        expect(self.page.get_by_text("Not signed in", exact=True)).to_be_visible(timeout=10000)
+        other.close()
+
+    def test_a_member_can_leave_the_collection_main_holds(self):
+        self.collections = [collection(X, owner=False)]
+        self.sign_in()
+        plant = self.add_plant()
+        self.sync()
+        expect(self.button("Leave this collection")).to_be_visible()
+        self.button("Leave this collection").click()
+        expect(self.button("Leave")).to_be_enabled()
+        self.button("Leave").click()
+        self.page.wait_for_url(WEB + "/")
+        self.assertFalse(self.has_plant(plant))
 
     def test_sync_goes_on_when_the_session_could_not_be_ended(self):
         self.sign_in()

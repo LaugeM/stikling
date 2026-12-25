@@ -8,6 +8,8 @@
 // a lower case GUID with dashes means the main one. Switching sets the key and reloads the app.
 const MAIN_DB = "stikling";
 const OPEN_KEY = "stikling-open-collection";
+// Set to the same id while that copy is only open to look at (CollectionsService.LookAtAsync)
+const LOOK_KEY = "stikling-looking-at";
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DB_VERSION = 41;
 
@@ -21,6 +23,7 @@ const NOT_RECORDS = new Set(["photoBlobs", "changes", "syncState", "photoUploads
 
 let dbPromise;
 let openName;
+let looking = false;
 
 // What the other modules keep of a database's contents, like image addresses, is let go when
 // another database is opened or the data is removed. They register here
@@ -40,11 +43,28 @@ export function openDatabaseName() {
     let id = null;
     try {
         id = localStorage.getItem(OPEN_KEY);
+        looking = !!id && localStorage.getItem(LOOK_KEY) === id;
     } catch {
         // Blocked storage means the main database
     }
     openName = id && GUID.test(id) ? `${MAIN_DB}-${id}` : MAIN_DB;
     return openName;
+}
+
+// Whether the open copy is only there to look at. Nothing is written to it then, not even what the app does by itself.
+function onlyLooking() {
+    openDatabaseName();
+    return looking;
+}
+
+// The copy turned out to be of a collection the person is in, so it goes on as the open one
+export function stopLooking() {
+    looking = false;
+    try {
+        localStorage.removeItem(LOOK_KEY);
+    } catch {
+        // Nothing was remembered
+    }
 }
 
 function openDb() {
@@ -276,7 +296,11 @@ function openNamed(name) {
 // Runs work in one transaction over the stores, and resolves once it has committed. The work
 // returns a function that gives the result, since requests only have theirs by then.
 async function transact(storeNames, mode, work) {
-    const db = await openDb();
+    if (mode === "readwrite" && onlyLooking()) throw new Error("This copy is only open to look at");
+    return transactIn(await openDb(), storeNames, mode, work);
+}
+
+function transactIn(db, storeNames, mode, work) {
     return new Promise((resolve, reject) => {
         const tx = db.transaction(storeNames, mode);
         const result = work(tx);
@@ -345,6 +369,8 @@ function webName(name) {
 }
 
 export async function put(storeName, value, insertOnly = false) {
+    // How the app looks is saved with the collection. While only looking, a change to it lasts until the app reloads
+    if (storeName === "settings" && onlyLooking()) return insertOnly ? false : undefined;
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));
         return;
@@ -492,6 +518,7 @@ function deletedDay(record) {
 // A deleted photo keeps its images for 30 days so it can be put back. This frees the images of the ones
 // deleted before the cutoff, and takes them off both photo lists. The photo records stay.
 export async function freeDeletedPhotoImages(cutoff) {
+    if (onlyLooking()) return;
     const before = Date.parse(cutoff);
     await transact(["photos", "photoBlobs", "photoUploads", "photoDownloads"], "readwrite", tx => {
         const request = tx.objectStore("photos").getAll();
@@ -642,7 +669,9 @@ const failedSignOuts = new Set();
 // lastSynced is the owner and collection of the main database's last sync, when an earlier version made
 // it in the session that is still going (AccountService checks that). Only what is known on the first load
 // after the update counts, and it is dropped for good once a later load can't say the same.
-export async function noteSignIn(subject, lastSynced = null) {
+// lastPerson is who this device last asked the server about. An earlier version never wrote a sign-in down here, so
+// when that is somebody else than the main database's own, they have been signed in with it since.
+export async function noteSignIn(subject, lastSynced = null, lastPerson = null) {
     function note(store, name) {
         const kept = store.get("kept");
         kept.onsuccess = () => signOutAtLoad.set(name, kept.result?.attempt);
@@ -652,7 +681,9 @@ export async function noteSignIn(subject, lastSynced = null) {
             const previous = destination.result ?? first.result;
             const synced = name === MAIN_DB ? lastSynced : null;
             if (!previous) store.put({ ...synced, id: "firstSignIn", subject });
-            else if (previous.subject !== subject) store.put({ id: "differentSignIn" });
+            else if (previous.subject !== subject || (name === MAIN_DB && lastPerson
+                && destination.result?.personId && destination.result.personId !== lastPerson))
+                store.put({ id: "differentSignIn" });
             if (first.result?.personId && (first.result.subject !== subject
                 || first.result.personId !== synced?.personId || first.result.collectionId !== synced.collectionId))
                 store.put({ id: "firstSignIn", subject: first.result.subject });
@@ -660,7 +691,7 @@ export async function noteSignIn(subject, lastSynced = null) {
     }
     await changeMain(["syncState"], store => note(store, MAIN_DB));
     const name = openDatabaseName();
-    if (name !== MAIN_DB)
+    if (name !== MAIN_DB && !looking)
         await transact("syncState", "readwrite", tx => note(tx.objectStore("syncState"), name));
 }
 
@@ -767,7 +798,7 @@ export async function forgetSyncState(attempt = null) {
     }
     // Signed out edits always go to main, even if resetting the second database fails.
     await changeMain(["syncState"], forget);
-    if (openDatabaseName() === MAIN_DB) return;
+    if (openDatabaseName() === MAIN_DB || looking) return;
     try {
         await transact("syncState", "readwrite", tx => forget(tx.objectStore("syncState")));
     } catch (error) {
@@ -796,7 +827,7 @@ export async function resumeAfterFailedSignOut(attempt) {
     try {
         await changeMain(["syncState"], resume);
     } finally {
-        if (openDatabaseName() !== MAIN_DB)
+        if (openDatabaseName() !== MAIN_DB && !looking)
             await transact("syncState", "readwrite", tx => resume(tx.objectStore("syncState")));
     }
 }
@@ -1066,18 +1097,10 @@ export async function countFileUploads() {
     return await run("fileUploads", "readonly", store => store.count());
 }
 
-// Empties every store of the main database, for signing out and removing the data from this device.
-// The databases of other collections are deleted instead, see deleteCollectionDatabase.
-export async function clearAll() {
-    await changeMain(null, store => store.clear());
-    forgetData();
-}
-
-// Does the same to each of the named stores of the main database, or to all of them, in one step
-async function changeMain(stores, change, mode = "readwrite") {
+// Makes the same change to each of the named stores of the main database in one step, whichever one is open
+async function changeMain(names, change, mode = "readwrite") {
     const inUse = openDatabaseName() === MAIN_DB;
     const db = inUse ? await openDb() : await openNamed(MAIN_DB);
-    const names = stores ?? Array.from(db.objectStoreNames);
     try {
         await new Promise((resolve, reject) => {
             const tx = db.transaction(names, mode);
@@ -1094,8 +1117,7 @@ async function changeMain(stores, change, mode = "readwrite") {
 
 // Opening an absent database would create it. Abort that upgrade so an invitation
 // alone never makes a separate database or prevents the first sync of the main one.
-async function existingCollection(id) {
-    const name = MAIN_DB + "-" + id;
+async function openExisting(name) {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(name);
         request.onupgradeneeded = () => request.transaction.abort();
@@ -1104,61 +1126,177 @@ async function existingCollection(id) {
     });
 }
 
+const SETTINGS_CHANGE = "settings/5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51";
+const nameOf = id => id ? `${MAIN_DB}-${id}` : MAIN_DB;
+
 export async function hasSeparateDatabase(id) {
-    const db = await existingCollection(id);
+    const db = await openExisting(nameOf(id));
     db?.close();
     return !!db;
 }
 
-export async function countSharedUnsent(ids) {
-    let pending = 0, photos = 0;
-    for (const id of ids) {
-        const db = await existingCollection(id);
-        if (!db) continue;
+// Every list of collections kept on this device, whoever's it is, as CollectionRegistry writes them
+function savedLists() {
+    const lists = [];
+    for (const key of storedKeys("stikling-collections-")) {
         try {
-            const names = ["changes", "photoUploads", "fileUploads"].filter(n => db.objectStoreNames.contains(n));
-            if (!names.length) continue;
-            await new Promise((resolve, reject) => {
-                const tx = db.transaction(names);
-                for (const name of names) {
-                    const count = tx.objectStore(name).count();
-                    count.onsuccess = () => {
-                        if (name === "changes") pending += count.result;
-                        else photos += count.result;
-                    };
-                }
-                tx.oncomplete = resolve;
-                tx.onabort = () => reject(tx.error);
-            });
-        } finally {
-            db.close();
+            const list = JSON.parse(localStorage.getItem(key));
+            if (Array.isArray(list?.collections)) lists.push(list);
+        } catch {
+            // One that can't be read has nothing to say
         }
     }
-    return [pending, photos];
+    return lists;
 }
 
-// Deletes the database of a collection, with everything in it. Never the main one. Rejects when
-// the delete itself fails; when another tab keeps it open, that tab closes its connection by
-// itself (onversionchange) and the delete goes through after. The connection open here is
-// closed, but the name in use is NOT switched back: the caller does that with openCollection,
-// once any sync on the collection has been stopped, so a sync that is still running can never
-// write into the main database by mistake.
-export async function deleteCollectionDatabase(collectionId) {
-    const id = String(collectionId).toLowerCase();
-    if (!GUID.test(id)) return;
+function storedKeys(prefix) {
+    const keys = [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key?.startsWith(prefix)) keys.push(key);
+        }
+    } catch {
+        // Blocked storage holds nothing
+    }
+    return keys;
+}
 
-    const name = `${MAIN_DB}-${id}`;
+// The ids of the collections that have a database of their own here. Where the browser can't list its databases,
+// every id anyone's list or the kept times name is a place to look, and each is looked for.
+export async function separateIds() {
+    if (indexedDB.databases) {
+        const found = (await indexedDB.databases()).map(d => d.name ?? "");
+        return found.filter(name => name.startsWith(MAIN_DB + "-")).map(name => name.slice(MAIN_DB.length + 1)).filter(id => GUID.test(id));
+    }
+
+    const places = new Set(savedLists().flatMap(list => list.collections.map(c => c?.id)));
+    for (const prefix of ["stikling-last-sync-", "stikling-last-backup-"])
+        for (const key of storedKeys(prefix)) places.add(key.slice(prefix.length));
+    for (const key of storedKeys(OPEN_KEY)) places.add(localStorage.getItem(key));
+
+    const ids = [];
+    for (const id of places)
+        if (GUID.test(id) && await hasSeparateDatabase(id)) ids.push(id);
+    return ids;
+}
+
+// Every copy on this device, main first, as each describes itself. DeviceCopy in C# is the same record, and
+// DeviceCopies decides what may be done with them.
+export async function listCopies() {
+    const lists = savedLists();
+    const copies = [];
+    for (const id of [null, ...await separateIds()]) {
+        const copy = await describe(id, lists);
+        if (copy) copies.push(copy);
+    }
+    return copies;
+}
+
+async function describe(id, lists) {
+    const db = await openExisting(nameOf(id));
+    if (!db) return null;
+    try {
+        const names = Array.from(db.objectStoreNames);
+        // Made by something else than the app, or never filled
+        if (!names.includes("syncState")) return null;
+
+        return await transactIn(db, names, "readonly", tx => {
+            const [destination, state, kept] = ["destination", "state", "kept"].map(key => tx.objectStore("syncState").get(key));
+            const records = collectionStores(names).map(name => tx.objectStore(name).count());
+            const counted = countUnsent(tx, names);
+            const settings = tx.objectStore("changes").count(SETTINGS_CHANGE);
+            return () => {
+                const unsent = counted();
+                const held = records.reduce((sum, request) => sum + request.result, 0);
+                const known = destination.result;
+                const collectionId = id ?? state.result?.collectionId ?? kept.result?.collectionId ?? known?.collectionId ?? null;
+                return {
+                    id, collectionId, ...unsent, records: held,
+                    personId: known?.personId ?? null,
+                    subject: known?.subject ?? null,
+                    ...nameFor(collectionId, known, lists),
+                    // A theme chosen before anything was added is nothing to ask about
+                    onlySettings: held === 0 && unsent.media === 0 && unsent.pending === settings.result,
+                };
+            };
+        });
+    } finally {
+        db.close();
+    }
+}
+
+// What an older version synced has no name in it, so any list that mentions the collection lends one
+function nameFor(collectionId, known, lists) {
+    if (known?.name) return { name: known.name, ownerName: known.ownerName ?? null, personName: known.personName ?? null, isOwner: !!known.isOwner };
+    const mentions = lists.flatMap(list => list.collections.filter(c => c?.id === collectionId).map(entry => ({ list, entry })));
+    const { list, entry } = mentions.find(m => m.list.personId === known?.personId) ?? mentions[0] ?? {};
+    const same = !!list && !!known && list.personId === known.personId;
+    return {
+        name: entry?.name ?? null,
+        ownerName: entry?.ownerName ?? null,
+        personName: same ? list.personName ?? null : null,
+        isOwner: !!known?.isOwner,
+    };
+}
+
+function countUnsent(tx, names) {
+    const [pending, photos, files] = ["changes", "photoUploads", "fileUploads"]
+        .map(name => names.includes(name) ? tx.objectStore(name).count() : { result: 0 });
+    return () => ({ pending: pending.result, media: photos.result + files.result });
+}
+
+// Takes one copy off the device: the main database is emptied, and any other one is deleted. "shown" is the copy
+// as the person saw it before saying yes. When it has since become somebody else's, or holds more that isn't sent,
+// nothing is removed and the answer is false. The caller keeps other tabs from syncing meanwhile.
+//
+// The name in use is NOT switched back when the open copy goes: the caller does that with openCollection, once any
+// sync on it has been stopped, so one that is still running can never write into the main database by mistake.
+export async function removeCopy(id, shown) {
+    if (id && !GUID.test(id)) return false;
+    const name = nameOf(id);
+    const db = await openExisting(name);
+    if (!db) return true;
+
+    let same = false;
+    try {
+        const names = Array.from(db.objectStoreNames);
+        await transactIn(db, names, "readwrite", tx => {
+            const unsent = countUnsent(tx, names);
+            const destination = tx.objectStore("syncState").get("destination");
+            destination.onsuccess = () => {
+                const { pending, media } = unsent();
+                same = (destination.result?.subject ?? null) === (shown.subject ?? null)
+                    && pending <= shown.pending && media <= shown.media;
+                if (same) for (const store of names) tx.objectStore(store).clear();
+            };
+        });
+    } finally {
+        db.close();
+    }
+    if (!same) return false;
+
+    if (id) await deleteEmptied(name);
+    if (openDatabaseName() === name) forgetData();
+    return true;
+}
+
+// The data is gone by now, so a database that can't be deleted, or that another tab holds on to for a moment, is no
+// failure. An empty one is never listed.
+async function deleteEmptied(name) {
     if (openName === name) {
         const db = await dbPromise?.catch(() => null);
         db?.close();
         dbPromise = undefined;
     }
 
-    await new Promise((resolve, reject) => {
+    await new Promise(resolve => {
         const request = indexedDB.deleteDatabase(name);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error ?? new Error(`Could not delete the "${name}" database`));
-        request.onblocked = () => resolve();
+        request.onsuccess = request.onblocked = () => resolve();
+        request.onerror = () => {
+            console.warn(`Could not delete the emptied "${name}" database`, request.error);
+            resolve();
+        };
     });
 }
 
@@ -1171,9 +1309,11 @@ export async function openCollection(collectionId) {
     try {
         if (id) localStorage.setItem(OPEN_KEY, id);
         else localStorage.removeItem(OPEN_KEY);
+        localStorage.removeItem(LOOK_KEY);
     } catch {
         // Blocked storage means the choice only lasts until the reload
     }
+    looking = false;
     if (openName === name) return;
     const db = await dbPromise?.catch(() => null);
     db?.close();

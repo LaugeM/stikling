@@ -76,7 +76,7 @@ test("switching collection and removing the data revoke the cached URLs", async 
     await db.openCollection(null);
     await db.putPhotoImages("clear", new Blob(["x"]), null, false);
     const cleared = await photos.getUrl("clear");
-    await db.clearAll();
+    await db.removeCopy(null, { pending: 99, media: 99 });
     assert.ok(fake.urls.revoked.includes(cleared));
 });
 
