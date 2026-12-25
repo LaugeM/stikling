@@ -444,11 +444,14 @@ export async function putMany(storeName, values) {
         return;
     }
 
-    await transact([storeName, "changes"], "readwrite", tx => {
+    // A file written deleted frees its bytes in the same step, like put does
+    const files = storeName === "files";
+    await transact(files ? [storeName, "changes", "fileBlobs", "fileUploads"] : [storeName, "changes"], "readwrite", tx => {
         const store = tx.objectStore(storeName);
         for (const value of values) {
             store.put(value);
             noteChange(tx, storeName, value.id);
+            if (files && deletedDay(value)) forgetFile(tx, value.id);
         }
     });
 }
