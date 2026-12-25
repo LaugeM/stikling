@@ -3,7 +3,7 @@
 
 import { openDatabaseName } from "./db.js";
 
-const EVERY = 5 * 60 * 1000;
+const EVERY = 12 * 60 * 1000;
 
 let runner = null;
 let timer = null;
@@ -94,6 +94,9 @@ export function forget() {
     if (timer !== null) {
         clearInterval(timer);
         timer = null;
+        window.removeEventListener("online", connection);
+        window.removeEventListener("offline", connection);
+        document.removeEventListener("visibilitychange", nudge);
     }
     if (channel) {
         channel.close();

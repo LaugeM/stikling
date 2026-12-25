@@ -35,11 +35,11 @@ Run the tests:
 
 ```bash
 dotnet test Stikling.slnx
-node --test
+node --test "tests/js/*.test.mjs"
 python -m unittest
 ```
 
-The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Storage) in containers, so [Docker Desktop](https://www.docker.com/products/docker-desktop/) has to be running. `node --test` runs the tests of the JavaScript modules in `tests/js`, and `python -m unittest` the tests of the scripts in `.github/scripts`, `tools/git` and `tools/phone`, both from the repository root. The same checks run on every pull request, with a scan for secrets, a build of the Bicep and a check for NuGet packages with known vulnerabilities.
+The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Storage) in containers, so [Docker Desktop](https://www.docker.com/products/docker-desktop/) has to be running. `node --test "tests/js/*.test.mjs"` runs the tests of the JavaScript modules in `tests/js` without picking up generated Gradle JavaScript files under `android/`, and `python -m unittest` runs the tests of the scripts in `.github/scripts`, `tools/git` and `tools/phone`, both from the repository root. The same checks run on every pull request, with a scan for secrets, a build of the Bicep and a check for NuGet packages with known vulnerabilities.
 
 ### Android
 

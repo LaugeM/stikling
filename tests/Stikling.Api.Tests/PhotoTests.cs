@@ -12,7 +12,7 @@ using static Stikling.Api.People.MeEndpoints;
 
 namespace Stikling.Api.Tests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiCollection.Access)]
 public class PhotoTests(ApiFactory api)
 {
     private static readonly DateTimeOffset Monday = new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero);

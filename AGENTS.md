@@ -14,7 +14,7 @@ Blazor WebAssembly PWA. Everything is stored on the device in IndexedDB. When so
 - [tests/golden-vectors](tests/golden-vectors/README.md): the Android tests read these examples of Core's rules. Regenerate them when a covered rule changes.
 - `tests/Stikling.Web.Tests`: bUnit tests of components.
 - `tests/Stikling.Api.Tests`: the API's endpoints, against a real SQL Server and Azurite that Testcontainers starts in Docker.
-- `tests/js` and `tests/python`: the JavaScript modules (`node --test`) and the scripts in `.github/scripts`, `tools/git` and `tools/phone` (`python -m unittest`).
+- `tests/js` and `tests/python`: the JavaScript modules (`node --test "tests/js/*.test.mjs"`) and the scripts in `.github/scripts`, `tools/git` and `tools/phone` (`python -m unittest`).
 - `tools/plant-names`: builds `wwwroot/data/plant-names.json`, the names the genus, species and cultivar fields suggest. Its README says how to add names. Never edit the JSON by hand.
 - `infra`: the hosted API's Azure resources, in Bicep, deployed by hand. `docs/ops/hosting.md` has the details.
 
@@ -47,7 +47,7 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 ## Before opening a pull request
 
 - Commit with the name and address git is already set up with. If there are none, as in a new cloud environment, stop and ask. Never make up an identity: the address can belong to a stranger, who then gets the credit on GitHub. The label `other-authors` turns off the check of this in CI, and only a person adds it.
-- **Web, API or shared changes:** build with `dotnet build Stikling.slnx` (no warnings), and run `dotnet test Stikling.slnx` (Docker running), `node --test` and `python -m unittest`. Check any web UI change in a browser at phone width, on a wider screen and in dark mode. Clear the test data afterwards with `indexedDB.deleteDatabase("stikling")` from the page, then reload.
+- **Web, API or shared changes:** build with `dotnet build Stikling.slnx` (no warnings), and run `dotnet test Stikling.slnx` (Docker running), `node --test "tests/js/*.test.mjs"` and `python -m unittest`. Check any web UI change in a browser at phone width, on a wider screen and in dark mode. Clear the test data afterwards with `indexedDB.deleteDatabase("stikling")` from the page, then reload.
 - **Android changes:** run the full Gradle check from `android/` (`./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, or `.\gradlew.bat` in PowerShell, see [android/README.md](android/README.md)) and `python -m unittest` from the repository root. When `:core` or `:storage-contract` changed, also check the JavaScript target if Node 24 is available. When the UI changed, check it on a phone or emulator as described in `docs/dev/phone.md`.
 - **Both stacks or golden vectors:** run both sets of checks, and regenerate [tests/golden-vectors](tests/golden-vectors/README.md) when a covered rule changes.
 - In the pull request, say how the change was checked and whether reverting it would undo it. Raising `DB_VERSION`, migrating stored data, a server migration, or anything that deletes can't be undone by a revert, since devices or the server keep what the new version wrote. Say that near the top.
