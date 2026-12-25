@@ -24,3 +24,58 @@ test("cancelWaiting gives up a wait for another tab's lock without failing", asy
 
     assert.equal(ran, false);
 });
+
+test("watch polls every 12 minutes and forget removes all DOM listeners and the timer", async () => {
+    const fake = install();
+    const windowListeners = new Map();
+    const docListeners = new Map();
+    const track = (map) => ({
+        addEventListener(type, fn) {
+            if (!map.has(type)) map.set(type, new Set());
+            map.get(type).add(fn);
+        },
+        removeEventListener(type, fn) {
+            map.get(type)?.delete(fn);
+        }
+    });
+    Object.assign(fake.window, track(windowListeners));
+    Object.assign(globalThis.document, { visibilityState: "visible", ...track(docListeners) });
+
+    let scheduledMs = null;
+    let clearedId = null;
+    const origSetInterval = globalThis.setInterval;
+    const origClearInterval = globalThis.clearInterval;
+    globalThis.setInterval = (fn, ms) => { scheduledMs = ms; return 42; };
+    globalThis.clearInterval = (id) => { clearedId = id; };
+
+    try {
+        const sync = await importFresh(SYNC, "listeners");
+        const calls = [];
+        const dotnet = { invokeMethodAsync: (...args) => calls.push(args) };
+
+        sync.watch(dotnet);
+
+        assert.equal(scheduledMs, 12 * 60 * 1000);
+        assert.equal(windowListeners.get("online")?.size, 1);
+        assert.equal(windowListeners.get("offline")?.size, 1);
+        assert.equal(docListeners.get("visibilitychange")?.size, 1);
+
+        sync.forget();
+
+        assert.equal(clearedId, 42);
+        assert.equal(windowListeners.get("online")?.size, 0);
+        assert.equal(windowListeners.get("offline")?.size, 0);
+        assert.equal(docListeners.get("visibilitychange")?.size, 0);
+
+        // Watching again after forget attaches listeners cleanly
+        sync.watch(dotnet);
+        assert.equal(windowListeners.get("online")?.size, 1);
+        assert.equal(windowListeners.get("offline")?.size, 1);
+        assert.equal(docListeners.get("visibilitychange")?.size, 1);
+
+        sync.forget();
+    } finally {
+        globalThis.setInterval = origSetInterval;
+        globalThis.clearInterval = origClearInterval;
+    }
+});
