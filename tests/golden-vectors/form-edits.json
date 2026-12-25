@@ -319,7 +319,7 @@
                 "nickname": "Newer"
               },
               "wasTyped": true,
-              "choice": "Mine"
+              "choice": null
             }
           ],
           "reasons": []
@@ -418,7 +418,7 @@
                 "nickname": "Newer"
               },
               "wasTyped": true,
-              "choice": "Newer"
+              "choice": null
             }
           ],
           "reasons": []
@@ -517,7 +517,7 @@
                 "nickname": "Newer"
               },
               "wasTyped": true,
-              "choice": "Mine"
+              "choice": null
             },
             {
               "fields": [
@@ -650,10 +650,10 @@
                 "nickname": "Typed"
               },
               "newer": {
-                "nickname": "Newest"
+                "nickname": "Newer"
               },
               "wasTyped": true,
-              "choice": "Mine"
+              "choice": null
             }
           ],
           "reasons": []
@@ -761,7 +761,7 @@
                 "nickname": "Newer"
               },
               "wasTyped": true,
-              "choice": "Mine"
+              "choice": null
             }
           ],
           "reasons": []
@@ -854,13 +854,13 @@
               ],
               "key": null,
               "mine": {
-                "nickname": "Typed more"
+                "nickname": "Typed"
               },
               "newer": {
                 "nickname": "Newer"
               },
               "wasTyped": true,
-              "choice": "Newer"
+              "choice": null
             }
           ],
           "reasons": []
@@ -971,7 +971,7 @@
                 "quarantineDays": 14
               },
               "wasTyped": true,
-              "choice": "Mine"
+              "choice": null
             }
           ],
           "reasons": []
@@ -1229,7 +1229,7 @@
                 "ownFields": "Newer"
               },
               "wasTyped": true,
-              "choice": "Mine"
+              "choice": null
             }
           ],
           "reasons": []
@@ -1356,7 +1356,7 @@
                 "notes": "Newer"
               },
               "wasTyped": false,
-              "choice": "Newer"
+              "choice": null
             }
           ],
           "reasons": [
@@ -1377,7 +1377,7 @@
                 "notes": "Newer"
               },
               "wasTyped": false,
-              "choice": "Mine"
+              "choice": "Newer"
             }
           ],
           "reasons": [
@@ -1425,7 +1425,7 @@
           "nickname": null,
           "notes": null,
           "quarantinedSince": "2026-10-23",
-          "quarantineDays": 14,
+          "quarantineDays": null,
           "tags": [],
           "ownFields": {}
         },
@@ -1435,7 +1435,7 @@
               "nickname": "Typed",
               "notes": null,
               "quarantinedSince": "2026-10-23",
-              "quarantineDays": 14,
+              "quarantineDays": null,
               "tags": [],
               "ownFields": {}
             },
@@ -1455,7 +1455,37 @@
       },
       "expected": [
         {
-          "refused": [
+          "asked": [
+            {
+              "fields": [
+                "notes"
+              ],
+              "key": null,
+              "mine": {
+                "notes": null
+              },
+              "newer": {
+                "notes": "Newer"
+              },
+              "wasTyped": false,
+              "choice": null
+            },
+            {
+              "fields": [
+                "quarantineDays"
+              ],
+              "key": null,
+              "mine": {
+                "quarantineDays": null
+              },
+              "newer": {
+                "quarantineDays": 20
+              },
+              "wasTyped": false,
+              "choice": null
+            }
+          ],
+          "reasons": [
             "nickname+notes",
             "nickname+quarantineDays"
           ]

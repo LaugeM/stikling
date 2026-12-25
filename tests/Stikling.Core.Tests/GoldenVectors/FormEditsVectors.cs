@@ -72,7 +72,7 @@ public partial class GoldenVectors
                     new Save(p => p.Nickname = "Typed", p => p.Notes = "Newer", ("notes", newer)),
                     new Save(p => p.Nickname = "Typed", p => p.Notes = "Newer", ("notes", mine))),
                 await CaseAsync("Two newer values that only fit when both are left out are asked about together.",
-                    p => (p.Nickname, p.Notes) = (null, null), [["nickname", "notes"], ["nickname", "quarantineDays"]],
+                    p => (p.Nickname, p.Notes, p.QuarantineDays) = (null, null, null), [["nickname", "notes"], ["nickname", "quarantineDays"]],
                     new Save(p => p.Nickname = "Typed", p => (p.Notes, p.QuarantineDays, p.Tags) = ("Newer", 20, ["newer"]))),
                 await CaseAsync("Something wrong that no newer value is to blame for is refused.", p => (p.Nickname, p.Notes) = (null, null), [["nickname", "notes"]],
                     new Save(p => (p.Nickname, p.Notes) = ("Typed", "Typed"), p => p.Tags = ["newer"]))
@@ -116,9 +116,10 @@ public partial class GoldenVectors
                 }, Wrong);
 
                 Assert.Equal(outcome.Saved, written is not null);
+                // Listed now, since the next save changes the questions
                 results.Add(written is not null ? new { saved = Shown(written) }
                     : edit.Conflicts.Count == 0 ? new { refused = outcome.Errors }
-                    : new { asked = edit.Conflicts.OrderBy(NameOf, StringComparer.Ordinal).Select(c => Asked(c, edit)), reasons = outcome.Errors.Count > 0 ? outcome.Errors : edit.Reasons });
+                    : new { asked = edit.Conflicts.OrderBy(NameOf, StringComparer.Ordinal).Select(c => Asked(c, edit)).ToList(), reasons = outcome.Errors.Count > 0 ? outcome.Errors : edit.Reasons });
             }
             return new Case(name, new { groups = Groups, sets = Sets, keyed = Keyed, notBoth, opened = Shown(Made()), saves = steps }, results);
         }
