@@ -10,6 +10,11 @@
         <div class="alert alert-danger py-2 px-3 mb-3" role="alert">@error</div>
     }
 
+    @if (Edit is { IsAsking: true })
+    {
+        <NewerVersion Edit="Edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="() => OnLeaveDeleted.InvokeAsync()" />
+    }
+
     <div class="mb-3">
         <label class="form-label" for="@dayId">@Strings.Stock.BoughtDay</label>
         <input id="@dayId" type="date" class="form-control" @bind="day" max="@Today.ToString("yyyy-MM-dd")" />
@@ -68,6 +73,14 @@
     [Parameter]
     public bool ShowRaisePot { get; set; }
 
+    /// <summary>The purchase as it was when it was opened, for asking when it was changed elsewhere. Null for a new one.</summary>
+    [Parameter]
+    public RecordEdit? Edit { get; set; }
+
+    /// <summary>The purchase was deleted elsewhere and stays that way.</summary>
+    [Parameter]
+    public EventCallback OnLeaveDeleted { get; set; }
+
     [Parameter, EditorRequired]
     public EventCallback<BoughtDetails> OnSave { get; set; }
 
@@ -84,6 +97,7 @@
     private decimal? amount;
     private decimal? price;
     private string? sellerText;
+    private TypedSeller? typedSeller;
     private bool raisePot = true;
     private bool busy;
     private string? error;
@@ -100,6 +114,7 @@
         var sellers = await SellerService.GetSellersAsync();
         sellerNames = [.. sellers.Live.Select(s => s.Name).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)];
         sellerText = sellers.NameOf(SellerId);
+        typedSeller = new(SellerService, sellerText, SellerId, sellerText, SellerKind.Shop);
     }
 
     private async Task SaveAsync()
@@ -108,8 +123,12 @@
         error = null;
         try
         {
-            var choice = await SellerService.ChooseAsync(sellerText, SellerKind.Shop, SellerId);
-            await OnSave.InvokeAsync(new BoughtDetails(day, amount, price, choice.SellerId, ShowRaisePot && raisePot && amount is > 0));
+            if (typedSeller is null)
+                return;
+            // On a purchase that is stored already the seller is made with the save, which can stop to ask first
+            var choice = Edit is null ? await SellerService.ChooseAsync(sellerText, SellerKind.Shop, SellerId) : await typedSeller.FindAsync(sellerText);
+            typedSeller.NameIn(Edit);
+            await OnSave.InvokeAsync(new BoughtDetails(day, amount, price, choice.SellerId, ShowRaisePot && raisePot && amount is > 0, Edit is null ? null : typedSeller));
         }
         catch (InvalidOperationException e)
         {

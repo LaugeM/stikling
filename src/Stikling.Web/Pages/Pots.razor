@@ -228,6 +228,11 @@
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="busy" GoneNote="@(formPhotos.Count > addedInForm.Count ? Strings.Shared.NewerGonePhotos : null)" OnBringBack="() => SaveAsync(again: false)" OnLeave="LeaveDeletedAsync" />
+        }
+
         <div class="form-actions">
             <button type="button" class="btn btn-primary" disabled="@(busy || googleBusy)" @onclick="() => SaveAsync(again: false)">
                 @(editing is null ? (IsContainer ? Strings.Supplies.PotsSubmitAddContainer : Strings.Supplies.PotsSubmitAddPot) : Strings.Common.Save)
@@ -394,6 +399,7 @@ else
 
     private Pot? draft;
     private Pot? editing;
+    private RecordEdit<Pot>? edit; // null for a new one
     private bool detailsOpen;
     private Guid? confirming;
     private PotLinks inUse = new(0, 0);
@@ -608,6 +614,7 @@ else
     {
         await ThrowAwayAddedPhotosAsync();
         editing = null;
+        edit = null;
         errors = [];
         confirming = null;
         detailsOpen = false;
@@ -635,6 +642,7 @@ else
         detailsOpen = pot.BottomCm is not null || pot.HeightCm is not null || pot.RimMm is not null
             || pot.SelfWatering is not null || !string.IsNullOrWhiteSpace(pot.Notes);
         draft = pot.Copy();
+        edit = new(draft);
         formPhotos = (await PotService.GetPhotosAsync(pot.Id)).ToList();
         removedInForm.Clear();
     }
@@ -644,9 +652,17 @@ else
         await ThrowAwayAddedPhotosAsync();
         draft = null;
         editing = null;
+        edit = null;
         errors = [];
         formPhotos = [];
         removedInForm.Clear();
+    }
+
+    /// <summary>Closes the form of a pot that was deleted elsewhere and stays that way.</summary>
+    private async Task LeaveDeletedAsync()
+    {
+        await CancelAsync();
+        await LoadAsync();
     }
 
     /// <summary>Photos taken in a form that was never saved belong to nothing, so they go again.</summary>
@@ -810,13 +826,10 @@ else
         var saved = false;
         try
         {
-            if (!await PotService.TrySaveAsync(draft, editing is not null, removedInForm))
-            {
-                errors = [GoneMessage(draft)];
-                formPhotos.RemoveAll(photo => addedInForm.Contains(photo.Id));
-                await ThrowAwayAddedPhotosAsync();
+            var outcome = await PotService.SaveAsync(draft, edit, removedInForm);
+            errors = [.. outcome.Errors];
+            if (!outcome.Saved)
                 return;
-            }
             foreach (var id in removedInForm)
                 await DeleteFormPhotoAsync(id);
             addedInForm.Clear();

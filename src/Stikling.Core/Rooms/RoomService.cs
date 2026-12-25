@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Pots;
@@ -245,20 +246,27 @@ public sealed class RoomService(
     }
 
     /// <summary>
-    /// Sets the note of a room or spot. Empty text clears it. Throws when the place isn't there.
+    /// Saves the name or the note typed for a room or spot, or stops to ask when it was changed or deleted
+    /// elsewhere. When it was merged into another one meanwhile, what was typed goes to that one. A name that
+    /// another place has already is for <see cref="RenameAsync"/>, which puts the two together.
     /// </summary>
-    public async Task SetNotesAsync(Guid id, string? text)
+    /// <param name="edit">The place as the form opened it.</param>
+    public Task<EditOutcome> SaveAsync(Place draft, RecordEdit<Place> edit)
     {
-        var all = await places.GetPlacesAsync();
-        if (all.Find(id) is not { } place)
-            throw new ArgumentException(Strings.Shared.RoomGone, nameof(id));
-
-        var notes = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-        if (place.Notes == notes)
-            return;
-        place.Notes = notes;
-        await places.SaveAsync(place);
+        Tidy(draft);
+        return edit.SaveAsync(draft, ReadAsync, (_, record) => places.SaveAsync(record), p => p.Validate());
     }
+
+    /// <summary>What saving does to a place by itself.</summary>
+    public static void Tidy(Place place)
+    {
+        place.Name = RoomName.Clean(place.Name) ?? "";
+        place.Notes = Clean(place.Notes);
+    }
+
+    // A merged place is followed to where it went
+    private async Task<Place?> ReadAsync(Guid id) =>
+        (await places.GetPlacesAsync()).Find(id) is { } live ? live : await places.GetWithDeletedAsync(id);
 
     /// <summary>Sets the directions the windows of a room or spot face. An empty list clears them. Throws when the place isn't there.</summary>
     public async Task SetWindowsAsync(Guid id, IEnumerable<WindowDirection> windows)

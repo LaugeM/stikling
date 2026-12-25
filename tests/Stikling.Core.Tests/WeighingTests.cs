@@ -345,11 +345,15 @@ public sealed class WeighingTests : IDisposable
         Assert.Null(entry.HarvestAmount);
         Assert.Null(entry.HarvestUnit);
 
-        await service.UpdateAsync(new CareLog { Id = entry.Id, OccurredOn = Today, HarvestAmount = 12, HarvestUnit = HarvestUnit.Pieces }, Today);
+        var draft = entry.Copy();
+        (draft.HarvestAmount, draft.HarvestUnit) = (12, HarvestUnit.Pieces);
+        await service.UpdateAsync(draft, new(entry), Today);
         Assert.Equal((12m, HarvestUnit.Pieces), (logs.Logs[0].HarvestAmount, logs.Logs[0].HarvestUnit));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.UpdateAsync(new CareLog { Id = entry.Id, OccurredOn = Today, HarvestAmount = 0, HarvestUnit = HarvestUnit.Pieces }, Today));
+        var nothing = logs.Logs[0].Copy();
+        nothing.HarvestAmount = 0;
+        Assert.NotEmpty((await service.UpdateAsync(nothing, new(logs.Logs[0]), Today)).Errors);
+        Assert.Equal(12m, logs.Logs[0].HarvestAmount);
     }
 
     [Fact]

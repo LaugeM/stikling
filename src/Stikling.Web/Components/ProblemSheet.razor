@@ -16,6 +16,10 @@
     {
         <div class="alert alert-danger py-2 px-3 mb-3" role="alert">@error</div>
     }
+    @if (Question is { } question)
+    {
+        <NewerVersion Edit="question" Busy="busy" GoneNote="@(Existing is null ? Strings.Shared.NewerGoneUpdates : null)" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+    }
 
     @if (checking)
     {
@@ -248,6 +252,15 @@
     private bool confirmDelete;
     private int deletePhotos;
 
+    // The records as they were when the form opened, since the page can load newer ones behind it
+    private Problem? openedProblem;
+    private ProblemUpdate? openedUpdate;
+    private RecordEdit<Problem>? problemEdit;
+    private RecordEdit<ProblemUpdate>? updateEdit;
+
+    private RecordEdit? Question =>
+        problemEdit is { IsAsking: true } ? problemEdit : updateEdit is { IsAsking: true } ? updateEdit : null;
+
     private DateOnly Today => Time.Today();
 
     // Changing what was seen, or correcting an update: the photos stay where they are
@@ -273,6 +286,8 @@
         {
             if (Problem is { } problem)
             {
+                openedProblem = problem.Copy();
+                problemEdit = new(openedProblem);
                 foreach (var sign in problem.KnownSigns)
                     signs.Add(sign);
                 day = problem.StartedOn;
@@ -293,6 +308,8 @@
 
         if (Existing is { } existing)
         {
+            openedUpdate = existing.Copy();
+            updateEdit = new(openedUpdate);
             trend = existing.Trend;
             foreach (var action in existing.KnownDid)
                 did.Add(action);
@@ -366,49 +383,62 @@
         .. Enum.GetValues<T>().Where(v => picked.Contains(v)).Select(v => v.ToString())
     ];
 
+    private Task LeaveDeletedAsync() => ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
+
     private async Task SaveAsync()
     {
         busy = true;
         error = null;
         var saved = false;
+        var outcome = new EditOutcome(true, []);
         try
         {
             var ids = photos.Select(p => p.Id).ToList();
             if (Mode == ProblemSheetMode.Open)
             {
-                var draft = Problem?.Copy() ?? new Problem();
+                var draft = openedProblem?.Copy() ?? new Problem();
                 draft.StartedOn = day;
-                draft.Signs = Names(Problem?.Signs, signs);
+                draft.Signs = Names(openedProblem?.Signs, signs);
                 draft.Note = note;
                 draft.LookAgainOn = LookAgainDay;
-                if (Problem is null)
+                if (problemEdit is null)
                     await Problems.OpenAsync(Plant, draft, ids);
                 else
-                    await Problems.EditAsync(draft);
+                    outcome = await Problems.EditAsync(draft, problemEdit);
             }
             else
             {
-                var draft = Existing?.Copy() ?? new ProblemUpdate();
+                var draft = openedUpdate?.Copy() ?? new ProblemUpdate();
                 draft.OccurredOn = day;
                 draft.Trend = trend;
-                draft.Did = Names(Existing?.Did, did);
+                draft.Did = Names(openedUpdate?.Did, did);
                 draft.Note = note;
                 draft.LookAgainOn = LookAgainDay;
-                if (Existing is null)
+                if (updateEdit is null)
                     await Problems.AddUpdateAsync(Problem!, draft, ids);
                 else
-                    await Problems.EditUpdateAsync(Problem!, draft);
+                    outcome = await Problems.EditUpdateAsync(Problem!, draft, updateEdit);
             }
 
-            if (photos.Count > 0 && Plant.CoverPhotoId is null)
+            error = outcome.Errors.FirstOrDefault();
+            if (outcome.Saved)
             {
-                Plant.CoverPhotoId = PhotoEntries.Cover(photos).Id;
-                await PlantRepository.SaveAsync(Plant);
-            }
+                if (photos.Count > 0)
+                {
+                    var cover = PhotoEntries.Cover(photos).Id;
+                    await PlantRepository.ChangeAsync(Plant, p =>
+                    {
+                        if (p.CoverPhotoId is not null)
+                            return false;
+                        p.CoverPhotoId = cover;
+                        return true;
+                    });
+                }
 
-            photos.Clear(); // they belong to the history line now
-            await RememberDraftAsync();
-            saved = true;
+                photos.Clear(); // they belong to the history line now
+                await RememberDraftAsync();
+                saved = true;
+            }
         }
         catch (ArgumentException ex)
         {

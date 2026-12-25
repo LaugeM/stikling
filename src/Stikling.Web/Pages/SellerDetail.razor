@@ -33,6 +33,10 @@ else
             }
         </div>
     }
+    @if (edit is { IsAsking: true })
+    {
+        <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+    }
 
     <section class="settings-section">
         <h2>@Strings.Supplies.SellerHowTheyDid</h2>
@@ -229,6 +233,8 @@ else
     private SellerKind kind;
     private string? notes;
     private Guid? loadedFor;
+    private Seller? opened;
+    private RecordEdit<Seller>? edit;
 
     private string? mergeTarget
     {
@@ -255,6 +261,9 @@ else
         if (gen != loadGeneration)
             return;
         var found = sellers.Find(Id);
+        // Merged or deleted elsewhere while something is typed here. The page stays, and saving finds out
+        if (loadedFor == Id && found?.Id != Id && edit!.HasTyped(Draft()))
+            return;
         if (found is not null && found.Id != Id)
         {
             // Merged into another one, possibly on another device
@@ -284,6 +293,8 @@ else
                 name = found.Name;
                 kind = found.Kind;
                 notes = found.Notes;
+                opened = found.Copy();
+                edit = new(opened, SellerService.Tidy);
                 loadedFor = found.Id;
                 mode = Mode.None;
                 errors = [];
@@ -298,13 +309,26 @@ else
         mode = Mode.Merging;
     }
 
-    private async Task SaveAsync()
+    private Seller Draft()
     {
-        await RunAsync(async () =>
-        {
-            await SellerService.UpdateAsync(Id, name, kind, notes);
+        var draft = opened!.Copy();
+        (draft.Name, draft.Kind, draft.Notes) = (name, kind, notes);
+        return draft;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        var outcome = await SellerService.SaveAsync(Draft(), edit!);
+        errors = [.. outcome.Errors];
+        if (outcome.Saved)
             loadedFor = null;
-        });
+        return outcome.Saved;
+    });
+
+    private Task LeaveDeletedAsync()
+    {
+        loadedFor = null;
+        return LoadAsync();
     }
 
     private async Task MergeAsync()
@@ -316,6 +340,7 @@ else
         {
             await SellerService.MergeAsync(Id, target);
             Navigation.NavigateTo($"sellers/{target}");
+            return true;
         });
     }
 
@@ -325,18 +350,18 @@ else
         {
             await SellerService.DeleteAsync(Id);
             Navigation.NavigateTo("sellers");
+            return true;
         });
     }
 
-    private async Task RunAsync(Func<Task> work)
+    private async Task RunAsync(Func<Task<bool>> work)
     {
         busy = true;
         errors = [];
         var saved = false;
         try
         {
-            await work();
-            saved = true;
+            saved = await work();
         }
         catch (ArgumentException ex)
         {

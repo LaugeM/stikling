@@ -1,7 +1,11 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 
 namespace Stikling.Core.Pests;
+
+/// <summary>The plants that get a line on their history after a case was saved, and the ones whose line comes off.</summary>
+public sealed record FoundLines(PestCase Case, DateOnly Day, Queue<Guid> Added, Queue<Guid> Removed);
 
 /// <summary>
 /// Marking the plants a pest was seen on. It is the only place that changes
@@ -56,9 +60,47 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
     /// dated the day the case started when it is new, and today otherwise.
     /// </summary>
     public async Task SaveAsync(
-        PestCase item, IReadOnlyCollection<Guid> foundBefore, IReadOnlyList<Plant> plants, Func<Enum, string>? english = null)
+        PestCase item, IReadOnlyCollection<Guid> foundBefore, IReadOnlyList<Plant> plants, Func<Enum, string>? english = null) =>
+        await WriteLinesAsync(await SaveCaseAsync(item, foundBefore, plants), english);
+
+    /// <summary>
+    /// Saves the form of a case that is stored, unless it has to ask first because the case was changed or deleted
+    /// elsewhere. A new status counts from the one the case has now. The lines the plants get come back, for
+    /// <see cref="WriteLinesAsync"/> to write, so a line that fails doesn't look like a case that wasn't saved.
+    /// </summary>
+    /// <param name="first">Runs before each write on the case about to be written, to store a room that was typed.</param>
+    public async Task<(EditOutcome Outcome, FoundLines? Lines)> SaveAsync(
+        PestCase item, RecordEdit<PestCase> edit, PestCaseStatus statusBefore, IReadOnlyCollection<Guid> foundBefore,
+        IReadOnlyList<Plant> plants, IReadOnlyList<PestTreatment> treatments, Func<PestCase, Task> first)
     {
-        var isNew = await cases.GetAsync(item.Id) is null;
+        FoundLines? lines = null;
+        var outcome = await edit.SaveAsync(item, cases.GetWithDeletedAsync, async (before, record) =>
+        {
+            await first(record);
+            PestService.StatusChanged(record, before?.Status ?? statusBefore, time.Today(), treatments);
+            lines = await SaveCaseAsync(record, before?.FoundOnPlantIds ?? foundBefore, plants);
+        }, c => c.Validate(time.Today()));
+        return (outcome, lines);
+    }
+
+    /// <summary>Writes and takes off the lines a save came to. Safe to run again after one failed.</summary>
+    public async Task WriteLinesAsync(FoundLines lines, Func<Enum, string>? english = null)
+    {
+        while (lines.Added.TryPeek(out var id))
+        {
+            await AddLine(lines.Case, id, lines.Day, english);
+            lines.Added.Dequeue();
+        }
+        while (lines.Removed.TryPeek(out var id))
+        {
+            await TakeOffLine(lines.Case, id);
+            lines.Removed.Dequeue();
+        }
+    }
+
+    private async Task<FoundLines> SaveCaseAsync(PestCase item, IReadOnlyCollection<Guid> foundBefore, IReadOnlyList<Plant> plants)
+    {
+        var isNew = await cases.GetWithDeletedAsync(item.Id) is null;
         var day = isNew ? item.StartedOn : time.Today();
         var known = plants.Where(p => !p.IsDeleted).Select(p => p.Id).ToHashSet();
 
@@ -70,10 +112,8 @@ public sealed class PestFoundService(IPestCaseRepository cases, ITimelineReposit
 
         await cases.SaveAsync(item);
 
-        foreach (var id in wanted.Where(id => !foundBefore.Contains(id)))
-            await AddLine(item, id, day, english);
-        foreach (var id in foundBefore.Where(id => !wanted.Contains(id)).Distinct())
-            await TakeOffLine(item, id);
+        return new FoundLines(item, day,
+            new(wanted.Where(id => !foundBefore.Contains(id))), new(foundBefore.Where(id => !wanted.Contains(id)).Distinct()));
     }
 
     private bool Resume(PestCase item, IEnumerable<PestTreatment>? treatments)

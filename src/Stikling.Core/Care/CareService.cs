@@ -1,5 +1,6 @@
 using System.Globalization;
 using Stikling.Core.Feeds;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Products;
@@ -246,30 +247,16 @@ public sealed class CareService(
     public Task DeleteAsync(Guid id) => logs.DeleteAsync(id);
 
     /// <summary>
-    /// Fixes an entry typed in wrong. Only the date, reading, reservoir level, water, EC, pH and note change; what was
-    /// done, the plant, the products and the feed stay as stored. The plant's history is left alone.
+    /// Fixes an entry typed in wrong, unless it has to ask first because the entry was changed or deleted elsewhere.
+    /// The form has the date, reading, reservoir level, water, EC, pH, harvest and note. The plant's history is left alone.
     /// </summary>
-    public async Task UpdateAsync(CareLog entry, DateOnly today)
+    /// <param name="entry">A copy of the entry with what the form changed.</param>
+    /// <param name="edit">The entry as the form opened it.</param>
+    public Task<EditOutcome> UpdateAsync(CareLog entry, RecordEdit<CareLog> edit, DateOnly today)
     {
-        if (await logs.GetAsync(entry.Id) is not { IsDeleted: false } stored)
-            throw new InvalidOperationException(Strings.Care.EntryGone);
-
-        // Work on a copy, so an entry that doesn't pass leaves the stored one as it was
-        var changed = stored.Copy();
-        changed.OccurredOn = entry.OccurredOn;
-        changed.Moisture = entry.Moisture;
-        changed.ReservoirLevel = entry.ReservoirLevel;
-        changed.WaterLitres = entry.WaterLitres;
-        changed.Ec = entry.Ec;
-        changed.Ph = entry.Ph;
-        changed.HarvestAmount = entry.HarvestAmount;
-        changed.HarvestUnit = entry.HarvestAmount is null ? null : entry.HarvestUnit;
-        changed.Notes = Clean(entry.Notes);
-
-        if (changed.Validate(today).FirstOrDefault() is { } error)
-            throw new InvalidOperationException(error);
-
-        await logs.SaveAsync(changed);
+        entry.HarvestUnit = entry.HarvestAmount is null ? null : entry.HarvestUnit;
+        entry.Notes = Clean(entry.Notes);
+        return logs.SaveAsync(entry, edit, e => e.Validate(today));
     }
 
     /// <summary>
@@ -281,11 +268,15 @@ public sealed class CareService(
         var now = time.GetUtcNow();
         foreach (var id in careLogIds.Distinct())
         {
-            if (await logs.GetAsync(id) is not { IsDeleted: false, OuterPotEmptiedAt: null } stored)
+            if (await logs.GetAsync(id) is not { } stored)
                 continue;
-            var changed = stored.Copy();
-            changed.OuterPotEmptiedAt = now;
-            await logs.SaveAsync(changed);
+            await logs.ChangeAsync(stored.Copy(), log =>
+            {
+                if (log.OuterPotEmptiedAt is not null)
+                    return false;
+                log.OuterPotEmptiedAt = now;
+                return true;
+            });
         }
     }
 

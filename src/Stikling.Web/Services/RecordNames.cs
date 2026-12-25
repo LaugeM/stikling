@@ -1,4 +1,6 @@
 using System.Globalization;
+using Stikling.Core.Care;
+using Stikling.Core.Crosses;
 using Stikling.Core.Feeds;
 using Stikling.Core.Fields;
 using Stikling.Core.Measurements;
@@ -6,6 +8,7 @@ using Stikling.Core.Models;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
 using Stikling.Core.Pots;
+using Stikling.Core.Products;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
 using Stikling.Core.Sellers;
@@ -28,6 +31,10 @@ public sealed class RecordNames(
     ISoilBatchRepository batches,
     IFeedRepository feeds,
     ITreatmentRecipeRepository recipes,
+    IProductRepository products,
+    IPollenRepository pollen,
+    ICrossRepository crosses,
+    IOwnCareKindRepository careKinds,
     IOwnFieldRepository ownFields,
     IOwnMeasureKindRepository measureKinds)
 {
@@ -36,12 +43,20 @@ public sealed class RecordNames(
     {
         nameof(Plant.PlaceId) => (await places.GetPlacesAsync()).NameOf(id),
         nameof(Plant.SellerId) => (await sellers.GetSellersAsync()).Find(id)?.Name,
-        nameof(Plant.ParentPlantId) or nameof(Plant.PottedWithPlantId) or nameof(Wish.PlantId) => (await plants.GetAsync(id))?.DisplayName,
+        nameof(Plant.ParentPlantId) or nameof(Plant.PottedWithPlantId) or nameof(Wish.PlantId)
+            or nameof(Cross.PodParentPlantId) or nameof(Cross.PollenParentPlantId) or nameof(Pollen.FromPlantId)
+            or nameof(PestCase.PlantIds) or nameof(PestCase.FoundOnPlantIds) => (await plants.GetAsync(id))?.DisplayName,
         nameof(Wish.PropagationId) => (await propagations.GetAsync(id))?.DisplayName,
         nameof(Plant.InnerPotId) or nameof(Plant.OuterPotId) or nameof(Propagation.ContainerPotId) => (await pots.GetAsync(id))?.DisplayName,
         nameof(Plant.SoilMixId) => (await mixes.GetAsync(id))?.Name,
         nameof(Plant.SoilBatchId) => await batches.GetAsync(id) is { } batch ? Labels.Date(batch.MixedOn) : null,
-        nameof(Plant.WateringFeedId) => (await feeds.GetAsync(id))?.Name,
+        nameof(Plant.WateringFeedId) or nameof(CareInterval.FeedId) => (await feeds.GetAsync(id))?.Name,
+        nameof(CareInterval.OwnKindId) => (await careKinds.GetAsync(id))?.Name,
+        nameof(Supply.ProductId) => (await products.GetAsync(id))?.Name,
+        nameof(Cross.PollenId) => await pollen.GetAsync(id) is { } stored ? stored.FromName ?? PlantNames.Botanical(stored.Genus, stored.Species, null) : null,
+        nameof(SeedLot.CrossId) => await crosses.GetAsync(id) is { } cross
+            ? string.IsNullOrWhiteSpace(cross.Name) ? $"{cross.PodParentName} × {cross.PollenParentName}" : cross.Name
+            : null,
         nameof(PlanStep.RecipeId) => (await recipes.GetAsync(id))?.Name,
         _ => null
     };

@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
@@ -135,6 +136,114 @@ public sealed class OrderService(
     }
 
     /// <summary>
+    /// Saves the form of an order that is stored, unless it has to ask first because the order or one of its items
+    /// was changed or deleted elsewhere. An item deleted elsewhere that nobody typed in here just stays deleted. The
+    /// price of an item that is a plant is the plant's, so a plant whose price was changed meanwhile is asked about
+    /// too, and gets a new price only when one was typed.
+    /// </summary>
+    public async Task<EditOutcome> SaveAsync(
+        Order order, IReadOnlyList<OrderItem> orderItems, IReadOnlyCollection<Guid> removedItemIds, OrderEdits edits, TypedSeller seller, DateOnly today)
+    {
+        IReadOnlyList<string> ErrorsIn(Order record) => record.Validate(today);
+        var checkedOrder = edits.Ask(await edits.Order.CheckAsync(order, orders.GetWithDeletedAsync, ErrorsIn), edits.Order, null);
+        if (!checkedOrder.Saved)
+            return checkedOrder;
+
+        var kept = new List<OrderItem>();
+        foreach (var item in orderItems)
+        {
+            if (edits.Opened(item) is { Edit: var edit })
+            {
+                if (await items.GetWithDeletedAsync(item.Id) is null or { IsDeleted: true } && !edit.HasTyped(item) && !edits.Order.IsBroughtBack)
+                    continue;
+                var outcome = edits.Ask(await edit.CheckAsync(item, id => ReadItemAsync(id, edits), i => i.Validate()), edit, item);
+                if (!outcome.Saved)
+                    return outcome;
+            }
+            else if (item.Validate() is { Count: > 0 } errors)
+            {
+                return new EditOutcome(false, errors);
+            }
+            kept.Add(item);
+        }
+
+        var saved = edits.Ask(await edits.Order.SaveAsync(order, orders.GetWithDeletedAsync, async (_, record) =>
+        {
+            (record.SellerId, record.SellerName) = await seller.StoreAsync(record.SellerId, record.SellerName);
+            await orders.SaveAsync(record);
+        }, ErrorsIn), edits.Order, null);
+        if (!saved.Saved)
+            return saved;
+        var written = edits.Order.Written!;
+
+        foreach (var id in removedItemIds)
+        {
+            if (await items.GetAsync(id) is { } gone && gone.OrderId == order.Id)
+                await items.DeleteAsync(id);
+        }
+
+        foreach (var item in kept)
+        {
+            item.OrderId = order.Id;
+            if (edits.Opened(item) is not { } opened)
+            {
+                await SaveNewItemAsync(item, written);
+            }
+            else
+            {
+                var typedPrice = item.Price != opened.Price;
+                var outcome = edits.Ask(await opened.Edit.SaveAsync(item, id => ReadItemAsync(id, edits), async (_, record) =>
+                {
+                    if (typedPrice)
+                        await SetPlantPriceAsync(record);
+                    await items.SaveAsync(record);
+                }, i => i.Validate()), opened.Edit, item);
+                if (!outcome.Saved)
+                    return outcome;
+            }
+            edits.Saved(item);
+        }
+        return saved;
+    }
+
+    // An item that is a plant is compared with the plant's price as it is now, since that is the one the form shows
+    private async Task<OrderItem?> ReadItemAsync(Guid id, OrderEdits edits)
+    {
+        if (await items.GetWithDeletedAsync(id) is not { } stored)
+            return null;
+        var item = stored.Copy();
+        if (edits.Opened(item) is { } opened && item.PlantId is { } plantId && await plants.GetAsync(plantId) is { PricePaid: { } price })
+        {
+            item.Price = price;
+            opened.Edit.ComparesAlways = price != opened.Price;
+        }
+        return item;
+    }
+
+    private async Task SaveNewItemAsync(OrderItem item, Order order)
+    {
+        // A plant added to the order here gets the order's seller if it has none, like AddPlantAsync
+        if (item.PlantId is { } linked && await plants.GetAsync(linked) is { } added)
+            await GiveSellerAsync(added, order.SellerId, SellerName.Clean(order.SellerName));
+        await SetPlantPriceAsync(item);
+        await items.SaveAsync(item);
+    }
+
+    private async Task SetPlantPriceAsync(OrderItem item)
+    {
+        if (item is { Price: { } price, PlantId: { } plantId } && await plants.GetAsync(plantId) is { } plant)
+        {
+            await plants.ChangeAsync(plant, p =>
+            {
+                if (p.PricePaid == price)
+                    return false;
+                p.PricePaid = price;
+                return true;
+            });
+        }
+    }
+
+    /// <summary>
     /// Adds a plant that is already in the app to an order, for orders entered after the fact. The item
     /// takes the plant's names and shows the plant's price. A plant with no seller and no Source gets the
     /// order's seller. A plant that is already on the order isn't added twice.
@@ -167,9 +276,13 @@ public sealed class OrderService(
         if (plant.SellerId is not null || !string.IsNullOrWhiteSpace(plant.Source) || sellerName is null)
             return;
 
-        plant.SellerId = sellerId;
-        plant.Source = sellerName;
-        await plants.SaveAsync(plant);
+        await plants.ChangeAsync(plant, p =>
+        {
+            if (p.SellerId is not null || !string.IsNullOrWhiteSpace(p.Source))
+                return false;
+            (p.SellerId, p.Source) = (sellerId, sellerName);
+            return true;
+        });
     }
 
     /// <summary>Adds a wish to an order, with its names and no price. A wish already on the order isn't added twice.</summary>

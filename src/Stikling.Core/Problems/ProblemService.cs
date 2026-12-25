@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
@@ -84,26 +85,61 @@ public sealed class ProblemService(
     }
 
     /// <summary>Saves a problem whose signs, note, start or look again day were changed, and rewrites its opening line.</summary>
-    public async Task EditAsync(Problem problem)
+    /// <param name="edit">The problem as the form opened it, to ask first when it was changed or deleted elsewhere.</param>
+    public async Task<EditOutcome> EditAsync(Problem problem, RecordEdit<Problem> edit)
     {
         problem.Signs = problem.Signs.Distinct().ToList();
         problem.Note = Clean(problem.Note);
         Check(problem);
 
-        await Rewrite(problem, problem.TimelineEntryId, ProblemText.OpenedLines(problem), problem.StartedOn);
-        await problems.SaveAsync(problem);
+        return await edit.SaveAsync(problem, problems.GetWithDeletedAsync, async (_, record) =>
+        {
+            // Deleting the problem took its lines off the history
+            List<TimelineEntry> added = [];
+            if (edit.IsBroughtBack)
+            {
+                if (await LineAsync(record, record.TimelineEntryId) is null)
+                {
+                    added.Add(NewEntry(record, ProblemText.OpenedLines(record), record.StartedOn, []));
+                    record.TimelineEntryId = added[^1].Id;
+                }
+                if (record is { ClosedOn: { } closed, Outcome: { } outcome } && await LineAsync(record, record.ClosedTimelineEntryId) is null)
+                {
+                    added.Add(NewEntry(record, ProblemText.ClosedLines(outcome), closed, []));
+                    record.ClosedTimelineEntryId = added[^1].Id;
+                }
+            }
+
+            // The problem first, so one that is turned down doesn't change its line
+            await problems.SaveAsync(record);
+            foreach (var line in added)
+                await timeline.AddAsync(line);
+            if (added.All(l => l.Id != record.TimelineEntryId))
+                await Rewrite(record, record.TimelineEntryId, ProblemText.OpenedLines(record), record.StartedOn);
+        }, p => p.Validate(Today));
     }
 
     /// <summary>Saves a corrected update and rewrites its line. The photos on the line are kept.</summary>
-    public async Task EditUpdateAsync(Problem problem, ProblemUpdate update)
+    /// <param name="edit">The update as the form opened it, to ask first when it was changed or deleted elsewhere.</param>
+    public async Task<EditOutcome> EditUpdateAsync(Problem problem, ProblemUpdate update, RecordEdit<ProblemUpdate> edit)
     {
-        var line = update.TimelineEntryId is { } id
-            ? (await timeline.GetForAsync(problem.SubjectId)).FirstOrDefault(e => e.Id == id)
-            : null;
-        Prepare(problem, update, line?.PhotoIds.Count ?? 0);
+        var photoCount = (await LineAsync(problem, update.TimelineEntryId))?.PhotoIds.Count ?? 0;
+        Prepare(problem, update, photoCount);
 
-        await Rewrite(problem, update.TimelineEntryId, ProblemText.UpdateLines(update), update.OccurredOn);
-        await updates.SaveAsync(update);
+        return await edit.SaveAsync(update, updates.GetWithDeletedAsync, async (_, record) =>
+        {
+            var added = edit.IsBroughtBack && await LineAsync(problem, record.TimelineEntryId) is null
+                ? NewEntry(problem, ProblemText.UpdateLines(record), record.OccurredOn, [])
+                : null;
+            if (added is not null)
+                record.TimelineEntryId = added.Id;
+
+            await updates.SaveAsync(record);
+            if (added is not null)
+                await timeline.AddAsync(added);
+            else
+                await Rewrite(problem, record.TimelineEntryId, ProblemText.UpdateLines(record), record.OccurredOn);
+        }, u => Errors(problem, u, photoCount));
     }
 
     /// <summary>
@@ -371,12 +407,19 @@ public sealed class ProblemService(
         update.ProblemId = problem.Id;
         update.Did = update.Did.Distinct().ToList();
         update.Note = Clean(update.Note);
-        if (update.Trend is null && update.Did.Count == 0 && update.Note is null && photoCount == 0)
-            throw new ArgumentException(Strings.Pests.UpdateNeedsSomething);
-        if (update.OccurredOn < problem.StartedOn)
-            throw new ArgumentException(Strings.Pests.UpdateBeforeProblem);
-        if (update.Validate(Today).FirstOrDefault() is { } error)
+        if (Errors(problem, update, photoCount).FirstOrDefault() is { } error)
             throw new ArgumentException(error);
+    }
+
+    private List<string> Errors(Problem problem, ProblemUpdate update, int photoCount)
+    {
+        var errors = new List<string>();
+        if (update.Trend is null && update.Did.Count == 0 && string.IsNullOrWhiteSpace(update.Note) && photoCount == 0)
+            errors.Add(Strings.Pests.UpdateNeedsSomething);
+        if (update.OccurredOn < problem.StartedOn)
+            errors.Add(Strings.Pests.UpdateBeforeProblem);
+        errors.AddRange(update.Validate(Today));
+        return errors;
     }
 
     private void Check(Problem problem)
@@ -400,13 +443,13 @@ public sealed class ProblemService(
         return entry;
     }
 
+    private async Task<TimelineEntry?> LineAsync(Problem problem, Guid? entryId) =>
+        entryId is { } id ? (await timeline.GetForAsync(problem.SubjectId)).FirstOrDefault(e => e.Id == id) : null;
+
     /// <summary>Changes the text and day of a line already on the history. A line that is gone is left.</summary>
     private async Task Rewrite(Problem problem, Guid? entryId, IReadOnlyList<HistoryLine> lines, DateOnly day)
     {
-        if (entryId is not { } id)
-            return;
-        var entry = (await timeline.GetForAsync(problem.SubjectId)).FirstOrDefault(e => e.Id == id);
-        if (entry is null)
+        if (await LineAsync(problem, entryId) is not { } entry)
             return;
         HistoryText.Set(entry, lines);
         entry.OccurredAt = time.MomentOn(day);

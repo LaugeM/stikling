@@ -510,6 +510,9 @@
   <data name="Dec2026ContainersFromText" xml:space="preserve">
     <value>Android-appen føjer nu de beholdere, du har skrevet på ældre stiklinger, til dine beholdere, ligesom webappen gør.</value>
   </data>
+  <data name="Dec2026KeepNewerMore" xml:space="preserve">
+    <value>Bliver noget ændret på en anden enhed mens du redigerer det, beholdes begge ændringer nu også for bestillinger, skadedyrssager, problemer, ting på lageret, potter, rum, sælgere, plejeintervaller, frø, pollen, krydsninger, målinger, logget pleje og arket til plantesitteren.</value>
+  </data>
   <data name="Dec2026KeepNewer" xml:space="preserve">
     <value>Hvis en plante, en stikling, et ønske, en note eller en opskrift bliver ændret på en anden enhed mens du redigerer, bliver begge ændringer nu gemt. Er det samme ændret begge steder, vælger du hvad der skal beholdes, og noget der er slettet imens, kommer kun tilbage hvis du siger ja.</value>
   </data>

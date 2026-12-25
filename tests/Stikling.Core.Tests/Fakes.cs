@@ -144,6 +144,8 @@ internal sealed class FakeCareLogRepository : ICareLogRepository
     public Task<CareLog?> GetAsync(Guid id) =>
         Task.FromResult(Logs.FirstOrDefault(l => l.Id == id && !l.IsDeleted));
 
+    public Task<CareLog?> GetWithDeletedAsync(Guid id) => Task.FromResult(Logs.FirstOrDefault(l => l.Id == id));
+
     public Task SaveAsync(CareLog entry)
     {
         var index = Logs.FindIndex(l => l.Id == entry.Id);
@@ -421,6 +423,8 @@ internal sealed class FakePlaceRepository : IPlaceRepository
     public Task<Places> GetPlacesAsync() =>
         Task.FromResult(new Places(Places.Values.Where(p => !p.IsDeleted || p.MergedIntoId is not null)));
 
+    public Task<Place?> GetWithDeletedAsync(Guid id) => Task.FromResult(Places.GetValueOrDefault(id));
+
     public Task SaveAsync(Place place)
     {
         if (place.Validate().FirstOrDefault() is { } error)
@@ -482,6 +486,8 @@ internal sealed class FakeSellerRepository : ISellerRepository
     }
 
     public Task<SellerList> GetSellersAsync() => Task.FromResult(new SellerList(Sellers.Values));
+
+    public Task<Seller?> GetWithDeletedAsync(Guid id) => Task.FromResult(Sellers.GetValueOrDefault(id));
 
     public Task SaveAsync(Seller seller)
     {
@@ -1718,5 +1724,31 @@ internal sealed class FakeNameCheckRepository() : FakeRepository<NameCheck>(stam
     {
         if (check.Validate(new DateOnly(2100, 1, 1)).Count > 0)
             throw new InvalidOperationException("Invalid name check");
+    }
+}
+
+/// <summary>Changes one thing the way its form does, when nothing else changed it meanwhile.</summary>
+internal static class FormSaves
+{
+    public static async Task UpdateAsync(this SellerService service, Guid id, string? name, SellerKind kind, string? notes)
+    {
+        var seller = (await service.GetSellersAsync()).Find(id) ?? throw new ArgumentException("The seller is gone.", nameof(id));
+        var draft = seller.Copy();
+        (draft.Name, draft.Kind, draft.Notes) = (name ?? "", kind, notes);
+        ThrowOnErrors(await service.SaveAsync(draft, new(seller, SellerService.Tidy)));
+    }
+
+    public static async Task SetNotesAsync(this RoomService service, Guid id, string? notes)
+    {
+        var place = (await service.GetPlacesAsync()).Find(id) ?? throw new ArgumentException("The place is gone.", nameof(id));
+        var draft = place.Copy();
+        draft.Notes = notes;
+        ThrowOnErrors(await service.SaveAsync(draft, new(place, RoomService.Tidy)));
+    }
+
+    private static void ThrowOnErrors(EditOutcome outcome)
+    {
+        if (outcome.Errors.Count > 0)
+            throw new ArgumentException(outcome.Errors[0]);
     }
 }

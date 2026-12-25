@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Pots;
 
@@ -25,24 +26,27 @@ public class PotPhotosTests
     }
 
     [Fact]
-    public async Task An_open_form_cannot_save_a_deleted_pot_but_can_save_after_a_restore()
+    public async Task An_open_form_asks_about_a_deleted_pot_and_can_save_after_a_restore()
     {
         var pot = Outer();
         var draft = pot.Copy();
         draft.Name = "Edited";
-        await Service.TrySaveAsync(pot, editing: false, []);
+        await Service.SaveAsync(pot, null, []);
+        var edit = new RecordEdit<Pot>(pot);
         await pots.DeleteAsync(pot.Id);
 
-        Assert.False(await Service.TrySaveAsync(draft, editing: true, []));
+        Assert.False((await Service.SaveAsync(draft, edit, [])).Saved);
+        Assert.True(edit.IsGone);
         Assert.Null(await pots.GetAsync(pot.Id));
 
         var restored = Outer();
         restored.Id = pot.Id;
         restored.CoverPhotoId = Guid.NewGuid();
         await pots.SaveAsync(restored);
-        Assert.True(await Service.TrySaveAsync(draft, editing: true, []));
-        Assert.Equal(restored.CoverPhotoId, draft.CoverPhotoId);
-        Assert.Equal("Edited", (await pots.GetAsync(pot.Id))!.Name);
+        Assert.True((await Service.SaveAsync(draft, edit, [])).Saved);
+        var saved = (await pots.GetAsync(pot.Id))!;
+        Assert.Equal(restored.CoverPhotoId, saved.CoverPhotoId);
+        Assert.Equal("Edited", saved.Name);
     }
 
     [Fact]

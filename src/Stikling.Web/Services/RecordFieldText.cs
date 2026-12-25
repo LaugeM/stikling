@@ -3,10 +3,13 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Stikling.Core.Away;
 using Stikling.Core.Care;
+using Stikling.Core.Crosses;
 using Stikling.Core.Edits;
+using Stikling.Core.Leaves;
 using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
+using Stikling.Core.Problems;
 using Stikling.Core.Propagations;
 using Stikling.Core.Sharing;
 using Stikling.Core.Text;
@@ -33,7 +36,7 @@ public static partial class RecordFieldText
 
     /// <summary>What to call the question: the field's name, or the first one's when several are asked about together.</summary>
     public static string Heading(EditConflict conflict, Type type, OwnEntry? own = null) =>
-        IsBotanicalName(conflict) ? Strings.PlantEdit.LegendName
+        IsBotanicalName(conflict) ? type == typeof(Pollen) ? Strings.Crosses.PollenWhat : Strings.PlantEdit.LegendName
         : conflict.Key is null ? Label(type, Shown(conflict, type)[0]) ?? Strings.Shared.NewerOtherField
         : conflict.Fields[0] == nameof(Plant.GoodMonths) ? GoodMonthName(conflict.Key)
         : Enum.TryParse<MeasureKind>(conflict.Key, out var kind) ? MeasureText.KindName(kind)
@@ -53,15 +56,39 @@ public static partial class RecordFieldText
         if (record is SoilMix mix && conflict.Fields.Contains(nameof(SoilMix.Ingredients)) && mix.Ingredients.Count > 0)
             return [new(null, mix.Recipe)];
 
+        if (conflict.Fields.Contains(nameof(Cross.SeedAmount)) && record is Cross cross)
+            return [new(null, SeedAmounts.Describe(cross) ?? Strings.Shared.NewerEmpty)];
+        if (conflict.Fields.Contains(nameof(SeedLot.Amount)) && record is SeedLot lot)
+            return [new(null, SeedAmounts.Describe(lot) ?? Strings.Shared.NewerEmpty)];
+        if (record is PestCase or CareInterval && conflict.Fields.Contains(nameof(PestCase.Scope)) && Covers(record, nameOf) is { } covers)
+            return [new(null, covers)];
+
         var shown = Shown(conflict, record.GetType());
-        return [.. shown.Select(field =>
+        List<FieldLine> lines = [.. shown.Select(field =>
         {
             var value = record.GetType().GetProperty(field)?.GetValue(record);
             if (conflict.Key is { } key)
                 value = Entry(value, key, own);
             return new FieldLine(shown.Count > 1 ? Label(record.GetType(), field) : null, Value(field, value, nameOf));
         })];
+        // A name typed beside the record it belongs to is one thing on the form
+        return [.. lines.GroupBy(l => l.Label).SelectMany(same =>
+            same.Where(l => l.Text != Strings.Shared.NewerEmpty).DistinctBy(l => l.Text) is var said && said.Any() ? said : same.Take(1))];
     }
+
+    // What a pest case or a care interval covers, in the words of its form
+    private static string? Covers(Entity record, Func<Guid, string?> nameOf) => record switch
+    {
+        PestCase { Scope: PestScope.Everywhere } => Strings.Pests.CaseEditAllPlants,
+        PestCase { Scope: PestScope.Room, PlaceId: var room } => Value("", room, nameOf),
+        PestCase { Scope: PestScope.PickedPlants, PlantIds: var picked } => Value("", picked, nameOf),
+        CareInterval { Scope: CareScope.Everywhere, OnlySemiHydro: true } => Strings.Care.IntervalEditScopeSemiHydro,
+        CareInterval { Scope: CareScope.Everywhere } => Strings.Care.IntervalEditScopeAll,
+        CareInterval { Scope: CareScope.Room, PlaceId: var room } => Value("", room, nameOf),
+        CareInterval { Scope: CareScope.Tag, Tag: var tag } => Value("", tag, nameOf),
+        CareInterval { Scope: CareScope.PickedPlants, PlantIds: var picked } => Value("", picked, nameOf),
+        _ => null
+    };
 
     // A date the app sets by itself, like when a pot was weighed, says nothing next to the fields it goes with
     private static IReadOnlyList<string> Shown(EditConflict conflict, Type type) =>
@@ -75,6 +102,11 @@ public static partial class RecordFieldText
             var value = record.GetType().GetProperty(field)?.GetValue(record);
             if (value is Guid id)
                 yield return (field, id);
+            if (value is IEnumerable<Guid> ids)
+            {
+                foreach (var each in ids)
+                    yield return (field, each);
+            }
             if (value is IEnumerable<PlanStep> steps)
             {
                 foreach (var recipe in steps.Select(s => s.RecipeId).OfType<Guid>())
@@ -104,6 +136,130 @@ public static partial class RecordFieldText
         (_, nameof(Wish.Priority)) => Strings.Shared.WishEditPriority,
         (_, nameof(Wish.FoundAt)) => Strings.Shared.WishEditFoundAt,
         (_, nameof(Wish.MostToPay)) => Strings.Shared.WishEditMostToPay,
+
+        (nameof(CareInterval), nameof(CareInterval.Kind)) => Strings.Care.IntervalEditWhat,
+        (nameof(CareInterval), nameof(CareInterval.OwnKindId)) => Strings.Care.IntervalEditWhat,
+        (nameof(CareInterval), nameof(CareInterval.FeedId)) => Strings.Care.SheetFeed,
+        (nameof(CareInterval), nameof(CareInterval.Every)) => Strings.Care.IntervalEditEvery,
+        (nameof(CareInterval), nameof(CareInterval.Unit)) => Strings.Care.IntervalEditUnit,
+        (nameof(CareInterval), nameof(CareInterval.FromMonth)) => Strings.Care.IntervalEditFrom,
+        (nameof(CareInterval), nameof(CareInterval.ToMonth)) => Strings.Care.IntervalEditTo,
+        (nameof(CareInterval), nameof(CareInterval.Scope) or nameof(CareInterval.PlantIds)) => Strings.Care.IntervalEditCovers,
+        (nameof(CareInterval), nameof(CareInterval.OnlySemiHydro)) => Strings.Care.IntervalEditScopeSemiHydro,
+        (nameof(CareInterval), nameof(CareInterval.PlaceId)) => Strings.Care.IntervalEditRoom,
+        (nameof(CareInterval), nameof(CareInterval.Tag)) => Strings.Care.IntervalEditTag,
+
+        (nameof(Cross), nameof(Cross.Name)) => Strings.Crosses.WorkingName,
+        (nameof(Cross), nameof(Cross.PodParentPlantId) or nameof(Cross.PodParentName)) => Strings.Crosses.PodParent,
+        (nameof(Cross), nameof(Cross.PollenParentPlantId) or nameof(Cross.PollenParentName)) => Strings.Crosses.PollenParent,
+        (nameof(Cross), nameof(Cross.PollinatedOn)) => Strings.Crosses.PollinatedOn,
+        (nameof(Cross), nameof(Cross.Method)) => Strings.Crosses.Method,
+        (nameof(Cross), nameof(Cross.PollenIsStored)) => Strings.Crosses.PollenKind,
+        (nameof(Cross), nameof(Cross.PollenId)) => Strings.Crosses.WhichPollen,
+        (nameof(Cross), nameof(Cross.Bagged)) => Strings.Crosses.Bagged,
+        (nameof(Cross), nameof(Cross.FlowersPollinated)) => Strings.Crosses.FlowersPollinated,
+        (nameof(Cross), nameof(Cross.Outcome)) => Strings.Crosses.Outcome,
+        (nameof(Cross), nameof(Cross.PodsSet)) => Strings.Crosses.PodsSet,
+        (nameof(Cross), nameof(Cross.SeedRipeOn)) => Strings.Crosses.SeedRipeOn,
+        (nameof(Cross), nameof(Cross.SeedAmount)) => Strings.Crosses.SeedAmount,
+        (nameof(Cross), nameof(Cross.SeedAmountUnit)) or (nameof(SeedLot), nameof(SeedLot.AmountUnit)) => Strings.Crosses.Unit,
+        (nameof(Cross), nameof(Cross.SeedAmountIsAbout)) or (nameof(SeedLot), nameof(SeedLot.AmountIsAbout)) => Strings.Crosses.AmountIsAbout,
+        (nameof(SeedLot), nameof(SeedLot.CrossId)) => Strings.Crosses.LotCross,
+        (nameof(SeedLot), nameof(SeedLot.Source) or nameof(SeedLot.SellerId)) => Strings.Crosses.LotSource,
+        (nameof(SeedLot), nameof(SeedLot.CollectedOn)) => Strings.Crosses.LotCollectedOn,
+        (nameof(SeedLot), nameof(SeedLot.SowBy)) => Strings.Crosses.LotSowBy,
+        (nameof(SeedLot), nameof(SeedLot.Amount)) => Strings.Crosses.LotAmount,
+        (nameof(SeedLot) or nameof(Pollen), nameof(SeedLot.UsedUpOn)) => Strings.Crosses.LotUsedUpOn,
+        (nameof(Pollen), nameof(Pollen.FromPlantId) or nameof(Pollen.FromName) or nameof(Pollen.Genus) or nameof(Pollen.Species)) => Strings.Crosses.PollenWhat,
+        (nameof(Pollen), nameof(Pollen.CollectedOn)) => Strings.Crosses.PollenCollectedOn,
+        (nameof(Pollen), nameof(Pollen.KeptIn)) => Strings.Crosses.PollenKeptIn,
+        (nameof(Pollen), nameof(Pollen.Amount)) => Strings.Crosses.PollenAmount,
+        (nameof(Cross) or nameof(SeedLot) or nameof(Pollen), nameof(Cross.Note)) => Strings.Crosses.Note,
+
+        (nameof(AwayStretch), nameof(AwayStretch.Kind)) => Strings.Care.AwayEditKind,
+        (nameof(AwayStretch), nameof(AwayStretch.From)) => Strings.Care.AwayEditFrom,
+        (nameof(AwayStretch), nameof(AwayStretch.Until)) => Strings.Care.AwayEditUntil,
+
+        (nameof(PestCase), nameof(PestCase.Pest)) => Strings.Pests.CaseEditPest,
+        (nameof(PestCase), nameof(PestCase.StartedOn)) => Strings.Pests.CaseEditFoundOn,
+        (nameof(PestCase), nameof(PestCase.Status)) => Strings.Pests.CaseEditHowItStands,
+        (nameof(PestCase), nameof(PestCase.ResolvedOn)) => Strings.Pests.CaseEditResolvedOn,
+        (nameof(PestCase), nameof(PestCase.Scope) or nameof(PestCase.PlantIds)) => Strings.Pests.CaseEditWhatCovers,
+        (nameof(PestCase), nameof(PestCase.PlaceId)) => Strings.Pests.CaseEditRoom,
+        (nameof(PestCase), nameof(PestCase.FoundOnPlantIds)) => Strings.Pests.CaseEditSeenOn,
+        (nameof(PestCase), nameof(PestCase.IntervalDays)) => Strings.Pests.CaseEditTreatEvery,
+        (nameof(PestCase), nameof(PestCase.PlanName)) => Strings.Pests.CaseEditPlan,
+        (nameof(PestCase), nameof(PestCase.PlanSteps)) => Strings.Pests.PlansSteps,
+        (nameof(PestCase), nameof(PestCase.PlanRepeatAfterDays)) => Strings.Pests.PlansRepeatDays,
+
+        (nameof(Order), nameof(Order.SellerId) or nameof(Order.SellerName)) => Strings.Orders.FormSeller,
+        (nameof(Order), nameof(Order.OrderedOn)) => Strings.Orders.FormOrderedOn,
+        (nameof(Order), nameof(Order.ExpectedOn)) => Strings.Orders.FormExpected,
+        (nameof(Order), nameof(Order.Shipping)) => Strings.Orders.FormShipping,
+        (nameof(Order), nameof(Order.Notes)) => Strings.Orders.FormNote,
+        (nameof(OrderItem), nameof(OrderItem.Price)) => Strings.Orders.FormItemPrice,
+
+        (nameof(Supply), nameof(Supply.Kind)) => Strings.Stock.StockFormKind,
+        (nameof(Supply), nameof(Supply.Name) or nameof(Supply.ProductId)) => Strings.Stock.StockFormName,
+        (nameof(Supply), nameof(Supply.Unit)) => Strings.Stock.StockFormUnit,
+        (nameof(Supply), nameof(Supply.OpenedOn)) => Strings.Stock.StockFormOpenedOn,
+        (nameof(Supply), nameof(Supply.KeepsMonths)) => Strings.Stock.StockFormKeeps,
+        (nameof(SupplyEntry), nameof(SupplyEntry.At)) or (nameof(ShoppingItem), nameof(ShoppingItem.BoughtAt)) => Strings.Stock.BoughtDay,
+        (nameof(SupplyEntry) or nameof(ShoppingItem), nameof(SupplyEntry.Amount)) => Strings.Stock.BoughtAmount,
+        (nameof(SupplyEntry) or nameof(ShoppingItem), nameof(SupplyEntry.Price)) => Strings.Stock.BoughtPrice,
+
+        (nameof(Pot), nameof(Pot.Group)) => Strings.Supplies.PotsWhatKind,
+        (nameof(Pot), nameof(Pot.ForPropagation)) => Strings.Labels.PotPropagation,
+        (nameof(Pot), nameof(Pot.Material)) => Strings.Supplies.PotsMadeOf,
+        (nameof(Pot), nameof(Pot.Colour)) => Strings.Supplies.PotsColour,
+        (nameof(Pot), nameof(Pot.TopCm)) => WithoutUnit(Strings.Supplies.PotsAcrossTop),
+        (nameof(Pot), nameof(Pot.BottomCm)) => WithoutUnit(Strings.Supplies.PotsAcrossBottom),
+        (nameof(Pot), nameof(Pot.HeightCm)) => WithoutUnit(Strings.Supplies.PotsHeight),
+        (nameof(Pot), nameof(Pot.RimMm)) => WithoutUnit(Strings.Supplies.PotsRim),
+        (nameof(Pot), nameof(Pot.Owned)) => Strings.Supplies.PotsHowMany,
+        (nameof(Pot), nameof(Pot.SelfWatering)) => Strings.Supplies.PotsHowWatersItself,
+
+        (nameof(GrowLight), nameof(GrowLight.PlaceId)) => Resources.Light.LampLights,
+        (nameof(GrowLight), nameof(GrowLight.Watts)) => Resources.Light.LampWattsLabel,
+        (nameof(GrowLight), nameof(GrowLight.HoursPerDay)) => Resources.Light.LampHoursLabel,
+        (nameof(GrowLight), nameof(GrowLight.Notes)) => Resources.Light.LampNote,
+
+        (nameof(PlaceReading), nameof(PlaceReading.Day)) => Strings.Shared.ReadingDate,
+        (nameof(PlaceReading), nameof(PlaceReading.Time)) => Strings.Shared.ReadingTime,
+        (nameof(PlaceReading), nameof(PlaceReading.Lux)) => Strings.Shared.ReadingLight,
+        (nameof(PlaceReading), nameof(PlaceReading.TemperatureC)) => Strings.Shared.ReadingTemperature,
+        (nameof(PlaceReading), nameof(PlaceReading.HumidityPercent)) => Strings.Shared.ReadingHumidity,
+        (nameof(PlaceReading), nameof(PlaceReading.Window)) => Strings.Shared.ReadingWindow,
+        (nameof(PlaceReading), nameof(PlaceReading.Notes)) => Strings.Shared.ReadingNote,
+
+        (nameof(Leaf), nameof(Leaf.On)) => Strings.Shared.LeafDay,
+        (nameof(Leaf), nameof(Leaf.Rating)) => Strings.Shared.LeafHowVariegated,
+        (nameof(Leaf), nameof(Leaf.Note)) => Strings.Shared.LeafNote,
+
+        (nameof(CareLog), nameof(CareLog.OccurredOn)) => Strings.Care.CareWhen,
+        (nameof(CareLog), nameof(CareLog.Moisture)) => Strings.Care.CareReading,
+        (nameof(CareLog), nameof(CareLog.WaterLitres)) => Strings.Care.CareWater,
+        (nameof(CareLog), nameof(CareLog.Ec)) => Strings.Care.CareEc,
+        (nameof(CareLog), nameof(CareLog.Ph)) => Strings.Care.CarePh,
+        (nameof(CareLog), nameof(CareLog.ReservoirLevel)) => Strings.Care.SheetHowFull,
+        (nameof(CareLog), nameof(CareLog.HarvestAmount)) => Strings.Weighing.HarvestAmount,
+        (nameof(CareLog), nameof(CareLog.HarvestUnit)) => Strings.Weighing.HarvestUnit,
+        (nameof(CareLog), nameof(CareLog.Notes)) => Strings.Care.CareNotes,
+
+        (nameof(Problem), nameof(Problem.Signs)) => Strings.Pests.SheetWhatDoYouSee,
+        (nameof(Problem), nameof(Problem.StartedOn)) => Strings.Pests.SheetSince,
+        (nameof(ProblemUpdate), nameof(ProblemUpdate.OccurredOn)) => Strings.Shared.ReadingDate,
+        (nameof(ProblemUpdate), nameof(ProblemUpdate.Trend)) => Strings.Pests.ProblemHowDoesItLook,
+        (nameof(ProblemUpdate), nameof(ProblemUpdate.Did)) => Strings.Pests.SheetWhatDidYouDo,
+        (nameof(Problem) or nameof(ProblemUpdate), nameof(Problem.Note)) => Strings.Pests.SheetNote,
+        (nameof(Problem) or nameof(ProblemUpdate), nameof(Problem.LookAgainOn)) => Strings.Pests.SheetLookAgain,
+
+        (nameof(SitterSheet), nameof(SitterSheet.OwnWords)) => Strings.Care.SitterOwnWordsLabel,
+        (nameof(SitterSheet), nameof(SitterSheet.MeterWhere)) => Strings.Care.SitterMeterWhere,
+        (nameof(SitterSheet), nameof(SitterSheet.GeneralNote)) => Strings.Care.SitterGeneralNote,
+
+        (nameof(Seller), nameof(Seller.Kind)) => Strings.Supplies.WhatItIs,
+        (nameof(Place), nameof(Place.Notes)) => Strings.Shared.RoomPageNote,
 
         (_, "Name") => Strings.Supplies.Name,
         (nameof(Plant) or nameof(Propagation), "Notes") => Strings.PlantDetail.AboutIt,
@@ -214,12 +370,25 @@ public static partial class RecordFieldText
             3 => Strings.PlantEdit.FeedEveryThird,
             _ => every.ToString(CultureInfo.CurrentCulture)
         },
+        (nameof(CareInterval.FromMonth) or nameof(CareInterval.ToMonth), int month) => GoodMonthsText.Months([month]),
+        (nameof(Pot.TopCm) or nameof(Pot.BottomCm) or nameof(Pot.HeightCm), decimal cm) => Lengths.Cm(cm),
+        (nameof(Pot.RimMm), decimal mm) => Lengths.Mm(mm),
+        (nameof(PlaceReading.Lux), int lux) => Climate.Light(lux),
+        (nameof(PlaceReading.TemperatureC), decimal degrees) => Climate.Temperature(degrees),
+        (nameof(PlaceReading.HumidityPercent), int percent) => Climate.Humidity(percent),
+        (nameof(CareLog.WaterLitres), decimal litres) => Doses.Water(litres),
+        (nameof(CareLog.ReservoirLevel), int level) => ReservoirLevels.Text(level),
+        (nameof(Cross.PollenIsStored), bool stored) => stored ? Strings.Crosses.PollenStored : Strings.Crosses.PollenFresh,
+        (nameof(Problem.Signs), IEnumerable<string> signs) => List(signs.Select(s => Enum.TryParse<ProblemSign>(s, out var sign) ? ProblemText.Sign(sign) : s), ", "),
+        (nameof(ProblemUpdate.Did), IEnumerable<string> did) => List(did.Select(s => Enum.TryParse<ProblemAction>(s, out var action) ? ProblemText.Action(action) : s), ", "),
         (_, string text) => text.Trim(),
         (_, bool on) => on ? Strings.Common.Yes : Strings.Common.No,
         (_, int number) => number.ToString(CultureInfo.CurrentCulture),
         (_, decimal number) => Labels.Money(number),
         (_, DateOnly day) => Labels.Date(day),
         (_, LooseDate day) => Labels.Date(day),
+        (_, DateTimeOffset moment) => Labels.Date(TimeProvider.System.LocalDay(moment)),
+        (_, TimeOnly time) => time.ToString("t", CultureInfo.CurrentCulture),
         (_, Guid id) => nameOf(id) ?? Strings.Shared.NewerNotHere,
         (_, Enum choice) => Choice(choice),
         (_, Attention flag) => flag.Reason,
@@ -258,6 +427,25 @@ public static partial class RecordFieldText
         WaterMethod method => SitterSheetText.MethodName(method),
         WaterType type => PotWeight.Name(type),
         SpareMark mark => SwapLists.MarkText(mark),
+        CrossMethod method => CrossLabels.Method(method),
+        CrossOutcome outcome => CrossLabels.Outcome(outcome),
+        PollenStorage kept => PollenService.Where(kept),
+        AwayKind.Away => Strings.Care.AwayKindAway,
+        AwayKind => Strings.Care.AwayKindQuiet,
+        IntervalUnit.Days => Strings.Care.IntervalEditUnitDays,
+        IntervalUnit.Weeks => Strings.Care.IntervalEditUnitWeeks,
+        IntervalUnit.Months => Strings.Care.IntervalEditUnitMonths,
+        IntervalUnit => Strings.Care.IntervalEditUnitYears,
+        SupplyKind kind => Labels.For(kind),
+        SupplyUnit unit => Labels.For(unit),
+        PotGroup.Inner => Labels.For(PotKind.Inner),
+        PotGroup.Outer => Labels.For(PotKind.Outer),
+        PotGroup => Labels.For(PotKind.Standalone),
+        Variegation rating => LeafText.Rating(rating),
+        HarvestUnit.Grams => Weights.UnitName,
+        HarvestUnit => Strings.Weighing.HarvestPiecesUnit,
+        ProblemTrend trend => ProblemText.Trend(trend),
+        SellerKind kind => Labels.For(kind),
         WishPriority.MustHave => Strings.Shared.WishPriorityMustHave,
         WishPriority.Want => Strings.Shared.WishPriorityWant,
         WishPriority.Maybe => Strings.Shared.WishPriorityMaybe,
@@ -288,6 +476,10 @@ public static partial class RecordFieldText
         Plant plant => plant.BotanicalName,
         Propagation propagation => propagation.BotanicalName,
         Wish wish => PlantNames.Botanical(wish.Genus, wish.Species, wish.Cultivar, wish.NameQualifier, wish.NameNote),
+        SeedLot lot => lot.BotanicalName,
+        OrderItem item => string.Join(" · ", new[] { item.Name?.Trim(), PlantNames.Botanical(item.Genus, item.Species, item.Cultivar) }
+            .Where(part => !string.IsNullOrEmpty(part))) is { Length: > 0 } name ? name : null,
+        Pollen pollen => string.IsNullOrWhiteSpace(pollen.FromName) ? PlantNames.Botanical(pollen.Genus, pollen.Species, null) : pollen.FromName.Trim(),
         _ => null
     };
 

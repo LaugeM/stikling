@@ -29,6 +29,11 @@
     </div>
 }
 
+@if (edit is { IsAsking: true })
+{
+    <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+}
+
 @if (draft is not null)
 {
     <section class="settings-section supply-form">
@@ -257,6 +262,7 @@ else
     private List<string> errors = [];
 
     private Supply? draft;
+    private RecordEdit<Supply>? edit; // null for a new one
     private bool editing;
     private SupplyLevel level = SupplyLevel.Have;
     private Guid? confirming;
@@ -373,6 +379,7 @@ else
 
     private void StartNew()
     {
+        edit = null;
         editing = false;
         errors = [];
         confirming = null;
@@ -387,13 +394,22 @@ else
         confirming = null;
         draft = status.Supply.Copy();
         draft.Name = status.Name;
+        edit = new(draft);
     }
 
     private void Cancel()
     {
         draft = null;
+        edit = null;
         editing = false;
         errors = [];
+    }
+
+    /// <summary>Closes the form of a supply that was deleted elsewhere and stays that way.</summary>
+    private async Task LeaveDeletedAsync()
+    {
+        Cancel();
+        await LoadAsync();
     }
 
     private async Task SaveAsync()
@@ -413,7 +429,13 @@ else
         var saved = false;
         try
         {
-            await StockService.SaveSupplyAsync(draft);
+            if (!editing)
+                edit ??= await StockService.MadeElsewhereAsync(draft);
+            var outcome = await StockService.SaveSupplyAsync(draft, edit);
+            errors = [.. outcome.Errors];
+            showErrors = errors.Count > 0;
+            if (!outcome.Saved)
+                return;
             if (!editing && level != SupplyLevel.Have)
                 await StockService.MarkAsync(draft.Id, level == SupplyLevel.Low ? SupplyEntryKind.RunningLow : SupplyEntryKind.Out,
                     null, null, null, Time.GetLocalNow());

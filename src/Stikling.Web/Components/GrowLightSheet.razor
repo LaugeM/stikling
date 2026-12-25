@@ -13,6 +13,11 @@
             <div class="alert alert-danger py-2 px-3 mb-3" role="alert">@error</div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="busy" OnBringBack="SaveAsync" OnLeave="LeaveDeletedAsync" />
+        }
+
         <div class="mb-3">
             <label class="form-label" for="@nameId">@LightStrings.LampName</label>
             <input id="@nameId" type="text" class="form-control" maxlength="60" @bind="name" @bind:event="oninput" />
@@ -84,6 +89,8 @@
     private readonly string hoursId = $"lamp-hours-{Guid.NewGuid():N}";
     private readonly string noteId = $"lamp-note-{Guid.NewGuid():N}";
 
+    private GrowLight? opened; // as the sheet opened it, null for a new one
+    private RecordEdit<GrowLight>? edit;
     private string name = "";
     private string placeText = "";
     private string? wattsText;
@@ -109,10 +116,14 @@
                     choices.Add((spot.Id, places.NameOf(spot.Id) ?? spot.Name));
             }
 
-            if (Light is { } light)
+            opened = Light?.Copy();
+            edit = null;
+            if (opened is { } light)
             {
+                light.PlaceId = places.Find(light.PlaceId)?.Id ?? light.PlaceId;
+                edit = new(light);
                 name = light.Name;
-                placeText = (places.Find(light.PlaceId)?.Id ?? light.PlaceId)?.ToString() ?? "";
+                placeText = light.PlaceId?.ToString() ?? "";
                 wattsText = light.Watts?.ToString(CultureInfo.InvariantCulture);
                 hoursText = light.HoursPerDay?.ToString("0.#", CultureInfo.InvariantCulture);
                 note = light.Notes;
@@ -130,6 +141,9 @@
     private static decimal? Number(string? text) =>
         decimal.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 
+    /// <summary>Closes the sheet of a light that was deleted elsewhere and stays that way.</summary>
+    private Task LeaveDeletedAsync() => ReloadAfterSaveAsync(() => OnSaved.InvokeAsync());
+
     private async Task SaveAsync()
     {
         busy = true;
@@ -137,14 +151,15 @@
         var saved = false;
         try
         {
-            var light = Light is null ? new GrowLight() : new GrowLight { Id = Light.Id, CreatedAt = Light.CreatedAt, UpdatedAt = Light.UpdatedAt, DeletedAt = Light.DeletedAt };
+            var light = opened?.Copy() ?? new GrowLight();
             light.Name = name;
             light.PlaceId = Guid.TryParse(placeText, out var place) ? place : null;
             light.Watts = Number(wattsText) is { } watts ? (int)Math.Round(Math.Clamp(watts, -1m, 100000m), MidpointRounding.AwayFromZero) : null;
             light.HoursPerDay = Number(hoursText);
             light.Notes = note;
-            await Lights.SaveAsync(light);
-            saved = true;
+            var outcome = await Lights.SaveAsync(light, edit);
+            error = outcome.Errors.FirstOrDefault();
+            saved = outcome.Saved;
         }
         catch (InvalidOperationException ex)
         {

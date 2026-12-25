@@ -32,6 +32,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <fieldset>
             <legend>@Strings.Crosses.LotWhat</legend>
             <PlantNameFields IdPrefix="lot" @bind-Genus="lot.Genus" @bind-Species="lot.Species" @bind-Cultivar="lot.Cultivar" />
@@ -137,6 +142,8 @@ else
     public bool Another { get; set; }
 
     private SeedLot? lot;
+    private RecordEdit<SeedLot>? edit; // null for a new one
+    private TypedSeller? typedSeller;
     private IReadOnlyList<CrossView> crossOptions = [];
     private IReadOnlyList<string> sellerNames = [];
     private string? sourceText;
@@ -183,6 +190,7 @@ else
         errors = [];
         confirmDelete = false;
         lot = null;
+        edit = null;
 
         var book = await Crosses.GetBookAsync();
         crossOptions = [.. book.Crosses.OrderByDescending(c => c.PollinatedOn).Select(book.ViewOf)];
@@ -202,6 +210,9 @@ else
                 }
 
                 lot = Another ? Fresh(made) : made.Copy();
+                // Its id is the same on every device, so another one can make the lot while this form is open
+                if (!Another)
+                    edit = new(lot, Tidy);
             }
             else
             {
@@ -209,13 +220,18 @@ else
             }
 
             sourceText = lot.Source;
+            typedSeller = new(Sellers, sourceText, lot.SellerId, lot.Source, SellerKind.Shop);
             return;
         }
 
         // A copy, so leaving without saving changes nothing
         lot = (await Crosses.GetLotAsync(Id!.Value))?.Copy();
         notFound = lot is null;
-        sourceText = lot is null ? null : sellerList.For(lot.SellerId, lot.Source)?.Name ?? lot.Source;
+        if (lot is null)
+            return;
+        edit = new(lot, Tidy);
+        sourceText = sellerList.For(lot.SellerId, lot.Source)?.Name ?? lot.Source;
+        typedSeller = new(Sellers, sourceText, lot.SellerId, lot.Source, SellerKind.Shop);
     }
 
     // One more lot from the same cross: filled in the same, with an id of its own
@@ -233,34 +249,34 @@ else
     private void SetCross(string? value) =>
         lot!.CrossId = Guid.TryParse(value, out var id) ? id : null;
 
-    private async Task SaveAsync()
+    private static void Tidy(SeedLot lot)
     {
-        if (lot is null)
-            return;
-
         lot.Genus = Clean(lot.Genus);
         lot.Species = Clean(lot.Species);
         lot.Cultivar = Clean(lot.Cultivar);
+        lot.Source = Clean(lot.Source);
         lot.Note = Clean(lot.Note);
         if (lot.Amount is not null)
             lot.AmountUnit ??= SeedUnit.Seeds;
+    }
+
+    /// <summary>Closes the form of a lot that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("seedlots");
+
+    private async Task SaveAsync()
+    {
+        if (lot is null || typedSeller is null)
+            return;
 
         try
         {
-            // Bought seed with no cross is from a seller. A lot from a cross only takes a seller that is already known.
-            if (lot.CrossId is null)
-            {
-                var choice = await Sellers.ChooseAsync(sourceText, SellerKind.Shop, lot.SellerId);
-                lot.SellerId = choice.SellerId;
-                lot.Source = choice.Source;
-            }
-            else
-            {
-                var all = await Sellers.GetSellersAsync();
-                var known = Clean(sourceText) is { } text ? all.Named(text) : null;
-                lot.SellerId = known?.Id;
-                lot.Source = Clean(sourceText);
-            }
+            var choice = await typedSeller.FindAsync(sourceText);
+            // A lot from a cross only takes a seller that is already known, so its name stays as text
+            if (lot.CrossId is not null && choice.New is not null)
+                choice = new(null, sourceText);
+            (lot.SellerId, lot.Source) = choice;
+            typedSeller.NameIn(edit);
+            Tidy(lot);
         }
         catch (Exception ex)
         {
@@ -279,7 +295,13 @@ else
         saving = true;
         try
         {
-            await Crosses.SaveLotAsync(lot);
+            // The lot of a cross that nobody has made yet
+            var toMerge = IsNew && await Crosses.GetLotAsync(lot.Id) is null ? null : edit;
+            var outcome = await Crosses.SaveLotAsync(lot, toMerge, typedSeller, Sellers, Time.Today());
+            errors = [.. outcome.Errors];
+            focusErrors = errors.Count > 0;
+            if (!outcome.Saved)
+                return;
             Navigation.NavigateTo($"seedlots/{lot.Id}");
         }
         catch (Exception ex)

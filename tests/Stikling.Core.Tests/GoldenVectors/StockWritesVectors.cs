@@ -151,13 +151,15 @@ public partial class GoldenVectors
                             case "mark":
                                 await service.MarkAsync(S, Enum.Parse<SupplyEntryKind>(opt.Kind!), opt.Amount, opt.Price, opt.SellerId, clock.GetLocalNow()); break;
                             case "undo": await service.UndoAsync(E); break;
-                            case "entryBought": await service.UpdateBoughtAsync(E, details); break;
+                            case "entryBought":
+                                if (await es.GetAsync(E) is { } entry) await service.UpdateBoughtAsync(entry, details, new(entry)); break;
                             case "low": await service.RunningLowForProductAsync((await pr.GetAsync(ProductId))!); break;
                             case "addLine": await service.AddLineAsync(opt.Text); break;
                             case "addPot": await service.AddPotAsync(chosen!); break;
                             case "tick": await service.TickAsync((await ii.GetAsync(I))!); break;
                             case "untick": await service.UntickAsync((await ii.GetAsync(I))!); break;
-                            case "itemBought": await service.UpdateBoughtAsync((await ii.GetAsync(I))!, details); break;
+                            case "itemBought":
+                                var line = (await ii.GetAsync(I))!; await service.UpdateBoughtAsync(line, details, new(line)); break;
                             case "deleteLine": await service.DeleteLineAsync(I); break;
                             case "return": await service.ReturnAsync(Source); break;
                             case "takeOff":

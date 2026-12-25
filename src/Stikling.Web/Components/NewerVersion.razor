@@ -8,6 +8,7 @@
     @if (Edit.IsGone)
     {
         <h2 id="newer-version-title">@Strings.Shared.NewerGoneTitle</h2>
+        @AboutLine
         <p>@Strings.Shared.NewerGoneText @GoneNote</p>
         <div class="newer-actions">
             <button type="button" class="btn btn-outline-primary" disabled="@Busy" @onclick="BringBackAsync">@Strings.Shared.NewerBringBack</button>
@@ -17,6 +18,7 @@
     else if (Edit is { Mine: { } mine, Newer: { } newer })
     {
         <h2 id="newer-version-title">@Strings.Shared.NewerTitle</h2>
+        @AboutLine
         <p>@Strings.Shared.NewerText</p>
         @if (Edit.Reasons.Count > 0)
         {
@@ -54,6 +56,10 @@
 
     [Parameter]
     public bool Busy { get; set; }
+
+    /// <summary>The name of the record, on a form that has several.</summary>
+    [Parameter]
+    public string? About { get; set; }
 
     /// <summary>Added when bringing the record back doesn't bring everything back.</summary>
     [Parameter]
@@ -103,6 +109,8 @@
         var missing = Edit.Conflicts.ToList().FindIndex(IsMissing);
         await Scripts.ShowAlertAsync(missing < 0 ? "newer-version" : $"newer-{missing}");
     }
+
+    private RenderFragment? AboutLine => About is null ? null : @<p class="newer-about">@About</p>;
 
     private Task BringBackAsync()
     {

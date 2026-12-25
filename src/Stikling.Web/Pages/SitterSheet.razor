@@ -60,6 +60,14 @@
                     }
                 </div>
 
+                @if (edit is { IsAsking: true })
+                {
+                    <NewerVersion Edit="edit" Busy="savingText" OnBringBack="SaveTextAsync" OnLeave="DropText" />
+                    <div class="add-actions mb-3">
+                        <button type="button" class="btn btn-primary" disabled="@savingText" @onclick="SaveTextAsync">@Strings.Common.Save</button>
+                    </div>
+                }
+
                 <div class="mb-3">
                     <div class="form-label" id="layout-label">@Strings.Care.SitterLayout</div>
                     <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="layout-label">
@@ -67,7 +75,7 @@
                         {
                             var id = $"layout-{value}";
                             <input type="radio" class="btn-check" name="layout" id="@id"
-                                   checked="@(sheet.Layout == value)" @onchange="() => ChangeAsync(() => sheet.Layout = value)" />
+                                   checked="@(sheet.Layout == value)" @onchange="() => ChangeAsync(s => s.Layout = value)" />
                             <label class="btn btn-outline-primary" for="@id">@label</label>
                         }
                     </div>
@@ -75,7 +83,7 @@
 
                 <div class="mb-3">
                     <label class="form-label" for="visits">@Strings.Care.SitterVisits</label>
-                    <select id="visits" class="form-select" @onchange="e => ChangeAsync(() => sheet.Visits = ParseVisits(e.Value))">
+                    <select id="visits" class="form-select" @onchange="e => ChangeAsync(s => s.Visits = ParseVisits(e.Value))">
                         @foreach (var (value, label) in visitOptions)
                         {
                             <option value="@value" selected="@(sheet.Visits == value)">@label</option>
@@ -91,47 +99,47 @@
                             var picked = !sheet.UseOwnWords && sheet.DefaultMethod == method;
                             <button type="button" role="radio" class="chip @(picked ? "picked" : null)"
                                     aria-checked="@(picked ? "true" : "false")"
-                                    @onclick="() => ChangeAsync(() => { sheet.UseOwnWords = false; sheet.DefaultMethod = method; })">@SitterSheetText.MethodName(method)</button>
+                                    @onclick="() => ChangeAsync(s => { s.UseOwnWords = false; s.DefaultMethod = method; })">@SitterSheetText.MethodName(method)</button>
                         }
                         <button type="button" role="radio" class="chip @(sheet.UseOwnWords ? "picked" : null)"
                                 aria-checked="@(sheet.UseOwnWords ? "true" : "false")"
-                                @onclick="() => ChangeAsync(() => sheet.UseOwnWords = true)">@Strings.Care.SitterOwnWords</button>
+                                @onclick="() => ChangeAsync(s => s.UseOwnWords = true)">@Strings.Care.SitterOwnWords</button>
                     </div>
                     @if (sheet.UseOwnWords)
                     {
                         <label class="form-label mt-3" for="own-words">@Strings.Care.SitterOwnWordsLabel</label>
-                        <textarea id="own-words" class="form-control" rows="3" value="@sheet.OwnWords"
-                                  @onchange="e => ChangeAsync(() => sheet.OwnWords = e.Value?.ToString())"></textarea>
+                        <textarea id="own-words" class="form-control" rows="3" value="@((draft ?? sheet).OwnWords)"
+                                  @onchange="e => TypeAsync(s => s.OwnWords = e.Value?.ToString())"></textarea>
                     }
                 </div>
 
                 <div class="mb-3">
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" role="switch" id="has-meter"
-                               checked="@sheet.HasMeter" @onchange="e => ChangeAsync(() => sheet.HasMeter = e.Value is true)" />
+                               checked="@sheet.HasMeter" @onchange="e => ChangeAsync(s => s.HasMeter = e.Value is true)" />
                         <label class="form-check-label" for="has-meter">@Strings.Care.SitterHasMeter</label>
                     </div>
                     @if (sheet.HasMeter)
                     {
                         <label class="form-label mt-2" for="meter-where">@Strings.Care.SitterMeterWhere</label>
-                        <input id="meter-where" class="form-control" value="@sheet.MeterWhere"
-                               @onchange="e => ChangeAsync(() => sheet.MeterWhere = e.Value?.ToString())" />
+                        <input id="meter-where" class="form-control" value="@((draft ?? sheet).MeterWhere)"
+                               @onchange="e => TypeAsync(s => s.MeterWhere = e.Value?.ToString())" />
                     }
                 </div>
 
                 <fieldset class="mb-3">
                     <legend class="form-label">@Strings.Care.SitterShow</legend>
-                    @Show("show-photos", Strings.Care.SitterShowPhotos, !sheet.HidePhotos, on => sheet.HidePhotos = !on)
-                    @Show("show-places", Strings.Care.SitterShowPlaces, !sheet.HidePlaces, on => sheet.HidePlaces = !on)
-                    @Show("show-how", Strings.Care.SitterShowHow, !sheet.HideHowWatered, on => sheet.HideHowWatered = !on)
-                    @Show("show-pace", Strings.Care.SitterShowPace, !sheet.HidePace, on => sheet.HidePace = !on)
-                    @Show("show-notes", Strings.Care.SitterShowNotes, !sheet.HideNotes, on => sheet.HideNotes = !on)
+                    @Show("show-photos", Strings.Care.SitterShowPhotos, !sheet.HidePhotos, (s, on) => s.HidePhotos = !on)
+                    @Show("show-places", Strings.Care.SitterShowPlaces, !sheet.HidePlaces, (s, on) => s.HidePlaces = !on)
+                    @Show("show-how", Strings.Care.SitterShowHow, !sheet.HideHowWatered, (s, on) => s.HideHowWatered = !on)
+                    @Show("show-pace", Strings.Care.SitterShowPace, !sheet.HidePace, (s, on) => s.HidePace = !on)
+                    @Show("show-notes", Strings.Care.SitterShowNotes, !sheet.HideNotes, (s, on) => s.HideNotes = !on)
                 </fieldset>
 
                 <div class="mb-3">
                     <label class="form-label" for="general-note">@Strings.Care.SitterGeneralNote</label>
-                    <textarea id="general-note" class="form-control" rows="3" value="@sheet.GeneralNote"
-                              @onchange="e => ChangeAsync(() => sheet.GeneralNote = e.Value?.ToString())"></textarea>
+                    <textarea id="general-note" class="form-control" rows="3" value="@((draft ?? sheet).GeneralNote)"
+                              @onchange="e => TypeAsync(s => s.GeneralNote = e.Value?.ToString())"></textarea>
                 </div>
 
                 <FormSection Title="@Strings.Care.SitterListTitle" Summary="@ListSummary">
@@ -268,22 +276,56 @@
     }
 
     // Every choice is saved as it is made, and the sheet below follows
-    private async Task ChangeAsync(Action change)
+    private async Task ChangeAsync(Action<SheetChoices> change)
     {
-        change();
-        await SheetService.SaveAsync(sheet!);
+        await SheetService.ChangeAsync(sheet!, change);
         Rebuild();
     }
+
+    // A text is saved when its box is left. While there is a question about one, the boxes keep what was typed
+    private SheetChoices? draft;
+    private RecordEdit<SheetChoices>? edit;
+
+    private Task TypeAsync(Action<SheetChoices> type)
+    {
+        edit ??= new(sheet!);
+        type(draft ??= sheet!.Copy());
+        return SaveTextAsync();
+    }
+
+    private async Task SaveTextAsync()
+    {
+        savingText = true;
+        try
+        {
+            if (!(await SheetService.SaveAsync(draft!, edit!)).Saved)
+                return;
+            sheet = await SheetService.GetAsync();
+            DropText();
+        }
+        finally
+        {
+            savingText = false;
+        }
+    }
+
+    private void DropText()
+    {
+        (draft, edit) = (null, null);
+        Rebuild();
+    }
+
+    private bool savingText;
 
     private static VisitPattern ParseVisits(object? value) =>
         Enum.TryParse<VisitPattern>(value?.ToString(), out var pattern) ? pattern : VisitPattern.None;
 
     private Task SetOnSheetAsync(Guid id, bool on) =>
-        ChangeAsync(() =>
+        ChangeAsync(s =>
         {
-            sheet!.LeftOff.Remove(id);
+            s.LeftOff.Remove(id);
             if (!on)
-                sheet.LeftOff.Add(id);
+                s.LeftOff.Add(id);
         });
 
     private async Task SetWaterByAsync(Guid id, string? value)
@@ -342,9 +384,9 @@
         }
     </text>;
 
-    private RenderFragment Show(string id, string label, bool on, Action<bool> set) => @<div class="form-check">
+    private RenderFragment Show(string id, string label, bool on, Action<SheetChoices, bool> set) => @<div class="form-check">
         <input class="form-check-input" type="checkbox" id="@id" checked="@on"
-               @onchange="e => ChangeAsync(() => set(e.Value is true))" />
+               @onchange="e => ChangeAsync(s => set(s, e.Value is true))" />
         <label class="form-check-label" for="@id">@label</label>
     </div>;
 

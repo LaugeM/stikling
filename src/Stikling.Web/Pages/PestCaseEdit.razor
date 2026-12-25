@@ -35,6 +35,11 @@ else
             </div>
         }
 
+        @if (edit is { IsAsking: true })
+        {
+            <NewerVersion Edit="edit" Busy="saving" OnBringBack="SaveAsync" OnLeave="LeaveDeleted" />
+        }
+
         <fieldset>
             <legend>@Strings.Pests.CaseEditWhatFound</legend>
             <div class="row g-2 mb-3">
@@ -251,6 +256,8 @@ else
     ];
 
     private PestCase? item;
+    private RecordEdit<PestCase>? edit; // null for a new one
+    private TypedPlace? typedRoom;
     private List<Guid> foundBefore = [];
     private bool notFound;
     private bool saving;
@@ -270,6 +277,7 @@ else
 
     // Kept when saving stopped partway, so the next try carries on from there
     private bool caseSaved;
+    private FoundLines? lines;
     private (Guid PlantId, IReadOnlyList<Guid> Ids)? recorded;
 
     private void SetPhotosBusy(bool value) => photosBusy = value;
@@ -352,17 +360,20 @@ else
                 item.FoundOnPlantIds.Add(PlantId!.Value);
             }
             foundBefore = [];
+            edit = null;
         }
         else
         {
             item = (await PestCases.GetAsync(Id!.Value))?.Copy();
             foundBefore = [.. item?.FoundOnPlantIds ?? []];
             notFound = item is null;
+            edit = item is null ? null : new(item);
             loadedStatus = item?.Status;
             caseTreatments = item is null ? [] : PestService.TreatmentsFor(await TreatmentRepository.GetAllAsync(), item.Id);
         }
 
         room = places.NameOf(item?.PlaceId);
+        typedRoom = new(RoomService, room, item?.PlaceId);
     }
 
     private void SetScope(PestScope scope)
@@ -403,25 +414,37 @@ else
     // The status the case had when the form opened, so going back to treating restarts the clean count
     private PestCaseStatus? loadedStatus;
 
+    /// <summary>Closes the form of a case that was deleted elsewhere and stays that way.</summary>
+    private void LeaveDeleted() => Navigation.NavigateTo("pests");
+
+    private async Task StoreRoomAsync(PestCase record) => record.PlaceId = await typedRoom!.StoreAsync(record.PlaceId);
+
     private async Task SaveAsync()
     {
-        if (item is null)
+        if (item is null || typedRoom is null)
             return;
 
         saving = true;
         try
         {
-            item.PlaceId = item.Scope == PestScope.Room ? await RoomService.PlaceIdAsync(room) : null;
+            item.PlaceId = item.Scope == PestScope.Room ? await typedRoom.FindAsync(room) : null;
+            typedRoom.NameIn(edit);
             errors = item.Validate(Today).ToList();
             if (errors.Count > 0)
                 return;
 
-            // Trying again after the photo step failed only finishes the photos, since the case is saved
-            if (!caseSaved)
+            // Trying again after a later step failed only finishes that, since the case is saved
+            if (!caseSaved && edit is not null && loadedStatus is { } from)
             {
-                if (loadedStatus is { } from)
-                    PestService.StatusChanged(item, from, Today, caseTreatments);
-
+                caseTreatments = PestService.TreatmentsFor(await TreatmentRepository.GetAllAsync(), item.Id);
+                (var outcome, lines) = await PestFound.SaveAsync(item, edit, from, foundBefore, plants, caseTreatments, StoreRoomAsync);
+                errors = [.. outcome.Errors];
+                if (!outcome.Saved)
+                    return;
+                caseSaved = true;
+            }
+            else if (!caseSaved)
+            {
                 if (IsNew && plans.FirstOrDefault(p => p.Id == pickedPlan) is { } plan)
                     item.StartPlan(plan, item.StartedOn);
 
@@ -429,9 +452,13 @@ else
                 if (IsNew && picker is { HasPhotos: true, PlantId: { } photoPlant } && !item.FoundOnPlantIds.Contains(photoPlant))
                     item.FoundOnPlantIds.Add(photoPlant);
 
+                await StoreRoomAsync(item);
                 await PestFound.SaveAsync(item, foundBefore, plants, Labels.English);
                 caseSaved = true;
             }
+
+            if (lines is not null)
+                await PestFound.WriteLinesAsync(lines, Labels.English);
 
             if (IsNew && picker is { HasPhotos: true, PlantId: { } plantId })
                 recorded = (plantId, await picker.RecordAsync());

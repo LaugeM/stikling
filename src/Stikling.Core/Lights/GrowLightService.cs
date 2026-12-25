@@ -1,3 +1,4 @@
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
@@ -27,7 +28,11 @@ public sealed class GrowLightService(
     public Task<IReadOnlyList<GrowLight>> GetAllAsync() => lights.GetAllAsync();
 
     /// <summary>Saves a light with its name trimmed. Throws if it has no name.</summary>
-    public async Task SaveAsync(GrowLight light)
+    public Task SaveAsync(GrowLight light) => SaveAsync(light, null);
+
+    /// <summary>Saves the form of a light, unless it has to ask first because the light was changed or deleted elsewhere.</summary>
+    /// <param name="edit">The light as the form opened it. Null for a new one.</param>
+    public async Task<EditOutcome> SaveAsync(GrowLight light, RecordEdit<GrowLight>? edit)
     {
         light.Name = light.Name?.Trim() ?? "";
         light.Notes = Clean(light.Notes);
@@ -35,6 +40,14 @@ public sealed class GrowLightService(
         if (errors.Count > 0)
             throw new InvalidOperationException(errors[0]);
 
+        if (edit is not null)
+            return await edit.SaveAsync(light, lights.GetWithDeletedAsync, (_, record) => WriteAsync(record), l => l.Validate());
+        await WriteAsync(light);
+        return EditOutcome.Done;
+    }
+
+    private async Task WriteAsync(GrowLight light)
+    {
         var stored = await lights.GetAsync(light.Id);
         var was = stored is { IsDeleted: false } ? stored.PlaceId : null;
         var wasName = stored?.Name ?? light.Name;

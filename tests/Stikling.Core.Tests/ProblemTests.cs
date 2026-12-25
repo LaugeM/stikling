@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Stikling.Core.Edits;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Problems;
@@ -206,11 +207,12 @@ public class ProblemTests
         var s = new Setup();
         var photo = Guid.NewGuid();
         var problem = await s.Service.OpenAsync(s.Plant, new Problem { StartedOn = Today.AddDays(-5), Signs = ["Spots"] }, [photo]);
+        var edit = new RecordEdit<Problem>(problem);
 
         problem.Signs = ["Spots", "LeafDrop"];
         problem.StartedOn = Today.AddDays(-7);
         problem.Note = "Brown edges";
-        await s.Service.EditAsync(problem);
+        await s.Service.EditAsync(problem, edit);
 
         var line = Assert.Single(s.Lines);
         Assert.Equal("Something's wrong: spots on leaves, dropping leaves\nBrown edges", line.Text);
@@ -226,8 +228,9 @@ public class ProblemTests
         var problem = await s.Open();
         s.Timeline.Entries.Clear();
 
+        var edit = new RecordEdit<Problem>(problem);
         problem.Note = "More";
-        await s.Service.EditAsync(problem);
+        await s.Service.EditAsync(problem, edit);
 
         Assert.Equal("More", s.Problems.Problems[problem.Id].Note);
         Assert.Empty(s.Timeline.Entries);
@@ -244,7 +247,7 @@ public class ProblemTests
         update.Trend = null;
         update.Did = ["Repotted"];
         update.OccurredOn = Today.AddDays(-1);
-        await s.Service.EditUpdateAsync(problem, update);
+        await s.Service.EditUpdateAsync(problem, update, new(update));
 
         var line = s.Lines.Single(l => l.Id == update.TimelineEntryId);
         Assert.Equal("Repotted", line.Text);
@@ -253,11 +256,11 @@ public class ProblemTests
 
         // Emptied out, but the photo on its line still counts
         update.Did = [];
-        await s.Service.EditUpdateAsync(problem, update);
+        await s.Service.EditUpdateAsync(problem, update, new(update));
         Assert.Equal("Update on the problem", s.Lines.Single(l => l.Id == update.TimelineEntryId).Text);
 
         update.OccurredOn = problem.StartedOn.AddDays(-1);
-        await Assert.ThrowsAsync<ArgumentException>(() => s.Service.EditUpdateAsync(problem, update));
+        await Assert.ThrowsAsync<ArgumentException>(() => s.Service.EditUpdateAsync(problem, update, new(update)));
     }
 
     [Fact]

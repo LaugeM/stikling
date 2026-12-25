@@ -2201,6 +2201,10 @@ Maybe</value>
     <value>Its photos were deleted with it and don't come back.</value>
     <comment>After NewerGoneText, for a wish.</comment>
   </data>
+  <data name="NewerGoneUpdates" xml:space="preserve">
+    <value>Its updates were deleted with it and don't come back.</value>
+    <comment>After NewerGoneText, for a problem on a plant.</comment>
+  </data>
   <data name="NewerBringBack" xml:space="preserve">
     <value>Undo the deletion and save</value>
     <comment>Button under NewerGoneText.</comment>
