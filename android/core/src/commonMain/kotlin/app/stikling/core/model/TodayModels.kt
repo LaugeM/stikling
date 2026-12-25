@@ -445,7 +445,8 @@ data class FloweringMark(
     val plantId: String = EMPTY_ID,
     @Serializable(with = StageReader::class)
     val stage: FloweringStage? = null,
-    val on: LooseDate = LooseDate("0001"),
+    /** Null when the stored mark has none. Such a mark is kept but ignored, since any day put in its place would be made up. */
+    val on: LooseDate? = null,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
