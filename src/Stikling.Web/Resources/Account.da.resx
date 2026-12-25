@@ -499,7 +499,14 @@
     <value>Synkronisering er sat på pause. Vil du føje det du har på denne enhed, til »{0}«?</value>
   </data>
   <data name="ConfirmSyncHint" xml:space="preserve">
-    <value>Alle i samlingen kan se det du sender. Ændringer du ikke har lov til at sende, bliver på denne enhed. Hvis det er en andens data, så log ud og behold dem her.</value>
+    <value>Alle i samlingen kan se det, du sender. Ændringer, du ikke har lov til at sende, bliver her. Hvis planterne her tilhører en anden, kan du holde dem adskilt og åbne samlingen herunder eller logge ud og beholde dem her.</value>
+  </data>
+  <data name="ConfirmSyncHintNoSeparate" xml:space="preserve">
+    <value>Alle i samlingen kan se det, du sender. Ændringer, du ikke har lov til at sende, bliver på enheden. Hvis dataene tilhører en anden, så log ud og behold dem her.</value>
+  </data>
+  <data name="KeepApartAndOpen" xml:space="preserve">
+    <value>Hold planterne her for sig og åbn »{0}«</value>
+    <comment>{0} er samlingens navn.</comment>
   </data>
   <data name="SyncWith" xml:space="preserve">
     <value>Synkroniser med »{0}«</value>

@@ -211,7 +211,7 @@
     <value>Nej. En konto er valgfri, og alt i Stikling virker uden. Vil du oprette en, åbner du Indstillinger, trykker på &lt;em&gt;Log ind&lt;/em&gt; og logger ind med Google, Facebook, Discord eller din e-mail.</value>
   </data>
   <data name="NeedAccountA2" xml:space="preserve">
-    <value>Med en konto har du de samme planter på alle de enheder du logger ind på. Er det uklart om planterne på enheden hører til i samlingen, venter Stikling med at synkronisere indtil du siger ja under Konto.</value>
+    <value>Med en konto har du de samme planter på alle de enheder, du logger ind på. Er det uklart, om planterne her hører til i samlingen, venter Stikling med at synkronisere, indtil du vælger under Konto. Du kan føje dem til samlingen eller holde dem for sig og åbne en separat kopi af den. Sletter du din konto og beholder dataene, bliver planterne på enheden uden en samling, indtil du vælger, hvad der skal ske.</value>
   </data>
   <data name="WhenSyncQ" xml:space="preserve">
     <value>Hvornår synkroniserer den?</value>

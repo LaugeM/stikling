@@ -34,12 +34,22 @@ else if (account is { SignedIn: true })
     {
         @if (signOut is null && !deleting)
         {
+            var canOpenSeparately = Collections.OpenId is null && Collections.StoredMain != choice.CollectionId;
             <div class="confirm-card">
                 <p role="alert">@F(Strings.Account.ConfirmSync, choice.Name)</p>
-                <p class="settings-hint">@Strings.Account.ConfirmSyncHint</p>
+                <p class="settings-hint">
+                    @(canOpenSeparately ? Strings.Account.ConfirmSyncHint : Strings.Account.ConfirmSyncHintNoSeparate)
+                </p>
                 <div class="settings-actions">
                     <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
                             @onclick="() => Sync.ConfirmSyncAsync(choice)">@F(Strings.Account.SyncWith, choice.Name)</button>
+                    @if (canOpenSeparately)
+                    {
+                        <button type="button" class="btn btn-outline-primary" disabled="@(Sync.Running || accountBusy)"
+                                @onclick="() => Collections.OpenSeparatelyAsync(choice.CollectionId)">
+                            @F(Strings.Account.KeepApartAndOpen, choice.Name)
+                        </button>
+                    }
                 </div>
             </div>
         }

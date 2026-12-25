@@ -205,7 +205,11 @@ public sealed class CollectionsService(
     /// no collection yet, since the plants already on the device are there. It opens at the Account page,
     /// which asks about them.
     /// </summary>
-    public async Task SwitchToAsync(Guid? collectionId)
+    public Task SwitchToAsync(Guid? collectionId) => SwitchToAsync(collectionId, openSeparately: false);
+
+    public Task OpenSeparatelyAsync(Guid collectionId) => SwitchToAsync(collectionId, openSeparately: true);
+
+    private async Task SwitchToAsync(Guid? collectionId, bool openSeparately)
     {
         await LoadAsync();
         var page = "/";
@@ -213,9 +217,9 @@ public sealed class CollectionsService(
         {
             // Another tab may have synced or signed out since this one read it
             StoredMain = await store.MainCollectionIdAsync(registry?.PersonId);
-            if (id == StoredMain)
+            if (id == StoredMain && !openSeparately)
                 collectionId = null;
-            else if (id == registry?.MainCollectionId && await store.MainCollectionIdAsync() is null
+            else if (!openSeparately && id == registry?.MainCollectionId && await store.MainCollectionIdAsync() is null
                 && !await store.HasSeparateDatabaseAsync(id))
             {
                 collectionId = null;

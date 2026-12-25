@@ -558,7 +558,14 @@
     <comment>{0} is the name of the collection.</comment>
   </data>
   <data name="ConfirmSyncHint" xml:space="preserve">
+    <value>Everyone in the collection can see what you send. Changes your role prevents you from sending stay here. If these plants belong to someone else, keep them apart and open the collection below, or sign out and keep them here.</value>
+  </data>
+  <data name="ConfirmSyncHintNoSeparate" xml:space="preserve">
     <value>Everyone in the collection can see what you send. If your role prevents you from sending a change, it stays on this device. If the data belongs to someone else, sign out and keep it here.</value>
+  </data>
+  <data name="KeepApartAndOpen" xml:space="preserve">
+    <value>Keep these plants apart and open “{0}”</value>
+    <comment>{0} is the name of the collection.</comment>
   </data>
   <data name="SyncWith" xml:space="preserve">
     <value>Sync with “{0}”</value>
