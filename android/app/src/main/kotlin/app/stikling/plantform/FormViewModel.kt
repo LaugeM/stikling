@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 /** What a form's session needs from the app around it. */
 internal class FormTools(
@@ -59,12 +60,12 @@ internal abstract class FormViewModel<D : FormDraft<D>>(
 
     protected abstract fun session(tools: FormTools): FormSession<D>
 
-    /** Reads what the form offers, for a new revision of the collection or after an error. */
-    fun refresh() {
+    /** Reads what the form offers, for a new revision of the collection or after an error. See [FormSession] for [kept]. */
+    fun refresh(kept: JsonObject?) {
         loading?.cancel()
         loading = viewModelScope.launch {
             try {
-                session().load()
+                session().load(kept)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

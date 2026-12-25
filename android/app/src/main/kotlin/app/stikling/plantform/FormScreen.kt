@@ -87,13 +87,13 @@ internal fun <D : FormDraft<D>> FormRoute(
     app: StiklingApplication, model: FormViewModel<D>, formId: String, drafts: Saver<D?, String>, active: ActiveRecords, revision: Long,
     leave: () -> Unit, saved: () -> Unit, screen: @Composable (FormView<D>) -> Unit,
 ) {
+    var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     LifecycleStartEffect(model, revision) {
-        model.refresh()
+        model.refresh(draft?.openedRow)
         onStopOrDispose {}
     }
     val state by model.state.collectAsStateWithLifecycle()
     val guard = LocalUnsavedForms.current
-    var draft by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
     var sent by rememberSaveable(stateSaver = drafts) { mutableStateOf<D?>(null) }
     LaunchedEffect(state.start) {
@@ -127,7 +127,7 @@ internal fun <D : FormDraft<D>> FormRoute(
         state, model.question, draft, active.canEdit, photos = mine, photosBusy = target in photos.busy && target != null, photoLater = target in photos.later || photosUnread,
         // What is typed while a save runs would be lost when the form closes, so nothing changes until it is known how it went
         update = { change -> if (model.state.value.let { !it.busy && !it.saved }) draft = draft?.let(change) },
-        retry = model::refresh, save = {
+        retry = { model.refresh(draft?.openedRow) }, save = {
             draft?.let {
                 sent = it
                 model.save(it)

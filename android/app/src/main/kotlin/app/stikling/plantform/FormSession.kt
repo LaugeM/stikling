@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 internal enum class PlantFormPhase { Loading, Failed, Gone, Ready }
 
@@ -98,7 +99,8 @@ internal abstract class FormSession<D : FormDraft<D>>(
     protected class Opened<D>(val draft: D?, val batch: BatchFormData? = null)
 
     protected abstract fun isStored(records: PlantFormRecords): Boolean
-    protected abstract fun opened(records: PlantFormRecords, stored: Boolean, now: Instant): Opened<D>
+    /** [kept] is the record as a form that came back opened it, which is what it goes by when the record is deleted since. */
+    protected abstract fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<D>
     /** Throws AskFirst when the record was changed or deleted somewhere else and [answers] don't settle it. */
     protected abstract fun plan(draft: D, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers): PlantFormOutcome
 
@@ -127,13 +129,13 @@ internal abstract class FormSession<D : FormDraft<D>>(
     }
 
     /** Reads what the form offers. What is on screen stays there if it can't be read again. */
-    suspend fun load() = reading.withLock {
+    suspend fun load(kept: JsonObject? = null) = reading.withLock {
         try {
             withContext(Dispatchers.Default) {
                 val records = read(shows)
                 val choices = records.choices(language)
                 val stored = !subject.isNew || isStored(records)
-                val read = opened(records, stored, clock.now())
+                val read = opened(records, stored, clock.now(), kept)
                 update {
                     // The form stays as it opened, except that a new one can have been stored since
                     val held = it.start.takeIf { start -> start != null && (!start.isNew || !stored || it.busy || it.saved) }

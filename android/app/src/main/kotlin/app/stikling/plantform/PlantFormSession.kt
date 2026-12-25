@@ -16,6 +16,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
 
 /** The form for one plant. A new one can be a young plant of the subject's parent. */
 internal class PlantFormSession(
@@ -30,7 +31,7 @@ internal class PlantFormSession(
 ) : FormSession<PlantFormDraft>(store, clock, zone, language, subject, active, isCurrent, saved, dictionary, write, changed, failed, newId, searchIndex) {
     override fun isStored(records: PlantFormRecords) = records.isStored(subject.id)
 
-    override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant): Opened<PlantFormDraft> =
+    override fun opened(records: PlantFormRecords, stored: Boolean, now: Instant, kept: JsonObject?): Opened<PlantFormDraft> =
         Opened(if (stored) records.edit(subject.id) else records.new(subject.id, subject.parentId, now))
 
     override fun plan(draft: PlantFormDraft, records: PlantFormRecords, photos: List<StoredPhoto>, context: WriteContext, answers: EditAnswers) =
