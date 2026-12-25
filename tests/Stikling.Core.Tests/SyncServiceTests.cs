@@ -1016,6 +1016,27 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task First_settings_merge_with_ones_that_spell_a_field_differently()
+    {
+        var id = UserSettings.SettingsId;
+        server.BeforePutSettings = () =>
+        {
+            server.BeforePutSettings = null;
+            server.PutSettingsAsync(Raw(id, """ "Language":"en","Theme":"Dark","Future":1,"future":2 """)).GetAwaiter().GetResult();
+        };
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday });
+
+        await Sync(phone);
+
+        // What was changed here replaces the other device's, whichever way that was spelled, and the rest is kept
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("da", Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("language", StringComparison.OrdinalIgnoreCase)).Value.GetString());
+        Assert.Equal(2, Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("future", StringComparison.OrdinalIgnoreCase)).Value.GetInt32());
+        Assert.Equal("Dark", Assert.Single(kept.EnumerateObject(), f => f.Name.Equals("theme", StringComparison.OrdinalIgnoreCase)).Value.GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
     public async Task Refused_settings_stay_on_the_list()
     {
         phone.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = server.Now.AddDays(2) });

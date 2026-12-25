@@ -333,27 +333,38 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (!RecordStamp.TryRead(theirs, out var there) || !RecordStamp.TryRead(local, out var here))
             return null;
 
-        // One field at a time, since a parsed object can't hold the same name twice. The last one counts
-        var merged = new JsonObject();
+        // One field at a time, since a parsed object can't hold the same name twice. Another spelling in
+        // capitals is the same field, as it is when the settings are read and in put in db.js. The last one counts,
+        // and an earlier one can't stay beside it with the old value
+        var merged = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+        void Set(string name, JsonNode? value)
+        {
+            merged.Remove(name);
+            merged[name] = value;
+        }
+
+        var defaults = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        foreach (var field in before.EnumerateObject())
+            defaults[field.Name] = field.Value;
         foreach (var field in theirs.EnumerateObject())
-            merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
+            Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
         foreach (var field in local.EnumerateObject())
         {
-            if (field.Name is "createdAt" or "updatedAt" or "deletedAt")
+            if (field.Name.ToLowerInvariant() is "createdat" or "updatedat" or "deletedat")
                 continue;
 
             // A field this version doesn't know has no default to compare with, so the server's is kept
-            var changed = before.TryGetProperty(field.Name, out var old)
+            var changed = defaults.TryGetValue(field.Name, out var old)
                 ? !JsonElement.DeepEquals(old, field.Value)
                 : !merged.ContainsKey(field.Name);
             if (changed)
-                merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
+                Set(field.Name, JsonNode.Parse(field.Value.GetRawText()));
         }
 
         // A clock that is behind must not make the merged settings lose
         var latest = there.UpdatedAt > here.UpdatedAt ? there.UpdatedAt : here.UpdatedAt;
         var now = (time ?? TimeProvider.System).GetUtcNow();
-        merged["updatedAt"] = now > latest ? now : latest.ToUniversalTime().AddTicks(1);
+        Set("updatedAt", now > latest ? now : latest.ToUniversalTime().AddTicks(1));
         return JsonSerializer.SerializeToElement(merged);
     }
 
