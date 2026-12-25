@@ -10,7 +10,6 @@ import app.stikling.core.sellers.sellerPlantEnumView
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.storage.setInOneSpelling
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
@@ -88,15 +87,11 @@ private fun departureRecord(raw: RawRecord) = RawRecord.read(raw.key.space, raw.
     .also { require(it.key == raw.key) }
 
 // The shared writer computes differences against the temporary view. Apply only those differences to
-// the original records, in one spelling of each changed field, so unrelated fields and enum spellings survive.
+// the original records, using the spelling of the winning field, so unrelated fields and enum spellings survive.
 private fun keepStoredFieldNames(edit: RecordWrite.Edit, stored: JsonObject): RecordWrite.Edit = edit.copy(
     edits = buildList {
         for (change in edit.edits) {
             val name = (change.path.first() as JsonStep.Field).name
-            if (change is JsonEdit.Set && change.path.size == 1) {
-                addAll(stored.setInOneSpelling(name, change.value))
-                continue
-            }
             val matches = stored.keys.filter { it.isWebField(name) }
             for (shadowed in matches.dropLast(1)) add(JsonEdit.Remove(listOf(JsonStep.Field(shadowed))))
             val path = listOf(JsonStep.Field(matches.lastOrNull() ?: name)) + change.path.drop(1)

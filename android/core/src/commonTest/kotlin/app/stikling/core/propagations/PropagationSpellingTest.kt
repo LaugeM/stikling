@@ -125,10 +125,10 @@ class PropagationSpellingTest {
         mapOf(field to value, field.replaceFirstChar { it.uppercaseChar() } to value)
 
     @Test
-    fun aStageIsWrittenInTheSpellingTheAppUses() {
+    fun aStageIsWrittenInOneSpelling() {
         val batch = batch(""""Stage":"Started","deletedAt":null""")
         val writes = PropagationWrites.setStage(batch, PropagationStage.Rooting, false, CollectionRole.Editor, context)
-        assertEquals(mapOf("stage" to "Rooting"), spellings(batch, writes, "stage"))
+        assertEquals(mapOf("Stage" to "Rooting"), spellings(batch, writes, "stage"))
     }
 
     @Test
@@ -180,7 +180,7 @@ class PropagationSpellingTest {
     fun joiningAPotCountsItsPlantsInOneSpelling() {
         val pot = record("plants", 2, """"nickname":"Windowsill","medium":"Soil","count":2,"Count":4,"deletedAt":null""")
         val writes = potUp(batch(), PotUpRequest(1, today, "Sprig", intoPlantId = id(2)), listOf(pot))
-        assertEquals(mapOf("count" to "5"), spellings(pot, writes, "count"))
+        assertEquals(mapOf("Count" to "5"), spellings(pot, writes, "count"))
     }
 
     @Test

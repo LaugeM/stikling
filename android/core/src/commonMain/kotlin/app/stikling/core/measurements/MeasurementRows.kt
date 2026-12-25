@@ -66,7 +66,14 @@ internal fun edit(row: RawRecord, fields: JsonObject, c: WriteContext, firstSave
     }
     return RecordWrite.Edit(row.key, buildList {
         for ((key, value) in changes) {
-            addAll(old.setInOneSpelling(key, value))
+            // Sync reads these exact names. Keep them in step with every spelling a typed reader sees.
+            if (key == "updatedAt" || key == "deletedAt") {
+                addAll(old.setEdits(key, value))
+                continue
+            }
+            val names = old.keys.filter { it.isWebField(key) }
+            for (shadowed in names.dropLast(1)) add(JsonEdit.Remove(listOf(JsonStep.Field(shadowed))))
+            add(JsonEdit.Set(listOf(JsonStep.Field(names.lastOrNull() ?: key)), value))
         }
     })
 }

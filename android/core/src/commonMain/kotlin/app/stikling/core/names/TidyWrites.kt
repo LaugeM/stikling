@@ -1,12 +1,13 @@
 package app.stikling.core.names
 
+import app.stikling.core.storage.isWebField
 import app.stikling.core.measurements.*
 import app.stikling.core.model.*
 import app.stikling.core.plantform.PlantRow
 import app.stikling.core.plantform.PlantRecordRules
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.JsonEdit
-import app.stikling.core.storage.setInOneSpelling
+import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.webField
 import app.stikling.core.plantform.formStamp
 import app.stikling.core.sync.CollectionRole
@@ -43,7 +44,9 @@ object TidyWrites {
                     old.data.instant(field, c) == app.stikling.core.sync.timestamp(stamp.content,c.zone)
                 else old.data.webField(field) == value
                 if (same) continue
-                addAll(old.data.setInOneSpelling(field, value))
+                val keys = old.data.keys.filter { it.isWebField(field) }
+                keys.dropLast(1).forEach { add(JsonEdit.Remove(listOf(JsonStep.Field(it)))) }
+                add(JsonEdit.Set(listOf(JsonStep.Field(keys.lastOrNull() ?: field)), value))
             }
         })
     }

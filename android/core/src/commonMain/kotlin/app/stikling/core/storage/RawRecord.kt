@@ -84,9 +84,7 @@ class RawRecord private constructor(val key: RecordKey, val json: String, privat
         val aliases = buildList {
             for (name in touched) {
                 val value = fields[name] ?: continue
-                // Android versions from before imported spellings were read only know the name the app writes
-                val asWritten = name.replaceFirstChar(Char::lowercaseChar).takeIf { it.isWebField(name) }
-                val keep = exactFields.firstOrNull { name.isWebField(it) } ?: asWritten?.takeIf { it in fields } ?: name
+                val keep = exactFields.firstOrNull { name.isWebField(it) } ?: name
                 if (keep != name) add(JsonEdit.Set(listOf(JsonStep.Field(keep)), value))
                 val stamp = stamps.any { name.isWebField(it) }
                 for (alias in fields.keys) {
@@ -169,18 +167,6 @@ internal fun String.isWebField(name: String): Boolean {
 internal fun JsonObject.setEdits(field: String, value: JsonElement): List<JsonEdit> =
     (keys.filter { it.isWebField(field) } + field).distinct()
         .map { JsonEdit.Set(listOf(JsonStep.Field(it)), value) }
-
-/**
- * Sets [field] in one spelling and removes the others. The name the app writes is kept when the record has it,
- * otherwise the spelling the web reads. The two sync dates are set in every spelling, since sync reads the exact name.
- */
-internal fun JsonObject.setInOneSpelling(field: String, value: JsonElement): List<JsonEdit> {
-    if (field == "updatedAt" || field == "deletedAt") return setEdits(field, value)
-    val names = keys.filter { it.isWebField(field) }
-    val keep = if (field in names) field else names.lastOrNull() ?: field
-    return (names - keep).map { JsonEdit.Remove(listOf(JsonStep.Field(it))) } +
-        JsonEdit.Set(listOf(JsonStep.Field(keep)), value)
-}
 
 /** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */
 sealed interface JsonStep {
