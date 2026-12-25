@@ -31,7 +31,7 @@ else
             @foreach (var collection in ShownCollections)
             {
                 var isOpen = collection.Id == openId;
-                <li class="people-row">
+                <li class="people-row" @key="collection.Id">
                     @if (isOpen && renameFrom is not null && !collection.Gone && access.CanEdit)
                     {
                         <RoomRenameRow Name="@renameFrom" Label="@Strings.People.CollectionName" Busy="busy"
@@ -109,7 +109,7 @@ else
                     var options = RoleChoice.ForChange(access, target);
                     var isYou = member.PersonId == registry.PersonId;
                     var hasName = !string.IsNullOrWhiteSpace(registry.PersonName);
-                    <li class="people-row">
+                    <li class="people-row" @key="collection.Id">
                         @if (isYou && showNameDialog && !inviteAfterName)
                         {
                             <NameDialog Name="@registry.PersonName" OnSaved="NameSavedAsync" OnCancel="CancelNameDialog" />
