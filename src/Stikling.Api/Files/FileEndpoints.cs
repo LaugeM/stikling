@@ -66,16 +66,14 @@ public static class FileEndpoints
             if (await FileProblemAsync(db, collectionId, fileId) is { } problem)
                 return problem;
 
-            if (await ReadAsync(request, http.RequestAborted) is not { } bytes)
+            if (await UploadBody.ReadAsync(request, FileRules.MaxFileBytes, http.RequestAborted) is not { } bytes)
                 return Results.Problem($"A file can be at most {FileRules.MaxFileBytes} bytes.", statusCode: StatusCodes.Status413PayloadTooLarge);
             if (FileRules.FormatOf(bytes) is not { } format)
                 return Results.Problem("The file needs to be a PDF, a WebP or a JPEG.", statusCode: StatusCodes.Status415UnsupportedMediaType);
 
+            // A blob of its own, so bytes that are refused below never overwrite the ones already kept.
+            // The space is only added up below, with the collection locked, since that is the count that holds
             var limit = options.Value.MaxBytesPerCollection;
-            if (await UsedAfterAsync(db, collectionId, fileId, bytes.Length) > limit)
-                return Full(limit);
-
-            // A blob of its own, so bytes that are refused below never overwrite the ones already kept
             var callerId = http.Rights().PersonId;
             var blobName = FileStorage.NewBlobName(collectionId, fileId);
             await storage.SaveAsync(blobName, BinaryData.FromBytes(bytes), http.RequestAborted);
@@ -183,23 +181,4 @@ public static class FileEndpoints
         Results.Problem(
             $"The collection's photos and files have used all of their {limit / (1024 * 1024)} MB.",
             statusCode: StatusCodes.Status507InsufficientStorage);
-
-    /// <summary>The body, or null when it's larger than a file may be.</summary>
-    private static async Task<byte[]?> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        if (request.ContentLength > FileRules.MaxFileBytes)
-            return null;
-
-        using var bytes = new MemoryStream();
-        var chunk = new byte[81920];
-        int read;
-        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            bytes.Write(chunk, 0, read);
-            if (bytes.Length > FileRules.MaxFileBytes)
-                return null;
-        }
-
-        return bytes.ToArray();
-    }
 }

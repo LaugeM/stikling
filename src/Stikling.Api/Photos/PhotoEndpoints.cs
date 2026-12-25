@@ -76,16 +76,14 @@ public static class PhotoEndpoints
             if (await PhotoProblemAsync(db, collectionId, photoId) is { } problem)
                 return problem;
 
-            if (await ReadImageAsync(request, http.RequestAborted) is not { } image)
+            if (await UploadBody.ReadAsync(request, PhotoRules.MaxImageBytes, http.RequestAborted) is not { } image)
                 return Results.Problem($"An image can be at most {PhotoRules.MaxImageBytes} bytes.", statusCode: StatusCodes.Status413PayloadTooLarge);
             if (PhotoRules.FormatOf(image) is null)
                 return Results.Problem("The image needs to be a WebP or a JPEG.", statusCode: StatusCodes.Status415UnsupportedMediaType);
 
+            // A blob of its own, so an image that is refused below never overwrites the one already kept.
+            // The space is only added up below, with the collection locked, since that is the count that holds
             var limit = options.Value.MaxBytesPerCollection;
-            if (await UsedAfterAsync(db, collectionId, photoId, which, image.Length) > limit)
-                return Full(limit);
-
-            // A blob of its own, so an image that is refused below never overwrites the one already kept
             var blobName = PhotoStorage.NewBlobName(collectionId, photoId, which);
             await storage.SaveAsync(blobName, BinaryData.FromBytes(image), http.RequestAborted);
 
@@ -186,10 +184,14 @@ public static class PhotoEndpoints
             .Where(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == which)
             .Select(i => new { i.BlobName })
             .SingleOrDefaultAsync(cancellationToken);
-        if (row is null)
-            return Results.NotFound();
+        return row is null
+            ? Results.NotFound()
+            : await ImageInAsync(storage, row.BlobName ?? PhotoStorage.LegacyBlobName(collectionId, photoId, which), cancellationToken);
+    }
 
-        var blobName = row.BlobName ?? PhotoStorage.LegacyBlobName(collectionId, photoId, which);
+    /// <summary>The same as <see cref="ImageAsync"/>, for a caller that has already read which blob the image is in.</summary>
+    internal static async Task<IResult> ImageInAsync(PhotoStorage storage, string blobName, CancellationToken cancellationToken = default)
+    {
         if (await storage.OpenAsync(blobName, cancellationToken) is not { } stream)
             return Results.NotFound();
 
@@ -272,23 +274,4 @@ public static class PhotoEndpoints
         Results.Problem(
             $"The collection's photos have used all of their {limit / (1024 * 1024)} MB.",
             statusCode: StatusCodes.Status507InsufficientStorage);
-
-    /// <summary>The body, or null when it's larger than an image may be.</summary>
-    private static async Task<byte[]?> ReadImageAsync(HttpRequest request, CancellationToken cancellationToken)
-    {
-        if (request.ContentLength > PhotoRules.MaxImageBytes)
-            return null;
-
-        using var image = new MemoryStream();
-        var chunk = new byte[81920];
-        int read;
-        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
-        {
-            image.Write(chunk, 0, read);
-            if (image.Length > PhotoRules.MaxImageBytes)
-                return null;
-        }
-
-        return image.ToArray();
-    }
 }
