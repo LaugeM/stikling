@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -287,7 +291,10 @@ private fun PlantFinder(nav: ProblemNav, book: ProblemBook, plants: List<Plant>,
     var search by rememberSaveable { mutableStateOf("") }
     Field(words.text(R.string.problems_case_edit_search_plants), search, { search = it })
     if (search.isBlank()) return
-    val matches = plants.filter { matches(nav, book, it, search) }
+    val matches = remember(plants, search, words, book.places) {
+        val query = search.trim()
+        plants.filter { matches(nav, book, it, query) }
+    }
     if (matches.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
     for (plant in matches.take(MATCHES_SHOWN)) {
         SecondaryButton(words.name(plant).text, nav.enabled, {
@@ -297,10 +304,14 @@ private fun PlantFinder(nav: ProblemNav, book: ProblemBook, plants: List<Plant>,
     }
 }
 
-private fun matches(nav: ProblemNav, book: ProblemBook, plant: Plant, search: String) =
-    listOfNotNull(
-        nav.words.name(plant).text, plant.genus, plant.species, plant.cultivar, book.places.nameOf(plant.placeId),
-    ).any { it.contains(search.trim(), ignoreCase = true) }
+private fun matches(nav: ProblemNav, book: ProblemBook, plant: Plant, query: String): Boolean {
+    if (query.isEmpty()) return true
+    return nav.words.name(plant).text.contains(query, ignoreCase = true) ||
+        plant.genus?.contains(query, ignoreCase = true) == true ||
+        plant.species?.contains(query, ignoreCase = true) == true ||
+        plant.cultivar?.contains(query, ignoreCase = true) == true ||
+        book.places.nameOf(plant.placeId)?.contains(query, ignoreCase = true) == true
+}
 
 /** Found some on a case being watched: ask where first, then go back to treating. */
 @Composable
@@ -308,31 +319,40 @@ internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
     val words = nav.words
     val view = case.view
     val found = view.case.foundOnPlantIds
+    val foundSet = remember(found) { found.toHashSet() }
     var ticked by rememberSaveable {
-        mutableStateOf(view.plants.filter { it.id in found }.joinToString(",") { it.id })
+        mutableStateOf(view.plants.filter { it.id in foundSet }.joinToString(",") { it.id })
     }
     var extra by rememberSaveable { mutableStateOf("") }
-    WatchForm(nav, ticked.ids().sorted())
-    val outside = book.plants.filter { it.inCollection && it !in view.plants }
-    val shown = view.plants + extra.ids().mapNotNull { id -> outside.firstOrNull { it.id == id } }
+    val tickedList = remember(ticked) { ticked.ids() }
+    val tickedSet = remember(tickedList) { tickedList.toHashSet() }
+    val extraList = remember(extra) { extra.ids() }
+    WatchForm(nav, tickedList.sorted())
+    val viewIds = remember(view.plants) { view.plants.mapTo(HashSet()) { it.id } }
+    val outside = remember(book.plants, viewIds) { book.plants.filter { it.inCollection && it.id !in viewIds } }
+    val outsideById = remember(outside) { outside.associateBy { it.id } }
+    val shown = remember(view.plants, extraList, outsideById) { view.plants + extraList.mapNotNull(outsideById::get) }
+    val shownIds = remember(shown) { shown.mapTo(HashSet()) { it.id } }
+    val remainingOutside = remember(outside, shownIds) { outside.filter { it.id !in shownIds } }
 
     FormTitle(words.text(R.string.problems_case_where_title), nav, case)
     Muted(words.text(R.string.problems_case_where_hint))
-    for (plant in shown) {
-        CheckRow(
-            words.name(plant).text, plant.id in ticked.ids(),
-            { ticked = if (it) ticked.with(plant.id) else ticked.without(plant.id) },
-            detail = book.places.nameOf(plant.placeId),
-        )
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(shown, key = { it.id }) { plant ->
+            CheckRow(
+                words.name(plant).text, plant.id in tickedSet,
+                { ticked = if (it) ticked.with(plant.id) else ticked.without(plant.id) },
+                detail = book.places.nameOf(plant.placeId),
+            )
+        }
     }
-    PlantFinder(nav, book, outside - shown.toSet()) {
+    PlantFinder(nav, book, remainingOutside) {
         extra = extra.with(it.id)
         ticked = ticked.with(it.id)
     }
     FormButtons(nav, words.text(R.string.problems_case_back_to_treating)) {
-        val picked = ticked.ids()
-        val add = picked.filterNot { it in found }
-        val remove = shown.map { it.id }.filter { it in found && it !in picked }
+        val add = tickedList.filterNot { it in foundSet }
+        val remove = shown.map { it.id }.filter { it in foundSet && it !in tickedSet }
         // Nothing ticked is allowed, and the case still goes back to treating
         nav.save(After.Open("treat:${case.id}")) { seen(case.id, add, remove, resume = true) }
     }
@@ -389,12 +409,16 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
     val scope = PestScope.valueOf(scopeName)
     val started = LocalDate.parse(day)
     val resolvedOn = if (status == PestCaseStatus.Resolved) resolved.ifEmpty { null }?.let(LocalDate::parse) ?: book.today else null
-    val plants = book.plants.filter { it.inCollection }
+    val plants = remember(book.plants) { book.plants.filter { it.inCollection } }
+    val pickedList = remember(picked) { picked.ids() }
+    val pickedSet = remember(pickedList) { pickedList.toHashSet() }
+    val foundList = remember(found) { found.ids() }
+    val foundSet = remember(foundList) { foundList.toHashSet() }
     // What Save would store, so a search for a plant, or one ticked and unticked, is no change
     WatchForm(
         nav, pest, day, status, resolved.takeIf { status == PestCaseStatus.Resolved }, scope,
         placeId.takeIf { scope == PestScope.Room },
-        picked.ids().sorted().takeIf { scope == PestScope.PickedPlants }, found.ids().sorted(),
+        pickedList.sorted().takeIf { scope == PestScope.PickedPlants }, foundList.sorted(),
         interval.trim(), notes.ifBlank { null }, planId,
     )
 
@@ -439,25 +463,35 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
     )
     if (scope == PestScope.PickedPlants) {
         if (plants.size > SEARCH_FROM) Field(words.text(R.string.problems_case_edit_search_plants), search, { search = it })
-        Muted(words.text(R.string.problems_case_edit_picked, picked.ids().size.toString()))
-        val shown = if (plants.size > SEARCH_FROM) plants.filter { matches(nav, book, it, search) } else plants
+        Muted(words.text(R.string.problems_case_edit_picked, pickedSet.size.toString()))
+        val shown = remember(plants, search, words, book.places) {
+            if (plants.size > SEARCH_FROM) {
+                val query = search.trim()
+                plants.filter { matches(nav, book, it, query) }
+            } else {
+                plants
+            }
+        }
         if (shown.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
-        for (plant in shown) {
-            val on = plant.id in picked.ids()
-            val name = words.name(plant).text
-            Column {
-                CheckRow(name, on, {
-                    picked = if (it) picked.with(plant.id) else picked.without(plant.id)
-                    // A plant taken out of the case isn't one the pest was seen on any more
-                    if (!it) found = found.without(plant.id)
-                }, detail = book.places.nameOf(plant.placeId))
-                if (on) {
-                    val label = words.text(R.string.problems_case_seen_here)
-                    Chips(
-                        listOf(Unit to label), { plant.id in found.ids() },
-                        { found = if (plant.id in found.ids()) found.without(plant.id) else found.with(plant.id) },
-                        description = "$label, $name",
-                    )
+        if (shown.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(shown, key = { it.id }) { plant ->
+                val on = plant.id in pickedSet
+                val seenHere = plant.id in foundSet
+                val name = words.name(plant).text
+                Column {
+                    CheckRow(name, on, {
+                        picked = if (it) picked.with(plant.id) else picked.without(plant.id)
+                        // A plant taken out of the case isn't one the pest was seen on any more
+                        if (!it) found = found.without(plant.id)
+                    }, detail = book.places.nameOf(plant.placeId))
+                    if (on) {
+                        val label = words.text(R.string.problems_case_seen_here)
+                        Chips(
+                            listOf(Unit to label), { seenHere },
+                            { found = if (seenHere) found.without(plant.id) else found.with(plant.id) },
+                            description = "$label, $name",
+                        )
+                    }
                 }
             }
         }
@@ -471,7 +505,8 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
         } else {
             Muted(words.text(R.string.problems_case_edit_everywhere))
         }
-        val seen = plants.filter { it.id in found.ids() }
+        val seen = remember(plants, foundSet) { plants.filter { it.id in foundSet } }
+        val unseen = remember(plants, foundSet) { plants.filter { it.id !in foundSet } }
         Label(words.text(R.string.problems_app_seen_on))
         for (plant in seen) {
             val name = words.name(plant).text
@@ -480,7 +515,7 @@ internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, p
                 QuietButton(words.text(R.string.problems_app_remove), nav.enabled, { found = found.without(plant.id) })
             }
         }
-        PlantFinder(nav, book, plants - seen.toSet()) { found = found.with(it.id) }
+        PlantFinder(nav, book, unseen) { found = found.with(it.id) }
     }
 
     Heading(words.text(R.string.problems_case_edit_treatment))

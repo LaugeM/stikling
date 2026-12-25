@@ -1,6 +1,5 @@
 package app.stikling.plantform
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
@@ -20,10 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,17 +37,17 @@ import app.stikling.ActiveRecords
 import app.stikling.LeaveDialog
 import app.stikling.Loading
 import app.stikling.MainActivity
+import app.stikling.PhotoBitmapCache
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.rememberPhotoCache
 import app.stikling.core.plantform.FormDraft
 import app.stikling.photos.AddPhotoButton
 import app.stikling.photos.WaitingPhoto
 import app.stikling.lowScreen
 import app.stikling.plants.ControlShape
 import kotlin.time.Clock
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.KSerializer
@@ -349,8 +347,11 @@ internal fun PhotoTile(enabled: Boolean, remove: () -> Unit, picture: @Composabl
 /** A photo that waits to be saved, with its thumbnail in the tile. */
 @Composable
 internal fun WaitingPhotoTile(photo: WaitingPhoto, enabled: Boolean, remove: () -> Unit, alt: Int) {
-    val image by produceState<ImageBitmap?>(null, photo.id) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
+    val cache = rememberPhotoCache()
+    val maxPx = with(LocalDensity.current) { PhotoBitmapCache.bucketPx(104.dp.roundToPx(), 384) }
+    val (fileKey, cached) = cache.peekFile(photo.thumbnail, maxPx)
+    val image by produceState(cached, photo.id, maxPx, fileKey) {
+        value = cached ?: cache.decodeFile(photo.thumbnail, maxPx)
     }
     PhotoTile(enabled, remove) {
         image?.let { Image(it, stringResource(alt), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }

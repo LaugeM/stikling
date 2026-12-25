@@ -346,7 +346,8 @@ internal class PhoneTransfer(
     private fun number(db: SQLiteDatabase, query: String) =
         db.rawQuery(query, null).use { if (it.moveToFirst()) it.getLong(0) else 0 }
 
-    // The app's own driver sets no journal mode either, so opening it here never changes the mode.
+    // The app's driver uses write-ahead logging, and Android may put the file back in its default journal
+    // mode when it is opened here. SQLite moves the log into the file then, and the app turns it on again.
     // Android's own handler deletes a database it can't read.
     private fun <T> opened(file: File, use: (SQLiteDatabase) -> T): T {
         val db = SQLiteDatabase.openDatabase(
