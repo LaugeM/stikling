@@ -297,6 +297,51 @@ test("putPhotoImages with queue off keeps the images without listing them to sen
     assert.equal(await db.countPhotoUploads(), 1);
 });
 
+test("images and bytes are freed only when sync and the pages both read the record as deleted", async () => {
+    install();
+    const db = await importFresh(DB, "halfdeleted");
+    const at = "2026-10-01T10:00:00Z";
+    // Deleted to sync alone, to the pages alone, to both in either order, and to both on two days.
+    const records = [
+        { deletedAt: at, DeletedAt: null },
+        { deletedAt: null, DeletedAt: at },
+        { deletedAt: at, DeletedAt: at },
+        { DeletedAt: at, deletedAt: at },
+        { deletedAt: at, DeletedAt: "2026-12-01T10:00:00Z" },
+    ].map((deleted, i) => ({ id: `r${i}`, ...deleted }));
+    const images = () => Promise.all(records.map(record => db.hasBlob(record.id)));
+    const files = () => Promise.all(records.map(record => db.hasFileBlob(record.id)));
+    const fill = async () => {
+        for (const { id } of records) {
+            await db.putPhotoImages(id, new Blob(["full"]), null, false);
+            await db.putFileBytes(id, new Blob(["x"]));
+        }
+    };
+
+    await fill();
+    for (const record of records) {
+        await db.put("photos", record);
+        await db.put("files", record);
+    }
+    await db.freeDeletedPhotoImages("2026-11-01T10:00:00Z");
+
+    assert.deepEqual(await files(), [true, true, false, false, false]);
+    // The last one was deleted after the cutoff by one of its two days, so its images wait.
+    assert.deepEqual(await images(), [true, true, false, false, true]);
+
+    await fill();
+    const copies = records.map(data => ({ data, replaces: null }));
+    for (const { id } of records) {
+        await db.remove("photos", id);
+        await db.remove("files", id);
+    }
+    await db.saveFromServer("photos", copies);
+    await db.saveFromServer("files", copies);
+
+    assert.deepEqual(await files(), [true, true, false, false, false]);
+    assert.deepEqual(await images(), [true, true, false, false, false]);
+});
+
 test("starting over lists every photo with an image here to send, also one with only its thumbnail", async () => {
     install();
     const db = await importFresh(DB, "startover");

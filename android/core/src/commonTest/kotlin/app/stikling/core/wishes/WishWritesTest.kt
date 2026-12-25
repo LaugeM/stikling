@@ -191,6 +191,25 @@ open class WishWritesTest {
     }
 
     @Test
+    fun aWishesPhotoBecomesAReferenceUnderEverySpellingOfIt() {
+        val id = "abcdef00-1234-4567-89ab-000000000201"
+        val plant = "abcdef00-1234-4567-89ab-000000000001"
+        val wish = RawRecord.read(space, "wishes", """{"id":"$id","genus":"Hoya","updatedAt":"2026-01-01T09:00:00Z"}""")
+        val context = WriteContext(space, Instant.parse("2026-12-17T12:00:00Z"), TimeZone.UTC,
+            "abcdef00-1234-4567-89ab-000000000007") { fail("No new id") }
+        for (spellings in listOf(""""isReference":true,"IsReference":false""", """"isReference":false,"IsReference":true""",
+            """"IsReference":false,"isReference":true""", """"IsReference":true,"isReference":false""")) {
+            val photo = RawRecord.read(space, "photos", """{"id":"abcdef00-1234-4567-89ab-000000000010",
+                "subjectId":"$id","subjectType":"Wish","updatedAt":"2026-01-01T09:00:00Z",$spellings}""")
+
+            val moved = WishWrites.markGot(wish, listOf(photo), plant, null, context, CollectionRole.Editor).writes
+                .filterIsInstance<RecordWrite.Edit>().single { it.key == photo.key }
+
+            assertEquals(JsonPrimitive(true), photo.editToSave(moved.edits).data.webField("isReference"), spellings)
+        }
+    }
+
+    @Test
     fun aRemovedPhotoIsSoftDeleted() {
         val photo = RawRecord.read(space, "photos", """{"id":"abcdef00-1234-4567-89ab-000000000010",
             "subjectId":"abcdef00-1234-4567-89ab-000000000001","subjectType":"Wish",
