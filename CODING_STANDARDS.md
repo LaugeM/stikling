@@ -53,6 +53,7 @@ The same data, sync, progressive disclosure and accessibility rules apply to the
 
 - Keep `:core` free of Android and JVM APIs, so its rules keep building for both JVM and JavaScript.
 - Write rules edit the raw JSON through `RawRecord.editToSave` rather than rewriting a typed model, so unknown fields from newer versions survive and `updatedAt` and `deletedAt` stay consistent across spellings.
+- A form that saves an existing record keeps the record as it was when the form opened and saves through `core/edits`. What changed elsewhere in fields the form didn't touch is kept, and saving stops to ask with `NewerVersion` when the same field changed in both places or the record was deleted. The check and the write run under the same lock, and a save that asks writes nothing. Fields that only make sense together are given to `EditShape` as a group.
 - Every change to `RawRecords.sq` after version 1 comes with a numbered `.sqm` migration next to it and a regenerated `<version>.db` schema file.
 - Key Compose screen state by collection space (`RecordSpace`), so switching collections or signing out cannot leave an earlier collection on screen.
 - Writes take the active records from `sync.state`, verify the caller's role and that the same sign-in and collection are still active, and call `sync.localWrite` after saving.
