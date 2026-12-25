@@ -100,8 +100,12 @@ class OrderPageLoader(private val store: RecordStore, private val context: Write
             val plants = live(rows.plants, "plants").associateBy { it.key.id }
             val batches = live(records.propagations, "propagations").associateBy { it.key.id }
             val sellers = rows.sellers.scoped(c, "sellers").associateBy { it.key.id }
-            val links = MergeTargets(sellers.values.map { MergeLink(it.key.id, it.data.instant("createdAt", c), !it.live(c), it.data.idAt("mergedIntoId")) })
-            val sortedSellers = sellers.values.filter { it.live(c) }.sortedWith(compareBy({ it.data.instant("createdAt", c) }, { it.key.id }))
+            val links = MergeTargets(sellers.values.map {
+                val createdAt = it.data.instant("createdAt", c)
+                MergeLink(it.key.id, createdAt, !it.live(c), it.data.idAt("mergedIntoId"), isInferredByCreatedAt(createdAt))
+            })
+            val sortedSellers = authoredFirstByCreatedAt(sellers.values.filter { it.live(c) },
+                { it.data.instant("createdAt", c) }, { it.key.id })
             val activeStatus = plants.mapValues { (_, row) -> row.data.enumCode<PlantStatus>("status", nullable = false) ?: 0 }
             val plantModels = plants.values.map { row ->
                 val data = row.data.project(listOf("id","nickname","genus","species","cultivar","nameQualifier","nameNote","status","livesElsewhere","pottedWithPlantId","placeId"))

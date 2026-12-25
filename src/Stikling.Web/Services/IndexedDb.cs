@@ -51,6 +51,16 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     public async Task<T?> GetAsync<T>(string store, Guid id) where T : class =>
         await (await Module).InvokeAsync<T?>("get", store, id);
 
+    internal async Task<bool> InsertAsync<T>(RecordKind<T> kind, T value) where T : Entity
+    {
+        var inserted = await (await Module).InvokeAsync<bool>("put", kind.Name, value, true);
+        if (!inserted)
+            return false;
+        Changed?.Invoke();
+        StoreChanged?.Invoke(kind.Name);
+        return true;
+    }
+
     public async Task PutAsync<T>(string store, T value)
     {
         await (await Module).InvokeVoidAsync("put", store, value);

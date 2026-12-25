@@ -32,12 +32,22 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
     /// <summary>Runs when a record is saved for the first time, for kinds that note who added them.</summary>
     protected virtual Task BeforeFirstSaveAsync(T entity) => Task.CompletedTask;
 
-    public async Task SaveAsync(T entity)
+    protected Task<bool> InsertAsync(T entity)
+    {
+        Check(entity);
+        return db.InsertAsync(kind, entity);
+    }
+
+    private void Check(T entity)
     {
         var errors = Validate(entity);
         if (errors.Count > 0)
             throw new InvalidOperationException(string.Join(" ", errors));
+    }
 
+    public async Task SaveAsync(T entity)
+    {
+        Check(entity);
         var now = time.GetUtcNow();
         if (entity.CreatedAt == default)
         {

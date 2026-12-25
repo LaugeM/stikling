@@ -15,4 +15,7 @@ public interface ISellerRepository
 
     /// <summary>Soft-deletes a seller.</summary>
     Task DeleteAsync(Guid id);
+
+    /// <summary>Inserts a record made from text with its original dates, only if the id is free.</summary>
+    Task<bool> AddAdoptedAsync(Seller item);
 }

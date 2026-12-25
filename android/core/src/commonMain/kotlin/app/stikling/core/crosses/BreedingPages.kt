@@ -167,9 +167,11 @@ class BreedingPages(
     }
 
     private val sellerLinks = MergeTargets(all("sellers").map {
-        MergeLink(it.key.id, it.stamp("createdAt", zone), it.word("deletedAt") != null, it.ref("mergedIntoId")) })
+        val createdAt = it.stamp("createdAt", zone)
+        MergeLink(it.key.id, createdAt, it.word("deletedAt") != null, it.ref("mergedIntoId"), isInferredByCreatedAt(createdAt))
+    })
     private val sellersById = all("sellers").associateBy { it.key.id }
-    private val liveSellers = live("sellers").sortedWith(compareBy<RawRecord> { it.stamp("createdAt",zone) }.thenBy { it.key.id })
+    private val liveSellers = authoredFirstByCreatedAt(live("sellers"), { it.stamp("createdAt", zone) }, { it.key.id })
     val sellerNames = liveSellers.mapNotNull { it.word("name") }.sortedWith(nameOrder)
     // SellerWrites only exposes its editor command; these lookups must also work for readers.
     private fun cleanSeller(input: String?) = input?.map { if (DotNetText.isWhiteSpace(it)) ' ' else it }

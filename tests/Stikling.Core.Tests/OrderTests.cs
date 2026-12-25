@@ -154,6 +154,26 @@ public class OrderTests
     }
 
     [Fact]
+    public async Task Unpacking_by_seller_name_chooses_a_persons_seller_over_an_inferred_one()
+    {
+        var inferred = new Seller
+        {
+            Name = "Oak", Kind = SellerKind.Shop,
+            CreatedAt = DateTimeOffset.UnixEpoch, UpdatedAt = Now
+        };
+        var person = new Seller { Name = "Oak", Kind = SellerKind.Shop, CreatedAt = Now, UpdatedAt = Now };
+        sellers.Sellers[inferred.Id] = inferred;
+        sellers.Sellers[person.Id] = person;
+        var order = new Order { SellerName = "Oak", OrderedOn = Day };
+        var item = Item("Fern");
+        await service.SaveAsync(order, [item]);
+
+        var result = await service.UnpackAsync(order.Id, Day, null, [new UnpackChoice { ItemId = item.Id }], Label);
+
+        Assert.Equal(person.Id, plants.Plants[Assert.Single(result.PlantIds)].SellerId);
+    }
+
+    [Fact]
     public async Task Unpacking_as_a_cutting_makes_a_propagation_and_keeps_the_price_on_the_item()
     {
         var seller = await SellerAsync();
