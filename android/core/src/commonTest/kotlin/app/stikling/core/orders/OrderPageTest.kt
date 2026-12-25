@@ -374,7 +374,7 @@ class OrderPageTest {
             listOf(item(2, "Newer fern", "price" to JsonPrimitive(10), made, newer), item(3, "Added elsewhere", made)))
         val form = open(newOrder)
 
-        assertEquals(setOf("notes", "names/${id(2)}"), asked(form, rows).conflicts.map { it.unit.name }.toSet())
+        assertEquals(setOf("notes", "names/${id(2)}"), (asked(form, rows) as EditQuestion.Newer).conflicts.map { it.unit.name }.toSet())
 
         val saved = answered(form, rows, EditChoice.Mine, EditChoice.Mine)
         val order = fields(saved.single { it is RecordWrite.Edit && it.key.kind == "orders" })
@@ -396,7 +396,7 @@ class OrderPageTest {
         val rows = OrderRows(listOf(order("notes" to JsonPrimitive("Typed"))), listOf(gone))
         val edited = edit(OrderRows(listOf(order("notes" to JsonPrimitive("Typed")))))
         for (form in listOf(open(newOrder), edited.copy(draft = edited.draft.copy(lines = newOrder.lines)))) {
-            assertEquals(listOf("items/${id(2)}"), asked(form, rows).conflicts.map { it.unit.name })
+            assertEquals(listOf("items/${id(2)}"), (asked(form, rows) as EditQuestion.Newer).conflicts.map { it.unit.name })
 
             val kept = (answered(form, rows, EditChoice.Mine).single { it.record("orderItems") } as RecordWrite.New).record.data
             assertEquals(listOf("Fern", id(1), null), listOf("name", "orderId", "deletedAt").map { kept[it]?.jsonPrimitive?.contentOrNull })
