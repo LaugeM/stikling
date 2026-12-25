@@ -6,12 +6,15 @@ import app.stikling.core.storage.setEdits
 import app.stikling.core.storage.webField
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.nextUpdatedPast
+import app.stikling.core.sync.string
 import app.stikling.core.sync.updatedToPass
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The record a form is saved onto. It is what is stored now, or a deleted one the person wants back, which is stored whole
@@ -61,3 +64,15 @@ class EditBase private constructor(val row: RawRecord, val comesBack: Boolean) {
 }
 
 internal fun JsonObject.isGone() = webField("deletedAt").let { it != null && it != JsonNull }
+
+/**
+ * Whether a record was changed after it was made. For a form for something new whose first save went through without the
+ * form hearing about it, since what is stored is then either that save or a change made somewhere else.
+ */
+internal fun JsonObject.changedSinceMade(): Boolean {
+    // Both dates are read alike, so the time zone makes no difference to the time between them
+    fun at(name: String) = timestamp(webField(name).string, TimeZone.UTC)
+    val made = at("createdAt") ?: return true
+    val changed = at("updatedAt") ?: return true
+    return changed - made > 1.seconds
+}

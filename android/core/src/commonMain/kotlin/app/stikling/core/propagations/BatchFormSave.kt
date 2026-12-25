@@ -65,10 +65,11 @@ object BatchFormSave {
         if (errors.isNotEmpty()) return PlantFormOutcome.Refused(errors)
         val opened = RawRecord.read(ctx.space, RecordKinds.propagations.name, requireNotNull(draft.row).toString())
         val base = EditBase.of(stored, opened, answers, ctx)
-        if (base.row.data == draft.row) return write(draft, base, errors, now, photos, role, ctx, potName, currentName)
+        if (base.row.data == draft.row && draft.madeFrom == null) return write(draft, base, errors, now, photos, role, ctx, potName, currentName)
         val newer = requireNotNull(now.replacing(base.row).batch(BatchFormRequest(draft.id), ctx.now, "en"))
         val merged = try {
-            draft.onto(BatchFormDraft.of(newer), answers) { BatchFormChecks.problems(it, today, false, true, newer.made) }
+            draft.withKnownPlace { form -> PlantFormSave.place(form, now.places, role, ctx)?.takeIf { it.writes.isEmpty() }?.id }
+                .onto(BatchFormDraft.of(newer), answers) { BatchFormChecks.problems(it, today, false, true, newer.made) }
         } catch (e: EditsDontFit) {
             return PlantFormOutcome.Refused(e.reasons.filterIsInstance<PlantFormError>())
         }

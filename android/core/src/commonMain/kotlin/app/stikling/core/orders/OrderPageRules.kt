@@ -182,8 +182,9 @@ object OrderPageRules {
     ): List<RecordWrite>? {
         require(errors(form).isEmpty())
         if (form.draft.isNew) {
-            if (rows.orders.any { it.key.id == form.draft.id && !it.live(c) }) return null
-            return write(form, rows, c, role)
+            val stored = rows.orders.firstOrNull { it.key.id == form.draft.id } ?: return write(form, rows, c, role)
+            if (!stored.live(c)) return null
+            // An earlier save of it went through, and the order can have been changed since
         }
         val onto = OrderEdits.onto(form, rows, c, role, answers)
         return onto.back.fold(write(onto.form, onto.rows, c, role)) { writes, base -> base.writes(writes, c) }
