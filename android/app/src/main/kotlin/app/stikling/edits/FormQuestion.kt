@@ -42,8 +42,12 @@ internal class FormQuestion {
         clear()
     }
 
-    /** True the first time it is called after saving stopped to ask, so turning the phone doesn't move the focus again. */
-    fun takesFocus() = (focused != times).also { focused = times }
+    /** True from when saving stopped to ask until [tookFocus], so turning the phone after that doesn't move the focus again. */
+    val wantsFocus get() = focused != times
+
+    fun tookFocus() {
+        focused = times
+    }
 
     fun ask(next: EditQuestion) {
         val open = (question as? EditQuestion.Newer)?.conflicts.orEmpty().filter { choice(it) == null }.map { it.unit.name }.toSet()

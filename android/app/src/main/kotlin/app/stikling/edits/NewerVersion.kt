@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -23,11 +25,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -42,6 +47,10 @@ import app.stikling.core.edits.EditChoice
 import app.stikling.core.edits.EditConflict
 import app.stikling.core.edits.EditQuestion
 import app.stikling.core.edits.EditUnit
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 
 /** How a form says what [NewerVersion] asks about, in the words the form itself uses. */
@@ -84,13 +93,28 @@ internal fun NewerVersion(
     val missing = remember { BringIntoViewRequester() }
     val focusTitle = remember { FocusRequester() }
     val focusMissing = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val underKeyboard = WindowInsets.ime
     LaunchedEffect(state.times) {
-        // Without this a screen reader stays on the Save button, and the keyboard keeps covering the question
-        if (state.takesFocus()) (if (state.skipped.isEmpty()) focusTitle else focusMissing).requestFocus()
-        if (state.skipped.isNotEmpty()) return@LaunchedEffect missing.bringIntoView()
-        card.bringIntoView()
-        // On a short screen the whole card may not fit, and then the top of it is what matters
-        title.bringIntoView()
+        // A scroll is cancelled when the person scrolls meanwhile, and that must not stop the focus from moving
+        suspend fun show() = launch {
+            if (state.skipped.isNotEmpty()) return@launch missing.bringIntoView()
+            card.bringIntoView()
+            // On a short screen the whole card may not fit, and then the top of it is what matters
+            title.bringIntoView()
+        }.join()
+        if (!state.wantsFocus) return@LaunchedEffect show()
+
+        // Without the focus a screen reader stays on the Save button. It looks for a new place itself while the keyboard
+        // closes and the form moves, and it isn't told about focus on something it hasn't seen yet. So the focus comes last.
+        keyboard?.hide()
+        show()
+        withTimeoutOrNull(1_000) { snapshotFlow { underKeyboard.getBottom(density) }.first { it == 0 } }
+        show()
+        delay(300)
+        try { (if (state.skipped.isEmpty()) focusTitle else focusMissing).requestFocus() } catch (_: IllegalStateException) { }
+        state.tookFocus()
     }
     Column(
         modifier.fillMaxWidth().bringIntoViewRequester(card).clip(CardShape).background(colors.surface)
