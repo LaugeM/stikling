@@ -788,14 +788,6 @@ export async function canAdoptSignedOut() {
     return destination ? destination.isOwner === true : !state && !kept;
 }
 
-// The owner's account is deleted, so the records kept here belong to no collection until someone is asked
-export async function releaseMain() {
-    await changeMain(["syncState"], store => {
-        for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
-        store.put({ id: "released" });
-    });
-}
-
 export async function mainReleased() {
     let released = false;
     await changeMain(["syncState"], store => {
@@ -820,14 +812,17 @@ export async function releaseUnclaimedMain() {
     return released;
 }
 
-// A 410 from /me proves the signed-in account was deleted. Release only a main
-// destination previously verified as this same session's own collection.
-export async function releaseMainForSubject(subject) {
+// The signed-in account is deleted, here or on another device (a 410 from /me). The records kept here then
+// belong to no collection until someone is asked. The destination says whose they are, and another person's
+// is never released. listedAsOwner is what the saved list of collections says. It can be missing or somebody
+// else's, so it only counts for older data without a destination, or a collection handed over since.
+export async function releaseMainForSubject(subject, listedAsOwner = false) {
     let released = false;
     await changeMain(["syncState"], store => {
         const destination = store.get("destination");
         destination.onsuccess = () => {
-            if (destination.result?.subject !== subject || destination.result.isOwner !== true) return;
+            const known = destination.result;
+            if (known ? known.subject !== subject || !(known.isOwner || listedAsOwner) : !listedAsOwner) return;
             for (const id of ["destination", "state", "kept", "firstSignIn", "differentSignIn"]) store.delete(id);
             store.put({ id: "released" });
             released = true;

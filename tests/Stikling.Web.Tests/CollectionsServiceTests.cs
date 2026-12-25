@@ -39,6 +39,6 @@ public class CollectionsServiceTests : BunitContext
             invocation.Identifier == "set"
             && Equals(invocation.Arguments[0], OpenCollection.Key)
             && Equals(invocation.Arguments[1], collectionId.ToString("D")));
-        Assert.DoesNotContain(dbModule.Invocations, invocation => invocation.Identifier == "releaseMain");
+        Assert.DoesNotContain(dbModule.Invocations, invocation => invocation.Identifier == "releaseMainForSubject");
     }
 }

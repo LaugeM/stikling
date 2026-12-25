@@ -645,7 +645,7 @@ test("only an unclaimed database or an owner's own gets records made while signe
     assert.equal(await db.canAdoptSignedOut(), true);
     await db.prepareSync(null, { ...owner, isOwner: false }, true);
     assert.equal(await db.canAdoptSignedOut(), false);
-    await db.releaseMain();
+    await db.releaseMainForSubject(owner.subject, true);
     assert.equal(await db.mainCollectionId(), null);
     assert.equal(await db.canAdoptSignedOut(), true);
     assert.equal(await db.prepareSync(null, owner, false), false);
@@ -772,7 +772,7 @@ test("a late pull cannot restore the main cursor after the account is deleted", 
     await first.saveSyncState(state);
     await second.noteSignIn(target.subject);
 
-    await first.releaseMain();
+    await first.releaseMainForSubject(target.subject);
 
     assert.equal(await first.mainCollectionId(), null);
     await assert.rejects(second.saveSyncState(state), /session ended during sync/);
@@ -791,6 +791,32 @@ test("only a deleted session that owned the main collection releases its destina
     assert.equal(await db.releaseMainForSubject("owner"), true);
     assert.equal(await db.mainCollectionId(), null);
     assert.equal(await db.prepareSync(null, owner, false), false);
+});
+
+test("the list of collections never releases another person's main collection", async () => {
+    install();
+    const db = await importFresh(DB, "release-by-list");
+    const member = { personId: "person", subject: "member", collectionId: COLLECTION, isOwner: false };
+    await db.prepareSync(null, member, false);
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+
+    assert.equal(await db.releaseMainForSubject("other", true), false);
+    assert.equal(await db.releaseMainForSubject(null, true), false);
+    assert.equal(await db.releaseMainForSubject("member"), false);
+    assert.equal(await db.mainCollectionId(), COLLECTION);
+    // Handed over to them since the last sync
+    assert.equal(await db.releaseMainForSubject("member", true), true);
+    assert.equal(await db.mainCollectionId(), null);
+});
+
+test("older data that never said whose it is follows the list of collections", async () => {
+    install();
+    const db = await importFresh(DB, "release-legacy");
+    await db.saveSyncState({ collectionId: COLLECTION, cursor: 9 });
+    assert.equal(await db.releaseMainForSubject("owner"), false);
+    assert.equal(await db.mainCollectionId(), COLLECTION);
+    assert.equal(await db.releaseMainForSubject("owner", true), true);
+    assert.equal(await db.mainCollectionId(), null);
 });
 
 test("choosing a separate collection keeps an unclaimed main database available for its next question", async () => {

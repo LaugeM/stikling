@@ -513,7 +513,7 @@ else
             deleting = false;
             accountMessage = Strings.Account.AccountDeleted;
         }
-        catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
         {
             accountMessage = Strings.Account.AccountDeleteFailed;
         }

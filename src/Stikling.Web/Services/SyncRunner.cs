@@ -462,18 +462,36 @@ public sealed class SyncRunner(
     /// <exception cref="JSException">Clerk couldn't sign out, usually because there is no connection.</exception>
     public async Task SignOutAsync(bool keepData, string redirectUrl)
     {
-        signedIn = false;
-        await HaltAsync();
-
-        var module = await Module;
+        var module = await BeginSessionEndAsync();
         try
         {
-            await module.InvokeVoidAsync("beginSessionEnd");
             await SignOutLockedAsync(keepData, redirectUrl);
         }
         finally
         {
             await module.InvokeVoidAsync("endSessionEnd");
+        }
+    }
+
+    /// <summary>
+    /// Stops syncing and takes the lock that keeps other tabs from syncing too. If the lock can't be taken,
+    /// nobody was signed out, so syncing may go on.
+    /// </summary>
+    private async Task<IJSObjectReference> BeginSessionEndAsync()
+    {
+        var wasSignedIn = signedIn;
+        signedIn = false;
+        try
+        {
+            await HaltAsync();
+            var module = await Module;
+            await module.InvokeVoidAsync("beginSessionEnd");
+            return module;
+        }
+        catch
+        {
+            signedIn = wasSignedIn;
+            throw;
         }
     }
 
@@ -521,26 +539,24 @@ public sealed class SyncRunner(
     /// <exception cref="JSException">Clerk couldn't delete the sign-in.</exception>
     public async Task DeleteAccountAsync(bool keepData)
     {
-        signedIn = false;
-        await HaltAsync();
-        var module = await Module;
-        await module.InvokeVoidAsync("beginSessionEnd");
-
+        var module = await BeginSessionEndAsync();
         try
         {
+            string? subject;
             try
             {
+                // Nobody can say who it was once the sign-in is deleted
+                subject = (await account.LoadAsync()).Subject;
                 await api.DeleteMeAsync();
                 await account.DeleteUserAsync();
             }
-            catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException)
+            catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
             {
                 signedIn = true;
                 throw;
             }
 
-            if (await collections.OwnsMainAsync())
-                await store.ReleaseMainAsync();
+            await store.ReleaseMainForSubjectAsync(subject, await collections.OwnsMainAsync());
 
             // The server deleted the subscriptions with the account
             await notifications.TurnOffAsync(fromServer: false);

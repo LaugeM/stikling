@@ -38,13 +38,16 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<bool> CanAdoptSignedOutAsync() =>
         await (await Module).InvokeAsync<bool>("canAdoptSignedOut");
 
-    /// <summary>Forgets which collection the main database holds, once its owner's account is deleted. The records stay.</summary>
-    public async Task ReleaseMainAsync() =>
-        await (await Module).InvokeVoidAsync("releaseMain");
-
-    /// <summary>Releases the main database only when a deleted account's subject matches its recorded owner.</summary>
-    public async Task<bool> ReleaseMainForSubjectAsync(string subject) =>
-        await (await Module).InvokeAsync<bool>("releaseMainForSubject", subject);
+    /// <summary>
+    /// Forgets which collection the main database holds, once the account that owned it is deleted. The records
+    /// stay. The database knows whose it is and never lets go of another person's.
+    /// </summary>
+    /// <param name="listedAsOwner">
+    /// Whether the saved list says the person owns it. Only used for what the database doesn't know: older
+    /// data without an owner, or a collection handed to this person after its last sync.
+    /// </param>
+    public async Task<bool> ReleaseMainForSubjectAsync(string? subject, bool listedAsOwner = false) =>
+        await (await Module).InvokeAsync<bool>("releaseMainForSubject", subject, listedAsOwner);
 
     public async Task<bool> HasSeparateDatabaseAsync(Guid id) =>
         await (await Module).InvokeAsync<bool>("hasSeparateDatabase", id);
