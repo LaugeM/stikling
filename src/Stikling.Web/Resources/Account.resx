@@ -632,7 +632,7 @@
   </data>
   <data name="AccountSeparateRemoved" xml:space="preserve">
     <value>Deleting your account also takes this off the device, even if you keep the other plants. To keep a copy, open the collection and save a backup first.</value>
-    <comment>Shown when deleting the account. {0} is the names of the collections, separated by commas.</comment>
+    <comment>Shown when deleting the account, above a list of the collections.</comment>
   </data>
   <data name="AccountKeepsOthers" xml:space="preserve">
     <value>The other plants stay on this device, and the app carries on without an account.</value>
