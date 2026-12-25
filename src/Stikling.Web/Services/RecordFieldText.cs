@@ -69,7 +69,8 @@ public static partial class RecordFieldText
             var value = record.GetType().GetProperty(field)?.GetValue(record);
             if (conflict.Key is { } key)
                 value = Entry(value, key, own);
-            return new FieldLine(shown.Count > 1 ? Label(record.GetType(), field) : null, Value(field, value, nameOf));
+            // A question on the form is a name with a colon after it here
+            return new FieldLine(shown.Count > 1 ? Label(record.GetType(), field)?.TrimEnd('?') : null, Value(field, value, nameOf));
         })];
         // A name typed beside the record it belongs to is one thing on the form
         return [.. lines.GroupBy(l => l.Label).SelectMany(same =>
