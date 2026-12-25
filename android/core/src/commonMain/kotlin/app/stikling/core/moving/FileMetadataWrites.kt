@@ -91,9 +91,7 @@ class FileMetadataWrites(private val c: WriteContext, private val role: Collecti
                 else -> (d.webField(k) ?: JsonNull) == v
             }
             if (equal) continue
-            val spellings = d.keys.filter { it.isWebField(k) }
-            for (shadow in spellings.dropLast(1)) changes += JsonEdit.Remove(listOf(JsonStep.Field(shadow)))
-            changes += JsonEdit.Set(listOf(JsonStep.Field(spellings.lastOrNull() ?: k)), v)
+            changes += d.setInOneSpelling(k, v)
         }
         return listOf(RecordWrite.Edit(prior.key, changes))
     }

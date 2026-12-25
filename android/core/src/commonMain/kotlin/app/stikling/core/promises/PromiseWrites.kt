@@ -277,8 +277,8 @@ class PromiseWrites(private val context: WriteContext, private val role: Collect
         val row = raw.data
         val capacity: Int? = when (of) {
             PromiseOf.Plant -> {
-                val plant = plant(row)
-                if (mustBeLeft && (plant.status != PlantStatus.Active || PlantRow(plantAsRead(raw).data).gone)) throw PromiseRefused.UsedUp()
+                if (mustBeLeft && PlantRow(plantAsRead(raw).data).gone) throw PromiseRefused.UsedUp()
+                plant(row)
                 1
             }
             PromiseOf.Propagation -> {

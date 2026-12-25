@@ -180,7 +180,7 @@ class PropagationSpellingTest {
     fun joiningAPotCountsItsPlantsInOneSpelling() {
         val pot = record("plants", 2, """"nickname":"Windowsill","medium":"Soil","count":2,"Count":4,"deletedAt":null""")
         val writes = potUp(batch(), PotUpRequest(1, today, "Sprig", intoPlantId = id(2)), listOf(pot))
-        assertEquals(mapOf("Count" to "5"), spellings(pot, writes, "count"))
+        assertEquals(mapOf("count" to "5"), spellings(pot, writes, "count"))
     }
 
     @Test

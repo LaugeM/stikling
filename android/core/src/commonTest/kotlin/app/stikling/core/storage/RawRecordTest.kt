@@ -37,6 +37,14 @@ class RawRecordTest {
     private fun at(index: Int) = JsonStep.Element(index)
 
     @Test
+    fun oneSpellingIsTheOneTheAppWritesWhenTheRecordHasIt() {
+        val both = RawRecord.read(collection, "plants", """{"id":"$id","status":"Active","Status":"Active"}""")
+        assertEquals(setOf("id", "status"), both.editToSave(both.data.setInOneSpelling("status", JsonPrimitive("Died"))).data.keys)
+        val imported = RawRecord.read(collection, "plants", """{"id":"$id","STATUS":"Active"}""")
+        assertEquals(JsonPrimitive("Died"), imported.editToSave(imported.data.setInOneSpelling("status", JsonPrimitive("Died"))).data["STATUS"])
+    }
+
+    @Test
     fun editingACapitalisedLinkKeepsTheNameReadBySync() {
         for (name in listOf("subjectId", "parentPlantId", "fromPropagationId", "createdBy", "kind", "createdAt")) {
             val alias = name.replaceFirstChar { it.uppercaseChar() }
